@@ -1,0 +1,111 @@
+{
+  "summary": "Completed full frontend E2E testing of Predictive Mathematics Engine. All 4 predictive modules (Fokker-Planck, HJB, Heat-Kernel, Holomorphic) render successfully with Recharts charts. Unified Predictive Signal card appears on both Master Dashboard and Convergence page. All /api/predict/* endpoints return HTTP 200. No React errors or crashes detected.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "warnings": [
+      {
+        "component": "WebSocket market-stream",
+        "issue": "WebSocket connection to 'wss://sheaf-solver.preview.emergentagent.com/ws/market-stream/AAPL' failed",
+        "impact": "Console warnings only - does NOT affect predictive engine functionality. WebSocket is for optional real-time market data streaming.",
+        "fix_priority": "LOW",
+        "note": "This is a warning, NOT an error. All core functionality works correctly."
+      }
+    ]
+  },
+  "passed_tests": [
+    "Ticker welcome gate bypass using localStorage.setItem('quantdesk.ticker','AAPL') - PASSED",
+    "Master Dashboard loads with Unified Predictive Signal card - PASSED",
+    "Unified Signal card displays composite signal (LONG, score 0.484) - PASSED",
+    "Predictive Dashboard page (/predict) renders with unified signal panel - PASSED",
+    "All 4 module links present (fokker_planck, hjb, heat_kernel, holomorphic) - PASSED",
+    "Fokker-Planck page (/predict/fokker-planck) renders with probability density chart - PASSED",
+    "Fokker-Planck Recharts visualization working - PASSED",
+    "HJB Policy page (/predict/hjb) renders with value function chart - PASSED",
+    "HJB optimal action displayed (LONG) - PASSED",
+    "Heat Kernel page (/predict/heat-kernel) renders with heat evolution chart - PASSED",
+    "Heat Kernel heatmap and lead/lag ranking displayed - PASSED",
+    "Holomorphic page (/predict/holomorphic) renders with residue series chart - PASSED",
+    "Holomorphic regime detection working (MEAN-REVERTING) - PASSED",
+    "Convergence page (/convergence) loads with Unified Signal card - PASSED",
+    "API endpoint /api/predict/unified returns HTTP 200 - PASSED",
+    "API endpoint /api/predict/fokker-planck returns HTTP 200 - PASSED",
+    "API endpoint /api/predict/hjb returns HTTP 200 - PASSED",
+    "API endpoint /api/predict/heat-kernel returns HTTP 200 - PASSED",
+    "API endpoint /api/predict/holomorphic returns HTTP 200 - PASSED",
+    "No React errors or uncaught exceptions in console - PASSED"
+  ],
+  "test_report_links": [
+    ".screenshots/02_master_dashboard.png",
+    ".screenshots/03_predictive_dashboard.png",
+    ".screenshots/04_fokker_planck.png",
+    ".screenshots/05_hjb_policy.png",
+    ".screenshots/06_heat_kernel.png",
+    ".screenshots/07_holomorphic.png",
+    ".screenshots/08_convergence.png"
+  ],
+  "action_item_for_main_agent": "",
+  "updated_files": [],
+  "success_percentage": {
+    "frontend": "100%",
+    "backend_api": "100%",
+    "integration": "100%"
+  },
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_test_itself": false,
+  "test_details": {
+    "ticker_gate_bypass": {
+      "method": "localStorage.setItem('quantdesk.ticker','AAPL') + page reload",
+      "status": "SUCCESS",
+      "note": "More reliable than per-character typing, bypassed welcome screen successfully"
+    },
+    "unified_signal_locations": {
+      "master_dashboard": "FOUND - Signal: LONG, Composite: 0.484",
+      "convergence_page": "FOUND - Rendered successfully"
+    },
+    "predictive_modules": {
+      "fokker_planck": {
+        "page_loaded": true,
+        "chart_rendered": true,
+        "api_status": 200,
+        "metrics": "Spot: 295.95, E[price] t+5: 297.52, E[price] t+21: 301.95"
+      },
+      "hjb": {
+        "page_loaded": true,
+        "chart_rendered": true,
+        "api_status": 200,
+        "optimal_action": "LONG"
+      },
+      "heat_kernel": {
+        "page_loaded": true,
+        "chart_rendered": true,
+        "api_status": 200,
+        "cross_asset_risk": "38.3%"
+      },
+      "holomorphic": {
+        "page_loaded": true,
+        "chart_rendered": true,
+        "api_status": 200,
+        "regime": "MEAN-REVERTING"
+      }
+    },
+    "console_analysis": {
+      "errors": 0,
+      "warnings": 8,
+      "warning_type": "WebSocket connection failures (non-critical)",
+      "react_errors": 0,
+      "uncaught_exceptions": 0
+    },
+    "network_analysis": {
+      "total_predict_api_calls": 5,
+      "successful_calls": 5,
+      "failed_calls": 0,
+      "all_200_status": true
+    }
+  }
+}

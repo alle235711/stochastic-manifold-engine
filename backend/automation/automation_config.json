@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "universe": [
+    "AAPL", "MSFT", "GOOGL", "AMZN", "META", "NVDA", "TSLA", "NFLX", "ADBE", "CRM",
+    "JPM", "BAC", "WFC", "GS", "MS", "C", "AXP", "V", "MA", "SCHW",
+    "UNH", "JNJ", "PFE", "MRK", "ABBV", "LLY", "TMO", "ABT", "BMY", "GILD",
+    "XOM", "CVX", "COP", "SLB", "EOG", "OXY", "MPC", "PSX", "VLO", "HES",
+    "WMT", "PG", "KO", "PEP", "COST", "HD", "LOW", "MCD", "NKE", "SBUX",
+    "BA", "CAT", "GE", "HON", "UPS", "RTX", "LMT", "DE", "MMM", "UNP",
+    "PLTR", "SOFI", "MARA", "RIOT", "SOXL", "TQQQ", "SPY", "QQQ", "IWM"
+  ],
+  "lookback_days": 252,
+  "schedule_day_of_week": "mon-fri",
+  "schedule_hour": 22,
+  "schedule_minute": 30,
+  "max_calls_per_run": 16,
+  "include_rd_models": false,
+  "capital_eur": 1000.0,
+  "commission_per_order_eur": 2.95,
+  "spread_bps": 5.0
+}

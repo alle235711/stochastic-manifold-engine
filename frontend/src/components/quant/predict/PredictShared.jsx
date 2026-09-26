@@ -9,7 +9,7 @@
 import React from "react";
 import { RefreshCw } from "lucide-react";
 
-import { SentimentSlider, sentimentTone, toneColor } from "../shared/primitives";
+import { CommittedSlider, PALETTE, SentimentSlider, sentimentTone, toneColor } from "../shared/primitives";
 
 export const SIGNAL_META = {
     STRONG_LONG: { color: "#00E5C0", label: "STRONG LONG" },
@@ -196,22 +196,24 @@ export const PredictControls = ({
             <SentimentSlider value={sentiment} onCommit={onSentimentChange} testId="predict-sentiment-slider" />
         ) : null}
         {onGammaChange ? (
-            <label className="flex items-center gap-2 px-3 py-2 border border-[#1B2335] bg-[#0A0F1C]">
-                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">
-                    γ risk
-                </span>
-                <input
-                    type="range"
-                    min="0.5"
-                    max="10"
-                    step="0.5"
-                    value={gamma}
-                    onChange={(e) => onGammaChange(parseFloat(e.target.value))}
-                    data-testid="hjb-gamma-slider"
-                    className="accent-[#00E5C0] w-28"
-                />
-                <span className="text-[11px] font-mono text-[#00E5C0] w-8">{Number(gamma).toFixed(1)}</span>
-            </label>
+            <CommittedSlider
+                testId="hjb-gamma-slider"
+                label="γ risk"
+                min={0.5}
+                max={10}
+                step={0.5}
+                value={gamma}
+                onCommit={onGammaChange}
+                ariaLabel="Risk aversion gamma"
+                sliderClassName="relative flex w-28 h-4 touch-none select-none items-center"
+                valueClassName="w-8"
+                trackStyle={{ background: PALETTE.border }}
+                showRange
+                rangeStyle={{ background: PALETTE.accent }}
+                thumbColor={() => PALETTE.accent}
+                valueColor={() => PALETTE.accent}
+                format={(v) => Number(v).toFixed(1)}
+            />
         ) : null}
         <select
             value={horizon}

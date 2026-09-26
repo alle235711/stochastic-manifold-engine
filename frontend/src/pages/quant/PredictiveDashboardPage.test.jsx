@@ -91,3 +91,22 @@ it("ignores a stale response that resolves after a newer one", async () => {
     expect(badge).not.toBeNull();
     expect(badge.textContent).toContain("1.0");
 });
+
+it("refetches exactly once when γ is committed", async () => {
+    await act(async () => {
+        root.render(<PredictiveDashboardPage />);
+    });
+    await flush();
+    expect(fetchPredictUnified).toHaveBeenCalledTimes(1);
+    expect(fetchPredictUnified.mock.calls[0][1].gamma).toBe(2.0);
+
+    const thumb = container.querySelector('[data-testid="hjb-gamma-slider-thumb"]');
+    await act(async () => {
+        thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    await flush();
+    await flush();
+    // one γ commit (2.0 → 2.5) ⇒ a single additional fetch, no loop
+    expect(fetchPredictUnified).toHaveBeenCalledTimes(2);
+    expect(fetchPredictUnified.mock.calls[1][1].gamma).toBe(2.5);
+});

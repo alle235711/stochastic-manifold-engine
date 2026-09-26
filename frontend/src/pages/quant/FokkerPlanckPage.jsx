@@ -3,7 +3,7 @@
  * Visualizes p(x, t+1/t+5/t+21) plus prob-up gauges and 95% VaR risk metrics.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
     ResponsiveContainer,
@@ -49,17 +49,21 @@ const FokkerPlanckPage = () => {
     const [error, setError] = useState(null);
     const [localHorizon, setLocalHorizon] = useState(horizon);
     const [visible, setVisible] = useState({ t1: true, t5: true, t21: true });
+    // Monotone request id: a slower response for a superseded (ticker, horizon)
+    // must never overwrite the latest one.
+    const requestSeq = useRef(0);
 
     const load = useCallback(async () => {
+        const seq = ++requestSeq.current;
         setLoading(true);
         setError(null);
         try {
             const res = await fetchPredictFokkerPlanck(ticker, { horizon: localHorizon });
-            setData(res?.result || null);
+            if (seq === requestSeq.current) setData(res?.result || null);
         } catch (err) {
-            setError(err?.response?.data?.detail || err.message || "Errore caricamento");
+            if (seq === requestSeq.current) setError(err?.response?.data?.detail || err.message || "Errore caricamento");
         } finally {
-            setLoading(false);
+            if (seq === requestSeq.current) setLoading(false);
         }
     }, [ticker, localHorizon]);
 

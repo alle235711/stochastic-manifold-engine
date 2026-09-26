@@ -368,78 +368,165 @@ export const Legend = ({ items }) => (
     </div>
 );
 
+/** Number of decimals implied by a step (0.5 → 1, 0.1 → 1, 1 → 0). */
+function stepDecimals(step) {
+    const s = String(step);
+    const dot = s.indexOf(".");
+    return dot === -1 ? 0 : s.length - dot - 1;
+}
+
 /**
- * Diverging slider for the collective-sentiment index ψ ∈ [-1, 1].
- *
- * Two-level state, so dragging never floods the backend with PDE solves:
- *   - `draft` follows the thumb (onValueChange) and only re-renders this control;
- *   - `onCommit(ψ)` fires once on pointer release / key press (onValueCommit),
- *     with ψ quantized to the 0.1 lattice and only if it differs from `value`.
- * `value` is the committed ψ owned by the parent; an external change is
- * mirrored into `draft` (same-value updates are bail-outs, so no render loop).
+ * Project a value onto the {min, min+step, …, max} lattice: clamp to the
+ * domain, snap to the nearest step and round to the step's own precision so
+ * binary-float artefacts (e.g. 0.30000000000000004) never leak out; -0 → 0.
+ * Non-finite input → min.
  */
-export const SentimentSlider = ({ value = 0, onCommit, disabled = false, testId = "sentiment-slider" }) => {
-    const committed = quantizeSentiment(value);
+export function quantizeToStep(value, min, max, step) {
+    const v = Number(value);
+    if (!Number.isFinite(v)) return min;
+    const clamped = Math.min(max, Math.max(min, v));
+    const snapped = min + Math.round((clamped - min) / step) * step;
+    const r = Number(snapped.toFixed(stepDecimals(step)));
+    return r === 0 ? 0 : r;
+}
+
+/**
+ * Committed slider: a Radix slider whose parent is notified only on release.
+ *
+ * Two-level state, so dragging never floods the backend with solves:
+ *   - `draft` follows the thumb (onValueChange) and only re-renders this control;
+ *   - `onCommit(v)` fires once on pointer release / key press (onValueCommit),
+ *     with `v` quantized to the step lattice and only if it differs from `value`.
+ * `value` is the committed value owned by the parent; an external change is
+ * mirrored into `draft` (same-value updates are bail-outs, so no render loop).
+ *
+ * `quantize` overrides the default lattice projection (SentimentSlider injects
+ * its own to keep the exact ψ semantics). `label`, `format`, `trackStyle`,
+ * `trackChildren`, `thumbColor`/`valueColor` (draft → colour) and the
+ * `after(draft, {commit, committed})` render-prop cover the presentational
+ * differences between call sites without duplicating the commit logic.
+ */
+export const CommittedSlider = ({
+    min,
+    max,
+    step,
+    value,
+    onCommit,
+    disabled = false,
+    testId,
+    quantize,
+    label,
+    format,
+    ariaLabel,
+    title,
+    containerClassName = "flex items-center gap-3 px-3 py-2 border border-[#1B2335] bg-[#0A0F1C]",
+    sliderClassName = "relative flex w-40 h-4 touch-none select-none items-center",
+    valueClassName = "w-9",
+    trackStyle,
+    trackChildren = null,
+    showRange = false,
+    rangeStyle,
+    thumbColor,
+    valueColor,
+    after,
+}) => {
+    const q = quantize || ((v) => quantizeToStep(v, min, max, step));
+    const committed = q(value);
     const [draft, setDraft] = useState(committed);
     useEffect(() => {
         setDraft(committed);
     }, [committed]);
 
     const commit = (next) => {
-        const q = quantizeSentiment(next);
-        setDraft(q);
-        if (q !== committed && onCommit) onCommit(q);
+        const nq = q(next);
+        setDraft(nq);
+        if (nq !== committed && onCommit) onCommit(nq);
     };
-    const color = toneColor(sentimentTone(draft));
-    const shown = `${draft > 0 ? "+" : ""}${draft.toFixed(1)}`;
+    const fmt = format || ((v) => v.toFixed(stepDecimals(step)));
 
     return (
-        <div
-            className="flex items-center gap-3 px-3 py-2 border border-[#1B2335] bg-[#0A0F1C]"
-            data-testid={testId}
-            title="Sentiment collettivo ψ: deforma κ, θ, λⱼ, μ_J, σ_J del ParameterField. −1 panico (salti più frequenti, più profondi e più dispersi) · +1 esuberanza (κ decade, disaccoppiamento dall'equilibrio)."
-        >
-            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">Sentiment ψ</span>
+        <div className={containerClassName} data-testid={testId} title={title}>
+            {label ? (
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">{label}</span>
+            ) : null}
             <SliderPrimitive.Root
-                min={SENTIMENT_MIN}
-                max={SENTIMENT_MAX}
-                step={SENTIMENT_STEP}
+                min={min}
+                max={max}
+                step={step}
                 value={[draft]}
-                onValueChange={(v) => setDraft(quantizeSentiment(v[0]))}
+                onValueChange={(v) => setDraft(q(v[0]))}
                 onValueCommit={(v) => commit(v[0])}
                 disabled={disabled}
-                className="relative flex w-40 h-4 touch-none select-none items-center"
-                aria-label="Sentiment index"
+                className={sliderClassName}
+                aria-label={ariaLabel}
             >
-                <SliderPrimitive.Track
-                    className="relative h-1 w-full grow"
-                    style={{ background: `linear-gradient(90deg, ${PALETTE.danger} 0%, ${PALETTE.borderStrong} 50%, ${PALETTE.warn} 100%)` }}
-                >
-                    <span aria-hidden="true" className="absolute left-1/2 -top-1 h-3 w-px bg-slate-400" />
+                <SliderPrimitive.Track className="relative h-1 w-full grow" style={trackStyle}>
+                    {showRange ? (
+                        <SliderPrimitive.Range className="absolute h-full rounded-full" style={rangeStyle} />
+                    ) : null}
+                    {trackChildren}
                 </SliderPrimitive.Track>
                 <SliderPrimitive.Thumb
                     data-testid={`${testId}-thumb`}
                     className="block h-3.5 w-3.5 rounded-full border-2 bg-[#070B14] focus:outline-none focus-visible:ring-1 focus-visible:ring-slate-400 disabled:opacity-50"
-                    style={{ borderColor: color }}
+                    style={thumbColor ? { borderColor: thumbColor(draft) } : undefined}
                 />
             </SliderPrimitive.Root>
-            <span data-testid={`${testId}-value`} className="text-[11px] font-mono w-9 text-right" style={{ color }}>
-                {shown}
-            </span>
-            <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600 w-[4.5rem]">
-                {sentimentLabel(draft)}
-            </span>
-            <button
-                type="button"
-                onClick={() => commit(0)}
-                disabled={disabled || (committed === 0 && draft === 0)}
-                data-testid={`${testId}-reset`}
-                className="text-[9px] font-mono uppercase tracking-wider text-slate-500 hover:text-white disabled:opacity-30 transition-colors"
+            <span
+                data-testid={`${testId}-value`}
+                className={`text-[11px] font-mono text-right ${valueClassName}`}
+                style={valueColor ? { color: valueColor(draft) } : undefined}
             >
-                reset
-            </button>
+                {fmt(draft)}
+            </span>
+            {typeof after === "function" ? after(draft, { commit, committed }) : null}
         </div>
     );
 };
+
+/**
+ * Diverging slider for the collective-sentiment index ψ ∈ [-1, 1]. Thin wrapper
+ * over {@link CommittedSlider} that keeps the exact ψ quantization
+ * (`quantizeSentiment`, incl. −0 → 0), the tone-coloured thumb/readout, the
+ * regime label and the reset button — same public API, DOM and data-testids.
+ */
+export const SentimentSlider = ({ value = 0, onCommit, disabled = false, testId = "sentiment-slider" }) => (
+    <CommittedSlider
+        testId={testId}
+        min={SENTIMENT_MIN}
+        max={SENTIMENT_MAX}
+        step={SENTIMENT_STEP}
+        value={value}
+        onCommit={onCommit}
+        disabled={disabled}
+        quantize={quantizeSentiment}
+        ariaLabel="Sentiment index"
+        title="Sentiment collettivo ψ: deforma κ, θ, λⱼ, μ_J, σ_J del ParameterField. −1 panico (salti più frequenti, più profondi e più dispersi) · +1 esuberanza (κ decade, disaccoppiamento dall'equilibrio)."
+        label="Sentiment ψ"
+        sliderClassName="relative flex w-40 h-4 touch-none select-none items-center"
+        valueClassName="w-9"
+        trackStyle={{ background: `linear-gradient(90deg, ${PALETTE.danger} 0%, ${PALETTE.borderStrong} 50%, ${PALETTE.warn} 100%)` }}
+        trackChildren={<span aria-hidden="true" className="absolute left-1/2 -top-1 h-3 w-px bg-slate-400" />}
+        thumbColor={(draft) => toneColor(sentimentTone(draft))}
+        valueColor={(draft) => toneColor(sentimentTone(draft))}
+        format={(draft) => `${draft > 0 ? "+" : ""}${draft.toFixed(1)}`}
+        after={(draft, { commit, committed }) => (
+            <>
+                <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600 w-[4.5rem]">
+                    {sentimentLabel(draft)}
+                </span>
+                <button
+                    type="button"
+                    onClick={() => commit(0)}
+                    disabled={disabled || (committed === 0 && draft === 0)}
+                    data-testid={`${testId}-reset`}
+                    className="text-[9px] font-mono uppercase tracking-wider text-slate-500 hover:text-white disabled:opacity-30 transition-colors"
+                >
+                    reset
+                </button>
+            </>
+        )}
+    />
+);
 
 export default Panel;

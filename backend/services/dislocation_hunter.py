@@ -58,6 +58,7 @@ import yfinance as yf
 
 from models.holomorphic import detect_singularity
 from services.support_matrix import build_support_probability_matrix
+from utils.align import align_closes
 from utils.market_fetch import fetch_ohlcv
 
 logger = logging.getLogger("quant.dislocation_hunter")
@@ -108,30 +109,10 @@ def _drawdown_pct(closes: pd.Series, lookback_days: int) -> Optional[float]:
     return round(100.0 * (last - peak) / peak, 4)
 
 
-def _align_closes(df: pd.DataFrame, min_coverage: float = 0.90) -> pd.DataFrame:
-    """Drop sparse columns, then align remaining tickers on common dates.
-
-    Strategy: find the column with the most non-null rows (the reference
-    length — usually a liquid US equity with a full trading history). Drop
-    every column whose non-null count is below `min_coverage` × that
-    reference length. Only then apply dropna(how='any') to align the
-    survivors on common trading days.
-
-    Without this two-step, a single recent-IPO or illiquid foreign stock
-    with a 30-day history would collapse the entire intersection to 30 rows
-    (or zero, if its trading days don't overlap with anyone else's).
-    """
-    if df.empty:
-        return df
-    counts = df.count()  # non-null entries per column
-    max_count = int(counts.max())
-    if max_count == 0:
-        return pd.DataFrame()
-    threshold = max(int(min_coverage * max_count), 30)
-    df = df.loc[:, counts >= threshold]
-    if df.empty:
-        return pd.DataFrame()
-    return df.dropna(how="any")
+# _align_closes moved to utils.align.align_closes (reused by
+# services.metric_graph_service); re-exported here so existing call sites and
+# tests keep working unchanged.
+_align_closes = align_closes
 
 
 def _bulk_fetch_chunk(tickers: List[str], lookback_days: int) -> pd.DataFrame:

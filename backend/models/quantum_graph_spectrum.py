@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from models.rmt import estimate_bulk_variance
 from utils.geometry_guard import (
     PRIMARY_ANCHOR_ERROR,
     anchor_in_labels,
@@ -114,10 +115,9 @@ def run_quantum_graph_spectrum(
 
     q = n / t_obs
     # Bulk variance σ²: mean eigenvalue of the noise bulk (exclude top decile).
-    skip = max(1, int(round(n * 0.08)))
-    bulk_evals = evals[skip:]
-    sigma2 = float(np.mean(bulk_evals)) if len(bulk_evals) else 1.0
-    sigma2 = max(sigma2, 0.05)
+    # Extracted to models.rmt.estimate_bulk_variance for reuse — behaviour is
+    # byte-identical (evals is already sorted descending here).
+    sigma2 = estimate_bulk_variance(evals)
 
     lam_min = sigma2 * (1.0 - np.sqrt(q)) ** 2
     lam_max = sigma2 * (1.0 + np.sqrt(q)) ** 2

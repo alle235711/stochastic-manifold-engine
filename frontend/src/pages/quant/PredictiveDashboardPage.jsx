@@ -248,7 +248,7 @@ const PredictiveDashboardPage = () => {
                         {MODULES.map((m) => (
                             <Link
                                 key={m.key}
-                                to={`${m.path}?ticker=${ticker}`}
+                                to={`${m.path}?ticker=${ticker}${sentiment !== 0 ? `&sentiment_index=${sentiment}` : ""}`}
                                 data-testid={`unified-module-link-${m.key}`}
                                 className="group border border-[#1B2335] bg-[#0E1422] p-5 flex flex-col gap-3 hover:border-[#2A3550] transition-colors"
                             >

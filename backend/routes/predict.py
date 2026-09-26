@@ -18,6 +18,14 @@ they broadly agree. It is not a "strength of signal" metric.
 Degraded snapshots map to None so the ParameterField builder applies its safe
 fallbacks (never NaN/None into the PDE solvers). Results are cached for 60s.
 
+Behavioral channel
+------------------
+The endpoints that build a ParameterField (fokker-planck, hjb, unified) accept
+``sentiment_index`` ψ ∈ [-1, 1] (default 0.0 = neutral: no deformation of the
+geometric ParameterField). ψ is part of every cache key of those endpoints.
+heat-kernel and holomorphic do not consume the ParameterField and therefore
+do not declare the parameter.
+
 Guards
 ------
 * ``resolve_peers_safe`` for the peer basket (no hardcoded macro tickers).
@@ -48,6 +56,24 @@ from utils.geometry_guard import anchor_in_labels, resolve_peers_safe
 logger = logging.getLogger("quant.predict")
 
 router = APIRouter(prefix="/predict", tags=["predict"])
+
+_SENTIMENT_QUERY_DESC = (
+    "Collective sentiment ψ ∈ [-1, 1] (-1 panic, 0 neutral, +1 exuberance); "
+    "deforms κ, θ, λ_j, μ_J, σ_J of the ParameterField."
+)
+
+
+def _sentiment_query() -> Any:
+    return Query(0.0, ge=-1.0, le=1.0, description=_SENTIMENT_QUERY_DESC)
+
+
+def _psi_key(sentiment_index: float) -> float:
+    """
+    Quantize ψ to 1e-4. The same quantized value is used for the cache key AND
+    for the solve, so a cached payload is always the exact solution for its key.
+    """
+    return round(float(sentiment_index), 4)
+
 
 # ── 60s TTL cache (per spec) ─────────────────────────────────────────────────
 _CACHE: Dict[Any, Tuple[float, Any]] = {}
@@ -134,7 +160,7 @@ async def _current_price_and_history(ticker: str, lookback_days: int = 260):
         raise HTTPException(status_code=502, detail=f"Market data error: {exc}") from exc
 
 
-def _build_field(price: float, geo: Dict[str, Any]):
+def _build_field(price: float, geo: Dict[str, Any], sentiment_index: float = 0.0):
     return build_parameter_field(
         price,
         obstruction_index=geo.get("obstruction_index"),
@@ -145,6 +171,7 @@ def _build_field(price: float, geo: Dict[str, Any]):
         affine_discriminant=geo.get("affine_discriminant"),
         lambda_max=geo.get("lambda_max"),
         n_signal=geo.get("n_signal"),
+        sentiment_index=sentiment_index,
     )
 
 
@@ -311,17 +338,18 @@ async def predict_fokker_planck(
     ticker: str = Query("AAPL", min_length=1),
     horizon: str = Query("medium"),
     days: int = Query(90, ge=30, le=365),
+    sentiment_index: float = _sentiment_query(),
 ):
     """Forward price probability density via the geometry-conditioned FP solver."""
     sym = ticker.strip().upper()
-    key = ("fp", sym, horizon, int(days))
+    key = ("fp", sym, horizon, int(days), _psi_key(sentiment_index))
     cached = _cache_get(key)
     if cached is not None:
         return cached
 
     _close, _vol, price = await _current_price_and_history(sym, lookback_days=90)
     geo = await _get_geometry(sym, days, horizon)
-    field = _build_field(price, geo)
+    field = _build_field(price, geo, _psi_key(sentiment_index))
     result = await asyncio.to_thread(solve_fokker_planck, field, horizon=horizon)
     result["geometry_summary"] = geo["geometry_summary"]
     payload = {"status": "ok", "module": "fokker_planck", "ticker": sym, "result": result}
@@ -335,17 +363,18 @@ async def predict_hjb(
     horizon: str = Query("medium"),
     gamma: float = Query(2.0, ge=0.1, le=50.0),
     days: int = Query(90, ge=30, le=365),
+    sentiment_index: float = _sentiment_query(),
 ):
     """Optimal holding policy (LONG/FLAT/SHORT) via the HJB value function."""
     sym = ticker.strip().upper()
-    key = ("hjb", sym, horizon, round(float(gamma), 3), int(days))
+    key = ("hjb", sym, horizon, round(float(gamma), 3), int(days), _psi_key(sentiment_index))
     cached = _cache_get(key)
     if cached is not None:
         return cached
 
     _close, _vol, price = await _current_price_and_history(sym, lookback_days=90)
     geo = await _get_geometry(sym, days, horizon)
-    field = _build_field(price, geo)
+    field = _build_field(price, geo, _psi_key(sentiment_index))
     result = await asyncio.to_thread(solve_hjb, field, gamma=gamma, horizon=horizon)
     result["geometry_summary"] = geo["geometry_summary"]
     payload = {"status": "ok", "module": "hjb", "ticker": sym, "result": result}
@@ -404,6 +433,7 @@ async def predict_unified(
     horizon: str = Query("medium"),
     gamma: float = Query(2.0, ge=0.1, le=50.0),
     days: int = Query(90, ge=30, le=365),
+    sentiment_index: float = _sentiment_query(),
 ):
     """
     Run all 4 modules and synthesize a single composite trading signal.
@@ -415,22 +445,24 @@ async def predict_unified(
     independently of the geometry -> ParameterField chain). See _synthesize().
     """
     sym = ticker.strip().upper()
-    key = ("unified", sym, horizon, round(float(gamma), 3), int(days))
+    key = ("unified", sym, horizon, round(float(gamma), 3), int(days), _psi_key(sentiment_index))
     cached = _cache_get(key)
     if cached is not None:
         return cached
 
-    payload = await _compute_unified(sym, horizon, gamma, days)
+    payload = await _compute_unified(sym, horizon, gamma, days,
+                                     sentiment_index=_psi_key(sentiment_index))
     _cache_set(key, payload)
     return payload
 
 
-async def _compute_unified(sym: str, horizon: str, gamma: float, days: int) -> Dict[str, Any]:
+async def _compute_unified(sym: str, horizon: str, gamma: float, days: int,
+                           *, sentiment_index: float = 0.0) -> Dict[str, Any]:
     """Always-recompute core of the unified signal (used by the endpoint + pre-warmer)."""
     sym = sym.strip().upper()
     geo = await _get_geometry(sym, days, horizon)
     close, vol, price = await _current_price_and_history(sym, lookback_days=260)
-    field = _build_field(price, geo)
+    field = _build_field(price, geo, sentiment_index)
 
     # solver work in threads; heat fetches peers concurrently
     fp_task = asyncio.to_thread(solve_fokker_planck, field, horizon=horizon, downsample=2)
@@ -490,7 +522,7 @@ async def prewarm_unified(ticker: str = "AAPL", horizon: str = PREWARM_HORIZON,
         # evict geometry so the warm cache is genuinely fresh
         _CACHE.pop(("geo", sym, int(days), horizon), None)
         payload = await _compute_unified(sym, horizon, gamma, days)
-        _cache_set(("unified", sym, horizon, round(float(gamma), 3), int(days)), payload)
+        _cache_set(("unified", sym, horizon, round(float(gamma), 3), int(days), _psi_key(0.0)), payload)
         logger.info("[predict] pre-warmed unified cache for %s", sym)
     except Exception as exc:  # pragma: no cover - best effort
         logger.warning("[predict] pre-warm failed for %s: %s", sym, exc)

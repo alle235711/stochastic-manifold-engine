@@ -25,10 +25,17 @@ gradients (standard positivity post-processing).
 
 Time convention: rate params are annualized; we integrate with dt = 1/252 yr per
 trading day, evolving 21 trading days and snapshotting at t = 1, 5, 21 days.
+
+Jump law: the log jump size Y ~ N(μ_J, σ_J²) is read from the ParameterField
+(``field.jump_mu``, ``field.jump_sigma``), so the behavioral channel can deform
+location and scale of ν as well as its intensity λ_j. The kernel support and
+the spatial grid are sized from (μ_J, σ_J) so that a shifted/widened ν is never
+truncated by a support chosen for the base law.
 """
 
 from __future__ import annotations
 
+import math
 import warnings as _warnings
 from typing import Any, Dict, List, Optional
 
@@ -45,10 +52,7 @@ DT_YEAR = 1.0 / TRADING_DAYS
 N_SUBSTEPS = 4           # CN substeps per trading day (positivity + jump accuracy)
 SNAPSHOT_DAYS = (1, 5, 21)
 TOTAL_DAYS = 21
-
-# Merton log-normal jump size:  y ~ LogNormal(mu_j, sigma_j^2)
-JUMP_MU = -0.02          # small downward bias
-JUMP_SIGMA = 0.03
+JUMP_SUPPORT_NSIGMA = 6.0   # kernel covers Y ∈ [μ_J − 6σ_J, μ_J + 6σ_J]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -119,19 +123,24 @@ def _build_operator(x: np.ndarray, field: ParameterField):
 # ─────────────────────────────────────────────────────────────────────────────
 # Merton jump kernel  ν  (log-normal, discretized on the price grid)
 # ─────────────────────────────────────────────────────────────────────────────
-def _jump_kernel(x: np.ndarray, price: float) -> np.ndarray:
+def _jump_kernel(x: np.ndarray, price: float, jump_mu: float, jump_sigma: float) -> np.ndarray:
     """
     Discretize the log-normal jump-size density into a translation-invariant
     kernel over price displacements (units of dx), centered for use with
     ``fftconvolve(..., mode='same')``.
 
-    A jump multiplies price by f = e^Y, Y ~ N(mu_j, sigma_j^2). Near the central
+    A jump multiplies price by f = e^Y, Y ~ N(μ_J, σ_J²). Near the central
     price the displacement Δ = price·(f-1) is approximately translation-invariant.
-    Kernel half-width covers ~6σ of the jump.
+
+    Support: Y ∈ [μ_J − kσ_J, μ_J + kσ_J] maps to Δ ∈ price·[e^{μ_J−kσ_J} − 1,
+    e^{μ_J+kσ_J} − 1], which is asymmetric; the (symmetric, centered) kernel
+    half-width is the larger of the two endpoint magnitudes, so a shifted μ_J
+    is never cut off by a window centered on Δ = 0.
     """
     dx = float(x[1] - x[0])
-    # displacement std in price units ≈ price * sigma_j ; cover ~6 sigma
-    half_px = max(6.0 * JUMP_SIGMA * price, 3.0 * dx)
+    k = JUMP_SUPPORT_NSIGMA
+    reach = max(abs(math.expm1(jump_mu - k * jump_sigma)), abs(math.expm1(jump_mu + k * jump_sigma)))
+    half_px = max(reach * price, 3.0 * dx)
     M = int(np.ceil(half_px / dx))
     M = max(M, 2)
     offsets = np.arange(-M, M + 1) * dx              # price displacements
@@ -141,8 +150,8 @@ def _jump_kernel(x: np.ndarray, price: float) -> np.ndarray:
     y = np.log(f[valid])
     # log-normal density in displacement space (Jacobian dY/dΔ = 1/(price·f))
     nu[valid] = (
-        np.exp(-0.5 * ((y - JUMP_MU) / JUMP_SIGMA) ** 2)
-        / (JUMP_SIGMA * np.sqrt(2.0 * np.pi) * price * f[valid])
+        np.exp(-0.5 * ((y - jump_mu) / jump_sigma) ** 2)
+        / (jump_sigma * np.sqrt(2.0 * np.pi) * price * f[valid])
     )
     s = nu.sum()
     if s <= 0 or not np.isfinite(s):
@@ -218,9 +227,11 @@ def solve_fokker_planck(
     N = int(max(64, N))
 
     # ── adaptive spatial grid (clamped to [0.5p, 1.5p] per spec) ─────────────
+    # Fractional spread over the horizon: diffusion σ√T plus the compound-Poisson
+    # contribution √(λ_j T · E[(e^Y − 1)²]), which includes the jump mean μ_J.
     T_years = total_days * DT_YEAR
     diff_std = field.sigma_const * np.sqrt(T_years)             # fractional diffusion std
-    jump_std = np.sqrt(max(field.lambda_j, 0.0) * T_years) * JUMP_SIGMA
+    jump_std = np.sqrt(max(field.lambda_j, 0.0) * T_years * field.jump_moments()["second_moment"])
     half_width = 6.0 * float(np.sqrt(diff_std ** 2 + jump_std ** 2))
     half_width = float(np.clip(half_width, 0.08, 0.50))
     x = np.linspace(price * (1.0 - half_width), price * (1.0 + half_width), N)
@@ -243,7 +254,7 @@ def solve_fokker_planck(
     ab[1, :] = 1.0 - half * diag      # diagonal
     ab[2, :-1] = -half * sub[1:]      # sub-diagonal
 
-    nu = _jump_kernel(x, price)
+    nu = _jump_kernel(x, price, field.jump_mu, field.jump_sigma)
     intensity_dt = field.lambda_j * dt
 
     def _rhs(pv: np.ndarray) -> np.ndarray:

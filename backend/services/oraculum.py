@@ -88,6 +88,25 @@ def _compact_convergence(conv: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _compact_hamiltonian(ham: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Trim solve_hjb()'s per-side Hamiltonian decomposition to the two terms that
+    matter for the LLM's regime reasoning: the certainty-equivalent return rate
+    of each side and its jump higher-order (skew/kurtosis) penalty — the part
+    that makes the jump-diffusion policy asymmetric between long and short.
+    """
+    ham = ham or {}
+
+    def _side(side: str) -> Dict[str, Any]:
+        s = ham.get(side) or {}
+        return {
+            "certainty_equivalent": s.get("certainty_equivalent"),
+            "jump_higher_order": s.get("jump_higher_order"),
+        }
+
+    return {"long": _side("long"), "short": _side("short")}
+
+
 def _compact_predictive(payload: Dict[str, Any]) -> Dict[str, Any]:
     result = payload.get("result") or {}
     modules = result.get("modules") or {}
@@ -119,9 +138,14 @@ def _compact_predictive(payload: Dict[str, Any]) -> Dict[str, Any]:
             "current_price": fp.get("current_price"),
         },
         "hjb": {
+            # Mirror solve_hjb()'s own keys verbatim — the previous
+            # value_at_spot / gamma aliases never existed on the result, so the
+            # LLM always saw None for the HJB value and risk aversion.
             "optimal_action": hjb.get("optimal_action"),
-            "value_at_spot": hjb.get("value_at_spot"),
-            "gamma": hjb.get("gamma"),
+            "value_at_current_price": hjb.get("value_at_current_price"),
+            "risk_aversion_used": hjb.get("risk_aversion_used"),
+            "confidence": hjb.get("confidence"),
+            "hamiltonian": _compact_hamiltonian(hjb.get("hamiltonian")),
         },
         "heat_kernel": {
             "cross_asset_risk_score": heat.get("cross_asset_risk_score"),

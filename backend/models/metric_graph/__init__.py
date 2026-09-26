@@ -10,6 +10,8 @@ are added on top.
 
 from .core import MetricGraph, POTENTIAL_EDGE_CONSTANT, POTENTIAL_LINEAR
 from .secular import secular_spectrum, vertex_matrix, vertex_sigma
+from .fem import assemble, mesh_elements, FemSystem
+from .eigensolver import solve_fem, solve_metric_graph, default_h
 
 __all__ = [
     "MetricGraph",
@@ -18,4 +20,10 @@ __all__ = [
     "secular_spectrum",
     "vertex_matrix",
     "vertex_sigma",
+    "assemble",
+    "mesh_elements",
+    "FemSystem",
+    "solve_fem",
+    "solve_metric_graph",
+    "default_h",
 ]

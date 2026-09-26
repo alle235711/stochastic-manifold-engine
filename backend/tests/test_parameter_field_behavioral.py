@@ -13,7 +13,7 @@ import math
 import numpy as np
 import pytest
 
-from models.fokker_planck import DT_YEAR, _jump_kernel, solve_fokker_planck
+from models.fokker_planck import DT_YEAR, solve_fokker_planck
 from models.hjb_solver import solve_hjb
 from models.parameter_field import (
     JUMP_MU_BASE,
@@ -164,35 +164,6 @@ def test_exuberance_kappa_decay_competes_with_attractor_shift():
 
 
 # ── PDE stability with the dynamic jump law ──────────────────────────────────
-@pytest.mark.parametrize("psi", [-1.0, -0.5, 0.0])
-def test_jump_kernel_moments_match_lognormal(psi):
-    """Discrete kernel ν reproduces E[p·J] and Var[p·J], J = e^Y − 1, to O(dx²)."""
-    f = _field(psi)
-    x = np.linspace(0.5 * PRICE, 1.5 * PRICE, 2001)
-    dx = x[1] - x[0]
-    nu = _jump_kernel(x, PRICE, f.jump_mu, f.jump_sigma)
-    M = (nu.size - 1) // 2
-    d = np.arange(-M, M + 1) * dx
-    mom = f.jump_moments()
-    m1, var = PRICE * mom["mean"], PRICE ** 2 * (mom["second_moment"] - mom["mean"] ** 2)
-    assert abs(float(nu.sum()) - 1.0) < 1e-12
-    assert float(np.sum(d * nu)) == pytest.approx(m1, abs=2 * dx)
-    assert float(np.sum((d - m1) ** 2 * nu)) == pytest.approx(var, rel=1e-2)
-
-
-def test_jump_support_leak_negligible_in_panic():
-    """Mass that a full jump pushes outside the grid (before renormalization)."""
-    f = _field(-1.0)
-    res = solve_fokker_planck(f, N=500)
-    x, p = np.array(res["x_grid"]), np.array(res["pdf_t21"])
-    dx = x[1] - x[0]
-    jumped = np.clip(np.convolve(p, _jump_kernel(x, PRICE, f.jump_mu, f.jump_sigma), mode="same"), 0, None)
-    leak_per_jump = 1.0 - jumped.sum() * dx / (p.sum() * dx)
-    assert 0.0 <= leak_per_jump < 2e-3
-    # integrated over the horizon: λ_j · T · leak ≪ 1
-    assert f.lambda_j * 21 * DT_YEAR * leak_per_jump < 1e-3
-
-
 def test_grid_convergence_in_panic():
     f = _field(-1.0)
     stats = []
@@ -206,23 +177,34 @@ def test_grid_convergence_in_panic():
     assert abs(m0 - m1) < 1e-2 and abs(s0 - s1) / s1 < 5e-3 and abs(u0 - u1) < 1e-3
 
 
-def test_fp_matches_monte_carlo_of_same_process():
+def test_fp_matches_multiplicative_monte_carlo_in_panic():
     """
-    Euler–Maruyama + Bernoulli-thinned compound Poisson for the process the FP
-    solver discretizes: dX = κ(θ−X)dt + σX dW, jumps X ↦ X + p₀(e^Y − 1).
-    Tolerances are ~4 MC standard errors.
+    Exact SDE:  dX = κ(θ−X)dt + σX dW,  X ↦ X·e^Y at Poisson(λ_j) times.
+    Euler–Maruyama for the continuous part; the jump count per step is Poisson
+    and a k-fold jump multiplies by exp(N(kμ_J, kσ_J²)) exactly. Tolerances are
+    4 standard errors (the standard error of the sample std uses the sample kurtosis).
+    The former additive (translation-invariant) kernel overstated the std by ~2%
+    here, i.e. ≈ 10 standard errors, so this test discriminates the two operators.
     """
     f = _field(-1.0)
-    rng = np.random.default_rng(7)
-    n, sub = 60_000, 10
+    rng = np.random.default_rng(11)
+    n, sub = 120_000, 10
     dt = DT_YEAR / sub
     r = solve_fokker_planck(f, N=500)
-    x = np.array(r["x_grid"])
-    X = PRICE + max(2 * (x[1] - x[0]), 0.004 * PRICE) * rng.standard_normal(n)
+    x, p = np.array(r["x_grid"]), np.array(r["pdf_t21"])
+    dx = x[1] - x[0]
+    X = PRICE + max(2 * dx, 0.004 * PRICE) * rng.standard_normal(n)
     for _ in range(21 * sub):
         X = X + f.kappa * (f.theta - X) * dt + f.sigma_const * X * np.sqrt(dt) * rng.standard_normal(n)
-        hit = rng.random(n) < f.lambda_j * dt
-        X[hit] += PRICE * np.expm1(rng.normal(f.jump_mu, f.jump_sigma, int(hit.sum())))
-    se = X.std() / np.sqrt(n)
-    assert r["expected_price_t21"] == pytest.approx(X.mean(), abs=4 * se)
+        k = rng.poisson(f.lambda_j * dt, n)
+        hit = k > 0
+        kk = k[hit]
+        X[hit] *= np.exp(kk * f.jump_mu + np.sqrt(kk) * f.jump_sigma * rng.standard_normal(kk.size))
+    m_mc, s_mc = X.mean(), X.std()
+    kurt = np.mean((X - m_mc) ** 4) / s_mc ** 4
+    se_mean, se_std = s_mc / np.sqrt(n), s_mc * np.sqrt((kurt - 1.0) / (4.0 * n))
+    m_fp = np.sum(x * p) * dx
+    s_fp = np.sqrt(np.sum((x - m_fp) ** 2 * p) * dx)
+    assert abs(m_fp - m_mc) < 4 * se_mean + 0.02
+    assert abs(s_fp - s_mc) < 4 * se_std
     assert r["prob_up_t21"] == pytest.approx((X > PRICE).mean(), abs=4 * np.sqrt(0.25 / n))

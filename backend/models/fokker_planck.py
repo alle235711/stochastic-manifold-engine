@@ -7,13 +7,16 @@ coefficients to produce forward-looking probability densities of price.
     ∂p/∂t = -∂/∂x[ μ(x,t) p ] + ½ ∂²/∂x²[ σ²(x,t) p ]
             + λ_j ∫ [ p(x-y,t) ν(y) - p(x,t) ] dy        (Merton jump term)
 
-Numerical scheme (per Gemini addendum)
---------------------------------------
+Numerical scheme
+----------------
 HYBRID scheme:
   * Spatial:  Chang-Cooper finite-volume flux (mass-conserving + positivity).
   * Time:     Crank-Nicolson  (½ implicit / ½ explicit) — unconditionally stable.
-  * Jumps:    Merton jump term applied as a SEPARATE convolution AFTER each CN
-              step (operator splitting), using a log-normal jump kernel ν(y).
+  * Jumps:    EXACT multiplicative Merton operator (x ↦ x·e^Y): cell-integrated
+              transition matrix T[j,i] = P(x_i e^Y ∈ C_j) on the linear grid
+              (see models/merton_jump.py), integrated exactly over each
+              sub-step by uniformization  exp(λh(T − I)).
+  * Splitting: Strang  J(h/2) ∘ CN(h) ∘ J(h/2)  — second order in h.
 
 We use a proportional (GBM-like) diffusion  D(x) = ½ σ² x²  and an
 Ornstein-Uhlenbeck drift  μ(x) = κ(θ - x).  Reflecting (zero-flux) boundaries
@@ -28,21 +31,28 @@ trading day, evolving 21 trading days and snapshotting at t = 1, 5, 21 days.
 
 Jump law: the log jump size Y ~ N(μ_J, σ_J²) is read from the ParameterField
 (``field.jump_mu``, ``field.jump_sigma``), so the behavioral channel can deform
-location and scale of ν as well as its intensity λ_j. The kernel support and
-the spatial grid are sized from (μ_J, σ_J) so that a shifted/widened ν is never
-truncated by a support chosen for the base law.
+location and scale of ν as well as its intensity λ_j. The spatial grid is sized
+from the exact compound-Poisson second moment λ_j·T·E[(e^Y − 1)²]. Mass that a
+jump would carry beyond the grid is deposited in the edge cell (the jump
+analogue of the reflecting boundaries), so no global renormalization is needed.
+
+Why not a logarithmic grid for the jump step? In u = ln x the jump is a pure
+translation (a Gaussian convolution), but mapping p between the linear
+finite-volume grid of the Chang-Cooper operator and a log grid twice per
+sub-step injects interpolation diffusion 2·n_steps times and breaks exact mass
+conservation. The cell-integrated matrix is exact in the jump law, needs no
+interpolation, and costs O(N²) per mat-vec — negligible for N ≲ 2000.
 """
 
 from __future__ import annotations
 
-import math
 import warnings as _warnings
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
 from scipy.linalg import solve_banded
-from scipy.signal import fftconvolve
 
+from models.merton_jump import horizon_half_width, jump_propagator, jump_transition_matrix
 from models.parameter_field import ParameterField
 
 # ── defaults ─────────────────────────────────────────────────────────────────
@@ -52,7 +62,6 @@ DT_YEAR = 1.0 / TRADING_DAYS
 N_SUBSTEPS = 4           # CN substeps per trading day (positivity + jump accuracy)
 SNAPSHOT_DAYS = (1, 5, 21)
 TOTAL_DAYS = 21
-JUMP_SUPPORT_NSIGMA = 6.0   # kernel covers Y ∈ [μ_J − 6σ_J, μ_J + 6σ_J]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -121,62 +130,6 @@ def _build_operator(x: np.ndarray, field: ParameterField):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Merton jump kernel  ν  (log-normal, discretized on the price grid)
-# ─────────────────────────────────────────────────────────────────────────────
-def _jump_kernel(x: np.ndarray, price: float, jump_mu: float, jump_sigma: float) -> np.ndarray:
-    """
-    Discretize the log-normal jump-size density into a translation-invariant
-    kernel over price displacements (units of dx), centered for use with
-    ``fftconvolve(..., mode='same')``.
-
-    A jump multiplies price by f = e^Y, Y ~ N(μ_J, σ_J²). Near the central
-    price the displacement Δ = price·(f-1) is approximately translation-invariant.
-
-    Support: Y ∈ [μ_J − kσ_J, μ_J + kσ_J] maps to Δ ∈ price·[e^{μ_J−kσ_J} − 1,
-    e^{μ_J+kσ_J} − 1], which is asymmetric; the (symmetric, centered) kernel
-    half-width is the larger of the two endpoint magnitudes, so a shifted μ_J
-    is never cut off by a window centered on Δ = 0.
-    """
-    dx = float(x[1] - x[0])
-    k = JUMP_SUPPORT_NSIGMA
-    reach = max(abs(math.expm1(jump_mu - k * jump_sigma)), abs(math.expm1(jump_mu + k * jump_sigma)))
-    half_px = max(reach * price, 3.0 * dx)
-    M = int(np.ceil(half_px / dx))
-    M = max(M, 2)
-    offsets = np.arange(-M, M + 1) * dx              # price displacements
-    f = 1.0 + offsets / price                        # jump factor for each offset
-    nu = np.zeros_like(offsets)
-    valid = f > 1e-9
-    y = np.log(f[valid])
-    # log-normal density in displacement space (Jacobian dY/dΔ = 1/(price·f))
-    nu[valid] = (
-        np.exp(-0.5 * ((y - jump_mu) / jump_sigma) ** 2)
-        / (jump_sigma * np.sqrt(2.0 * np.pi) * price * f[valid])
-    )
-    s = nu.sum()
-    if s <= 0 or not np.isfinite(s):
-        # degenerate -> identity kernel (no jump displacement)
-        nu = np.zeros_like(offsets)
-        nu[M] = 1.0
-        return nu
-    return nu / s
-
-
-def _apply_jump(p: np.ndarray, nu: np.ndarray, intensity_dt: float, dx: float) -> np.ndarray:
-    """
-    One operator-split jump step (convex combination — mass & positivity safe):
-        p ← (1 - λ·dt) p + (λ·dt) (ν * p)
-    """
-    inten = float(np.clip(intensity_dt, 0.0, 1.0))
-    if inten <= 0.0:
-        return p
-    jumped = fftconvolve(p, nu, mode="same")
-    jumped = np.clip(jumped, 0.0, None)
-    out = (1.0 - inten) * p + inten * jumped
-    return out
-
-
-# ─────────────────────────────────────────────────────────────────────────────
 # Statistics from a density snapshot
 # ─────────────────────────────────────────────────────────────────────────────
 def _normalize(p: np.ndarray, dx: float) -> np.ndarray:
@@ -230,10 +183,8 @@ def solve_fokker_planck(
     # Fractional spread over the horizon: diffusion σ√T plus the compound-Poisson
     # contribution √(λ_j T · E[(e^Y − 1)²]), which includes the jump mean μ_J.
     T_years = total_days * DT_YEAR
-    diff_std = field.sigma_const * np.sqrt(T_years)             # fractional diffusion std
-    jump_std = np.sqrt(max(field.lambda_j, 0.0) * T_years * field.jump_moments()["second_moment"])
-    half_width = 6.0 * float(np.sqrt(diff_std ** 2 + jump_std ** 2))
-    half_width = float(np.clip(half_width, 0.08, 0.50))
+    half_width = horizon_half_width(field.sigma_const, field.lambda_j,
+                                    field.jump_moments()["second_moment"], T_years)
     x = np.linspace(price * (1.0 - half_width), price * (1.0 + half_width), N)
     dx = float(x[1] - x[0])
 
@@ -254,8 +205,9 @@ def solve_fokker_planck(
     ab[1, :] = 1.0 - half * diag      # diagonal
     ab[2, :-1] = -half * sub[1:]      # sub-diagonal
 
-    nu = _jump_kernel(x, price, field.jump_mu, field.jump_sigma)
-    intensity_dt = field.lambda_j * dt
+    # exact multiplicative jump operator, half-step propagator for Strang splitting
+    T_jump = jump_transition_matrix(x, field.jump_mu, field.jump_sigma)
+    jump_half = jump_propagator(T_jump, max(field.lambda_j, 0.0) * 0.5 * dt)
 
     def _rhs(pv: np.ndarray) -> np.ndarray:
         # (I + half*L) p   — tridiagonal mat-vec
@@ -269,12 +221,12 @@ def solve_fokker_planck(
 
     for day in range(1, total_days + 1):
         for _ in range(n_sub):
-            rhs = _rhs(p)
-            p = solve_banded((1, 1), ab, rhs)
+            # Strang splitting:  J(h/2) ∘ CN(h) ∘ J(h/2)
+            p = jump_half(p)
+            p = solve_banded((1, 1), ab, _rhs(p))
             # positivity post-processing (CN dispersive-ripple guard)
             p = np.clip(p, 0.0, None)
-            # Merton jump (operator splitting, post-CN)
-            p = _apply_jump(p, nu, intensity_dt, dx)
+            p = jump_half(p)
             p = _normalize(p, dx)
         if day in target_days:
             snapshots[day] = p.copy()

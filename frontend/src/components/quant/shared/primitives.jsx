@@ -48,6 +48,18 @@ export function toneColor(tone) {
 }
 
 /**
+ * Semantic tone for the collective-sentiment index ψ ∈ [-1, 1] of the
+ * ParameterField: panic (ψ < 0) deforms the jump law toward deeper, wider
+ * downside jumps → "negative"; exuberance (ψ > 0) decouples the price from its
+ * equilibrium (κ decays) → "warning"; |ψ| below `eps` → "neutral".
+ */
+export function sentimentTone(psi, eps = 0.05) {
+    const v = Number(psi);
+    if (psi == null || Number.isNaN(v) || Math.abs(v) < eps) return "neutral";
+    return v < 0 ? "negative" : "warning";
+}
+
+/**
  * Section/page header with mono kicker, title and optional right-side actions.
  */
 export const PageHeader = ({ kicker, title, accent, description, actions }) => (

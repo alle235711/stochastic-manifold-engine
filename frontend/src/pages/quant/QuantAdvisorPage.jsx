@@ -11,14 +11,15 @@
  * orders (see ADVISOR_SYSTEM_INSTRUCTION in backend/services/quant_agent.py).
  *
  * Shows the raw module numbers (composite_score/signal, support levels,
- * Fokker-Planck VaR, SDE scenarios/particle-filter weights) alongside the
- * streamed text, not just the narrative.
+ * Fokker-Planck VaR, SDE scenarios/particle-filter weights, and the
+ * ParameterField jump law λⱼ/μ_J/σ_J with its sentiment deformation ψ)
+ * alongside the streamed text, not just the narrative.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ShieldAlert, Sparkles, Loader2 } from "lucide-react";
 
-import { PageHeader, Panel, StatusBadge, StatTile } from "../../components/quant/shared/primitives";
+import { PageHeader, Panel, StatusBadge, StatTile, sentimentTone } from "../../components/quant/shared/primitives";
 import { SignalPill } from "../../components/quant/predict/PredictShared";
 import { useTicker } from "../../context/TickerContext";
 import {
@@ -61,6 +62,9 @@ function RawNumbersPanel({ ticker, unified, matrix, sde, loading }) {
     );
     const scenarios = sde?.risk_scenarios;
     const modelWeights = sde?.particle_filter?.model_weights;
+    const pf = unified?.parameter_field;
+    const behavioral = pf?.behavioral;
+    const psi = behavioral?.sentiment_index;
 
     return (
         <Panel title="Numeri grezzi (stesso input dell'agente)" testId="advisor-raw-numbers">
@@ -115,6 +119,35 @@ function RawNumbersPanel({ ticker, unified, matrix, sde, loading }) {
                             sub="peso assegnato a ciascun regime SDE — jump alto = comportamento a salti"
                             tone={modelWeights?.jump > 0.4 ? "warning" : "neutral"}
                             testId="advisor-sde-weights-tile"
+                        />
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-[#1B2335] grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <StatTile
+                            label="Salti Merton λⱼ · μ_J · σ_J"
+                            value={pf ? `${fmt(pf.lambda_j, 2)} · ${fmtPct(pf.jump_mu, 1)} · ${fmtPct(pf.jump_sigma, 1)}` : "—"}
+                            sub={pf ? `intensità annua · media e dev. std del log-salto Y — salto medio E[e^Y−1] ${fmtPct(pf.jump_mean_relative, 2)}` : "—"}
+                            tone={sentimentTone(psi) === "negative" ? "negative" : "neutral"}
+                            testId="advisor-jump-law-tile"
+                        />
+                        <StatTile
+                            label="Sentiment ψ"
+                            value={behavioral ? fmt(psi, 2) : "—"}
+                            sub={behavioral
+                                ? (behavioral.applied
+                                    ? "deformazione attiva su κ, θ, λⱼ, μ_J, σ_J (−1 panico · +1 esuberanza)"
+                                    : "neutro — ParameterField puramente geometrico")
+                                : "—"}
+                            tone={sentimentTone(psi)}
+                            testId="advisor-sentiment-tile"
+                        />
+                        <StatTile
+                            label="κ · θ (geometria → ψ)"
+                            value={pf ? `${fmt(pf.kappa, 2)} · ${fmt(pf.theta, 2)}` : "—"}
+                            sub={behavioral && behavioral.kappa_geom != null
+                                ? `base geometrica κ₀ ${fmt(behavioral.kappa_geom, 2)} · θ₀ ${fmt(behavioral.theta_geom, 2)} · λ₀ ${fmt(behavioral.lambda_j_geom, 2)}`
+                                : "—"}
+                            tone="neutral"
+                            testId="advisor-reversion-tile"
                         />
                     </div>
                 </>

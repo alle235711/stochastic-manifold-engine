@@ -9,6 +9,8 @@
 import React from "react";
 import { RefreshCw } from "lucide-react";
 
+import { sentimentTone, toneColor } from "../shared/primitives";
+
 export const SIGNAL_META = {
     STRONG_LONG: { color: "#00E5C0", label: "STRONG LONG" },
     LONG: { color: "#22D3A8", label: "LONG" },
@@ -229,18 +231,37 @@ export const PredictControls = ({
     </div>
 );
 
-/** Parameter-field debug panel (mu / sigma / lambda_j / kappa / theta + inputs). */
+const fmtPct = (v, d = 2) =>
+    v == null || Number.isNaN(Number(v)) ? "—" : `${(100 * Number(v)).toFixed(d)}%`;
+const fmtPctSigned = (v, d = 2) =>
+    v == null || Number.isNaN(Number(v)) ? "—" : `${Number(v) >= 0 ? "+" : ""}${fmtPct(v, d)}`;
+
+/** Parameter-field debug panel (mu / sigma / jump law / kappa / theta + inputs + sentiment). */
 export const ParameterFieldPanel = ({ field }) => {
     if (!field) return null;
     const inputs = field.inputs || {};
+    const behavioral = field.behavioral || null;
+    const psi = behavioral?.sentiment_index;
     const rows = [
         ["μ (drift @ price)", fmtNum(field.mu, 4)],
         ["σ (annual vol)", fmtNum(field.sigma, 4)],
         ["σ base", fmtNum(field.sigma_base, 4)],
         ["λⱼ (jump intensity)", fmtNum(field.lambda_j, 4)],
+        ["μ_J (log-jump mean)", fmtPctSigned(field.jump_mu, 2)],
+        ["σ_J (log-jump std)", fmtPct(field.jump_sigma, 2)],
+        ["E[e^Y − 1] (mean jump)", fmtPctSigned(field.jump_mean_relative, 2)],
         ["κ (reversion)", fmtNum(field.kappa, 4)],
         ["θ (long-run mean)", fmtNum(field.theta, 2)],
     ];
+    const behavioralRows = behavioral
+        ? [
+            ["ψ (sentiment)", fmtNum(psi, 2)],
+            ["deformation", behavioral.applied ? "active" : "inactive"],
+            ["κ₀ (geometric)", fmtNum(behavioral.kappa_geom, 4)],
+            ["θ₀ (geometric)", fmtNum(behavioral.theta_geom, 2)],
+            ["λ₀ (geometric)", fmtNum(behavioral.lambda_j_geom, 4)],
+        ]
+        : [];
     const geoRows = [
         ["obstruction H¹", fmtNum(inputs.obstruction_index, 3)],
         ["convergence σ", fmtNum(inputs.convergence_score, 3)],
@@ -276,6 +297,24 @@ export const ParameterFieldPanel = ({ field }) => {
                         </div>
                     ))}
                 </div>
+                {behavioralRows.length > 0 && (
+                    <>
+                        <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-slate-500 mt-5 mb-3">
+                            Behavioral deformation (ψ)
+                        </div>
+                        <div className="space-y-1.5" data-testid="parameter-field-behavioral">
+                            {behavioralRows.map(([k, v]) => (
+                                <div key={k} className="flex justify-between text-[12px] font-mono border-b border-[#141B2A] pb-1">
+                                    <span className="text-slate-500">{k}</span>
+                                    <span style={{ color: k.startsWith("ψ") ? toneColor(sentimentTone(psi)) : undefined }}
+                                          className={k.startsWith("ψ") ? "" : "text-slate-200"}>
+                                        {v}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     );

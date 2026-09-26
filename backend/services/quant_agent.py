@@ -656,6 +656,7 @@ class QuantAgentService:
         include_rd_models: bool = False,
         commission_per_trade_eur: Optional[float] = None,
         cohort_id: Optional[str] = None,
+        sentiment_index: float = 0.0,
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         Async generator streaming the Quant Advisor's response over the FULL
@@ -671,6 +672,13 @@ class QuantAgentService:
         (see advisor_journal.log_prediction) — used by automation/
         auto_screener.py's weekly batch run; left None (default) for
         interactive calls.
+
+        `sentiment_index` ψ ∈ [-1, 1] is forwarded to the unified predictive
+        engine (ParameterField deformation). ψ ≠ 0 is a user-imposed
+        counterfactual, not the observed market state: the predictive block
+        carries a `behavioral_scenario` flag for the LLM, and the response is
+        NOT auto-logged to the empirical journal (its outcome cannot be
+        verified against a regime the market did not actually exhibit).
 
         Separate from systemic_analyze(): different system instruction
         (ADVISOR_SYSTEM_INSTRUCTION, calibrated for a ~1000 EUR retail
@@ -702,6 +710,7 @@ class QuantAgentService:
                 commission_per_trade_eur=commission_per_trade_eur,
                 tier_c=tier_c,
                 capital_eur=capital_eur,
+                sentiment_index=sentiment_index,
             )
         except Exception as exc:
             logger.exception("[advisor] context build failed for %s", ticker)
@@ -742,6 +751,12 @@ class QuantAgentService:
         # latency to the user-facing stream; the sync file write itself runs
         # off the event loop via to_thread.
         full_text = "".join(full_text_parts)
+        if round(float(sentiment_index), 4) != 0.0:
+            logger.info(
+                "[advisor] %s: counterfactual sentiment ψ=%.4f — response not logged "
+                "to the empirical advisor journal", ticker, sentiment_index,
+            )
+            return
         asyncio.create_task(
             asyncio.to_thread(
                 advisor_journal.log_prediction,

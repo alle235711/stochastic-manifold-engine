@@ -9,7 +9,7 @@
 import React from "react";
 import { RefreshCw } from "lucide-react";
 
-import { sentimentTone, toneColor } from "../shared/primitives";
+import { SentimentSlider, sentimentTone, toneColor } from "../shared/primitives";
 
 export const SIGNAL_META = {
     STRONG_LONG: { color: "#00E5C0", label: "STRONG LONG" },
@@ -186,10 +186,15 @@ export const PredictControls = ({
     onHorizonChange,
     gamma,
     onGammaChange,
+    sentiment,
+    onSentimentChange,
     onRefresh,
     loading,
 }) => (
     <div className="flex flex-wrap items-center gap-3">
+        {onSentimentChange ? (
+            <SentimentSlider value={sentiment} onCommit={onSentimentChange} testId="predict-sentiment-slider" />
+        ) : null}
         {onGammaChange ? (
             <label className="flex items-center gap-2 px-3 py-2 border border-[#1B2335] bg-[#0A0F1C]">
                 <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">

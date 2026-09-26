@@ -7,7 +7,16 @@
  * pages stay declarative and the same vocabulary is reused across all 8 rooms.
  */
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import * as SliderPrimitive from "@radix-ui/react-slider";
+
+import {
+    SENTIMENT_MAX,
+    SENTIMENT_MIN,
+    SENTIMENT_STEP,
+    quantizeSentiment,
+    sentimentLabel,
+} from "../../../lib/sentiment";
 
 // Shared palette tokens (kept in JS so charts + inline styles can reuse them).
 export const PALETTE = {
@@ -358,5 +367,79 @@ export const Legend = ({ items }) => (
         ))}
     </div>
 );
+
+/**
+ * Diverging slider for the collective-sentiment index ψ ∈ [-1, 1].
+ *
+ * Two-level state, so dragging never floods the backend with PDE solves:
+ *   - `draft` follows the thumb (onValueChange) and only re-renders this control;
+ *   - `onCommit(ψ)` fires once on pointer release / key press (onValueCommit),
+ *     with ψ quantized to the 0.1 lattice and only if it differs from `value`.
+ * `value` is the committed ψ owned by the parent; an external change is
+ * mirrored into `draft` (same-value updates are bail-outs, so no render loop).
+ */
+export const SentimentSlider = ({ value = 0, onCommit, disabled = false, testId = "sentiment-slider" }) => {
+    const committed = quantizeSentiment(value);
+    const [draft, setDraft] = useState(committed);
+    useEffect(() => {
+        setDraft(committed);
+    }, [committed]);
+
+    const commit = (next) => {
+        const q = quantizeSentiment(next);
+        setDraft(q);
+        if (q !== committed && onCommit) onCommit(q);
+    };
+    const color = toneColor(sentimentTone(draft));
+    const shown = `${draft > 0 ? "+" : ""}${draft.toFixed(1)}`;
+
+    return (
+        <div
+            className="flex items-center gap-3 px-3 py-2 border border-[#1B2335] bg-[#0A0F1C]"
+            data-testid={testId}
+            title="Sentiment collettivo ψ: deforma κ, θ, λⱼ, μ_J, σ_J del ParameterField. −1 panico (salti più frequenti, più profondi e più dispersi) · +1 esuberanza (κ decade, disaccoppiamento dall'equilibrio)."
+        >
+            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">Sentiment ψ</span>
+            <SliderPrimitive.Root
+                min={SENTIMENT_MIN}
+                max={SENTIMENT_MAX}
+                step={SENTIMENT_STEP}
+                value={[draft]}
+                onValueChange={(v) => setDraft(quantizeSentiment(v[0]))}
+                onValueCommit={(v) => commit(v[0])}
+                disabled={disabled}
+                className="relative flex w-40 h-4 touch-none select-none items-center"
+                aria-label="Sentiment index"
+            >
+                <SliderPrimitive.Track
+                    className="relative h-1 w-full grow"
+                    style={{ background: `linear-gradient(90deg, ${PALETTE.danger} 0%, ${PALETTE.borderStrong} 50%, ${PALETTE.warn} 100%)` }}
+                >
+                    <span aria-hidden="true" className="absolute left-1/2 -top-1 h-3 w-px bg-slate-400" />
+                </SliderPrimitive.Track>
+                <SliderPrimitive.Thumb
+                    data-testid={`${testId}-thumb`}
+                    className="block h-3.5 w-3.5 rounded-full border-2 bg-[#070B14] focus:outline-none focus-visible:ring-1 focus-visible:ring-slate-400 disabled:opacity-50"
+                    style={{ borderColor: color }}
+                />
+            </SliderPrimitive.Root>
+            <span data-testid={`${testId}-value`} className="text-[11px] font-mono w-9 text-right" style={{ color }}>
+                {shown}
+            </span>
+            <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600 w-[4.5rem]">
+                {sentimentLabel(draft)}
+            </span>
+            <button
+                type="button"
+                onClick={() => commit(0)}
+                disabled={disabled || (committed === 0 && draft === 0)}
+                data-testid={`${testId}-reset`}
+                className="text-[9px] font-mono uppercase tracking-wider text-slate-500 hover:text-white disabled:opacity-30 transition-colors"
+            >
+                reset
+            </button>
+        </div>
+    );
+};
 
 export default Panel;

@@ -19,7 +19,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ShieldAlert, Sparkles, Loader2 } from "lucide-react";
 
-import { PageHeader, Panel, StatusBadge, StatTile, sentimentTone } from "../../components/quant/shared/primitives";
+import { PageHeader, Panel, SentimentSlider, StatusBadge, StatTile, sentimentTone } from "../../components/quant/shared/primitives";
 import { SignalPill } from "../../components/quant/predict/PredictShared";
 import { useTicker } from "../../context/TickerContext";
 import {
@@ -164,6 +164,8 @@ const QuantAdvisorPage = () => {
     const [commissionPerTradeEur, setCommissionPerTradeEur] = useState(null);
     const [query, setQuery] = useState("");
     const [includeRdModels, setIncludeRdModels] = useState(false);
+    // Committed sentiment ψ: drives both the raw-numbers unified fetch and the advisor stream.
+    const [sentiment, setSentiment] = useState(0);
     const [status, setStatus] = useState(null);
     const [streaming, setStreaming] = useState(false);
     const [text, setText] = useState("");
@@ -175,6 +177,7 @@ const QuantAdvisorPage = () => {
     const [matrix, setMatrix] = useState(null);
     const [sde, setSde] = useState(null);
     const [rawLoading, setRawLoading] = useState(false);
+    const [unifiedLoading, setUnifiedLoading] = useState(false);
 
     useEffect(() => {
         fetchQuantAgentStatus()
@@ -190,18 +193,17 @@ const QuantAdvisorPage = () => {
             .catch(() => setStatus({ configured: false, model: null }));
     }, []);
 
+    // Sentiment-independent raw numbers: refetched only when the ticker changes.
     useEffect(() => {
         let cancelled = false;
         setRawLoading(true);
         Promise.all([
-            fetchPredictUnified(ticker).catch(() => null),
             fetchSupportMatrix(ticker).catch(() => null),
             fetchEnsembleSdeForecast(ticker, "2y", {
                 forecast_horizon: 6, n_paths: 1000, n_particles: 300, rolling_window: 60,
             }).catch(() => null),
-        ]).then(([predictRes, matrixRes, sdeRes]) => {
+        ]).then(([matrixRes, sdeRes]) => {
             if (cancelled) return;
-            setUnified(predictRes?.result || null);
             setMatrix(matrixRes || null);
             setSde(sdeRes?.result || null);
             setRawLoading(false);
@@ -210,6 +212,23 @@ const QuantAdvisorPage = () => {
             cancelled = true;
         };
     }, [ticker]);
+
+    // Unified predictive engine: depends on ψ. The cleanup flag discards the
+    // response of a superseded (ticker, ψ) request.
+    useEffect(() => {
+        let cancelled = false;
+        setUnifiedLoading(true);
+        fetchPredictUnified(ticker, { sentimentIndex: sentiment })
+            .catch(() => null)
+            .then((predictRes) => {
+                if (cancelled) return;
+                setUnified(predictRes?.result || null);
+                setUnifiedLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [ticker, sentiment]);
 
     const stop = useCallback(() => {
         if (controllerRef.current) {
@@ -233,6 +252,7 @@ const QuantAdvisorPage = () => {
                 capital_eur: capitalEur || undefined,
                 include_rd_models: includeRdModels,
                 commission_per_trade_eur: commissionPerTradeEur != null ? commissionPerTradeEur : undefined,
+                sentiment_index: sentiment,
             },
             (ev) => {
                 if (ev.type === "context") {
@@ -254,7 +274,7 @@ const QuantAdvisorPage = () => {
                 }
             },
         );
-    }, [ticker, query, capitalEur, commissionPerTradeEur, includeRdModels, stop]);
+    }, [ticker, query, capitalEur, commissionPerTradeEur, includeRdModels, sentiment, stop]);
 
     useEffect(() => () => stop(), [stop]);
 
@@ -284,7 +304,7 @@ const QuantAdvisorPage = () => {
                 {status?.model ? <span>model · {status.model}</span> : null}
             </div>
 
-            <RawNumbersPanel ticker={ticker} unified={unified} matrix={matrix} sde={sde} loading={rawLoading} />
+            <RawNumbersPanel ticker={ticker} unified={unified} matrix={matrix} sde={sde} loading={rawLoading || unifiedLoading} />
 
             <Panel title="Quant Advisor · Gemini" className="mt-6" testId="advisor-query-panel">
                 <div className="flex flex-col gap-3">
@@ -333,6 +353,7 @@ const QuantAdvisorPage = () => {
                             />
                             Includi modelli geometrici sperimentali (più lento, analisi più approfondita)
                         </label>
+                        <SentimentSlider value={sentiment} onCommit={setSentiment} disabled={streaming} testId="advisor-sentiment-slider" />
                         <div className="flex-1" />
                         {streaming ? (
                             <button
@@ -357,6 +378,17 @@ const QuantAdvisorPage = () => {
                             </button>
                         )}
                     </div>
+
+                    {sentiment !== 0 ? (
+                        <div
+                            data-testid="advisor-counterfactual-note"
+                            className="border border-[#FFB020]/40 bg-[#FFB020]/[0.06] px-3 py-2 text-[11px] font-mono text-[#FFB020]/90"
+                        >
+                            Scenario controfattuale ψ = {sentiment > 0 ? "+" : ""}{sentiment.toFixed(1)}: il motore predittivo usa
+                            coefficienti deformati dal sentiment impostato, non la stima geometrica di base. L'analisi non viene
+                            registrata nel journal di validazione empirica.
+                        </div>
+                    ) : null}
 
                     <textarea
                         value={query}

@@ -133,6 +133,11 @@ The Dislocation Hunter *does not* use the M0/M2 stack for Stage 1 — it inlines
 ### Math models (`models/`)
 All pure functions: `run_*(...)` → `Dict`. No state, no I/O, no DB. The route handlers call them via `asyncio.to_thread()` since they are CPU-bound. Validated signal families (SDE/Fokker-Planck/HJB/TDA/holomorphic) have been tested across eleven backtests and found to be **noise or non-alpha** — they are used as advisory context, not signals.
 
+### Metric-graph Schrödinger operator (`models/metric_graph/`)
+Pure package (`core`/`secular`/`fem`/`eigensolver`/`potential`/`graph`/`observables`) computing the spectrum of H = −d²/dx² + V on the correlation metric graph with Kirchhoff–Neumann vertices: build the graph (MP-clipped correlation → distance → MST + ⌈N/5⌉ extra edges → contraction of sub-δ edges), put a Corwin–Schultz illiquidity potential V ∝ 1/D scaled by Λ, solve by P1 FEM + Richardson, and report topology (β₁), spectrum, per-mode localization/IPR/nodal surplus and heat trace. `secular.py` is the exact bond-scattering reference the FEM is validated against. `services/metric_graph_service.py` does the OHLCV fetch/alignment (`load_metric_graph_inputs` + `run_metric_graph_analysis`).
+
+Exposed via **`GET /api/spectral/metric-graph`** (`routes/spectral.py`, distinct from the existing `/spectral/quantum-graph`). Purpose: descriptive — the ground state's L² mass is a *model hypothesis* about where systemic fragility concentrates, not a trading signal. Two caches: **data 900 s** keyed by `(sorted symbols, lookback_days)` so moving Λ never re-downloads; **result 60 s** keyed by every solve parameter. Params: `ticker`, `symbols` (5–50, overrides the peer basket), `n_peers` [5,50], `Lambda` (alias, [0,100]; 0 ⇒ V≡0 reference), `m` [0,200] (None ⇒ ⌈N/5⌉), `k` [2,50], `lookback_days` [90,1260], `mp_clip`, `potential_mode` (`linear`|`edge_constant`). Frontend: `/spectral/metric-graph` → `MetricGraphPage`.
+
 ### Journal
 - **Entries**: append-only JSON at `backend/journal/entries.json`
 - **Advisor verification**: `journal/advisor_verification.py` runs on a schedule; checks Gemini prediction outcomes against actual prices

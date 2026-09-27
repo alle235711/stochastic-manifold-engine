@@ -59,7 +59,9 @@ def _solve_block(A: csr_matrix, M: csr_matrix, k: int, dense: bool
     # index-wise Richardson pairing. The caller truncates back to k.
     kk_ext = min(2 * kk + 8, n - 1)
     ncv = min(n, max(2 * kk_ext + 1, 40))
-    w, V = eigsh(A, k=kk_ext, M=M, sigma=-1.0, which="LM", ncv=ncv, tol=1e-10)
+    # fixed ARPACK start vector → deterministic output across runs
+    v0 = np.random.default_rng(0).standard_normal(n)
+    w, V = eigsh(A, k=kk_ext, M=M, sigma=-1.0, which="LM", ncv=ncv, tol=1e-10, v0=v0)
     order = np.argsort(w)
     return w[order], V[:, order]
 
@@ -181,6 +183,7 @@ def solve_metric_graph(
             "eigenvalues": lam_fine,
             "multiplicities": mult,
             "eigenvectors": fine["eigenvectors"],
+            "system": fine_sys,
             "diagnostics": diagnostics,
             "warnings": warnings,
         }
@@ -222,6 +225,7 @@ def solve_metric_graph(
         "eigenvalues": lam_R,                 # Richardson-extrapolated
         "multiplicities": mult,
         "eigenvectors": fine["eigenvectors"],  # on the h/2 mesh
+        "system": fine_sys,                    # fine FemSystem (for observables)
         "diagnostics": diagnostics,
         "warnings": warnings,
     }

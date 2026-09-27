@@ -64,6 +64,9 @@ def test_strict_json_and_keys(base):
     assert np.shape(ad["energies"]) == (T_dyn, 4)
     assert np.shape(ad["c"]) == (T_dyn, 4)
     assert len(ad["gap"]) == T_dyn and len(ad["A"]) == T_dyn - 1
+    assert min(ad["instantaneous_gap"]) > 0
+    assert (ad["tracked_off_ground_days"] > 0) == any(
+        "instantaneous ground" in w for w in base["warnings"])
     for cross in ad["near_crossings"]:
         assert set(cross) == {"index", "gap_min", "A_max", "c0_before",
                               "c0_after"}
@@ -193,6 +196,7 @@ def test_end_to_end_causality(data):
             "A": ad["A"][:n],                        # A[k] needs H_{k+1}
             "c": ad["c"][:n + 1],
             "ground": ad["ground_fidelity"][:n + 1],
+            "igap": ad["instantaneous_gap"][:n + 1],
             "crossings": [c for c in ad["near_crossings"]
                           if c["index"] <= n - 1],
             "expect": {k: {s: v[s][:n + 1] for s in v}

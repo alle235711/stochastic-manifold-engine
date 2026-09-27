@@ -248,6 +248,14 @@ def run_quantum_dynamics(
     c = adiabatic_populations(tr["vectors"], states)
     c_all = adiabatic_populations(Phi, states)
     crossings = near_crossings(gaps, A, c[:, 0], float(p["a_threshold"]))
+    off_ground = int(np.sum(tr["index"][:, 0] != 0))
+    if off_ground:
+        warnings.append(
+            f"tracked level 0 is not the instantaneous ground state on "
+            f"{off_ground} of {T_dyn} days (sudden switches followed "
+            "diabatically): the tracked gap can be negative there; "
+            "ground_fidelity and instantaneous_gap refer to the "
+            "instantaneous ground state")
 
     # ── asset-basis observables ────────────────────────────────────────────
     pop = asset_populations(states)
@@ -356,6 +364,8 @@ def run_quantum_dynamics(
             "A": A,
             "c": c,
             "ground_fidelity": c_all[:, 0],
+            "instantaneous_gap": E[:, 1] - E[:, 0],
+            "tracked_off_ground_days": off_ground,
             "continuity_min": float(np.min(tr["continuity"])),
             "a_threshold": float(p["a_threshold"]),
             "near_crossings": crossings,

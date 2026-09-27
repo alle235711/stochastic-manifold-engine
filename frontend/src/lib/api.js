@@ -1,4 +1,5 @@
 import axios from "axios";
+import { quantizeSentiment } from "./sentiment";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "http://localhost:8000";
 export const API = `${BACKEND_URL}/api`;
@@ -345,19 +346,23 @@ export async function fetchConvergence(ticker, { days = 90, horizon = "medium" }
 // ---------------------------------------------------------------------------
 const PREDICT_TIMEOUT = 180000; // geometry + PDE solves over live data
 
-/** Forward price probability density (Fokker-Planck PDE solver). */
-export async function fetchPredictFokkerPlanck(ticker, { horizon = "medium", days = 90 } = {}) {
+/**
+ * Forward price probability density (Fokker-Planck PDE solver).
+ * `sentimentIndex` ψ ∈ [-1, 1] deforms the ParameterField (sent as the
+ * `sentiment_index` query parameter, quantized to the 0.1 slider lattice).
+ */
+export async function fetchPredictFokkerPlanck(ticker, { horizon = "medium", days = 90, sentimentIndex = 0 } = {}) {
     const { data } = await axios.get(`${API}/predict/fokker-planck`, {
-        params: { ticker, horizon, days },
+        params: { ticker, horizon, days, sentiment_index: quantizeSentiment(sentimentIndex) },
         timeout: PREDICT_TIMEOUT,
     });
     return data;
 }
 
 /** Optimal holding policy (Hamilton-Jacobi-Bellman value function). */
-export async function fetchPredictHjb(ticker, { horizon = "medium", gamma = 2.0, days = 90 } = {}) {
+export async function fetchPredictHjb(ticker, { horizon = "medium", gamma = 2.0, days = 90, sentimentIndex = 0 } = {}) {
     const { data } = await axios.get(`${API}/predict/hjb`, {
-        params: { ticker, horizon, gamma, days },
+        params: { ticker, horizon, gamma, days, sentiment_index: quantizeSentiment(sentimentIndex) },
         timeout: PREDICT_TIMEOUT,
     });
     return data;
@@ -382,9 +387,9 @@ export async function fetchPredictHolomorphic(ticker, { horizon = "medium", days
 }
 
 /** Unified composite predictive signal (all 4 modules synthesized). */
-export async function fetchPredictUnified(ticker, { horizon = "medium", gamma = 2.0, days = 90 } = {}) {
+export async function fetchPredictUnified(ticker, { horizon = "medium", gamma = 2.0, days = 90, sentimentIndex = 0 } = {}) {
     const { data } = await axios.get(`${API}/predict/unified`, {
-        params: { ticker, horizon, gamma, days },
+        params: { ticker, horizon, gamma, days, sentiment_index: quantizeSentiment(sentimentIndex) },
         timeout: PREDICT_TIMEOUT,
     });
     return data;
@@ -640,7 +645,7 @@ export function streamQuantAgentAnalyze(
 export function streamQuantAdvisor(
     {
         ticker, query, capital_eur, horizon = "medium", days = 90, lookback_days = 252,
-        tier_c, include_rd_models = false, commission_per_trade_eur,
+        tier_c, include_rd_models = false, commission_per_trade_eur, sentiment_index = 0,
     },
     onEvent,
 ) {
@@ -652,7 +657,7 @@ export function streamQuantAdvisor(
                 headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
                 body: JSON.stringify({
                     ticker, query, capital_eur, horizon, days, lookback_days, tier_c, include_rd_models,
-                    commission_per_trade_eur,
+                    commission_per_trade_eur, sentiment_index: quantizeSentiment(sentiment_index),
                 }),
                 signal: ctrl.signal,
             });

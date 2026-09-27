@@ -4,7 +4,7 @@
  * and the policy map a*(x) over the price grid, with adjustable risk aversion.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
     ResponsiveContainer,
@@ -32,6 +32,7 @@ import {
 import { useHorizon } from "../../context/HorizonContext";
 import { useTicker } from "../../context/TickerContext";
 import { fetchPredictHjb } from "../../lib/api";
+import { quantizeSentiment } from "../../lib/sentiment";
 
 const fmt = (v, d = 2) => (v == null || Number.isNaN(Number(v)) ? "\u2014" : Number(v).toFixed(d));
 const ACTION_NAME = { "-1": "SHORT", "0": "FLAT", "1": "LONG" };
@@ -47,19 +48,26 @@ const HjbPolicyPage = () => {
     const [error, setError] = useState(null);
     const [localHorizon, setLocalHorizon] = useState(horizon);
     const [gamma, setGamma] = useState(2.0);
+    // Committed sentiment ψ (the slider commits on release/key press only);
+    // seeded from ?sentiment_index=… so the dashboard link carries ψ across.
+    const [sentiment, setSentiment] = useState(() => quantizeSentiment(searchParams.get("sentiment_index")));
+    // Monotone request id: a slower response for a superseded (ticker, horizon,
+    // γ, ψ) must never overwrite the latest one.
+    const requestSeq = useRef(0);
 
     const load = useCallback(async () => {
+        const seq = ++requestSeq.current;
         setLoading(true);
         setError(null);
         try {
-            const res = await fetchPredictHjb(ticker, { horizon: localHorizon, gamma });
-            setData(res?.result || null);
+            const res = await fetchPredictHjb(ticker, { horizon: localHorizon, gamma, sentimentIndex: sentiment });
+            if (seq === requestSeq.current) setData(res?.result || null);
         } catch (err) {
-            setError(err?.response?.data?.detail || err.message || "Errore caricamento");
+            if (seq === requestSeq.current) setError(err?.response?.data?.detail || err.message || "Errore caricamento");
         } finally {
-            setLoading(false);
+            if (seq === requestSeq.current) setLoading(false);
         }
-    }, [ticker, localHorizon, gamma]);
+    }, [ticker, localHorizon, gamma, sentiment]);
 
     useEffect(() => {
         load();
@@ -86,6 +94,8 @@ const HjbPolicyPage = () => {
                         onHorizonChange={setLocalHorizon}
                         gamma={gamma}
                         onGammaChange={setGamma}
+                        sentiment={sentiment}
+                        onSentimentChange={setSentiment}
                         onRefresh={load}
                         loading={loading}
                     />
@@ -96,6 +106,12 @@ const HjbPolicyPage = () => {
                 <span>Ticker: <strong className="text-slate-200">{ticker}</strong></span>
                 {price != null && <span>Spot: <strong className="text-slate-200">{fmt(price)}</strong></span>}
                 {data && <StatusBadge status={data.degraded ? "mock" : "live"} />}
+                {data?.parameter_field?.behavioral?.applied && (
+                    <span data-testid="hjb-counterfactual-badge" className="text-[#FFB020]"
+                        title="Coefficienti HJB deformati dal sentiment ψ impostato: scenario ipotetico, non la stima geometrica di base.">
+                        scenario controfattuale · ψ = {fmt(data.parameter_field.behavioral.sentiment_index, 1)}
+                    </span>
+                )}
             </div>
 
             {error && <div className="mb-6"><ErrorBlock error={error} testId="hjb-error" /></div>}

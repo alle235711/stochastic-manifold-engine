@@ -11,14 +11,15 @@
  * orders (see ADVISOR_SYSTEM_INSTRUCTION in backend/services/quant_agent.py).
  *
  * Shows the raw module numbers (composite_score/signal, support levels,
- * Fokker-Planck VaR, SDE scenarios/particle-filter weights) alongside the
- * streamed text, not just the narrative.
+ * Fokker-Planck VaR, SDE scenarios/particle-filter weights, and the
+ * ParameterField jump law λⱼ/μ_J/σ_J with its sentiment deformation ψ)
+ * alongside the streamed text, not just the narrative.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ShieldAlert, Sparkles, Loader2 } from "lucide-react";
 
-import { PageHeader, Panel, StatusBadge, StatTile } from "../../components/quant/shared/primitives";
+import { PageHeader, Panel, SentimentSlider, StatusBadge, StatTile, sentimentTone } from "../../components/quant/shared/primitives";
 import { SignalPill } from "../../components/quant/predict/PredictShared";
 import { useTicker } from "../../context/TickerContext";
 import {
@@ -61,6 +62,9 @@ function RawNumbersPanel({ ticker, unified, matrix, sde, loading }) {
     );
     const scenarios = sde?.risk_scenarios;
     const modelWeights = sde?.particle_filter?.model_weights;
+    const pf = unified?.parameter_field;
+    const behavioral = pf?.behavioral;
+    const psi = behavioral?.sentiment_index;
 
     return (
         <Panel title="Numeri grezzi (stesso input dell'agente)" testId="advisor-raw-numbers">
@@ -117,6 +121,35 @@ function RawNumbersPanel({ ticker, unified, matrix, sde, loading }) {
                             testId="advisor-sde-weights-tile"
                         />
                     </div>
+                    <div className="mt-4 pt-4 border-t border-[#1B2335] grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <StatTile
+                            label="Salti Merton λⱼ · μ_J · σ_J"
+                            value={pf ? `${fmt(pf.lambda_j, 2)} · ${fmtPct(pf.jump_mu, 1)} · ${fmtPct(pf.jump_sigma, 1)}` : "—"}
+                            sub={pf ? `intensità annua · media e dev. std del log-salto Y — salto medio E[e^Y−1] ${fmtPct(pf.jump_mean_relative, 2)}` : "—"}
+                            tone={sentimentTone(psi) === "negative" ? "negative" : "neutral"}
+                            testId="advisor-jump-law-tile"
+                        />
+                        <StatTile
+                            label="Sentiment ψ"
+                            value={behavioral ? fmt(psi, 2) : "—"}
+                            sub={behavioral
+                                ? (behavioral.applied
+                                    ? "deformazione attiva su κ, θ, λⱼ, μ_J, σ_J (−1 panico · +1 esuberanza)"
+                                    : "neutro — ParameterField puramente geometrico")
+                                : "—"}
+                            tone={sentimentTone(psi)}
+                            testId="advisor-sentiment-tile"
+                        />
+                        <StatTile
+                            label="κ · θ (geometria → ψ)"
+                            value={pf ? `${fmt(pf.kappa, 2)} · ${fmt(pf.theta, 2)}` : "—"}
+                            sub={behavioral && behavioral.kappa_geom != null
+                                ? `base geometrica κ₀ ${fmt(behavioral.kappa_geom, 2)} · θ₀ ${fmt(behavioral.theta_geom, 2)} · λ₀ ${fmt(behavioral.lambda_j_geom, 2)}`
+                                : "—"}
+                            tone="neutral"
+                            testId="advisor-reversion-tile"
+                        />
+                    </div>
                 </>
             )}
         </Panel>
@@ -131,6 +164,8 @@ const QuantAdvisorPage = () => {
     const [commissionPerTradeEur, setCommissionPerTradeEur] = useState(null);
     const [query, setQuery] = useState("");
     const [includeRdModels, setIncludeRdModels] = useState(false);
+    // Committed sentiment ψ: drives both the raw-numbers unified fetch and the advisor stream.
+    const [sentiment, setSentiment] = useState(0);
     const [status, setStatus] = useState(null);
     const [streaming, setStreaming] = useState(false);
     const [text, setText] = useState("");
@@ -142,6 +177,7 @@ const QuantAdvisorPage = () => {
     const [matrix, setMatrix] = useState(null);
     const [sde, setSde] = useState(null);
     const [rawLoading, setRawLoading] = useState(false);
+    const [unifiedLoading, setUnifiedLoading] = useState(false);
 
     useEffect(() => {
         fetchQuantAgentStatus()
@@ -157,18 +193,17 @@ const QuantAdvisorPage = () => {
             .catch(() => setStatus({ configured: false, model: null }));
     }, []);
 
+    // Sentiment-independent raw numbers: refetched only when the ticker changes.
     useEffect(() => {
         let cancelled = false;
         setRawLoading(true);
         Promise.all([
-            fetchPredictUnified(ticker).catch(() => null),
             fetchSupportMatrix(ticker).catch(() => null),
             fetchEnsembleSdeForecast(ticker, "2y", {
                 forecast_horizon: 6, n_paths: 1000, n_particles: 300, rolling_window: 60,
             }).catch(() => null),
-        ]).then(([predictRes, matrixRes, sdeRes]) => {
+        ]).then(([matrixRes, sdeRes]) => {
             if (cancelled) return;
-            setUnified(predictRes?.result || null);
             setMatrix(matrixRes || null);
             setSde(sdeRes?.result || null);
             setRawLoading(false);
@@ -177,6 +212,23 @@ const QuantAdvisorPage = () => {
             cancelled = true;
         };
     }, [ticker]);
+
+    // Unified predictive engine: depends on ψ. The cleanup flag discards the
+    // response of a superseded (ticker, ψ) request.
+    useEffect(() => {
+        let cancelled = false;
+        setUnifiedLoading(true);
+        fetchPredictUnified(ticker, { sentimentIndex: sentiment })
+            .catch(() => null)
+            .then((predictRes) => {
+                if (cancelled) return;
+                setUnified(predictRes?.result || null);
+                setUnifiedLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [ticker, sentiment]);
 
     const stop = useCallback(() => {
         if (controllerRef.current) {
@@ -200,6 +252,7 @@ const QuantAdvisorPage = () => {
                 capital_eur: capitalEur || undefined,
                 include_rd_models: includeRdModels,
                 commission_per_trade_eur: commissionPerTradeEur != null ? commissionPerTradeEur : undefined,
+                sentiment_index: sentiment,
             },
             (ev) => {
                 if (ev.type === "context") {
@@ -221,7 +274,7 @@ const QuantAdvisorPage = () => {
                 }
             },
         );
-    }, [ticker, query, capitalEur, commissionPerTradeEur, includeRdModels, stop]);
+    }, [ticker, query, capitalEur, commissionPerTradeEur, includeRdModels, sentiment, stop]);
 
     useEffect(() => () => stop(), [stop]);
 
@@ -251,7 +304,7 @@ const QuantAdvisorPage = () => {
                 {status?.model ? <span>model · {status.model}</span> : null}
             </div>
 
-            <RawNumbersPanel ticker={ticker} unified={unified} matrix={matrix} sde={sde} loading={rawLoading} />
+            <RawNumbersPanel ticker={ticker} unified={unified} matrix={matrix} sde={sde} loading={rawLoading || unifiedLoading} />
 
             <Panel title="Quant Advisor · Gemini" className="mt-6" testId="advisor-query-panel">
                 <div className="flex flex-col gap-3">
@@ -300,6 +353,7 @@ const QuantAdvisorPage = () => {
                             />
                             Includi modelli geometrici sperimentali (più lento, analisi più approfondita)
                         </label>
+                        <SentimentSlider value={sentiment} onCommit={setSentiment} disabled={streaming} testId="advisor-sentiment-slider" />
                         <div className="flex-1" />
                         {streaming ? (
                             <button
@@ -324,6 +378,17 @@ const QuantAdvisorPage = () => {
                             </button>
                         )}
                     </div>
+
+                    {sentiment !== 0 ? (
+                        <div
+                            data-testid="advisor-counterfactual-note"
+                            className="border border-[#FFB020]/40 bg-[#FFB020]/[0.06] px-3 py-2 text-[11px] font-mono text-[#FFB020]/90"
+                        >
+                            Scenario controfattuale ψ = {sentiment > 0 ? "+" : ""}{sentiment.toFixed(1)}: il motore predittivo usa
+                            coefficienti deformati dal sentiment impostato, non la stima geometrica di base. L'analisi non viene
+                            registrata nel journal di validazione empirica.
+                        </div>
+                    ) : null}
 
                     <textarea
                         value={query}

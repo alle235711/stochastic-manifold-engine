@@ -6,7 +6,7 @@
  * point of the Predictive Mathematics Engine.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Sigma, Gauge as GaugeIcon, Flame, Atom, ArrowUpRight } from "lucide-react";
 
@@ -77,19 +77,25 @@ const PredictiveDashboardPage = () => {
     const [error, setError] = useState(null);
     const [localHorizon, setLocalHorizon] = useState(horizon);
     const [gamma, setGamma] = useState(2.0);
+    // Committed sentiment ψ (the slider commits on release/key press only).
+    const [sentiment, setSentiment] = useState(0);
+    // Monotone request id: a slower response for a superseded (ticker, horizon,
+    // γ, ψ) must never overwrite the latest one.
+    const requestSeq = useRef(0);
 
     const load = useCallback(async () => {
+        const seq = ++requestSeq.current;
         setLoading(true);
         setError(null);
         try {
-            const res = await fetchPredictUnified(ticker, { horizon: localHorizon, gamma });
-            setData(res?.result || null);
+            const res = await fetchPredictUnified(ticker, { horizon: localHorizon, gamma, sentimentIndex: sentiment });
+            if (seq === requestSeq.current) setData(res?.result || null);
         } catch (err) {
-            setError(err?.response?.data?.detail || err.message || "Errore caricamento");
+            if (seq === requestSeq.current) setError(err?.response?.data?.detail || err.message || "Errore caricamento");
         } finally {
-            setLoading(false);
+            if (seq === requestSeq.current) setLoading(false);
         }
-    }, [ticker, localHorizon, gamma]);
+    }, [ticker, localHorizon, gamma, sentiment]);
 
     useEffect(() => {
         load();
@@ -129,6 +135,8 @@ const PredictiveDashboardPage = () => {
                         onHorizonChange={setLocalHorizon}
                         gamma={gamma}
                         onGammaChange={setGamma}
+                        sentiment={sentiment}
+                        onSentimentChange={setSentiment}
                         onRefresh={load}
                         loading={loading}
                     />
@@ -144,6 +152,12 @@ const PredictiveDashboardPage = () => {
                     </span>
                 )}
                 {data && <StatusBadge status={data.degraded ? "mock" : "live"} />}
+                {data?.parameter_field?.behavioral?.applied && (
+                    <span data-testid="unified-counterfactual-badge" className="text-[#FFB020]"
+                        title="Coefficienti SDE/PDE deformati dal sentiment ψ impostato: scenario ipotetico, non la stima geometrica di base.">
+                        scenario controfattuale · ψ = {fmt(data.parameter_field.behavioral.sentiment_index, 1)}
+                    </span>
+                )}
             </div>
 
             {error && <div className="mb-6"><ErrorBlock error={error} testId="unified-error" /></div>}
@@ -234,7 +248,7 @@ const PredictiveDashboardPage = () => {
                         {MODULES.map((m) => (
                             <Link
                                 key={m.key}
-                                to={`${m.path}?ticker=${ticker}`}
+                                to={`${m.path}?ticker=${ticker}${sentiment !== 0 ? `&sentiment_index=${sentiment}` : ""}`}
                                 data-testid={`unified-module-link-${m.key}`}
                                 className="group border border-[#1B2335] bg-[#0E1422] p-5 flex flex-col gap-3 hover:border-[#2A3550] transition-colors"
                             >

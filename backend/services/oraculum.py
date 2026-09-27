@@ -88,6 +88,25 @@ def _compact_convergence(conv: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _compact_hamiltonian(ham: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Trim solve_hjb()'s per-side Hamiltonian decomposition to the two terms that
+    matter for the LLM's regime reasoning: the certainty-equivalent return rate
+    of each side and its jump higher-order (skew/kurtosis) penalty — the part
+    that makes the jump-diffusion policy asymmetric between long and short.
+    """
+    ham = ham or {}
+
+    def _side(side: str) -> Dict[str, Any]:
+        s = ham.get(side) or {}
+        return {
+            "certainty_equivalent": s.get("certainty_equivalent"),
+            "jump_higher_order": s.get("jump_higher_order"),
+        }
+
+    return {"long": _side("long"), "short": _side("short")}
+
+
 def _compact_predictive(payload: Dict[str, Any]) -> Dict[str, Any]:
     result = payload.get("result") or {}
     modules = result.get("modules") or {}
@@ -119,9 +138,14 @@ def _compact_predictive(payload: Dict[str, Any]) -> Dict[str, Any]:
             "current_price": fp.get("current_price"),
         },
         "hjb": {
+            # Mirror solve_hjb()'s own keys verbatim — the previous
+            # value_at_spot / gamma aliases never existed on the result, so the
+            # LLM always saw None for the HJB value and risk aversion.
             "optimal_action": hjb.get("optimal_action"),
-            "value_at_spot": hjb.get("value_at_spot"),
-            "gamma": hjb.get("gamma"),
+            "value_at_current_price": hjb.get("value_at_current_price"),
+            "risk_aversion_used": hjb.get("risk_aversion_used"),
+            "confidence": hjb.get("confidence"),
+            "hamiltonian": _compact_hamiltonian(hjb.get("hamiltonian")),
         },
         "heat_kernel": {
             "cross_asset_risk_score": heat.get("cross_asset_risk_score"),
@@ -133,6 +157,37 @@ def _compact_predictive(payload: Dict[str, Any]) -> Dict[str, Any]:
             "regime": holo.get("regime"),
             "winding_number": holo.get("winding_number"),
         },
+        **_behavioral_scenario(result.get("parameter_field") or {}),
+    }
+
+
+_COUNTERFACTUAL_NOTE = (
+    "COUNTERFACTUAL SCENARIO: the Fokker-Planck/HJB coefficients above were "
+    "deformed by a user-imposed collective-sentiment index psi (not estimated "
+    "from market data). They describe a hypothetical regime, not the "
+    "geometry-implied baseline; say so explicitly in the analysis."
+)
+
+
+def _behavioral_scenario(pf: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Echo of the ParameterField behavioral deformation for the LLM context.
+    Empty when ψ = 0, so the neutral context is byte-identical to the
+    pre-behavioral one.
+    """
+    beh = pf.get("behavioral") or {}
+    if not beh.get("applied"):
+        return {}
+    return {
+        "behavioral_scenario": {
+            "sentiment_index": beh.get("sentiment_index"),
+            "note": _COUNTERFACTUAL_NOTE,
+            "kappa": pf.get("kappa"), "kappa_geom": beh.get("kappa_geom"),
+            "theta": pf.get("theta"), "theta_geom": beh.get("theta_geom"),
+            "lambda_j": pf.get("lambda_j"), "lambda_j_geom": beh.get("lambda_j_geom"),
+            "jump_mu": pf.get("jump_mu"), "jump_sigma": pf.get("jump_sigma"),
+            "jump_mean_relative": pf.get("jump_mean_relative"),
+        }
     }
 
 
@@ -238,8 +293,10 @@ async def _fetch_screener(
     return _compact_screener(raw)
 
 
-async def _fetch_predictive(ticker: str, days: int, horizon: str) -> Dict[str, Any]:
-    payload = await _compute_unified(ticker, horizon, 2.0, days)
+async def _fetch_predictive(ticker: str, days: int, horizon: str,
+                            sentiment_index: float = 0.0) -> Dict[str, Any]:
+    payload = await _compute_unified(ticker, horizon, 2.0, days,
+                                     sentiment_index=round(float(sentiment_index), 4))
     return _compact_predictive(payload)
 
 
@@ -832,6 +889,7 @@ async def get_systemic_context(
     tier_c: Optional[Dict[str, Any]] = None,
     capital_eur: Optional[float] = None,
     commission_per_trade_eur: Optional[float] = None,
+    sentiment_index: float = 0.0,
 ) -> Dict[str, Any]:
     """
     Aggregate compact snapshots from all major quantitative engines.
@@ -859,6 +917,10 @@ async def get_systemic_context(
     `include_rd_models` defaults to False — the 5 R&D geometry models
     (Clique/Sheaf/Affine/Hodge/Quantum) are experimental, not always relevant,
     and their combined output is voluminous. Opt-in only.
+
+    `sentiment_index` ψ ∈ [-1, 1] (default 0.0) is forwarded to the unified
+    predictive engine only; ψ ≠ 0 adds a `behavioral_scenario` block to the
+    predictive snapshot. Every other block is sentiment-independent.
     """
     sym = (ticker or "SPY").strip().upper()
     days = max(30, min(365, int(days)))
@@ -868,7 +930,7 @@ async def get_systemic_context(
     task_specs: List[tuple] = [
         ("convergence", _fetch_convergence(sym, days, horizon)),
         ("screener", _fetch_screener(sym, lookback_days, tier_c)),
-        ("predictive", _fetch_predictive(sym, days, horizon)),
+        ("predictive", _fetch_predictive(sym, days, horizon, sentiment_index)),
         ("regime", _fetch_regime(sym, lookback_days)),
     ]
     if include_backtest:

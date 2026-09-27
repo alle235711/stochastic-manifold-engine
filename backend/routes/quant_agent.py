@@ -89,6 +89,16 @@ class AdvisorRequest(BaseModel):
                     "when omitted) — reflects the user's actual broker cost, e.g. "
                     "0 EUR while inside a free-order package.",
     )
+    sentiment_index: float = Field(
+        0.0,
+        ge=-1.0,
+        le=1.0,
+        description="Collective sentiment ψ ∈ [-1, 1] applied to the unified "
+                    "predictive engine's ParameterField (-1 panic, 0 neutral, "
+                    "+1 exuberance). ψ ≠ 0 makes the analysis a counterfactual "
+                    "scenario: it is flagged as such in the context and is NOT "
+                    "logged to the empirical advisor journal.",
+    )
 
 
 @router.get("/status")
@@ -232,6 +242,7 @@ async def advisor(req: AdvisorRequest):
                 tier_c=req.tier_c,
                 include_rd_models=req.include_rd_models,
                 commission_per_trade_eur=req.commission_per_trade_eur,
+                sentiment_index=req.sentiment_index,
             ):
                 yield f"data: {json.dumps(event)}\n\n"
         except Exception as exc:

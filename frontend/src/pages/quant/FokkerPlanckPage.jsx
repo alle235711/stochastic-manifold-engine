@@ -3,7 +3,7 @@
  * Visualizes p(x, t+1/t+5/t+21) plus prob-up gauges and 95% VaR risk metrics.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
     ResponsiveContainer,
@@ -29,6 +29,7 @@ import {
 import { useHorizon } from "../../context/HorizonContext";
 import { useTicker } from "../../context/TickerContext";
 import { fetchPredictFokkerPlanck } from "../../lib/api";
+import { quantizeSentiment } from "../../lib/sentiment";
 
 const SERIES = [
     { key: "t1", label: "t+1", color: "#4F8BFF" },
@@ -49,19 +50,26 @@ const FokkerPlanckPage = () => {
     const [error, setError] = useState(null);
     const [localHorizon, setLocalHorizon] = useState(horizon);
     const [visible, setVisible] = useState({ t1: true, t5: true, t21: true });
+    // Committed sentiment ψ (the slider commits on release/key press only);
+    // seeded from ?sentiment_index=… so the dashboard link carries ψ across.
+    const [sentiment, setSentiment] = useState(() => quantizeSentiment(searchParams.get("sentiment_index")));
+    // Monotone request id: a slower response for a superseded (ticker, horizon,
+    // ψ) must never overwrite the latest one.
+    const requestSeq = useRef(0);
 
     const load = useCallback(async () => {
+        const seq = ++requestSeq.current;
         setLoading(true);
         setError(null);
         try {
-            const res = await fetchPredictFokkerPlanck(ticker, { horizon: localHorizon });
-            setData(res?.result || null);
+            const res = await fetchPredictFokkerPlanck(ticker, { horizon: localHorizon, sentimentIndex: sentiment });
+            if (seq === requestSeq.current) setData(res?.result || null);
         } catch (err) {
-            setError(err?.response?.data?.detail || err.message || "Errore caricamento");
+            if (seq === requestSeq.current) setError(err?.response?.data?.detail || err.message || "Errore caricamento");
         } finally {
-            setLoading(false);
+            if (seq === requestSeq.current) setLoading(false);
         }
-    }, [ticker, localHorizon]);
+    }, [ticker, localHorizon, sentiment]);
 
     useEffect(() => {
         load();
@@ -91,6 +99,8 @@ const FokkerPlanckPage = () => {
                     <PredictControls
                         horizon={localHorizon}
                         onHorizonChange={setLocalHorizon}
+                        sentiment={sentiment}
+                        onSentimentChange={setSentiment}
                         onRefresh={load}
                         loading={loading}
                     />
@@ -101,6 +111,12 @@ const FokkerPlanckPage = () => {
                 <span>Ticker: <strong className="text-slate-200">{ticker}</strong></span>
                 {price != null && <span>Spot: <strong className="text-slate-200">{fmt(price)}</strong></span>}
                 {data && <StatusBadge status={data.degraded ? "mock" : "live"} />}
+                {data?.parameter_field?.behavioral?.applied && (
+                    <span data-testid="fp-counterfactual-badge" className="text-[#FFB020]"
+                        title="Coefficienti Fokker-Planck deformati dal sentiment ψ impostato: scenario ipotetico, non la stima geometrica di base.">
+                        scenario controfattuale · ψ = {fmt(data.parameter_field.behavioral.sentiment_index, 1)}
+                    </span>
+                )}
             </div>
 
             {error && <div className="mb-6"><ErrorBlock error={error} testId="fp-error" /></div>}

@@ -22,7 +22,7 @@ from .scales import (
 from .cwt import cwt, icwt, wavelet_variance, next_pow2_pad
 from .coi import valid_mask, valid_ranges, coi_period, n_valid_per_scale
 from .significance import (
-    estimate_ar1, background_exact, pointwise_thresholds,
+    estimate_ar1, background_exact, expected_power, pointwise_thresholds,
     global_spectrum, POINTWISE_CAVEAT, AR1_CAVEAT,
 )
 from .observables import scalogram, local_slope, shock_index, band_variances
@@ -32,7 +32,8 @@ __all__ = [
     "OMEGA0_DEFAULT", "PSI0_ZERO", "CDELTA_TC", "c_delta", "c_energy",
     "fourier_factor", "morlet_ft", "morlet_time", "make_scales",
     "scale_to_period", "period_to_scale", "scale_to_frequency", "cwt", "icwt",
-    "wavelet_variance", "next_pow2_pad", "run_wavelet_analysis",
+    "wavelet_variance", "next_pow2_pad", "expected_power",
+    "run_wavelet_analysis",
 ]
 
 MIN_POINTS = 128

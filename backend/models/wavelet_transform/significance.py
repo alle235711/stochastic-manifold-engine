@@ -24,6 +24,7 @@ from typing import Any, Dict, List
 import numpy as np
 from scipy.stats import chi2
 
+from .cwt import _angular_frequencies
 from .morlet import GAMMA, DELTA_J0, c_energy, morlet_ft
 
 POINTWISE_CAVEAT = (
@@ -62,19 +63,36 @@ def ar1_spectrum(alpha: float, omega, dt: float = 1.0) -> np.ndarray:
         1.0 + alpha ** 2 - 2.0 * alpha * np.cos(omega * dt))
 
 
+def expected_power(scales, n_pad: int, spectrum_on_grid, dt: float = 1.0,
+                   omega0: float = 6.0) -> np.ndarray:
+    """Exact filter response E_j = (1/N_pad) sum_k |psihat(s_j w_k)|^2 S_k.
+
+    E_j is the expected |W_n(s_j)|^2 of the cwt() of a stationary series
+    with spectrum S_k (variance = mean of S_k over the grid), at interior
+    cells. The grid is the one cwt() uses: w_k = _angular_frequencies(N_pad,
+    dt), N_pad = meta["N_pad"]. spectrum_on_grid is used as given, either
+    one spectrum (N_pad,) -> E (J,) or a stack (M, N_pad) -> E (M, J).
+    """
+    scales = np.asarray(scales, dtype=np.float64)
+    s_k = np.asarray(spectrum_on_grid, dtype=np.float64)
+    if s_k.shape[-1] != n_pad:
+        raise ValueError(f"spectrum has {s_k.shape[-1]} points, grid has "
+                         f"N_pad={n_pad}")
+    omega = _angular_frequencies(n_pad, dt)
+    e = np.empty(s_k.shape[:-1] + (scales.size,))
+    for j, s in enumerate(scales):
+        psi2 = (2.0 * np.pi * s / dt) * morlet_ft(s * omega, omega0) ** 2
+        e[..., j] = np.sum(psi2 * s_k, axis=-1) / n_pad
+    return e
+
+
 def background_exact(scales, omega, alpha: float, dt: float = 1.0,
                      omega0: float = 6.0) -> np.ndarray:
     """E_j = (1/N_pad) sum_k |psihat(s_j w_k)|^2 S_k (S_k mean-1)."""
-    scales = np.asarray(scales, dtype=np.float64)
     omega = np.asarray(omega, dtype=np.float64)
-    n_pad = omega.size
     s_k = ar1_spectrum(alpha, omega, dt)
     s_k = s_k / np.mean(s_k)
-    e = np.empty(scales.size)
-    for j, s in enumerate(scales):
-        psi2 = (2.0 * np.pi * s / dt) * morlet_ft(s * omega, omega0) ** 2
-        e[j] = np.sum(psi2 * s_k) / n_pad
-    return e
+    return expected_power(scales, omega.size, s_k, dt=dt, omega0=omega0)
 
 
 def background_classic(scales, alpha: float, periods,

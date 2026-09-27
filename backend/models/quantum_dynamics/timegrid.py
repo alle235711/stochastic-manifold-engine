@@ -97,24 +97,62 @@ class ZOHProvider(_GridProvider):
         n = int(self.segment(tau))
         return E[n], Phi[n]
 
+    def eigensystem_batch(self, taus):
+        E, Phi = self.eigensystems()
+        idx = self.segment(np.asarray(taus, dtype=np.float64))
+        return E[idx], Phi[idx]
+
+    def grid_norms(self) -> np.ndarray:
+        """Exact ‖H_n‖₂ of every day (from the cached eigenvalues)."""
+        E, _Phi = self.eigensystems()
+        return np.maximum(np.abs(E[:, 0]), np.abs(E[:, -1]))
+
+    def norm2(self, taus) -> np.ndarray:
+        return self.grid_norms()[self.segment(np.asarray(taus, dtype=float))]
+
 
 class LinearProvider(_GridProvider):
     """H(τ) = H₀ + diag((1 − w)V_n + w V_{n+1}), w = (τ − τ_n)/(τ_{n+1} − τ_n).
 
     At the grid points it coincides exactly with ZOHProvider; beyond the last
-    point it stays at V_{T−1}.
+    point it stays at V_{T−1}. ``grid_norms`` (exact ‖H_n‖₂ per day) can be
+    passed in to reuse eigenvalues already computed elsewhere.
     """
+
+    def __init__(self, H0, V, tau, grid_norms=None):
+        super().__init__(H0, V, tau)
+        self._grid_norms = (None if grid_norms is None else
+                            np.asarray(grid_norms, dtype=np.float64))
+
+    def _weights(self, taus):
+        k = np.clip(self.segment(taus), 0, max(self.tau.size - 2, 0))
+        if self.tau.size == 1:
+            return k, k, np.zeros(np.shape(taus))
+        t0, t1 = self.tau[k], self.tau[k + 1]
+        return k, k + 1, np.clip((taus - t0) / (t1 - t0), 0.0, 1.0)
+
+    def grid_norms(self) -> np.ndarray:
+        if self._grid_norms is None:
+            E = np.linalg.eigvalsh(_hamiltonian_stack(self.H0, self.V))
+            self._grid_norms = np.maximum(np.abs(E[:, 0]), np.abs(E[:, -1]))
+        return self._grid_norms
+
+    def norm2(self, taus) -> np.ndarray:
+        """Rigorous bound (1 − w)‖H_k‖₂ + w‖H_{k+1}‖₂ ≥ ‖H(τ)‖₂.
+
+        H(τ) = (1 − w)H_k + wH_{k+1} inside a day, so the bound follows from
+        the triangle inequality; it is exact at the grid points.
+        """
+        taus = np.asarray(taus, dtype=np.float64)
+        k0, k1, w = self._weights(taus)
+        g = self.grid_norms()
+        return (1.0 - w) * g[k0] + w * g[k1]
 
     def batch(self, taus) -> np.ndarray:
         taus = np.asarray(taus, dtype=np.float64)
-        T = self.tau.size
-        if T == 1:
-            V = np.broadcast_to(self.V[0], taus.shape + (self.n,))
-        else:
-            k = np.clip(self.segment(taus), 0, T - 2)
-            t0, t1 = self.tau[k], self.tau[k + 1]
-            w = np.clip((taus - t0) / (t1 - t0), 0.0, 1.0)[..., None]
-            V = (1.0 - w) * self.V[k] + w * self.V[k + 1]
+        k0, k1, w = self._weights(taus)
+        w = w[..., None]
+        V = (1.0 - w) * self.V[k0] + w * self.V[k1]
         H = np.repeat(self.H0[None], V.shape[0], axis=0)
         idx = np.arange(self.n)
         H[:, idx, idx] += V

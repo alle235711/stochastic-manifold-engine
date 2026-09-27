@@ -1751,3 +1751,775 @@ Note that the development build is not optimized.
 To create a production build, use yarn build.
 
 webpack compiled successfully
+yarn run v1.22.22
+warning ../package.json: No license field
+$ craco start
+(node:606785) [DEP_WEBPACK_DEV_SERVER_ON_AFTER_SETUP_MIDDLEWARE] DeprecationWarning: 'onAfterSetupMiddleware' option is deprecated. Please use the 'setupMiddlewares' option.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:606785) [DEP_WEBPACK_DEV_SERVER_ON_BEFORE_SETUP_MIDDLEWARE] DeprecationWarning: 'onBeforeSetupMiddleware' option is deprecated. Please use the 'setupMiddlewares' option.
+Starting the development server...
+
+(node:606785) [DEP_WEBPACK_COMPILATION_ASSETS] DeprecationWarning: Compilation.assets will be frozen in future, all modifications are deprecated.
+BREAKING CHANGE: No more changes should happen to Compilation.assets after sealing the Compilation.
+	Do changes to assets earlier, e. g. in Compilation.hooks.processAssets.
+	Make sure to select an appropriate stage from Compilation.PROCESS_ASSETS_STAGE_*.
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 100:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 117) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 100:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 117) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+ERROR in ./src/App.js 39:0-60
+Module not found: Error: Can't resolve './pages/quant/MetricGraphPage' in '/home/alle/quantitative_research/stochastic-manifold-engine/frontend/src'
+
+webpack compiled with 1 error and 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/MetricGraphPage.jsx
+  Line 97:11:  The 'modes' logical expression could make the dependencies of useMemo Hook (at line 101) change on every render. To fix this, wrap the initialization of 'modes' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/quant/HeatKernelPage.jsx
+  Line 83:11:  The 'times' logical expression could make the dependencies of useMemo Hook (at line 95) change on every render. To fix this, wrap the initialization of 'times' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/PredictiveDashboardPage.jsx
+  Line 106:11:  The 'modules' logical expression could make the dependencies of useMemo Hook (at line 123) change on every render. To fix this, wrap the initialization of 'modules' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/pages/quant/QuantumGraphSpectrumPage.jsx
+  Line 128:11:  The 'histogram' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'histogram' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 129:11:  The 'isolated' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'isolated' in its own useMemo() Hook    react-hooks/exhaustive-deps
+  Line 130:11:  The 'params' logical expression could make the dependencies of useMemo Hook (at line 138) change on every render. To fix this, wrap the initialization of 'params' in its own useMemo() Hook        react-hooks/exhaustive-deps
+
+src/pages/quant/SupportMatrixPage.jsx
+  Line 52:8:  React Hook useCallback has unnecessary dependencies: 'profile' and 'rangeToken'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/quant/TopologicalScreenerPage.jsx
+  Line 734:8:  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+
+                    The build failed because the process exited too early.
+                    This probably means the system ran out of memory or someone called
+                    `kill -9` on the process.
+                
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+warning ../package.json: No license field
+$ craco start
+(node:662609) [DEP_WEBPACK_DEV_SERVER_ON_AFTER_SETUP_MIDDLEWARE] DeprecationWarning: 'onAfterSetupMiddleware' option is deprecated. Please use the 'setupMiddlewares' option.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:662609) [DEP_WEBPACK_DEV_SERVER_ON_BEFORE_SETUP_MIDDLEWARE] DeprecationWarning: 'onBeforeSetupMiddleware' option is deprecated. Please use the 'setupMiddlewares' option.
+Starting the development server...
+
+(node:662609) [DEP_WEBPACK_COMPILATION_ASSETS] DeprecationWarning: Compilation.assets will be frozen in future, all modifications are deprecated.
+BREAKING CHANGE: No more changes should happen to Compilation.assets after sealing the Compilation.
+	Do changes to assets earlier, e. g. in Compilation.hooks.processAssets.
+	Make sure to select an appropriate stage from Compilation.PROCESS_ASSETS_STAGE_*.
+Compiled successfully!
+
+You can now view frontend in the browser.
+
+  Local:            http://localhost:3000
+  On Your Network:  http://192.168.1.71:3000
+
+Note that the development build is not optimized.
+To create a production build, use yarn build.
+
+webpack compiled successfully
+Compiling...
+Compiled successfully!
+webpack compiled successfully

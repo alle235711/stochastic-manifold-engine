@@ -284,6 +284,31 @@ export async function fetchQuantumGraphSpectrum(ticker, { days = 180, horizon = 
     return data;
 }
 
+/**
+ * Schrödinger operator on the correlation metric graph (Kirchhoff–Neumann).
+ * `symbols` (array) overrides the peer basket. `Lambda` keeps its exact
+ * capitalisation for the backend query alias. Undefined options are omitted.
+ */
+export async function fetchMetricGraph(
+    ticker,
+    { symbols, nPeers, lambda, m, k, lookbackDays, mpClip, potentialMode } = {},
+) {
+    const params = { ticker };
+    if (symbols !== undefined) params.symbols = Array.isArray(symbols) ? symbols.join(",") : symbols;
+    if (nPeers !== undefined) params.n_peers = nPeers;
+    if (lambda !== undefined) params.Lambda = lambda;
+    if (m !== undefined) params.m = m;
+    if (k !== undefined) params.k = k;
+    if (lookbackDays !== undefined) params.lookback_days = lookbackDays;
+    if (mpClip !== undefined) params.mp_clip = mpClip;
+    if (potentialMode !== undefined) params.potential_mode = potentialMode;
+    const { data } = await axios.get(`${API}/spectral/metric-graph`, {
+        params,
+        timeout: 180000,
+    });
+    return data;
+}
+
 // ---------------------------------------------------------------------------
 // Ticker validation & search
 // ---------------------------------------------------------------------------

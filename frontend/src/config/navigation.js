@@ -264,6 +264,14 @@ export const NAV_SECTIONS = [
                 icon: AudioWaveform,
                 status: "mock",
             },
+            {
+                id: "metric-graph",
+                path: "/spectral/metric-graph",
+                label: "Metric Graph Spectrum",
+                short: "Schrödinger · Kirchhoff",
+                icon: Network,
+                status: "beta",
+            },
         ],
     },
     {

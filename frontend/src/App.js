@@ -34,6 +34,7 @@ import SheafCohomologyPage from "./pages/quant/SheafCohomologyPage";
 import AffineSchemePage from "./pages/quant/AffineSchemePage";
 import HodgeDecompositionPage from "./pages/quant/HodgeDecompositionPage";
 import QuantumGraphSpectrumPage from "./pages/quant/QuantumGraphSpectrumPage";
+import MetricGraphPage from "./pages/quant/MetricGraphPage";
 import BacktestPage from "./pages/quant/BacktestPage";
 import ConvergencePage from "./pages/quant/ConvergencePage";
 import JournalPage from "./pages/JournalPage";
@@ -114,6 +115,7 @@ function App() {
                                 <Route path="/affine-scheme" element={<AffineSchemePage />} />
                                 <Route path="/hodge-decomposition" element={<HodgeDecompositionPage />} />
                                 <Route path="/quantum-graph-spectrum" element={<QuantumGraphSpectrumPage />} />
+                                <Route path="/spectral/metric-graph" element={<MetricGraphPage />} />
 
                                 {/* Account */}
                                 <Route path="/journal" element={<JournalPage />} />

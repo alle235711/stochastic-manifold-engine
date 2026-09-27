@@ -233,6 +233,13 @@ def run_metric_graph_spectrum(
             "n_components": mg.n_components,
             "contracted_pairs": topo["fused_pairs"],
             "vertex_members": topo["member_labels"],
+            "vertex_labels": topo["vertex_labels"],
+            # edges in the SAME order as eigenfunction_samples[].arcs
+            "edges": [
+                {"u": int(u[e]), "v": int(v[e]), "length": float(lengths[e]),
+                 "is_tree": bool(topo["is_tree"][e])}
+                for e in range(int(u.size))
+            ],
             "mp_clip": topo["mp_clip"],
             "q": topo["q"],
             "sigma2": topo["sigma2"],

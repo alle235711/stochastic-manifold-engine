@@ -137,6 +137,9 @@ def contract_short_edges(n: int, u, v, lengths, delta: float) -> Dict[str, Any]:
         "members": members,
         "new_index": new_index,
         "fused_pairs": fused_pairs,
+        # original edge index of each surviving edge (aligned with ku/kv/klen),
+        # so callers can tell tree edges from added ones after contraction.
+        "kept_index": np.where(keep)[0],
     }
 
 
@@ -189,6 +192,8 @@ def build_metric_graph_topology(
         vertex_labels.append("+".join(names) if len(names) > 1 else names[0])
 
     L_bar = float(np.mean(contracted["lengths"])) if contracted["lengths"].size else 0.0
+    # tree/added flag per surviving edge (original index < n_tree ⇒ MST edge)
+    is_tree = contracted["kept_index"] < sparse["n_tree"]
 
     return {
         "N": N,
@@ -206,6 +211,7 @@ def build_metric_graph_topology(
         "u": contracted["u"],
         "v": contracted["v"],
         "lengths": contracted["lengths"],
+        "is_tree": is_tree,
         "L_bar": L_bar,
         "members": contracted["members"],
         "member_labels": member_labels,

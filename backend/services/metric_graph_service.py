@@ -32,14 +32,17 @@ def _degraded(reason: str) -> Dict[str, Any]:
             "graph": None, "potential": None, "spectrum": None, "modes": []}
 
 
-def run_metric_graph_analysis(
+def load_metric_graph_inputs(
     symbols: List[str],
-    *,
     lookback_days: int = 252,
     as_of_date: Optional[str] = None,
-    params: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Fetch, align (90% coverage) and run the metric-graph spectrum."""
+    """Fetch + align the OHLCV inputs (the slow, I/O-bound half).
+
+    Returns {"status": "ok", returns/high/low/close (np arrays), labels, meta…}
+    or {"status": "degraded", "reason": …}. Kept separate from the solve so the
+    route can cache it: moving the Λ slider must NOT re-download the data.
+    """
     syms = [s.strip().upper() for s in symbols if s and s.strip()]
     frames: Dict[str, pd.DataFrame] = {}
     for sym in syms:
@@ -50,15 +53,18 @@ def run_metric_graph_analysis(
         except Exception as exc:                       # bad ticker / no data
             logger.debug("[metric-graph] fetch failed for %s: %s", sym, exc)
     if len(frames) < _MIN_ASSETS:
-        return _degraded(f"only {len(frames)} symbols fetched (need >= {_MIN_ASSETS})")
+        return {"status": "degraded",
+                "reason": f"only {len(frames)} symbols fetched (need >= {_MIN_ASSETS})"}
 
     # Coverage rule FIRST (drop sparse columns), then align on common dates.
     closes = pd.DataFrame({s: frames[s]["Close"] for s in frames}).sort_index()
     closes = align_closes(closes, min_coverage=0.90)
     if closes.shape[1] < _MIN_ASSETS:
-        return _degraded(f"only {closes.shape[1]} symbols survived coverage/alignment")
+        return {"status": "degraded",
+                "reason": f"only {closes.shape[1]} symbols survived coverage/alignment"}
     if closes.shape[0] < _MIN_ROWS:
-        return _degraded(f"only {closes.shape[0]} aligned rows (need >= {_MIN_ROWS})")
+        return {"status": "degraded",
+                "reason": f"only {closes.shape[0]} aligned rows (need >= {_MIN_ROWS})"}
 
     kept = list(closes.columns)
     dates = closes.index
@@ -67,18 +73,42 @@ def run_metric_graph_analysis(
 
     returns = np.log(closes / closes.shift(1)).dropna(how="any")
     r_dates = returns.index
-    ret = returns.to_numpy(dtype=np.float64)
-    hi = high.loc[r_dates].to_numpy(dtype=np.float64)
-    lo = low.loc[r_dates].to_numpy(dtype=np.float64)
-    cl = closes.loc[r_dates].to_numpy(dtype=np.float64)
-
-    result = run_metric_graph_spectrum(ret, hi, lo, cl, labels=kept, params=params)
-    result.setdefault("meta", {})
-    result["meta"].update({
+    return {
+        "status": "ok",
+        "returns": returns.to_numpy(dtype=np.float64),
+        "high": high.loc[r_dates].to_numpy(dtype=np.float64),
+        "low": low.loc[r_dates].to_numpy(dtype=np.float64),
+        "close": closes.loc[r_dates].to_numpy(dtype=np.float64),
+        "labels": kept,
         "symbols_requested": syms,
         "symbols_used": kept,
         "lookback_days": int(lookback_days),
-        "n_rows": int(ret.shape[0]),
+        "n_rows": int(returns.shape[0]),
         "as_of_date": as_of_date,
+    }
+
+
+def run_metric_graph_analysis(
+    symbols: List[str],
+    *,
+    lookback_days: int = 252,
+    as_of_date: Optional[str] = None,
+    params: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Fetch, align (90% coverage) and run the metric-graph spectrum."""
+    inp = load_metric_graph_inputs(symbols, lookback_days, as_of_date)
+    if inp.get("status") == "degraded":
+        return _degraded(inp["reason"])
+
+    result = run_metric_graph_spectrum(
+        inp["returns"], inp["high"], inp["low"], inp["close"],
+        labels=inp["labels"], params=params)
+    result.setdefault("meta", {})
+    result["meta"].update({
+        "symbols_requested": inp["symbols_requested"],
+        "symbols_used": inp["symbols_used"],
+        "lookback_days": inp["lookback_days"],
+        "n_rows": inp["n_rows"],
+        "as_of_date": inp["as_of_date"],
     })
     return result

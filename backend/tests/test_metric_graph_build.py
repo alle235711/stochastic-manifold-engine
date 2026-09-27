@@ -143,3 +143,44 @@ def test_nodal_surplus_zero_on_tree_and_bounded_on_random():
     for mode in rnd["modes"]:
         if mode["nodal_surplus"] is not None:
             assert 0 <= mode["nodal_surplus"] <= b1
+
+
+# ── phase-A additions: explicit edges + vertex labels ───────────────────────
+def test_graph_exposes_edges_and_vertex_labels():
+    R, _ = _factor_returns()
+    hi, lo, cl = _ohlc_from_returns(R)
+    labels = [f"S{i}" for i in range(R.shape[1])]
+    out = run_metric_graph_spectrum(R, hi, lo, cl, labels, params={"k": 8})
+    g = out["graph"]
+
+    # edges aligned with n_edges and with eigenfunction_samples arcs
+    assert len(g["edges"]) == g["n_edges"]
+    for e in g["edges"]:
+        assert set(e) == {"u", "v", "length", "is_tree"}
+        assert 0 <= e["u"] < g["n_vertices"] and 0 <= e["v"] < g["n_vertices"]
+        assert e["length"] > 0
+    for mode in out["eigenfunction_samples"]:
+        assert len(mode["arcs"]) == g["n_edges"]
+    # is_tree consistent with the reported tree-edge count
+    assert sum(1 for e in g["edges"] if e["is_tree"]) == g["n_tree_edges"]
+
+    # one vertex_label per vertex, aligned with mass_by_vertex
+    assert len(g["vertex_labels"]) == g["n_vertices"]
+    for mode in out["modes"]:
+        assert len(mode["mass_by_vertex"]) == g["n_vertices"]
+
+
+def test_fused_vertex_label_joins_members_with_plus():
+    # near-duplicate assets → a short edge → contraction → a fused vertex whose
+    # label joins its members with "+".
+    rng = np.random.default_rng(11)
+    T, N = 200, 12
+    base = rng.normal(0, 0.01, (T, N))
+    base[:, 1] = base[:, 0] + 1e-6 * rng.normal(0, 1, T)   # asset 1 ≈ asset 0
+    labels = [f"S{i}" for i in range(N)]
+    hi, lo, cl = _ohlc_from_returns(base, illiquid=())
+    # mp_clip off: keep the raw ρ≈1 so the near-duplicate makes a sub-δ edge
+    out = run_metric_graph_spectrum(base, hi, lo, cl, labels, params={"k": 6, "mp_clip": False})
+    fused = [lab for lab in out["graph"]["vertex_labels"] if "+" in lab]
+    assert fused, "expected at least one fused vertex label"
+    assert out["graph"]["n_vertices"] < out["graph"]["N"]

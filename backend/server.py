@@ -55,6 +55,7 @@ from routes.journal import router as journal_router
 from routes.alerts import router as alerts_router
 from routes.predict import router as predict_router
 from routes.predict import start_prewarmer, stop_prewarmer
+from routes.spectral import router as spectral_router
 from routes.screener import router as screener_router
 from routes.quant_agent import router as quant_agent_router
 from routes.sandbox import router as sandbox_router
@@ -872,6 +873,7 @@ api_router.include_router(convergence_router)
 api_router.include_router(journal_router)
 api_router.include_router(alerts_router)
 api_router.include_router(predict_router)
+api_router.include_router(spectral_router)
 api_router.include_router(screener_router)
 api_router.include_router(quant_agent_router)
 api_router.include_router(sandbox_router)

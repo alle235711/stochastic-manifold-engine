@@ -1,4 +1,4 @@
-# Execution Agent "Elfo" — report finale (Fasi 0–5)
+# Execution Agent "Elfo" — report finale (Fasi 0–6)
 
 ## Stato
 
@@ -16,9 +16,8 @@
 
 | Fasi | Stato |
 |---|---|
-| 0–5 | Completate |
+| 0–6 | Completate |
 | Replay completo | **Non lanciato**, per istruzione; comandi più sotto |
-| 6 (frontend) | Non autorizzata, non iniziata |
 | Parti sul modello reale | Rinviate alla macchina con la GPU (D9): questa macchina non ha una GPU NVIDIA né Ollama |
 
 ## Sintesi per fase
@@ -31,6 +30,85 @@
 | **3** — LLM | Modelfile (`f66d5d04…`), `services/local_llm.py`, prompt verbatim (`ccc2d07e…`), schema, governor (una sola riparazione, fallback HOLD), anonimizzazione, suite di 250 scenari, CART | Mock: tutte le soglie superate. **Modello reale: non valutato** (niente GPU qui). |
 | **4** — operatività | Protocollo congelato (`51e32ab0…`), calendario NYSE, feature store, provider, Fast Loop, ciclo unico live/replay, daemon (17:30 New York), route in sola lettura con HALT, unit systemd, `start_app.sh --with-agent` | Riscontrato il deadlock fra trade minimo (20 bps) e turnover. **GATE 4:** NAV 50.000 USD invariato, trade minimo = commissione / 100 bps. |
 | **5** — replay | Trade minimo portato a 100 bps (config `929563c0…`); cache dei record compilati; `HistoricalProvider` su snapshot indirizzati per contenuto; `agent/replay.py` (due passate separabili e ripristinabili, rough vol una volta per ticker, D8); `agent/report.py` (endpoint del protocollo per epoca); smoke CI di 60 sessioni | Smoke con la config approvata: C, A e B costruiscono 16/16 posizioni. Replay completo non lanciato. Dettagli in `phase5_report.md`. |
+| **6** — frontend | Pagina `/agent` (`AgentMonitorPage`) in sola lettura, con polling ogni 60 s e halt per book con conferma HALT digitata a mano. Dettagli sotto. | 16 test Jest nuovi, suite frontend 56/56; `yarn build` riuscita senza warning nei file nuovi |
+
+## Fase 6 — monitor frontend (sola lettura)
+
+| File | Contenuto |
+|---|---|
+| `frontend/src/pages/quant/AgentMonitorPage.jsx` | La pagina. Dettagli sotto. |
+| `frontend/src/lib/agentMonitor.js` | Trasformazioni pure, testabili senza React. Dettagli sotto. |
+| `frontend/src/lib/api.js` | `fetchAgentStatus`, `fetchAgentBooks`, `fetchAgentNav(book)`, `fetchAgentDecisions(limit)`, `fetchAgentLlmCalls(limit)`, `postAgentHalt(book, confirm)` (timeout 15 s) |
+| `frontend/src/App.js`, `frontend/src/config/navigation.js` | Route `/agent` e nuova sezione "Execution Agent" nella sidebar (icona `Bot`, stato BETA, badge PAPER) |
+| `frontend/craco.config.js` | Jest mappa `^@/(.*)$` su `src/`, come l'alias webpack, così i test importano le primitive `components/ui` (craco fa un deep merge con la config di CRA) |
+
+**Contenuto della pagina.**
+- **Riquadri in alto:** heartbeat del daemon (età, stato vivo / in ritardo / fermo / assente, pid), epoca (id, data di apertura, compiler, hash della config), ultimo ciclo con lo stato per book, fingerprint del modello (segnala "non fissato").
+- **Card dei book C, A e B:** NAV, variazione dal via, drawdown, ultimo ciclo (ordini, kill switch, fallback), stato ATTIVO/HALTED con il motivo, pulsante Halt.
+- **NAV normalizzato:** grafico Recharts di NAV/NAV iniziale per i tre book, con riferimento a 1.
+- **Tabella dell'ultimo ciclo:** una riga per ticker con w_A, stance, motivo ed evidenza dell'Elfo, w_B, pesi finali di C, A e B, azione e vincoli di B.
+- **Pannelli dell'Elfo e della telemetria:**
+  - sintesi dell'Elfo (summary; regime, moltiplicatore, motivo ed evidenza globali; fallback di B se presente);
+  - telemetria LLM: validità al primo tentativo, latenza mediana e massima, tabella delle ultime 10 chiamate con token, `finish_reason` e violazioni.
+
+**Primitive usate:** solo quelle esistenti (`PageHeader`, `Panel`, `StatTile`, `StatusBadge`, `Legend`, `ErrorBlock`, `SafeChart`, tema dei grafici, `AlertDialog` e `Input` di `components/ui`, Recharts, lucide, sonner). Nessuna dipendenza nuova.
+
+**`lib/agentMonitor.js`.**
+- Stato dell'heartbeat (≤ 3 min vivo, ≤ 10 min in ritardo, oltre fermo).
+- NAV normalizzato su un asse di date comune.
+- Ultimo ciclo con le tre colonne per ticker e la sintesi dell'Elfo.
+- Card dei book.
+- Righe e aggregati della telemetria (violazioni `{scope, rule}` rese come testo).
+- Conferma HALT esatta.
+
+**Polling e memory leak.**
+- **Timer:** un solo `setInterval` per mount, di 60 s, cancellato nel cleanup. Il callback è stabile (`useCallback` senza dipendenze), quindi un re-render non crea nuovi timer.
+- **Richieste in volo:** ogni risposta passa da un contatore di sequenza (vince solo la più recente) e da un flag di mount (niente aggiornamenti dopo l'unmount). Il flag di mount è solo difensivo: in React 19 un `setState` dopo l'unmount è comunque un no-op, e una mutazione che lo rimuove non viene rilevata dai test.
+- **StrictMode:** il doppio mount di sviluppo arma e disarma correttamente.
+- **Errori:** in caso di errore l'ultimo snapshot resta visibile con il banner d'errore, che sparisce al poll successivo riuscito.
+
+**Halt.**
+- Il dialog è l'`AlertDialog` Radix esistente.
+- Il pulsante di conferma resta disabilitato finché il campo non contiene esattamente `HALT`: maiuscole, nessuno spazio.
+- Incolla e trascina sono bloccati, così la parola va digitata a mano.
+- Invio: `POST /api/agent/halt`, poi toast con il comando CLI di riarmo e aggiornamento immediato della pagina.
+- In caso di errore il dialog resta aperto e mostra il dettaglio del backend.
+- Il pulsante è disabilitato se il book è già in halt.
+- Nessun controllo di riarmo nell'interfaccia: il riarmo si fa solo da CLI.
+
+**Test** (Jest 27, `react-dom/client` più `act`, senza testing-library, come i test esistenti).
+
+`agentMonitor.test.js`, 7 test:
+- conferma esatta;
+- soglie dell'heartbeat;
+- normalizzazione del NAV (un `null` non diventa 0: bug trovato dal test e corretto);
+- ultimo ciclo, card e telemetria;
+- URL, parametri e corpo del POST del client API (axios mockato).
+
+`AgentMonitorPage.test.jsx`, 9 test:
+- rendering di tutte le sezioni;
+- **polling** con fake timer: una sola chiamata a `setInterval(…, 60000)`, la seconda fetch esattamente a 60 s, nessun nuovo intervallo su re-render, `clearInterval` sull'id giusto all'unmount, nessuna fetch nei 10 minuti successivi;
+- risposta vecchia scartata dopo una più recente, risposta dopo l'unmount senza errori;
+- halt: disabilitato per "halt", "Halt", "HALT " e simili, incolla bloccato, POST solo con `HALT`, poi toast, chiusura e refresh;
+- errore del backend; annulla con reset del testo; book già in halt;
+- ledger non inizializzato e fallback di B;
+- errore API con ultimo snapshot mantenuto e ripresa.
+
+Mutation check manuale:
+- senza `clearInterval`, 7 test su 9 falliscono (il timer sopravvive e contamina i test successivi);
+- senza il contatore di sequenza fallisce il test sull'ordine delle risposte;
+- con una conferma tollerante su maiuscole e spazi fallisce il test dell'halt.
+
+Output dei test senza warning.
+
+**Build.** `yarn build` riesce: exit 0, bundle `main.js` a 382,9 kB gzip (+27,3 kB, per la pagina e il primo uso di `AlertDialog`). Nessun warning nei file della Fase 6. Restano 7 warning `react-hooks/exhaustive-deps` preesistenti, in 5 pagine non toccate:
+- `HeatKernelPage`;
+- `PredictiveDashboardPage`;
+- `QuantumGraphSpectrumPage`;
+- `SupportMatrixPage`;
+- `TopologicalScreenerPage`.
+
+Con `CI=true` CRA tratta i warning come errori: per questo la build in CI fallirebbe già prima di questa fase.
 
 ## Hash e identità congelati
 
@@ -50,7 +128,7 @@
 - **5 falliti, tutti preesistenti e invariati dalla baseline 0.1**: 4 in `test_dislocation_hunter`, 1 in `test_markov_backtest`;
 - **1 errore di raccolta preesistente** (`test_quant_api`, variabile d'ambiente mancante, D10).
 
-Nella baseline della Fase 0 i test superati erano 458: l'agente ne aggiunge 273. Frontend 40/40, non toccato. flake8 è pulito su tutti i file dell'agente; in `server.py` c'è solo l'E402 sulla riga aggiunta (vedi i punti aperti).
+Nella baseline della Fase 0 i test superati erano 458: l'agente ne aggiunge 273. **Frontend 56/56** (11 suite): i 40 test esistenti più i 16 nuovi della Fase 6. flake8 è pulito su tutti i file dell'agente; in `server.py` c'è solo l'E402 sulla riga aggiunta (vedi i punti aperti).
 
 | Fase | Test nuovi (file: superati) |
 |---|---|
@@ -59,6 +137,7 @@ Nella baseline della Fase 0 i test superati erano 458: l'agente ne aggiunge 273.
 | 3 | local LLM 11, prompt e schema 15, governor 12, valutazione 9 + 1 saltato (`ollama`) |
 | 4 | ciclo 42, daemon 9, route 7 |
 | 5 | replay 15, report 6 |
+| 6 (frontend, Jest) | `agentMonitor` 7, `AgentMonitorPage` 9 |
 
 ## Valutazione dell'Elfo
 
@@ -120,6 +199,7 @@ cd .. && ./start_app.sh --with-agent                            # app più daemo
 # systemd: deploy/systemd/quantdesk-agent.service (istruzioni in docs/agent/operations.md)
 ```
 
+- **Monitor:** pagina `/agent` del frontend (`cd frontend && yarn start`, oppure `./start_app.sh`). Mostra lo stato in sola lettura e permette l'halt di un book con conferma HALT digitata a mano.
 - **Halt:** `POST /api/agent/halt` con `{"book": "B", "confirm": "HALT"}`.
 - **Lettura:** `GET /api/agent/status | books | books/{book}/nav | decisions | llm-calls`.
 
@@ -127,7 +207,10 @@ cd .. && ./start_app.sh --with-agent                            # app più daemo
 
 1. **Modello reale.** Servono sulla macchina con la GPU: la suite di valutazione, il fingerprint fissato e la passata 2. Se la suite resta sotto soglia, stop da protocollo.
 2. **Replay completo.** Non lanciato; il report finale del protocollo resta da produrre con i comandi del punto 2.
-3. **Fase 6 (frontend).** Non autorizzata, non iniziata.
+3. **Frontend.**
+   - La pagina non è stata verificata visivamente in un browser: questa sessione non ne ha uno. Rendering, polling e halt sono coperti dai test Jest, con payload modellati sull'output reale di `agent/readonly.py`.
+   - `yarn eslint src/` (il comando di CLAUDE.md) non funziona, perché nel repo manca un `eslint.config.js` per ESLint 9. Il lint effettivo è quello di CRA durante `yarn build`.
+   - I 7 warning `exhaustive-deps` preesistenti fanno fallire `CI=true yarn build`.
 4. **Accensione.** `"enabled": false` fino alla decisione di partire con il live.
 5. **Limiti noti del modello già discussi al GATE 0:**
    - S_QD praticamente nullo (D4);

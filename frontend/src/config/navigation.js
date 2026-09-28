@@ -32,6 +32,7 @@ import {
     Target,
     PlayCircle,
     Sparkles,
+    Bot,
 } from "lucide-react";
 
 /**
@@ -189,6 +190,20 @@ export const NAV_SECTIONS = [
                 icon: Sparkles,
                 status: "live",
                 badge: "GEMINI",
+            },
+        ],
+    },
+    {
+        title: "Execution Agent",
+        items: [
+            {
+                id: "agent-monitor",
+                path: "/agent",
+                label: "Agent Monitor · Elfo",
+                short: "3 book simulati · sola lettura",
+                icon: Bot,
+                status: "beta",
+                badge: "PAPER",
             },
         ],
     },

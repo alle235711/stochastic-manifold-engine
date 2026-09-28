@@ -759,3 +759,54 @@ export async function postSandboxBacktest({
     return data;
 }
 
+
+// ---------------------------------------------------------------------------
+// Execution Agent (Elfo) — read-only monitor of the simulated books.
+// GETs read the agent ledger in SQLite mode=ro; the only mutation is the halt
+// of one book, which the backend accepts only with confirm === "HALT".
+// ---------------------------------------------------------------------------
+const AGENT_TIMEOUT = 15000;
+
+export async function fetchAgentStatus() {
+    const { data } = await axios.get(`${API}/agent/status`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentBooks() {
+    const { data } = await axios.get(`${API}/agent/books`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentNav(book) {
+    const { data } = await axios.get(
+        `${API}/agent/books/${encodeURIComponent(book)}/nav`,
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+export async function fetchAgentDecisions(limit = 100) {
+    const { data } = await axios.get(`${API}/agent/decisions`, {
+        params: { limit },
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentLlmCalls(limit = 10) {
+    const { data } = await axios.get(`${API}/agent/llm-calls`, {
+        params: { limit },
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+/** Halt one book (the backend rejects anything but confirm === "HALT"). */
+export async function postAgentHalt(book, confirm) {
+    const { data } = await axios.post(
+        `${API}/agent/halt`,
+        { book, confirm },
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}

@@ -51,6 +51,9 @@ import SandboxDashboardPage from "./pages/quant/SandboxDashboardPage";
 // AI Advisor
 import QuantAdvisorPage from "./pages/quant/QuantAdvisorPage";
 
+// Execution Agent (Elfo) — read-only monitor of the simulated books
+import AgentMonitorPage from "./pages/quant/AgentMonitorPage";
+
 /**
  * Application root.
  *
@@ -100,6 +103,9 @@ function App() {
 
                                 {/* AI Advisor */}
                                 <Route path="/advisor" element={<QuantAdvisorPage />} />
+
+                                {/* Execution Agent (Elfo) — read-only monitor */}
+                                <Route path="/agent" element={<AgentMonitorPage />} />
 
                                 {/* Topology & PDE — R&D */}
                                 <Route

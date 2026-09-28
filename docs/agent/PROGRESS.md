@@ -58,3 +58,6 @@ not marked done.
 | 6.2 page + route | done — `pages/quant/AgentMonitorPage.jsx`, `lib/agentMonitor.js`, route `/agent`, sidebar section "Execution Agent"; craco Jest maps the '@' alias | AgentMonitorPage.test 9 | ad4bbbe |
 | 6.3 checks | frontend 56/56; `yarn build` ok, no warning in Phase-6 files (7 pre-existing exhaustive-deps warnings in 5 untouched pages) | — | ad4bbbe |
 | Phase 6 complete | FINAL_REPORT.md updated; STOP, waiting for confirmation | — | ad4bbbe |
+| CI fix authorised | fix the 7 pre-existing exhaustive-deps warnings (dependency arrays only), then close the project | — | — |
+| CI fix | done — HeatKernel, PredictiveDashboard, QuantumGraphSpectrum (stable memo inputs), SupportMatrix (reload triggers moved to the effect), TopologicalScreener (mount-only load via ref); `CI=true yarn build` exit 0, no warnings; frontend 56/56 | 56/56 | (this commit) |
+| PROJECT CLOSED | Execution Agent "Elfo" formally concluded; execution suspended | — | — |

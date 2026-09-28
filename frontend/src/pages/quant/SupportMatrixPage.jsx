@@ -49,9 +49,10 @@ const SupportMatrixPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [symbol, period, profile, rangeToken]);
+    }, [symbol, period]);
 
-    useEffect(() => { load(); }, [load]);
+    // profile / rangeToken changes still trigger a reload (as before)
+    useEffect(() => { load(); }, [load, profile, rangeToken]);
 
     const dataSource = error ? "error" : "live";
     const { levels = [], P = [], CI_low = [], CI_high = [], P_KM = [], n_touches = [], risk_score = [] } = m ?? {};

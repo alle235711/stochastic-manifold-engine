@@ -80,8 +80,9 @@ const HeatKernelPage = () => {
         load();
     }, [load]);
 
-    const times = data?.diffusion_times || [];
-    const labels = data?.labels || Object.keys(data?.heat_evolution || {});
+    // memoised so the fallback `|| []` is a stable reference for the useMemo below
+    const times = useMemo(() => data?.diffusion_times || [], [data]);
+    const labels = useMemo(() => data?.labels || Object.keys(data?.heat_evolution || {}), [data]);
 
     const evolutionData = useMemo(() => {
         if (!data?.heat_evolution || !times.length) return [];

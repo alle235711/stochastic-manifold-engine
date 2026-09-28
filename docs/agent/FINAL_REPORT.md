@@ -30,7 +30,7 @@
 | **3** — LLM | Modelfile (`f66d5d04…`), `services/local_llm.py`, prompt verbatim (`ccc2d07e…`), schema, governor (una sola riparazione, fallback HOLD), anonimizzazione, suite di 250 scenari, CART | Mock: tutte le soglie superate. **Modello reale: non valutato** (niente GPU qui). |
 | **4** — operatività | Protocollo congelato (`51e32ab0…`), calendario NYSE, feature store, provider, Fast Loop, ciclo unico live/replay, daemon (17:30 New York), route in sola lettura con HALT, unit systemd, `start_app.sh --with-agent` | Riscontrato il deadlock fra trade minimo (20 bps) e turnover. **GATE 4:** NAV 50.000 USD invariato, trade minimo = commissione / 100 bps. |
 | **5** — replay | Trade minimo portato a 100 bps (config `929563c0…`); cache dei record compilati; `HistoricalProvider` su snapshot indirizzati per contenuto; `agent/replay.py` (due passate separabili e ripristinabili, rough vol una volta per ticker, D8); `agent/report.py` (endpoint del protocollo per epoca); smoke CI di 60 sessioni | Smoke con la config approvata: C, A e B costruiscono 16/16 posizioni. Replay completo non lanciato. Dettagli in `phase5_report.md`. |
-| **6** — frontend | Pagina `/agent` (`AgentMonitorPage`) in sola lettura, con polling ogni 60 s e halt per book con conferma HALT digitata a mano. Dettagli sotto. | 16 test Jest nuovi, suite frontend 56/56; `yarn build` riuscita senza warning nei file nuovi |
+| **6** — frontend | Pagina `/agent` (`AgentMonitorPage`) in sola lettura, con polling ogni 60 s e halt per book con conferma HALT digitata a mano. Dettagli sotto. | 16 test Jest nuovi, suite frontend 56/56; **`CI=true yarn build` pulita** (exit 0, nessun warning) |
 
 ## Fase 6 — monitor frontend (sola lettura)
 
@@ -101,14 +101,19 @@ Mutation check manuale:
 
 Output dei test senza warning.
 
-**Build.** `yarn build` riesce: exit 0, bundle `main.js` a 382,9 kB gzip (+27,3 kB, per la pagina e il primo uso di `AlertDialog`). Nessun warning nei file della Fase 6. Restano 7 warning `react-hooks/exhaustive-deps` preesistenti, in 5 pagine non toccate:
-- `HeatKernelPage`;
-- `PredictiveDashboardPage`;
-- `QuantumGraphSpectrumPage`;
-- `SupportMatrixPage`;
-- `TopologicalScreenerPage`.
+**Build: `CI=true yarn build` pulita.** Exit 0, "Compiled successfully.", nessun warning. Il bundle `main.js` pesa circa 383 kB gzip, +27 kB per la pagina e il primo uso di `AlertDialog`.
 
-Con `CI=true` CRA tratta i warning come errori: per questo la build in CI fallirebbe già prima di questa fase.
+Per arrivarci ho corretto i 7 warning `react-hooks/exhaustive-deps` preesistenti in 5 pagine storiche. Con `CI=true` CRA li trattava come errori, quindi la build in CI falliva. Ho toccato solo le dipendenze degli hook, senza cambiare logica né interfaccia:
+
+| Pagina | Correzione | Comportamento |
+|---|---|---|
+| `HeatKernelPage` | `times` e `labels` in `useMemo([data])` | Valori identici; `evolutionData` non si ricalcola più a ogni render |
+| `PredictiveDashboardPage` | `modules` in `useMemo([data])` | Identico (i test esistenti passano) |
+| `QuantumGraphSpectrumPage` | `histogram`, `isolated` e `params` in `useMemo([data])` (3 warning) | Identico |
+| `SupportMatrixPage` | `profile` e `rangeToken`, non usati dentro `load`, passano dalle dipendenze di `useCallback` a quelle dell'effect di caricamento | Il cambio di orizzonte o di intervallo ricarica ancora la matrice, come prima |
+| `TopologicalScreenerPage` | L'effect di mount chiama il `load` del primo render tenuto in un `useRef`, con dipendenze `[]` | Fetch solo al mount, come prima. Aggiungere `load` alle dipendenze avrebbe fatto ripartire il fetch a ogni modifica del basket e a ogni selezione di riga. |
+
+Nessuna `eslint-disable` aggiunta. Delle cinque pagine solo `PredictiveDashboardPage` ha test; le altre quattro non hanno test automatici né sono state provate in un browser.
 
 ## Hash e identità congelati
 
@@ -210,7 +215,6 @@ cd .. && ./start_app.sh --with-agent                            # app più daemo
 3. **Frontend.**
    - La pagina non è stata verificata visivamente in un browser: questa sessione non ne ha uno. Rendering, polling e halt sono coperti dai test Jest, con payload modellati sull'output reale di `agent/readonly.py`.
    - `yarn eslint src/` (il comando di CLAUDE.md) non funziona, perché nel repo manca un `eslint.config.js` per ESLint 9. Il lint effettivo è quello di CRA durante `yarn build`.
-   - I 7 warning `exhaustive-deps` preesistenti fanno fallire `CI=true yarn build`.
 4. **Accensione.** `"enabled": false` fino alla decisione di partire con il live.
 5. **Limiti noti del modello già discussi al GATE 0:**
    - S_QD praticamente nullo (D4);

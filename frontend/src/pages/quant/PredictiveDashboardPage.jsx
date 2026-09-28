@@ -103,7 +103,7 @@ const PredictiveDashboardPage = () => {
 
     const contributions = data?.contributions || {};
     const terms = data?.terms || {};
-    const modules = data?.modules || {};
+    const modules = useMemo(() => data?.modules || {}, [data]);   // stable for moduleSummaries
     // Live weights from the payload (source of truth); DEFAULT_WEIGHTS only
     // covers the brief window before the first response arrives.
     const weights = data?.weights || DEFAULT_WEIGHTS;

@@ -62,6 +62,8 @@ class LLM(_Strict):
     base_model: str = Field(min_length=1)
     quantization: str
     model: str = Field(min_length=1)
+    modelfile: str = Field(min_length=1)
+    modelfile_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     num_ctx: int = Field(ge=1024)
     temperature: float = Field(ge=0.0, le=0.0)
     seed: int

@@ -32,8 +32,9 @@ not marked done.
 | 2.8 test suite | done — rough 20, cwt 15 + 2 xfail + 2 xpass, qd 6, graph 9, allocator 6, gate 8, compiler 6; full backend 603 passed, only pre-existing failures | 603 | 592fa43 |
 | Phase 2 complete | report `docs/agent/phase2_report.md`; approved, Phase 3 authorised | — | 592fa43 |
 | 3.0 LLM environment | this machine: no NVIDIA GPU, no Ollama (rechecked) -> real-model parts deferred to the GPU host; commands in the Phase 3 report | — | — |
-| 3.1 Modelfile | done (code) — `agent/llm/Modelfile.elfo` (sha256 f66d5d04…) | pending | a2f3042 |
-| 3.2 local LLM service | done (code) — `services/local_llm.py` | pending | a2f3042 |
-| 3.3 prompt + schema | done (code) — `agent/prompts/elfo_system_v1.md` (verbatim), `agent/prompt.py`, `agent/schema.py` | pending | a2f3042 |
-| 3.4 governor | done (code) — `agent/governor.py`, `agent/anonymize.py` | pending | a2f3042 |
-| 3.5 evaluation suite | in progress | — | — |
+| 3.1 Modelfile | done — `agent/llm/Modelfile.elfo` (sha256 f66d5d04…) | tests green | a2f3042 |
+| 3.2 local LLM service | done — `services/local_llm.py` | tests green | a2f3042 |
+| 3.3 prompt + schema | done — `agent/prompts/elfo_system_v1.md` (verbatim), `agent/prompt.py`, `agent/schema.py` | tests green | a2f3042 |
+| 3.4 governor | done — `agent/governor.py`, `agent/anonymize.py` | tests green | a2f3042 |
+| 3.5 evaluation suite | done — mock run meets every threshold; real-model run NOT possible on this machine (commands in docs/agent/phase3_eval.md) | local_llm 11, prompt_schema 15, governor 12, eval 9 + 1 skipped; full backend 650 passed | (phase-3 final) |
+| Phase 3 complete | report `docs/agent/phase3_report.md`; WAITING for instructions (next: Phase 4) | — | (phase-3 final) |

@@ -15,6 +15,8 @@
     "base_model": "qwen2.5:14b",
     "quantization": "Q4",
     "model": "elfo-qwen2.5-14b",
+    "modelfile": "agent/llm/Modelfile.elfo",
+    "modelfile_sha256": "f66d5d04987103e95be8fb729221da5c102999085c6cf888b40093a73bd3c7a5",
     "num_ctx": 8192,
     "temperature": 0.0,
     "seed": 20260928,

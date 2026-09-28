@@ -13,7 +13,7 @@ eigenfunctions and spectrum give a well-defined log-ratio k = 3).
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -63,14 +63,21 @@ class FakeModels:
         self.crossings = crossings
         self.calls = {"rough": 0, "qd": 0, "graph": 0}
 
-    def rough(self, df: pd.DataFrame, params: Dict[str, Any]):
+    def rough(self, df: pd.DataFrame, params: Dict[str, Any],
+              ticker: Optional[str] = None):
+        """Causal per-day series (as the real model's trailing ones)."""
         self.calls["rough"] += 1
         n = len(df)
         r = np.diff(np.log(df["Close"].to_numpy()))
-        h = 0.5 + 0.2 * float(np.tanh(np.sum(r[-21:]) * 5))
-        return {"status": "ok",
-                "H_ret": {"trailing": {"H": [None] * (n - 1) + [h],
-                                       "se": [None] * (n - 1) + [0.055]}},
+        h: List[Optional[float]] = [None] * n
+        se: List[Optional[float]] = [None] * n
+        if r.size >= 21:
+            sums = np.lib.stride_tricks.sliding_window_view(r, 21).sum(axis=1)
+            for j, s in enumerate(sums):             # returns j..j+20
+                h[j + 21] = 0.5 + 0.2 * float(np.tanh(s * 5))
+                se[j + 21] = 0.055
+        return {"status": "ok", "n_days": n,
+                "H_ret": {"trailing": {"H": h, "se": se}},
                 "H_vol": {"trailing": {"snr": [0.8] * n,
                                        "identifiable": [True] * n}},
                 "diagnostics": {"sigma_eps": 0.3},

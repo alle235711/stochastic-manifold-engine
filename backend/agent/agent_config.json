@@ -83,7 +83,7 @@
     "fill": "open_next_session",
     "initial_nav_usd": 50000.0,
     "ledger_currency": "USD",
-    "min_trade_bps": 20.0
+    "min_trade_bps": 100.0
   },
   "limits": {
     "w_max": 0.1,
@@ -163,6 +163,9 @@
       "parameters": "all pending_approval groups approved and consolidated as final",
       "D5": "near_crossings_by_pair implemented for every tracked pair (k >= 1 included)",
       "D9": "daemon and Elfo run on a Linux headless machine with an NVIDIA 16 GB GPU"
+    },
+    "gate4_decisions": {
+      "min_trade": "min trade = commission / 100 bps (~335 USD, 0.7% of NAV): unblocks the min-trade x turnover deadlock; initial NAV kept at 50,000 USD"
     }
   },
   "exposure": {

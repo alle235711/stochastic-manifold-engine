@@ -37,6 +37,24 @@ journalctl --user -u quantdesk-agent -f
 
 `Restart=on-failure`; `SIGTERM` (stop del servizio) lascia completare il passo in corso del ciclo, che è atomico e idempotente.
 
+## Replay storico e report (Fase 5)
+
+Due passate separabili e ripristinabili: dopo un'interruzione basta rilanciare lo stesso comando.
+
+```bash
+cd backend
+../venv/bin/python -m agent.replay snapshot                              # congela la storia (yfinance, rete) → id
+../venv/bin/python -m agent.replay features --snapshot <ID>              # passata 1: modelli e Compiler (CPU, ~2,5 h)
+../venv/bin/python -m agent.replay books --snapshot <ID> --backend ollama # passata 2: book con l'Elfo (GPU, fingerprint fissato)
+../venv/bin/python -m agent.report --ledger data/replay/<RUN_ID>.db      # report del protocollo
+../venv/bin/python -m agent.replay smoke                                 # smoke di 60 sessioni (sintetico, LLM mock)
+```
+
+- **Snapshot:** `backend/data/replay/snapshots/<id>/`.
+- **Ledger:** `backend/data/replay/<run_id>.db`, con `run_id` = `<snapshot>-<hash config[:8]>-<backend>`, più un manifesto JSON accanto.
+- **Feature:** nel feature store (`AGENT_FEATURES_DB`) sotto il namespace `replay:<snapshot>`.
+- **Guardia sul modello:** `--backend ollama` si rifiuta di partire senza `llm.pinned_fingerprint`.
+
 ## Variabili d'ambiente
 
 | Variabile | Default | Uso |

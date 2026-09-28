@@ -53,7 +53,7 @@ class GateLimits:
     annualization: float = 252.0
     participation_max: float = 0.01
     liquidity_ref_bps: float = 30.0
-    min_trade_bps: float = 20.0
+    min_trade_bps: float = 100.0
     dd_kill: float = 0.15
     loss_day: float = 0.04
 

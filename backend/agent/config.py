@@ -222,6 +222,7 @@ class Features(_Strict):
     qd_sensitivity: Literal[False]
     gate0_decisions: Dict[str, str]
     gate1_decisions: Dict[str, str]
+    gate4_decisions: Dict[str, str]
 
 
 class Exposure(_Strict):

@@ -45,3 +45,11 @@ not marked done.
 | 4.4 ops | done — deploy/systemd/quantdesk-agent.service (not installed), docs/agent/operations.md, start_app.sh --with-agent (default unchanged, bash -n ok), CLAUDE.md section | — | 418306b |
 | 4.5 tests | done — cycle 42 (30-cycle invariants, idempotency, expiry, route halt + --rearm, kill switch, stale, LLM fallback, structural), daemon 9 (DST US/EU), route 7; full backend 708 passed, only pre-existing failures | 58 new | 6e2328e |
 | Phase 4 complete | report `docs/agent/phase4_report.md`; DESIGN DECISION NEEDED: min trade x turnover deadlock (options measured); WAITING for instructions | — | 6e2328e |
+| GATE 4 decision | approved: initial NAV stays 50,000 USD; min trade = commission / 100 bps (~335 USD); Phase 5 authorised (smoke replay only, no full replay) | — | — |
+| 5.0 min trade | done — `costs.min_trade_bps` 100 + `features.gate4_decisions`; config hash 929563c0…; module defaults aligned (costs.MIN_TRADE_BPS, GateLimits) | config/costs/gate/cycle 90 passed | (this commit) |
+| 5.1 feature store | done — `compiled` table (whole Compiler output per session); Fast Loop always rebuilds from the record (bit-identical live/replay); feature key namespaced per data source | tests green | (this commit) |
+| 5.2 replay | done — `agent/replay.py` (snapshot / features / books / smoke; HistoricalProvider content-addressed; rough vol once per ticker, D8, bit-identical to per-session runs; pass 2 cache-only; per-run ledger `data/replay/<run_id>.db`) | test_agent_replay 15 | (this commit) |
+| 5.3 report | done — `agent/report.py` (primary d = r_B − r_A after cutoff, HAC NW statsmodels, lag floor(4(T/100)^(2/9)), one-sided 5%; secondary endpoints; per epoch only) | test_agent_report 6 | (this commit) |
+| 5.4 CI smoke | done — 60 sessions (synthetic, fake models, mock LLM, approved config): all books build 16/16 positions | in test_agent_replay | (this commit) |
+| 5.5 full replay | NOT RUN (instruction); commands in `docs/agent/FINAL_REPORT.md` | — | — |
+| Phase 5 complete | reports `docs/agent/phase5_report.md`, `docs/agent/FINAL_REPORT.md`; STOP | full backend 731 passed, only pre-existing failures (5 + test_quant_api collection error) | (this commit) |

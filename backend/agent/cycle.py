@@ -60,6 +60,8 @@ class CycleDeps:
     backend: Any
     next_session: Callable[[str], str]
     stop: Optional[threading.Event] = None
+    feature_namespace: str = ""          # "" live; "replay:<snapshot>"
+    features_cache_only: bool = False    # replay pass 2: never recompute
 
     def stopped(self) -> bool:
         return self.stop is not None and self.stop.is_set()
@@ -200,7 +202,9 @@ def run_cycle(deps: CycleDeps, as_of: str) -> Dict[str, Any]:
         return {"as_of": as_of, "status": "interrupted", "step": 3}
 
     # 4 — Fast Loop ---------------------------------------------------------
-    fl = run_fast_loop(as_of, cfg, bars, deps.models, deps.store)
+    fl = run_fast_loop(as_of, cfg, bars, deps.models, deps.store,
+                       namespace=deps.feature_namespace,
+                       cache_only=deps.features_cache_only)
     risk = fl.compiled["risk"]
     if not fl.gate["ok"] or risk["sigma_daily"] is None:
         reason = fl.gate["reason"] or "sigma_unavailable"

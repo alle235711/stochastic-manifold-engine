@@ -2,17 +2,23 @@
 agent/providers.py — market data for the cycle (injectable).
 ================================================================================
 FrameProvider serves daily OHLCV frames and the EURUSD close series truncated
-at as_of and ASSERTS that no bar after as_of is ever returned (the replay's
-HistoricalProvider is a FrameProvider over the cached history). YahooProvider
+at as_of and ASSERTS that no bar after as_of is ever returned. YahooProvider
 fetches the live data (yfinance, auto-adjusted OHLCV) and serves it the same
-way. Frames: DatetimeIndex (naive, normalised), columns Open, High, Low,
-Close, Volume.
+way. HistoricalProvider (replay) is a FrameProvider over a frozen snapshot on
+disk: bars.csv (long format) + eurusd.csv + meta.json in a directory named by
+the snapshot id, the SHA-256 of the two CSV files (verified at load). Floats
+are written with 17 significant digits, so a snapshot round-trips exactly.
+Frames: DatetimeIndex (naive, normalised), columns Open, High, Low, Close,
+Volume.
 """
 
 from __future__ import annotations
 
-from datetime import date
-from typing import Dict, List, Optional, Sequence
+import hashlib
+import json
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
@@ -84,3 +90,95 @@ class YahooProvider(FrameProvider):
         fx.index = pd.to_datetime(fx.index).normalize()
         self.frames = {s: f.sort_index()[COLUMNS] for s, f in frames.items()}
         self.eurusd_series = fx["Close"].sort_index().dropna()
+
+
+SNAPSHOT_FILES = ("bars.csv", "eurusd.csv")
+
+
+def _snapshot_bytes(frames: Dict[str, pd.DataFrame], eurusd: pd.Series
+                    ) -> Tuple[bytes, bytes]:
+    long = pd.concat(
+        [f.sort_index()[COLUMNS].assign(ticker=s) for s, f in
+         sorted(frames.items())])
+    long.index = pd.DatetimeIndex(long.index).strftime("%Y-%m-%d")
+    long.index.name = "date"
+    bars = long[["ticker"] + COLUMNS].to_csv(float_format="%.17g")
+    fx = eurusd.sort_index().dropna().rename("close")
+    fx.index = pd.DatetimeIndex(fx.index).strftime("%Y-%m-%d")
+    fx.index.name = "date"
+    return bars.encode(), fx.to_csv(float_format="%.17g").encode()
+
+
+def snapshot_id(bars: bytes, fx: bytes) -> str:
+    h = hashlib.sha256()
+    h.update(bars)
+    h.update(fx)
+    return h.hexdigest()[:16]
+
+
+def save_snapshot(frames: Dict[str, pd.DataFrame], eurusd: pd.Series,
+                  root: Path, meta: Optional[Dict[str, Any]] = None) -> str:
+    """Write a content-addressed snapshot under root/<id>/; returns the id."""
+    bars, fx = _snapshot_bytes(frames, eurusd)
+    sid = snapshot_id(bars, fx)
+    out = Path(root) / sid
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "bars.csv").write_bytes(bars)
+    (out / "eurusd.csv").write_bytes(fx)
+    first = {s: str(f.index.min().date()) for s, f in sorted(frames.items())}
+    last = {s: str(f.index.max().date()) for s, f in sorted(frames.items())}
+    info = {"snapshot_id": sid, "symbols": sorted(frames),
+            "first_bar": first, "last_bar": last,
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            **(meta or {})}
+    (out / "meta.json").write_text(json.dumps(info, indent=2) + "\n")
+    return sid
+
+
+class HistoricalProvider(FrameProvider):
+    """Replay provider: a frozen snapshot served up to as_of."""
+
+    def __init__(self, frames: Dict[str, pd.DataFrame],
+                 eurusd: Optional[pd.Series] = None,
+                 snapshot: Optional[str] = None):
+        super().__init__(frames, eurusd)
+        self.snapshot = snapshot
+
+    @classmethod
+    def load(cls, directory: Path) -> "HistoricalProvider":
+        d = Path(directory)
+        bars_b = (d / "bars.csv").read_bytes()
+        fx_b = (d / "eurusd.csv").read_bytes()
+        sid = snapshot_id(bars_b, fx_b)
+        if sid != d.name:
+            raise ValueError(f"snapshot {d.name}: content hash is {sid}")
+        long = pd.read_csv(d / "bars.csv", index_col="date",
+                           parse_dates=["date"], float_precision="round_trip")
+        frames = {t: g.drop(columns="ticker")
+                  for t, g in long.groupby("ticker", sort=True)}
+        fx = pd.read_csv(d / "eurusd.csv", index_col="date",
+                         parse_dates=["date"],
+                         float_precision="round_trip")["close"]
+        return cls(frames, fx, snapshot=sid)
+
+
+def fetch_history(symbols: Sequence[str], fx_symbol: str, start: str,
+                  end: Optional[str] = None
+                  ) -> Tuple[Dict[str, pd.DataFrame], pd.Series]:
+    """yfinance daily bars in [start, end] (auto-adjusted; network)."""
+    import yfinance as yf
+    from utils.market_fetch import resolve_yahoo
+    kw: Dict[str, Any] = {"start": start, "interval": "1d",
+                          "auto_adjust": True}
+    if end is not None:
+        kw["end"] = str((pd.Timestamp(end) + pd.Timedelta(days=1)).date())
+    frames = {}
+    for s in list(symbols) + [fx_symbol]:
+        df = yf.Ticker(resolve_yahoo(s)).history(**kw)
+        if df is None or df.empty:
+            raise ValueError(f"no data for {s}")
+        df = df[COLUMNS].dropna()
+        df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
+        frames[s] = df.loc[~df.index.duplicated(keep="last")]
+    fx = frames.pop(fx_symbol)["Close"]
+    return frames, fx

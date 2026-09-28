@@ -64,7 +64,7 @@ def test_commission_and_fx_fallback():
 def test_minimum_trade_rule():
     comm = costs.commission_usd(1.17)
     floor = costs.min_trade_value(comm)
-    assert floor == pytest.approx(comm / 0.002, rel=REL)
+    assert floor == pytest.approx(comm / 0.01, rel=REL)   # 100 bps
     nav = 50_000.0
     dw = floor / nav
     assert costs.trade_allowed(dw * 1.0001, nav, 0.05, comm)

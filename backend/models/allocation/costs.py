@@ -16,8 +16,9 @@ Commission: 2.95 EUR per order converted at the EURUSD close of the fill
 date; when that date has no rate, the last rate NOT after the fill is used;
 if none exists the fill fails (no estimate) -> None.
 
-Minimum trade: an order executes only if |dw| * NAV >= commission / 20 bps;
-a full exit (target weight 0) is always allowed.
+Minimum trade: an order executes only if |dw| * NAV >= commission / 100 bps
+(GATE-4 decision; ~335 USD, 0.7% of the 50,000 USD NAV); a full exit
+(target weight 0) is always allowed.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from typing import Optional, Sequence
 BPS = 1e-4
 SPREAD_FLOOR_BPS = 5.0
 COMMISSION_EUR = 2.95
-MIN_TRADE_BPS = 20.0
+MIN_TRADE_BPS = 100.0
 IMPACT_Y = 1.0
 
 

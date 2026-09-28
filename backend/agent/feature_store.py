@@ -5,7 +5,15 @@ Default backend/data/agent_features.db (env AGENT_FEATURES_DB). Key
 (as_of, ticker, compiler_version, models_hash); the pseudo-ticker __GLOBAL__
 holds the global features and the daily spectral gap (the GAP_Z reference is
 rebuilt retroactively at the first run and persisted here). Payloads are
-JSON of scalars; no model payload or array is ever stored.
+JSON of scalars; no model payload is ever stored.
+
+Table `compiled` (Phase 5): the whole Compiler output of one cycle, keyed by
+(as_of, compiler_version, key): the features above plus the risk-gate inputs
+(daily covariance, spreads, ADV, closes: market-derived, not model payloads).
+The Fast Loop always goes through this record, so a cycle computed now and
+one rebuilt later from the store are bit-identical (replay pass 2). The key
+is the feature key of the Fast Loop, namespaced per data source (live, or
+one replay snapshot) so replay and live rows never mix.
 """
 
 from __future__ import annotations
@@ -32,6 +40,13 @@ CREATE TABLE IF NOT EXISTS features (
     models_hash TEXT NOT NULL,
     payload TEXT NOT NULL,
     PRIMARY KEY (as_of, ticker, compiler_version, models_hash)
+);
+CREATE TABLE IF NOT EXISTS compiled (
+    as_of TEXT NOT NULL,
+    compiler_version TEXT NOT NULL,
+    key TEXT NOT NULL,
+    record TEXT NOT NULL,
+    PRIMARY KEY (as_of, compiler_version, key)
 );
 """
 
@@ -96,6 +111,30 @@ class FeatureStore:
         if glob is None or key not in glob:
             return False, None
         return True, glob[key]
+
+    def put_compiled(self, as_of: str, compiler_version: str, key: str,
+                     record: Dict[str, Any]) -> None:
+        blob = json.dumps(record, sort_keys=True, separators=(",", ":"),
+                          allow_nan=False)
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO compiled (as_of, compiler_version, "
+                "key, record) VALUES (?,?,?,?)",
+                (as_of, compiler_version, key, blob))
+
+    def get_compiled(self, as_of: str, compiler_version: str, key: str
+                     ) -> Optional[Dict[str, Any]]:
+        row = self._conn.execute(
+            "SELECT record FROM compiled WHERE as_of = ? AND "
+            "compiler_version = ? AND key = ?",
+            (as_of, compiler_version, key)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def compiled_dates(self, compiler_version: str, key: str) -> List[str]:
+        rows = self._conn.execute(
+            "SELECT as_of FROM compiled WHERE compiler_version = ? AND "
+            "key = ? ORDER BY as_of", (compiler_version, key)).fetchall()
+        return [r[0] for r in rows]
 
     def dates(self, compiler_version: str, models_hash: str) -> List[str]:
         rows = self._conn.execute(

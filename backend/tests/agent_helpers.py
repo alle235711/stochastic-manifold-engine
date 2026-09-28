@@ -1,11 +1,11 @@
 """
 Shared helpers of the Phase-4 agent tests (not a test module).
 
-TEST CONFIG: the approved minimum trade (commission / 20 bps ~ 3.2% of NAV)
-combined with the 30% turnover cap blocks any broad build-up of the books
-(finding reported in docs/agent/phase4_report.md). To exercise the order
-mechanics the simulations use min_trade_bps = 500 (trades >= ~64 USD);
-every other parameter is the approved configuration.
+TEST CONFIG: the Phase-4 simulations use min_trade_bps = 500 (trades >=
+~64 USD) to exercise the order mechanics on many small orders; every other
+parameter is the approved configuration. The approved minimum trade is
+commission / 100 bps (~335 USD, GATE-4 decision after the deadlock reported
+in docs/agent/phase4_report.md); the Phase-5 replay tests use it as is.
 """
 
 import math

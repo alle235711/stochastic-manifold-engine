@@ -133,7 +133,7 @@ def test_approved_config_loads_and_test_config_differs_only_in_min_trade():
     from agent.config import load_config
     a = load_config().model_dump()
     b = test_config().model_dump()
-    assert a["costs"].pop("min_trade_bps") == 20.0
+    assert a["costs"].pop("min_trade_bps") == 100.0
     assert b["costs"].pop("min_trade_bps") == 500.0
     assert a == b
 

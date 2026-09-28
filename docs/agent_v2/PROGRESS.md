@@ -14,9 +14,13 @@ not marked done. Specification: `ELFO_DSS_V2_TASK.md` (Parts I and II).
 | 0.6 frontend inventory | done | — | — |
 | 0.7 advisor inventory | done | — | — |
 | 0.8 GATE 0 | report `docs/agent_v2/phase0_report.md`; pre-approved decisions applied (universe, NAV 1M, full compute, X and H, email off) | — | — |
-| 1.1 v1 closure | done — read-only `docs/agent_v2/v1_closure.{md,json}`: no v1 ledger (0 sessions), endpoint not computable, v1 artefact hashes recorded | — | see Phase 1 commit |
-| 1.2 v2 config | done — `agent/agent_config_v2.json` (pydantic strict, canonical hash), `agent/universe_v2.csv` (107, sha256 310cc841…), ids A001…; exits/pulse/review pending until GATE 2 | test_agent_v2_config 19 | see Phase 1 commit |
-| 1.3 market cache | done — `agent/data/market_cache.py` (daily + 60m, batches of 50, retry/backoff, re-adjust detection, closed-bar rule, data_missing, anti look-ahead providers); real cache filled (209,094 daily / 543,101 60m rows) | test_agent_v2_market_cache 7 | see Phase 1 commit |
-| 1.4 compute engine | done — `agent/compute/{engine,cache}.py` (T0-T3, spawn pool, chunks of 5, per-task timeout, BrokenProcessPool isolation, content-addressed cache); Compiler refactored into ticker_parts + compile_from_parts (v1 bit-identical) | test_agent_v2_engine 5 + 1 slow | see Phase 1 commit |
-| 1.5 tests | done — N4 (P = 0/1/4 identical), timeout, crash, cache hit/miss, look-ahead, bar in progress; full backend 793 passed, only pre-existing failures | 31 new | see Phase 1 commit |
-| 1.6 GATE 1 | report `docs/agent_v2/phase1_report.md`: T_EOD 651 s @P=2, 557 s @P=4 (worker RSS 207 MiB); full computation confirmed | — | see Phase 1 commit |
+| 1.1 v1 closure | done — read-only `docs/agent_v2/v1_closure.{md,json}`: no v1 ledger (0 sessions), endpoint not computable, v1 artefact hashes recorded | — | 3140d95 |
+| 1.2 v2 config | done — `agent/agent_config_v2.json` (pydantic strict, canonical hash), `agent/universe_v2.csv` (107, sha256 310cc841…), ids A001…; exits/pulse/review pending until GATE 2 | test_agent_v2_config 19 | 3140d95 |
+| 1.3 market cache | done — `agent/data/market_cache.py` (daily + 60m, batches of 50, retry/backoff, re-adjust detection, closed-bar rule, data_missing, anti look-ahead providers); real cache filled (209,094 daily / 543,101 60m rows) | test_agent_v2_market_cache 7 | 3140d95 |
+| 1.4 compute engine | done — `agent/compute/{engine,cache}.py` (T0-T3, spawn pool, chunks of 5, per-task timeout, BrokenProcessPool isolation, content-addressed cache); Compiler refactored into ticker_parts + compile_from_parts (v1 bit-identical) | test_agent_v2_engine 5 + 1 slow | 3140d95 |
+| 1.5 tests | done — N4 (P = 0/1/4 identical), timeout, crash, cache hit/miss, look-ahead, bar in progress; full backend 793 passed, only pre-existing failures | 31 new | 3140d95 |
+| 1.6 GATE 1 | report `docs/agent_v2/phase1_report.md`: T_EOD 651 s @P=2, 557 s @P=4 (worker RSS 207 MiB); full computation confirmed | — | 3140d95 |
+| 2.1 exits | done — `models/allocation/exits.py` (ratchet protective exit, conditional target exit with steps, cooldown, first-passage diagnostic, slippage) | test_allocation_exits_v2 12 | see Phase 2 commit |
+| 2.2 risk gate v2 | done — `run_gate_v2` (exits as priority caps, per-step weights); `project`/`finalize` delegate to the step-recording versions (v1 unchanged) | in test_allocation_exits_v2 | see Phase 2 commit |
+| 2.3 waterfall | done — `models/allocation/waterfall.py`; persisted in the ledger (`waterfall`, `exit_levels`, `exit_fills`); v2 EOD cycle `agent/cycle_v2.py` (C, A, B, A0, X, H) | test_agent_v2_cycle 6 | see Phase 2 commit |
+| 2.4 tests | done — ratchet 10k, gate admissibility 10k (1e-10), F1 (1e-12), first passage vs MC (3 SE, BGK bias ~5% documented), gap fill, idempotency | 18 | see Phase 2 commit |

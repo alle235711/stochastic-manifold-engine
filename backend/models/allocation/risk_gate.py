@@ -41,6 +41,7 @@ from .costs import trade_allowed
 
 TOL = 1e-10
 MAX_ROUNDING_ITER = 1000
+PROJECTION_STEPS = ("clip", "cluster", "gross", "vol")
 
 
 @dataclass(frozen=True)
@@ -88,35 +89,49 @@ def project(w, ub, clusters, lim: GateLimits, sigma, gross_max=None,
     A non-negative w already in K (within TOL) is returned unchanged, so the
     projection is exactly idempotent and the identity on K.
     """
+    w_k, binding, _steps = project_steps(w, ub, clusters, lim, sigma,
+                                         gross_max, w_max)
+    return w_k, binding
+
+
+def project_steps(w, ub, clusters, lim: GateLimits, sigma, gross_max=None,
+                  w_max=None):
+    """project() plus the weights after each step (clip, cluster, gross,
+    vol), for the decision waterfall (v2)."""
     w0 = np.asarray(w, dtype=float)
     ub = np.asarray(ub, dtype=float)
     w_max = lim.w_max if w_max is None else w_max
     gross_max = lim.gross_max if gross_max is None else gross_max
     binding = [set() for _ in range(w0.size)]
     if np.all(w0 >= 0) and in_k(w0, ub, clusters, lim, sigma, gross_max):
-        return w0.copy(), binding
+        return w0.copy(), binding, {k: w0.copy() for k in PROJECTION_STEPS}
+    steps = {}
     w = np.clip(w0, 0.0, None)
     over = w > ub
     for i in np.flatnonzero(over):
         binding[i].add("liquidity" if ub[i] < w_max - 1e-15 else "w_max")
     w = np.minimum(w, ub)
+    steps["clip"] = w.copy()
     for idx in _cluster_groups(clusters):
         s = w[idx].sum()
         if s > lim.cluster_budget:
             w[idx] *= lim.cluster_budget / s
             for i in idx:
                 binding[i].add("cluster")
+    steps["cluster"] = w.copy()
     tot = w.sum()
     if tot > gross_max:
         w *= gross_max / tot
         for i in np.flatnonzero(w > 0):
             binding[i].add("gross")
+    steps["gross"] = w.copy()
     v = vol(w, sigma, lim.annualization)
     if v > lim.sigma_star:
         w *= lim.sigma_star / v
         for i in np.flatnonzero(w > 0):
             binding[i].add("vol")
-    return w, binding
+    steps["vol"] = w.copy()
+    return w, binding, steps
 
 
 def in_k(w, ub, clusters, lim: GateLimits, sigma, gross_max=None,
@@ -149,6 +164,17 @@ def finalize(w_fin, w_cur, held, prices, nav: float, adv_usd, ub, clusters,
              gross_max=None, waive_participation: bool = False
              ) -> Dict[str, Any]:
     """Whole-share targets in K (min trade, participation, rounding)."""
+    return finalize_steps(w_fin, w_cur, held, prices, nav, adv_usd, ub,
+                          clusters, lim, sigma, commission_usd, gross_max,
+                          waive_participation)
+
+
+def finalize_steps(w_fin, w_cur, held, prices, nav: float, adv_usd, ub,
+                   clusters, lim: GateLimits, sigma, commission_usd: float,
+                   gross_max=None, waive_participation: bool = False
+                   ) -> Dict[str, Any]:
+    """finalize() plus the weights after the minimum-trade rule and the
+    participation cap (the rounding step ends at the final weights)."""
     w_fin = np.asarray(w_fin, dtype=float)
     w_cur = np.asarray(w_cur, dtype=float)
     held = np.asarray(held, dtype=float)
@@ -156,6 +182,8 @@ def finalize(w_fin, w_cur, held, prices, nav: float, adv_usd, ub, clusters,
     adv = np.asarray(adv_usd, dtype=float)
     n = held.copy()
     binding = [set() for _ in range(w_fin.size)]
+    after_min = held * prices / nav
+    after_part = held * prices / nav
     for i in range(w_fin.size):
         dw = w_fin[i] - w_cur[i]
         if abs(dw) < 1e-15:
@@ -164,6 +192,7 @@ def finalize(w_fin, w_cur, held, prices, nav: float, adv_usd, ub, clusters,
                              lim.min_trade_bps):
             binding[i].add("min_trade")
             continue
+        after_min[i] = w_fin[i]
         target = 0.0 if w_fin[i] == 0 else w_fin[i] * nav / prices[i]
         trade = target - held[i]
         if not waive_participation and adv[i] > 0:
@@ -171,6 +200,7 @@ def finalize(w_fin, w_cur, held, prices, nav: float, adv_usd, ub, clusters,
             if abs(trade) > cap:
                 trade = math.copysign(cap, trade)
                 binding[i].add("participation")
+        after_part[i] = (held[i] + trade) * prices[i] / nav
         n[i] = max(0.0, math.floor(held[i] + trade + 1e-9))
     it = 0
     while True:
@@ -194,7 +224,8 @@ def finalize(w_fin, w_cur, held, prices, nav: float, adv_usd, ub, clusters,
             binding[j].add("rounding")
         n = new
     return {"shares": n, "weights": n * prices / nav, "binding": binding,
-            "iterations": it}
+            "iterations": it, "after_min_trade": after_min,
+            "after_participation": after_part}
 
 
 def run_gate(w_prop, w_cur, held, prices, nav: float, sigma, clusters,
@@ -242,3 +273,90 @@ def run_gate(w_prop, w_cur, held, prices, nav: float, sigma, clusters,
             "binding": binding, "iterations": fin["iterations"],
             "kill_switch": kill, "loss_day": loss, "upper_bounds": ub,
             "gross_max": gross_max}
+
+
+# ── v2: exits as priority overrides and the per-step record ──────────────
+GATE_V2_STEPS = ("kill_switch", "clip", "cluster", "gross", "vol",
+                 "turnover", "exits", "min_trade", "participation",
+                 "rounding")
+
+
+def run_gate_v2(w_prop, w_cur, held, prices, nav: float, sigma, clusters,
+                spreads, adv_usd, commission_usd: float,
+                lim: GateLimits = GateLimits(), drawdown: float = 0.0,
+                day_return: float = 0.0, exit_caps=None,
+                exit_kinds=None) -> Dict[str, Any]:
+    """run_gate with the v2 exit rules (ADR-04) and the weights after every
+    step (`steps`, in GATE_V2_STEPS order, for the decision waterfall).
+
+    exit_caps[i] (None = no exit) caps the weight after the turnover step:
+    0 for a protective exit or a cooldown, f_t * w_cur for a target exit;
+    exit_kinds[i] names the constraint. Exits only lower weights and every
+    constraint of K is an upper bound, so the box, cluster and gross limits
+    still hold; the volatility limit (not monotone in single weights under
+    negative correlations) is re-checked after rounding like every other
+    target. The turnover cap does not limit an exit (de-risking).
+    """
+    w_prop = np.asarray(w_prop, dtype=float)
+    w_cur = np.asarray(w_cur, dtype=float)
+    n = w_prop.size
+    ub = np.minimum(lim.w_max, liquidity_caps(spreads, lim.w_max,
+                                              lim.liquidity_ref_bps))
+    gross_max = lim.gross_max
+    kill = drawdown >= lim.dd_kill
+    loss = (not kill) and day_return <= -lim.loss_day
+    extra = [set() for _ in range(n)]
+    if loss:
+        ub = np.minimum(ub, w_cur)
+        gross_max = min(gross_max, float(w_cur.sum()))
+        for s in extra:
+            s.add("loss_day")
+    steps: Dict[str, np.ndarray] = {}
+    if kill:
+        w_k = np.zeros_like(w_prop)
+        bind_k = [{"kill_switch"} for _ in range(n)]
+        cur_ok, w_fin, theta = False, w_k.copy(), 1.0
+        steps["kill_switch"] = w_k.copy()
+        for k in PROJECTION_STEPS:
+            steps[k] = w_k.copy()
+    else:
+        steps["kill_switch"] = w_prop.copy()
+        w_k, bind_k, psteps = project_steps(w_prop, ub, clusters, lim,
+                                            sigma, gross_max)
+        steps.update(psteps)
+        cur_ok = in_k(w_cur, ub, clusters, lim, sigma, gross_max)
+        w_fin, theta = apply_turnover(w_cur, w_k, cur_ok,
+                                      lim.turnover_max)
+    steps["turnover"] = w_fin.copy()
+    w_ex = w_fin.copy()
+    caps = [None] * n if exit_caps is None else list(exit_caps)
+    kinds = [None] * n if exit_kinds is None else list(exit_kinds)
+    for i, c in enumerate(caps):
+        if c is None or kill:
+            continue
+        cap = 0.0 if c == 0 else float(c)
+        if w_ex[i] > cap:
+            w_ex[i] = cap
+        extra[i].add(kinds[i] or "exit")
+    steps["exits"] = w_ex.copy()
+    fin = finalize_steps(w_ex, w_cur, held, prices, nav, adv_usd, ub,
+                         clusters, lim, sigma, commission_usd, gross_max,
+                         waive_participation=kill)
+    steps["min_trade"] = fin["after_min_trade"]
+    steps["participation"] = fin["after_participation"]
+    steps["rounding"] = fin["weights"]
+    binding = []
+    for i in range(n):
+        b = set(bind_k[i]) | extra[i] | fin["binding"][i]
+        if theta < 1.0 and abs(w_k[i] - w_cur[i]) > 0:
+            b.add("turnover")
+        if not cur_ok and not kill and abs(w_k[i] - w_cur[i]) > 0:
+            b.add("derisk")
+        binding.append(sorted(b))
+    return {"w_K": w_k, "w_fin": w_fin, "w_exits": w_ex, "theta": theta,
+            "cur_in_K": cur_ok, "shares": fin["shares"],
+            "w_final": fin["weights"],
+            "orders": fin["shares"] - np.asarray(held, dtype=float),
+            "binding": binding, "iterations": fin["iterations"],
+            "kill_switch": kill, "loss_day": loss, "upper_bounds": ub,
+            "gross_max": gross_max, "steps": steps}

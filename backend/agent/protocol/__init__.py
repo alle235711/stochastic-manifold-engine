@@ -20,3 +20,11 @@ def protocol_hash(path: Path = PROTOCOL_PATH) -> str:
 
 def load_protocol(path: Path = PROTOCOL_PATH) -> Dict[str, Any]:
     return json.loads(path.read_text())
+
+
+def protocol_v2_path(cfg=None) -> Path:
+    """The v2 protocol file (agent_config_v2.json protocol.file)."""
+    from agent.config import BACKEND_DIR
+    rel = cfg.protocol.file if cfg is not None else \
+        "agent/protocol/elfo_protocol_v2.json"
+    return (BACKEND_DIR / rel).resolve()

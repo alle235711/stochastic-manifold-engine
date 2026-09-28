@@ -26,6 +26,12 @@ from models.allocation.features import Feature
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / \
     "elfo_system_v1.md"
+PROMPT_V2_PATHS = {
+    "global": Path(__file__).resolve().parent / "prompts" /
+    "elfo_global_v2.md",
+    "assets": Path(__file__).resolve().parent / "prompts" /
+    "elfo_assets_v2.md",
+}
 DYNAMIC_MARK = "[DYNAMIC — appended per call]"
 NULL = "null"
 

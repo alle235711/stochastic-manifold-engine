@@ -187,6 +187,39 @@ CREATE TABLE IF NOT EXISTS heartbeat (
     as_of TEXT,
     note TEXT
 );
+CREATE TABLE IF NOT EXISTS waterfall (
+    as_of TEXT NOT NULL,
+    book TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    epoch_id TEXT,
+    w_core REAL NOT NULL,
+    w_final REAL NOT NULL,
+    action TEXT NOT NULL,
+    steps TEXT NOT NULL,
+    provenance TEXT,
+    PRIMARY KEY (as_of, book, ticker)
+);
+CREATE TABLE IF NOT EXISTS exit_levels (
+    as_of TEXT NOT NULL,
+    book TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    kind TEXT,
+    level_s REAL,
+    level_t REAL,
+    state TEXT NOT NULL,
+    provenance TEXT NOT NULL,
+    PRIMARY KEY (as_of, book, ticker)
+);
+CREATE TABLE IF NOT EXISTS exit_fills (
+    order_key TEXT PRIMARY KEY,
+    book TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    session TEXT NOT NULL,
+    level_s REAL NOT NULL,
+    fill_price REAL NOT NULL,
+    slippage_rel REAL NOT NULL,
+    intraday INTEGER NOT NULL
+);
 """
 
 _PKS = {
@@ -196,7 +229,13 @@ _PKS = {
     "features": "as_of, epoch_id", "llm_calls": "as_of, book, attempt",
     "decisions": "as_of, book, ticker",
     "risk_events": "as_of, book, kind, subject",
+    "waterfall": "as_of, book, ticker", "exit_levels": "as_of, book, ticker",
+    "exit_fills": "order_key",
 }
+# v2 tables and the per-book digest of the neutrality tests (N1, N3)
+V2_TABLES = ("waterfall", "exit_levels", "exit_fills")
+BOOK_TABLES = ("positions", "orders", "fills", "nav_snapshots", "cycles",
+               "decisions", "risk_events") + V2_TABLES
 
 
 class LedgerError(Exception):
@@ -735,6 +774,130 @@ class Ledger:
     def last_heartbeat(self) -> Optional[Dict[str, Any]]:
         row = self._one("SELECT * FROM heartbeat WHERE id = 1")
         return dict(row) if row is not None else None
+
+    # ── v2: decision waterfall, exit levels, intraday exit fills ─────────
+    def record_waterfall(self, as_of: str, book: str,
+                         epoch_id: Optional[str],
+                         records: Iterable[Dict[str, Any]]) -> None:
+        with self._lock, self._tx():
+            for r in records:
+                self._conn.execute(
+                    "INSERT OR REPLACE INTO waterfall (as_of, book, ticker, "
+                    "epoch_id, w_core, w_final, action, steps, provenance) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)",
+                    (as_of, book, r["ticker"], epoch_id, float(r["w_core"]),
+                     float(r["w_final"]), r["action"], _dumps(r["steps"]),
+                     _dumps(r.get("provenance"))))
+
+    def waterfall(self, as_of: str, book: str,
+                  ticker: Optional[str] = None) -> List[Dict[str, Any]]:
+        sql = "SELECT * FROM waterfall WHERE as_of = ? AND book = ?"
+        args: List[Any] = [as_of, book]
+        if ticker is not None:
+            sql += " AND ticker = ?"
+            args.append(ticker)
+        out = []
+        for r in self._all(sql + " ORDER BY ticker", args):
+            d = dict(r)
+            d["steps"] = json.loads(d["steps"])
+            d["provenance"] = json.loads(d["provenance"]) \
+                if d["provenance"] else None
+            out.append(d)
+        return out
+
+    def record_exit_level(self, as_of: str, book: str, ticker: str,
+                          kind: Optional[str], level_s: Optional[float],
+                          level_t: Optional[float], state: Dict[str, Any],
+                          provenance: Dict[str, Any]) -> None:
+        self._upsert("exit_levels", {
+            "as_of": as_of, "book": book, "ticker": ticker, "kind": kind,
+            "level_s": level_s, "level_t": level_t, "state": _dumps(state),
+            "provenance": _dumps(provenance)})
+
+    def exit_state_before(self, book: str, ticker: str, as_of: str
+                          ) -> Optional[Dict[str, Any]]:
+        """Exit state after the latest EOD strictly before as_of."""
+        row = self._one("SELECT state FROM exit_levels WHERE book = ? AND "
+                        "ticker = ? AND as_of < ? ORDER BY as_of DESC "
+                        "LIMIT 1", (book, ticker, as_of))
+        return json.loads(row["state"]) if row else None
+
+    def exit_levels(self, as_of: str, book: str) -> List[Dict[str, Any]]:
+        out = []
+        for r in self._all("SELECT * FROM exit_levels WHERE as_of = ? AND "
+                           "book = ? ORDER BY ticker", (as_of, book)):
+            d = dict(r)
+            d["state"] = json.loads(d["state"])
+            d["provenance"] = json.loads(d["provenance"])
+            out.append(d)
+        return out
+
+    def record_exit_fill(self, order_key: str, book: str, ticker: str,
+                         session: str, level_s: float, fill_price: float,
+                         slippage_rel: float, intraday: bool) -> None:
+        self._upsert("exit_fills", {
+            "order_key": order_key, "book": book, "ticker": ticker,
+            "session": session, "level_s": float(level_s),
+            "fill_price": float(fill_price),
+            "slippage_rel": float(slippage_rel),
+            "intraday": int(bool(intraday))})
+
+    def fill_intraday(self, book: str, session: str, key: str, ticker: str,
+                      price: float, eurusd: float,
+                      commission_eur: float = costs.COMMISSION_EUR
+                      ) -> Optional[Dict[str, Any]]:
+        """Sell the whole position at `price` now (book X only: intraday
+        protective exit at the close of an hourly bar). Idempotent on key;
+        the order is recorded FILLED for `session`."""
+        with self._lock, self._tx():
+            self._require_book(book)
+            if self._one("SELECT 1 FROM orders WHERE order_key = ?",
+                         (key,)) is not None:
+                return None
+            qty, _avg, _mark = self._position(book, ticker)
+            if qty <= _QTY_EPS:
+                return None
+            commission = costs.commission_usd(eurusd, commission_eur)
+            if commission is None:
+                return None
+            self._conn.execute(
+                "INSERT INTO orders (order_key, book, as_of, ticker, qty, "
+                "target_weight, valid_for_session, status, filled_qty, "
+                "reason, note) VALUES (?,?,?,?,?,0.0,?,?,0,NULL,"
+                "'intraday_protective_exit')",
+                (key, book, session, ticker, -qty, session, PENDING))
+            o = self._one("SELECT * FROM orders WHERE order_key = ?", (key,))
+            return self._apply(book, session, o, -qty, float(price),
+                               CostInputs(open=float(price)), commission,
+                               eurusd)
+
+    def exit_fills(self, book: str, session: str) -> List[Dict[str, Any]]:
+        return [dict(r) for r in self._all(
+            "SELECT * FROM exit_fills WHERE book = ? AND session = ? "
+            "ORDER BY order_key", (book, session))]
+
+    def intraday_exit_tickers(self, book: str, session: str) -> set:
+        rows = self._all("SELECT ticker FROM exit_fills WHERE book = ? AND "
+                         "session = ? AND intraday = 1", (book, session))
+        return {r["ticker"] for r in rows}
+
+    def book_state_hash(self, books: Sequence[str],
+                        tables: Sequence[str] = BOOK_TABLES) -> str:
+        """SHA-256 of the rows of `books` in `tables` (neutrality tests):
+        two runs that differ only in other books hash identically."""
+        h = hashlib.sha256()
+        marks = ",".join("?" for _ in books)
+        with self._lock:
+            for t in tables:
+                rows = self._all(f"SELECT * FROM {t} WHERE book IN ({marks}) "
+                                 f"ORDER BY {_PKS[t]}", list(books))
+                h.update(json.dumps([t, [list(tuple(r)) for r in rows]],
+                                    separators=(",", ":"),
+                                    default=repr).encode())
+            snap = self._all(f"SELECT book, cash FROM books WHERE book IN "
+                             f"({marks}) ORDER BY book", list(books))
+            h.update(json.dumps([list(tuple(r)) for r in snap]).encode())
+        return h.hexdigest()
 
     # ── state digest ──────────────────────────────────────────────────────
     def state_hash(self, tables: Sequence[str] = ACCOUNTING_TABLES) -> str:

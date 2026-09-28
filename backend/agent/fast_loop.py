@@ -306,3 +306,46 @@ def compute_compiled(as_of: str, cfg: AgentConfig, bars: Bars, models,
     return compile_cycle(as_of, symbols, market, rough, qd, g_now, g_cl,
                          ref, aligned_returns=ret.to_numpy(),
                          p=compiler_params(cfg))
+
+
+# ── v2: the staged compute engine behind the same compiled-record cache ──
+def feature_key_v2(cfg, namespace: str = "v2") -> str:
+    """Store key of the v2 features: model options, Compiler parameters,
+    T1 version, the frozen universe and the data namespace."""
+    from agent.compute.engine import T1_VERSION
+    blob = json.dumps({"models": model_params(cfg),
+                       "compiler": asdict(compiler_params(cfg)),
+                       "compiler_version": COMPILER_VERSION,
+                       "t1_version": T1_VERSION,
+                       "universe": cfg.universe.sha256,
+                       "namespace": namespace},
+                      sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def run_fast_loop_v2(as_of: str, cfg, bars: Bars, engine,
+                     store: FeatureStore, namespace: str = "v2",
+                     cache_only: bool = False) -> FastLoopResult:
+    """v2 Fast Loop: engine T0-T3 once per session, then (as in v1) the
+    allocation and the data gate are rebuilt from the stored record."""
+    symbols = list(cfg.symbols)
+    key = feature_key_v2(cfg, namespace)
+    rec = store.get_compiled(as_of, COMPILER_VERSION, key)
+    if rec is None:
+        if cache_only:
+            raise FeaturesMissing(f"no compiled features for {as_of} "
+                                  f"(key {key}): run the features pass")
+        compiled = engine.run(as_of, bars, symbols, store, key,
+                              cfg.features.gap_z_enabled)
+        rec = compiled_record(compiled)
+        store.put_cycle(rec["doc"], key)
+        store.put_compiled(as_of, COMPILER_VERSION, key, rec)
+    compiled = compiled_from_record(rec)
+    gate = data_gate(compiled["features"], compiled["global"],
+                     compiled["data_session"], as_of)
+    allocation = None
+    if gate["ok"]:
+        allocation = propose(symbols, compiled["features"],
+                             compiled["global"], allocator_params(cfg))
+    return FastLoopResult(compiled, rec["doc"], allocation, gate,
+                          compiled["data_session"])

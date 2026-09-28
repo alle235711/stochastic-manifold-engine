@@ -81,3 +81,39 @@ def session_of(now: datetime) -> date:
     """Session whose close has passed at `now` (latest session <= today)."""
     today = now.astimezone(NY).date()
     return today if is_session(today) else previous_session(today)
+
+
+# ── Early closes (13:00 New York), used by the intraday layer (v2) ────────
+# Rules: the day after Thanksgiving, and July 3 / December 24 when they are
+# sessions. They match the half days observed in the yfinance 60m history
+# (2023-11-24, 2024-07-03, 2024-11-29, 2024-12-24, 2025-07-03, 2025-11-28,
+# 2025-12-24). Other unscheduled early closes are not modelled: the pulse is
+# data-driven and a missing bar makes its cycle a no-op.
+
+REGULAR_CLOSE = (16, 0)
+EARLY_CLOSE = (13, 0)
+
+
+def is_early_close(day) -> bool:
+    d = _d(day)
+    if not is_session(d):
+        return False
+    if (d.month, d.day) in ((7, 3), (12, 24)):
+        return True
+    return d.month == 11 and d.weekday() == 4 and \
+        (d - timedelta(days=1)) in _holidays()
+
+
+def session_close(day) -> datetime:
+    """Close of the session `day` as an aware New York datetime."""
+    d = _d(day)
+    h, m = EARLY_CLOSE if is_early_close(d) else REGULAR_CLOSE
+    return datetime(d.year, d.month, d.day, h, m, tzinfo=NY)
+
+
+def session_ordinal(day) -> int:
+    """Number of NYSE sessions from 2000-01-03 up to `day` (exclusive):
+    the session index of the v2 exit rules (cooldown, target gap)."""
+    import numpy as np
+    hol = sorted(str(h) for h in _holidays())
+    return int(np.busday_count("2000-01-03", str(_d(day)), holidays=hol))

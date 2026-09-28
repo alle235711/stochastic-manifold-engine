@@ -30,7 +30,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 import numpy as np
 
-from .cwt_signal import cycle_signal, hf_energy_z
+from .cwt_signal import cycle_signal, extrapolated_sum, hf_energy_z
 from .features import (
     DISABLED, FAILED, NOT_SIGNIFICANT, UNAVAILABLE, Feature,
     directional_label, missing,
@@ -41,7 +41,9 @@ from .graph_features import (
 )
 from .costs import effective_spread
 from .qd_features import qd_features
-from .rough import extract_rough, nu_top_decile, rough_features
+from .rough import (
+    RoughInputs, extract_rough, nu_top_decile, rough_features,
+)
 
 COMPILER_VERSION = "compiler-v1"
 
@@ -139,6 +141,38 @@ def _hf_feature(res: Dict[str, Any], threshold: float) -> Feature:
                    label="high" if v > threshold else "normal")
 
 
+def ticker_parts(close, rough_payload: Optional[Dict[str, Any]],
+                 p: CompilerParams = CompilerParams()) -> Dict[str, Any]:
+    """Per-ticker model work (T1 of the v2 engine): rough-volatility scalars
+    and the CWT results with a unit sigma_h (rescaled by scale_cycle once the
+    cross-sectional shrinkage has fixed sigma_h). Only the last nu_window
+    points of the nu history are kept (all nu_top_decile reads)."""
+    ri = extract_rough(rough_payload, p.alarm_source)
+    ri = RoughInputs(ri.h_ret, ri.se_ret, ri.rv_alarm, ri.nu_now,
+                     list(ri.nu_history)[-p.nu_window:], ri.status)
+    r = log_returns(close)[-p.cwt_n:]
+    if r.size >= p.cwt_n:
+        cyc = cycle_signal(r, 1.0, p.horizon)
+        hf = hf_energy_z(np.abs(r), p.hf_band, p.hf_window)
+    else:
+        cyc = {"value": None, "status": UNAVAILABLE}
+        hf = {"value": None, "status": UNAVAILABLE}
+    return {"rough": ri, "cycle": cyc, "hf": hf}
+
+
+def scale_cycle(cyc: Dict[str, Any], sigma_h: Optional[float],
+                horizon: int) -> Dict[str, Any]:
+    """cycle_signal(r, sigma_h) from its unit-sigma result (same formula)."""
+    if cyc.get("value") is None:
+        return cyc
+    if sigma_h is None or not sigma_h > 0:
+        return {**cyc, "value": None, "status": UNAVAILABLE}
+    total = extrapolated_sum(cyc["phi"], cyc["omega"], cyc["sigma_omega"],
+                             int(cyc["L"]), horizon)
+    return {**cyc, "value": cyc["A"] / float(sigma_h) * total,
+            "status": "ok"}
+
+
 def compile_cycle(as_of: str, tickers: List[str],
                   market: Mapping[str, MarketSlice],
                   rough_payloads: Mapping[str, Optional[Dict[str, Any]]],
@@ -149,12 +183,38 @@ def compile_cycle(as_of: str, tickers: List[str],
                   aligned_returns=None,
                   p: CompilerParams = CompilerParams()) -> Dict[str, Any]:
     """Scalar features + gate inputs for one cycle (see module docstring)."""
+    parts = {t: ticker_parts(market[t].close, rough_payloads.get(t), p)
+             for t in tickers}
+    return compile_from_parts(as_of, tickers, market, parts, qd_payload,
+                              graph_payload, cluster_payload, gap_reference,
+                              aligned_returns, p)
+
+
+def compile_from_parts(as_of: str, tickers: List[str],
+                       market: Mapping[str, MarketSlice],
+                       parts: Mapping[str, Optional[Dict[str, Any]]],
+                       qd_payload: Optional[Dict[str, Any]],
+                       graph_payload: Optional[Dict[str, Any]],
+                       cluster_payload: Optional[Dict[str, Any]],
+                       gap_reference: Optional[Sequence[float]],
+                       aligned_returns=None,
+                       p: CompilerParams = CompilerParams()
+                       ) -> Dict[str, Any]:
+    """compile_cycle on precomputed per-ticker parts (ticker_parts). A
+    ticker whose part is missing (timeout, crashed worker) gets every
+    model feature None with the part's reason as status."""
     lab = p.labels
     s1 = {t: sigma1(market[t].close, p.sigma1_window) for t in tickers}
     ps = {t: past_sum(market[t].close, p.horizon) for t in tickers}
-    rough_in = {t: extract_rough(rough_payloads.get(t), p.alarm_source)
-                for t in tickers}
+    lost = {t: (parts.get(t) or {}).get("reason", FAILED) for t in tickers
+            if parts.get(t) is None or "rough" not in parts[t]}
+    rough_in = {t: (RoughInputs(None, None, None, None, [], lost[t])
+                    if t in lost else parts[t]["rough"]) for t in tickers}
     rough = rough_features(tickers, rough_in, s1, ps, p.horizon)
+    for t in lost:
+        rough["features"][t].update(
+            S_H=missing("S_H", "z/21d", lost[t]),
+            RV_ALARM=missing("RV_ALARM", "flag", lost[t]))
     qd = qd_features(qd_payload, tickers, p.l_qd, p.qd_pairs,
                      lab["mode_stress_elevated"], lab["mode_stress_high"],
                      lab["lz_exp_high"])
@@ -164,14 +224,13 @@ def compile_cycle(as_of: str, tickers: List[str],
     for t in tickers:
         f = dict(rough["features"][t])
         m = market[t]
-        r = log_returns(m.close)[-p.cwt_n:]
-        sig_h = f["VOL_H"].value
-        if r.size >= p.cwt_n:
-            cyc = cycle_signal(r, sig_h, p.horizon)
-            hf = hf_energy_z(np.abs(r), p.hf_band, p.hf_window)
+        if t in lost:
+            cyc = {"value": None, "status": lost[t]}
+            hf = {"value": None, "status": lost[t]}
         else:
-            cyc = {"value": None, "status": UNAVAILABLE}
-            hf = {"value": None, "status": UNAVAILABLE}
+            cyc = scale_cycle(parts[t]["cycle"], f["VOL_H"].value,
+                              p.horizon)
+            hf = parts[t]["hf"]
         f["S_C"] = _cycle_feature(cyc)
         f["HF_Z"] = _hf_feature(hf, p.hf_threshold)
         ri = rough_in[t]

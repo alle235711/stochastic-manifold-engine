@@ -371,3 +371,283 @@ def resolve_storage_path(relative: str, env_var: str) -> Path:
     if override:
         return Path(override).expanduser().resolve()
     return (BACKEND_DIR / relative).resolve()
+
+
+# ── Elfo DSS v2 (epoch v2) ────────────────────────────────────────────────
+# agent_config_v2.json is the single source of the v2 parameters. The v1
+# models above are reused where the group is unchanged; the groups new in v2
+# (storage, compute, exits, pulse, review, advisor, email, books, protocol)
+# have their own strict models. The universe is a frozen CSV whose SHA-256 is
+# part of the configuration (and therefore of the epoch).
+
+CONFIG_V2_PATH = Path(__file__).resolve().parent / "agent_config_v2.json"
+UNIVERSE_V2_PATH = Path(__file__).resolve().parent / "universe_v2.csv"
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def read_universe_csv(path: Path) -> List[str]:
+    """Tickers of a universe CSV (header `ticker,...`), in file order."""
+    import csv
+    with Path(path).open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    return [r["ticker"] for r in rows]
+
+
+class StorageV2(_Strict):
+    ledger_db: str = Field(min_length=1)
+    ledger_db_env: str = Field(min_length=1)
+    features_db: str = Field(min_length=1)
+    features_db_env: str = Field(min_length=1)
+    market_cache_db: str = Field(min_length=1)
+    market_cache_db_env: str = Field(min_length=1)
+    compute_cache_db: str = Field(min_length=1)
+    compute_cache_db_env: str = Field(min_length=1)
+    intraday_db: str = Field(min_length=1)
+    intraday_db_env: str = Field(min_length=1)
+    review_db: str = Field(min_length=1)
+    review_db_env: str = Field(min_length=1)
+    advisor_audit: str = Field(min_length=1)
+    replay_dir: str = Field(min_length=1)
+    journal_mode: Literal["WAL"]
+    busy_timeout_ms: int = Field(ge=100)
+
+
+class LLMV2(LLM):
+    chunk_size: int = Field(ge=1)
+    cycle_p95_max_s: float = Field(gt=0.0)
+    chunk_invariance_max: float = Field(ge=0.0, le=1.0)
+
+
+class UniverseV2(_Strict):
+    source: str
+    file: str = Field(min_length=1)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    n_symbols: int = Field(ge=5)
+    leverage: Dict[str, float]
+    frozen_as_of: date
+    filters: Dict[str, float]
+
+
+class ScheduleV2(_Strict):
+    timezone: str
+    eod_day_of_week: str
+    eod_hour: int = Field(ge=0, le=23)
+    eod_minute: int = Field(ge=0, le=59)
+    pulse_day_of_week: str
+    pulse_hours: str
+    pulse_minute: int = Field(ge=0, le=59)
+    calibration_day_of_week: str
+    calibration_hour: int = Field(ge=0, le=23)
+    calibration_minute: int = Field(ge=0, le=59)
+    coalesce: bool
+    misfire_grace_time_s: int = Field(ge=0)
+    max_instances: Literal[1]
+    heartbeat_s: int = Field(gt=0)
+    executor_threads: Literal[2]
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown timezone {v!r}") from exc
+        return v
+
+
+class Compute(_Strict):
+    mode: Literal["full", "tiered"]
+    max_workers: int = Field(ge=1)
+    reserve_cpus: int = Field(ge=0)
+    chunk_size: int = Field(ge=1)
+    task_timeout_s: float = Field(gt=0.0)
+    start_method: Literal["spawn"]
+    tier_threshold_s: float = Field(gt=0.0)
+    staleness_max_sessions: int = Field(ge=1)
+
+    worker_mem_mib: int = Field(ge=64)
+
+    def workers(self, cpu_count: Optional[int] = None,
+                available_mib: Optional[float] = None) -> int:
+        """P = min(cpu - reserve, max_workers, available RAM / worker RAM),
+        at least 1. The results do not depend on P (invariant N4), so the
+        memory cap only protects the host from swapping."""
+        import os
+        cpu = cpu_count if cpu_count is not None else (os.cpu_count() or 1)
+        p = min(cpu - self.reserve_cpus, self.max_workers)
+        mem = available_mib if available_mib is not None else \
+            available_memory_mib()
+        if mem is not None:
+            p = min(p, int(mem // self.worker_mem_mib))
+        return max(1, p)
+
+
+def available_memory_mib() -> Optional[float]:
+    """MemAvailable from /proc/meminfo (Linux), None elsewhere."""
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return float(line.split()[1]) / 1024.0
+    except OSError:
+        return None
+    return None
+
+
+class Exits(_Strict):
+    pending_approval: bool = False
+    k_s: float = Field(gt=0.0)
+    tau_s: int = Field(ge=1)
+    cooldown_sessions: int = Field(ge=0)
+    k_t: float = Field(gt=0.0)
+    tau_t: int = Field(ge=1)
+    f_t: float = Field(ge=0.0, lt=1.0)
+    target_min_gap_sessions: int = Field(ge=1)
+    h_default: float = Field(gt=0.0, lt=1.0)
+
+
+class Pulse(_Strict):
+    pending_approval: bool = False
+    interval: Literal["60m"]
+    grace_minutes: int = Field(ge=0)
+    profile_sessions: int = Field(ge=5)
+    winsor_quantile: float = Field(gt=0.5, lt=1.0)
+    alpha_td: float = Field(gt=0.0, lt=0.5)
+    alpha_sys: float = Field(gt=0.0, lt=0.5)
+    calibration_sessions: int = Field(ge=20)
+    breadth_z: float = Field(gt=0.0)
+    download_period: str
+    history_period: str
+
+
+class Review(_Strict):
+    pending_approval: bool = False
+    weights: Dict[str, float]
+    held_factor: float = Field(ge=0.0)
+    magnitude_cap: float = Field(ge=1.0)
+    divergence_beta: float = Field(gt=0.0, lt=1.0)
+    intraday_expiry: Literal["next_eod"]
+    eod_expiry: Literal["next_eod"]
+    h_deadline_local: str = Field(pattern=r"^\d{2}:\d{2}$")
+    page_size: int = Field(ge=5)
+
+
+class Advisor(_Strict):
+    requests_per_minute: int = Field(ge=1)
+    cache_ttl_s: int = Field(ge=0)
+    max_context_tokens: int = Field(ge=500)
+    grounding_rel_tol: float = Field(gt=0.0, lt=1.0)
+    max_tickers: int = Field(ge=1)
+    history_decisions: int = Field(ge=1)
+    queue_items_without_ticker: int = Field(ge=1)
+
+
+class Email(_Strict):
+    enabled: bool
+    max_per_day: int = Field(ge=0)
+    min_priority: float = Field(ge=0.0)
+
+
+class BookX(_Strict):
+    enabled: bool
+    penalty_bps: float = Field(ge=0.0)
+
+
+class BookH(_Strict):
+    enabled: bool
+
+
+class Books(_Strict):
+    protocol: Tuple[Literal["C"], Literal["A"], Literal["B"], Literal["A0"]]
+    X: BookX
+    H: BookH
+
+
+class ProtocolV2(_Strict):
+    file: str = Field(min_length=1)
+    primary_endpoint: str
+    llm_training_cutoff: date
+
+
+class AgentConfigV2(_Strict):
+    config_version: Literal[2]
+    epoch: Literal["v2"]
+    enabled: bool
+    storage: StorageV2
+    llm: LLMV2
+    authority: Authority
+    universe: UniverseV2
+    core: Core
+    direction: Literal["long_only"]
+    costs: Costs
+    limits: Limits
+    parameters: Parameters
+    schedule: ScheduleV2
+    anonymization: Anonymization
+    prompt_memory: Literal["book_state_only"]
+    protocol: ProtocolV2
+    features: Features
+    exposure: Exposure
+    haircuts: Haircuts
+    liquidity: Liquidity
+    operations: Operations
+    labels: Labels
+    computation: Computation
+    compute: Compute
+    exits: Exits
+    pulse: Pulse
+    review: Review
+    advisor: Advisor
+    email: Email
+    books: Books
+    v2_decisions: Dict[str, str]
+
+    @model_validator(mode="after")
+    def _cross(self) -> "AgentConfigV2":
+        if self.operations.dd_warn >= self.limits.dd_kill:
+            raise ValueError("dd_warn must be < dd_kill")
+        if self.anonymization.id_width < 3:
+            raise ValueError("v2 ids are A001...: id_width >= 3")
+        return self
+
+    @property
+    def symbols(self) -> Tuple[str, ...]:
+        return universe_symbols(self)
+
+
+def load_config_v2(path: Optional[Path] = None) -> AgentConfigV2:
+    """Read and validate agent_config_v2.json; the universe file must match
+    its recorded SHA-256 and size (ValueError otherwise)."""
+    raw = json.loads(Path(path or CONFIG_V2_PATH).read_text())
+    cfg = AgentConfigV2.model_validate(raw)
+    universe_symbols(cfg)
+    return cfg
+
+
+_UNIVERSE_CACHE: Dict[str, Tuple[str, ...]] = {}
+
+
+def universe_path(cfg: AgentConfigV2) -> Path:
+    p = Path(cfg.universe.file)
+    return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
+
+
+def universe_symbols(cfg: AgentConfigV2) -> Tuple[str, ...]:
+    """Frozen universe of the epoch, verified against the config hash."""
+    path = universe_path(cfg)
+    digest = file_sha256(path)
+    if digest != cfg.universe.sha256:
+        raise ValueError(f"universe file {path} has SHA-256 {digest}, "
+                         f"config expects {cfg.universe.sha256}")
+    if digest not in _UNIVERSE_CACHE:
+        syms = tuple(read_universe_csv(path))
+        if len(syms) != cfg.universe.n_symbols or len(set(syms)) != \
+                len(syms) or list(syms) != sorted(syms):
+            raise ValueError("universe file: size mismatch, duplicates or "
+                             "not sorted")
+        if not set(cfg.universe.leverage) <= set(syms):
+            raise ValueError("leverage: unknown symbols")
+        _UNIVERSE_CACHE[digest] = syms
+    return _UNIVERSE_CACHE[digest]

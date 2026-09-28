@@ -23,7 +23,8 @@ from agent.providers import FrameProvider
 
 def synthetic_frames(symbols: Sequence[str], n_days: int = 560,
                      start: str = "2023-01-02", seed: int = 7,
-                     crash_at: int = -1, crash_size: float = 0.0):
+                     crash_at: int = -1, crash_size: float = 0.0,
+                     crash_len: int = 1):
     """{symbol: OHLCV frame} on business days + EURUSD close series."""
     rng = np.random.default_rng(seed)
     idx = pd.bdate_range(start, periods=n_days)
@@ -31,9 +32,9 @@ def synthetic_frames(symbols: Sequence[str], n_days: int = 560,
     beta = rng.uniform(0.6, 1.4, n)
     mkt = rng.normal(0.0003, 0.011, n_days)
     if crash_at >= 0:
-        mkt[crash_at] -= crash_size
+        mkt[crash_at:crash_at + crash_len] -= crash_size
     ret = beta * mkt[:, None] + rng.normal(0, 0.012, (n_days, n))
-    close = 50 + 150 * rng.random(n) * np.exp(np.cumsum(ret, axis=0))
+    close = (50 + 150 * rng.random(n)) * np.exp(np.cumsum(ret, axis=0))
     opens = np.vstack([close[:1], close[:-1]]) * np.exp(
         rng.normal(0, 0.003, (n_days, n)))
     rng_hl = np.abs(rng.normal(0.008, 0.003, (n_days, n)))

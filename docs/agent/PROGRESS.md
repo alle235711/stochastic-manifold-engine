@@ -30,4 +30,10 @@ not marked done.
 | 2.7 risk gate | done — `models/allocation/risk_gate.py` (identity on K) | test_allocation_risk_gate 8/8 (10k cases) | d45bb2c |
 | 2.x compiler | done — `models/allocation/compiler.py` | test_allocation_compiler 6/6 | d45bb2c |
 | 2.8 test suite | done — rough 20, cwt 15 + 2 xfail + 2 xpass, qd 6, graph 9, allocator 6, gate 8, compiler 6; full backend 603 passed, only pre-existing failures | 603 | 592fa43 |
-| Phase 2 complete | report `docs/agent/phase2_report.md`; WAITING for instructions (next block: Phase 3) | — | 592fa43 |
+| Phase 2 complete | report `docs/agent/phase2_report.md`; approved, Phase 3 authorised | — | 592fa43 |
+| 3.0 LLM environment | this machine: no NVIDIA GPU, no Ollama (rechecked) -> real-model parts deferred to the GPU host; commands in the Phase 3 report | — | — |
+| 3.1 Modelfile | done (code) — `agent/llm/Modelfile.elfo` (sha256 f66d5d04…) | pending | (phase-3a checkpoint) |
+| 3.2 local LLM service | done (code) — `services/local_llm.py` | pending | (phase-3a checkpoint) |
+| 3.3 prompt + schema | done (code) — `agent/prompts/elfo_system_v1.md` (verbatim), `agent/prompt.py`, `agent/schema.py` | pending | (phase-3a checkpoint) |
+| 3.4 governor | done (code) — `agent/governor.py`, `agent/anonymize.py` | pending | (phase-3a checkpoint) |
+| 3.5 evaluation suite | in progress | — | — |

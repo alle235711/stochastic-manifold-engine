@@ -160,3 +160,98 @@ def build_messages(assets: List[AssetView], book: BookView,
                    dd_warn: float) -> List[Dict[str, str]]:
     return [{"role": "system", "content": static_block(cost_bps, dd_warn)},
             {"role": "user", "content": dynamic_block(assets, book, glob)}]
+
+
+# ── v2: the global and the per-asset prompts (elfo_*_v2.md) ──────────────
+# Same conventions as v1 (split at DYNAMIC_MARK, 2 significant digits,
+# "null" for None, rows by anonymous id). The global dynamic block adds the
+# cross-sectional summary line; the asset block starts with the global
+# decision as a fixed fact and lists only the rows of one chunk.
+
+SH_BINS = ("strong+", "moderate+", "weak+", "none", "weak-", "moderate-",
+           "strong-", "null")
+
+
+@dataclass(frozen=True)
+class CrossSection:
+    n_assets: int
+    n_excluded: int
+    s_h_counts: Dict[str, int]
+    s_c_nonnull: int
+    rv_alarm_frac: float
+    lz_exp_high_frac: float
+
+
+def s_h_bin(f: Optional[Feature]) -> str:
+    v = _val(f)
+    if v is None:
+        return "null"
+    lab = f.label or "none"
+    if lab == "none":
+        return "none"
+    return f"{lab}{'+' if v > 0 else '-'}"
+
+
+def cross_section(assets: List[AssetView], n_excluded: int
+                  ) -> CrossSection:
+    """Counts over the eligible assets (the global call sees no row)."""
+    counts = {k: 0 for k in SH_BINS}
+    s_c = rv = lz = 0
+    for a in assets:
+        counts[s_h_bin(a.features.get("S_H"))] += 1
+        s_c += int(_val(a.features.get("S_C")) is not None)
+        rv += int(_val(a.features.get("RV_ALARM")) == 1.0)
+        f = a.features.get("LZ_EXP")
+        lz += int(_val(f) is not None and f.label == "high")
+    n = len(assets)
+    return CrossSection(n, int(n_excluded), counts, s_c,
+                        rv / n if n else 0.0, lz / n if n else 0.0)
+
+
+def _split_v2(path: Path):
+    text = path.read_text(encoding="utf-8")
+    idx = text.index(DYNAMIC_MARK)
+    return text[:idx].rstrip("\n") + "\n", text[idx:]
+
+
+def global_messages_v2(book: BookView, glob: GlobalView, cs: CrossSection,
+                       dd_warn: float) -> List[Dict[str, str]]:
+    static, template = _split_v2(PROMPT_V2_PATHS["global"])
+    static = static.replace("{{DD_WARN}}", f"{dd_warn * 100:.0f}%")
+    counts = " ".join(f"{k}:{cs.s_h_counts[k]}" for k in SH_BINS)
+    subs = {
+        "{{NAV_IDX}}": fmt_sig(book.nav_index, 3),
+        "{{CASH_W}}": f"{book.cash_w:.3f}",
+        "{{DD}}": fmt_sig(book.drawdown, 2),
+        "{{DD_LABEL}}": book.dd_label,
+        "{{N}}": str(int(book.sessions_since_rebalance)),
+        "{{MS}}({{MS_LABEL}})": _labelled(glob.mode_stress),
+        "{{GZ}}({{GZ_LABEL}})": _labelled(glob.gap_z),
+        "{{G}}": f"{glob.base_gross:.3f}",
+        "{{N_ASSETS}}": str(cs.n_assets),
+        "{{N_EXCLUDED}}": str(cs.n_excluded),
+        "{{S_H_COUNTS}}": counts,
+        "{{S_C_NONNULL}}": str(cs.s_c_nonnull),
+        "{{RV_FRAC}}": f"{cs.rv_alarm_frac:.2f}",
+        "{{LZ_FRAC}}": f"{cs.lz_exp_high_frac:.2f}",
+    }
+    out = template
+    for k, v in subs.items():
+        out = out.replace(k, v)
+    return [{"role": "system", "content": static},
+            {"role": "user", "content": out}]
+
+
+def gm_text(gm: float) -> str:
+    return "1" if gm == 1 else ("0" if gm == 0 else f"{gm:g}")
+
+
+def asset_messages_v2(rows: List[AssetView], regime: str, gm: float,
+                      cost_bps: float) -> List[Dict[str, str]]:
+    static, template = _split_v2(PROMPT_V2_PATHS["assets"])
+    static = static.replace("{{COST_BPS}}", f"{cost_bps:.0f}")
+    table = "\n".join(asset_row(a) for a in sorted(rows, key=lambda a: a.id))
+    out = template.replace("{{REGIME}}", regime) \
+        .replace("{{GM}}", gm_text(gm)).replace("{{ASSET_TABLE}}", table)
+    return [{"role": "system", "content": static},
+            {"role": "user", "content": out}]

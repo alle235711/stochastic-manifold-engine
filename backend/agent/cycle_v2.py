@@ -37,7 +37,7 @@ import hashlib
 import json
 import math
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, time as dtime
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, \
     Tuple
@@ -46,13 +46,15 @@ import numpy as np
 import pandas as pd
 
 from agent.anonymize import id_mapping
-from agent.config import AgentConfigV2, config_hash, file_sha256
+from agent.config import AgentConfigV2, epoch_config_hash, file_sha256
 from agent.cycle import cost_bps_for_prompt, gate_limits, settlement_inputs
 from agent.fast_loop import (
     allocator_params, compiled_from_record, feature_key_v2, run_fast_loop_v2,
 )
 from agent.feature_store import FeatureStore
-from agent.governor import STANCE_MULT, GovernorInputs
+from agent.governor import (
+    STANCE_MULT, ElfoOutcome, ElfoRequest, GovernorInputs,
+)
 from agent.ledger import CostInputs, Ledger, OrderSpec
 from agent.nyse import NY, session_ordinal
 from agent.prompt import BookView
@@ -94,41 +96,6 @@ def exit_params(cfg: AgentConfigV2) -> ExitParams:
                       k_t=e.k_t, tau_t=e.tau_t, f_t=e.f_t,
                       target_gap=e.target_min_gap_sessions,
                       h_default=e.h_default)
-
-
-# ── the Elfo interface (governor v2 in agent.governor) ───────────────────
-@dataclass(frozen=True)
-class ElfoRequest:
-    inputs: GovernorInputs              # v1 view: features, w_cur, w_A ...
-    excluded: Dict[str, str]            # ticker -> protective_exit|cooldown
-
-
-@dataclass
-class ElfoOutcome:
-    ok: bool
-    fallback: Optional[str]
-    g: float
-    stances: Dict[str, Dict[str, Any]]  # ticker -> stance, reason, evidence
-    global_decision: Optional[Dict[str, Any]] = None
-    summary: Optional[str] = None
-    calls: List[Dict[str, Any]] = field(default_factory=list)
-    risk_events: List[Dict[str, Any]] = field(default_factory=list)
-    fingerprint: Optional[str] = None
-
-
-def accept_all(req: ElfoRequest) -> ElfoOutcome:
-    """Placeholder Elfo (tests): ACCEPT every eligible asset, g = 1."""
-    st = {}
-    for t in req.inputs.tickers:
-        if t in req.excluded:
-            st[t] = {"stance": "OVERRIDE", "reason_code": req.excluded[t],
-                     "evidence": [], "source": "override"}
-        else:
-            st[t] = {"stance": "ACCEPT", "reason_code": "WEAK_EVIDENCE",
-                     "evidence": [], "source": "elfo"}
-    glob = {"regime": "NEUTRAL", "gross_multiplier": 1.0}
-    return ElfoOutcome(True, None, 1.0, st, glob, "placeholder",
-                       fingerprint="accept-all")
 
 
 def stance_weight(stance: Dict[str, Any], g: float, w_a: float,
@@ -173,7 +140,7 @@ def epoch_identity_v2(cfg: AgentConfigV2) -> Dict[str, Any]:
             "prompt_global_hash": _sha_or_none(PROMPT_V2_PATHS["global"]),
             "prompt_assets_hash": _sha_or_none(PROMPT_V2_PATHS["assets"]),
             "compiler_version": COMPILER_VERSION,
-            "config_hash": config_hash(cfg),
+            "config_hash": epoch_config_hash(cfg),
             "protocol_hash": _sha_or_none(protocol_v2_path(cfg)),
             "universe_hash": cfg.universe.sha256}
 

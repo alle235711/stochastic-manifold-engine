@@ -1,0 +1,48 @@
+{
+  "backend": "mock-rules-v2|mock",
+  "n_test_global": 40,
+  "n_test_chunk": 100,
+  "schema_validity_global": 1.0,
+  "schema_validity_chunk": 1.0,
+  "schema_validity": 1.0,
+  "rule_compliance_global": 1.0,
+  "rule_compliance_chunk": 1.0,
+  "violations_by_rule": {},
+  "permutation_change": 0.0,
+  "monotonicity_chunk": 1.0,
+  "monotonicity_global": 1.0,
+  "determinism_chunk": 1.0,
+  "determinism_global": 1.0,
+  "chunk_invariance_change": 0.0,
+  "latency_p95_s": 0.0,
+  "cycle_100_assets_s": 0.00806572800502181,
+  "raw_key_order_ok": 1.0,
+  "stance_distribution": {
+    "ACCEPT": 1786,
+    "ADD": 65,
+    "EXIT": 11,
+    "REDUCE": 99,
+    "HOLD": 39
+  },
+  "regime_distribution": {
+    "RISK_ON": 14,
+    "NEUTRAL": 14,
+    "RISK_OFF": 8,
+    "HALT_REQUEST": 4
+  },
+  "errors": [],
+  "seconds": 2.917795549001312,
+  "rule_compliance": 1.0,
+  "monotonicity": 1.0,
+  "determinism": 1.0,
+  "passes": {
+    "schema_validity": true,
+    "rule_compliance": true,
+    "permutation": true,
+    "monotonicity": true,
+    "determinism": true,
+    "chunk_invariance": true,
+    "latency": true,
+    "cycle": true
+  }
+}

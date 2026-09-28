@@ -1,0 +1,39 @@
+1c1
+< [STATIC — identical on every call · elfo_system v1]
+---
+> [STATIC — identical on every call · elfo_assets v2]
+11,12c11,12
+< Given a deterministic proposal (BASE_W) and the evidence behind it, choose
+< one stance per asset, one global regime and one gross multiplier.
+---
+> The global regime and gross multiplier have already been decided and are
+> given below as fixed facts. Choose one stance per asset in the table.
+22d21
+< GROSS_MULTIPLIER in {0, 0.25, 0.5, 0.75, 1} scales all targets; never > 1.
+40,48d38
+< Global
+<   MODE_STRESS  largest recent abrupt-reorganization probability of the
+<                market network, 0–1; label low | elevated | high.
+<   GAP_Z        z-score of the network spectral gap; label normal | high
+<                (>2); high = assets moving together, diversification weaker.
+<   BASE_GROSS   gross exposure of the deterministic proposal.
+<   DRAWDOWN     current drawdown of this book from its peak; label ok |
+<                warning (above {{DD_WARN}}).
+< A global warning is: MODE_STRESS elevated or high, or DRAWDOWN warning.
+54,56d43
+< P1 Capital preservation. If MODE_STRESS is high, or GAP_Z is high together
+<    with a global warning, the regime must be RISK_OFF or HALT_REQUEST and
+<    GROSS_MULTIPLIER <= 0.5. Use HALT_REQUEST only if DRAWDOWN is warning.
+69,70c56,57
+< Return only JSON matching the provided schema. For the global block and
+< for each asset, write evidence first, then reason_code, then the decision.
+---
+> Return only JSON matching the provided schema. For each asset, write
+> evidence first, then reason_code, then the decision.
+73d59
+< "summary": at most 60 words, written in Italian.
+76,77c62
+< BOOK: nav_index={{NAV_IDX}} cash={{CASH_W}} drawdown={{DD}}({{DD_LABEL}}) sessions_since_rebalance={{N}}
+< GLOBAL: MODE_STRESS={{MS}}({{MS_LABEL}}) GAP_Z={{GZ}}({{GZ_LABEL}}) BASE_GROSS={{G}}
+---
+> GLOBAL DECISION (fixed): REGIME={{REGIME}} GROSS_MULTIPLIER={{GM}}

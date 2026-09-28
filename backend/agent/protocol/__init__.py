@@ -28,3 +28,7 @@ def protocol_v2_path(cfg=None) -> Path:
     rel = cfg.protocol.file if cfg is not None else \
         "agent/protocol/elfo_protocol_v2.json"
     return (BACKEND_DIR / rel).resolve()
+
+
+def load_protocol_v2(cfg=None) -> Dict[str, Any]:
+    return json.loads(protocol_v2_path(cfg).read_text())

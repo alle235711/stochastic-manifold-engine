@@ -105,7 +105,8 @@ def make_deps_v2(tmp_path, symbols=SYMBOLS, elfo=None, review=None,
                  cfg_updates=None, workers=0, **market):
     """(CycleDepsV2, sessions, cache) on a synthetic market cache."""
     from agent.compute.engine import ComputeEngine
-    from agent.cycle_v2 import CycleDepsV2, accept_all
+    from agent.cycle_v2 import CycleDepsV2
+    from agent.governor import accept_all
     from agent.data.market_cache import CacheProvider
     from agent.fast_loop import compiler_params, model_params
     from agent.feature_store import FeatureStore

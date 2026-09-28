@@ -311,13 +311,13 @@ class ReviewStore:
 def open_review(cfg, readonly: bool = False,
                 path: Optional[os.PathLike] = None) -> ReviewStore:
     """The review store of a v2 configuration."""
-    from agent.config import config_hash, resolve_storage_path
+    from agent.config import epoch_config_hash, resolve_storage_path
     p = path or resolve_storage_path(cfg.storage.review_db,
                                      cfg.storage.review_db_env)
     s = cfg.schedule
     return ReviewStore(p, cfg.review, dtime(s.eod_hour, s.eod_minute),
                        cfg.storage.busy_timeout_ms, readonly,
-                       {"config_hash": config_hash(cfg), "epoch": "v2"})
+                       {"config_hash": epoch_config_hash(cfg), "epoch": "v2"})
 
 
 Notifier = Callable[[Dict[str, Any]], bool]

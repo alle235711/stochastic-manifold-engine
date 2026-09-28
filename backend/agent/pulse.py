@@ -50,7 +50,7 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import pandas as pd
 
-from agent.config import BACKEND_DIR, AgentConfigV2, config_hash
+from agent.config import BACKEND_DIR, AgentConfigV2, epoch_config_hash
 from agent.ledger import Ledger, paper_broker_paths
 from agent.nyse import NY, is_session, previous_session
 from agent.review import CODE_VERSION, ReviewStore, notify_items
@@ -410,7 +410,7 @@ def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
     bars = deps.provider.intraday(refs.tickers, now,
                                   since_utc=_utc_iso(start))
     ends = sorted({e for df in bars.values() for e in df["bar_end"]})
-    cfg_h = config_hash(cfg)
+    cfg_h = epoch_config_hash(cfg)
     done, total_events = [], 0
     for end in ends:
         end_s = _utc_iso(end)

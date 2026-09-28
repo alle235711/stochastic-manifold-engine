@@ -155,3 +155,50 @@ def parse_or_none(raw: str) -> Optional[Dict[str, Any]]:
         return obj if isinstance(obj, dict) else None
     except json.JSONDecodeError:
         return None
+
+
+# ── v2: the global and the chunk calls ───────────────────────────────────
+MOCK_FINGERPRINT_V2 = "mock-rules-v2|mock"
+GLOBAL_DECISION = "GLOBAL DECISION (fixed):"
+
+
+def parse_assets_v2(text: str) -> Dict[str, Any]:
+    """Rows of a v2 chunk prompt (same row format as v1)."""
+    lines = text.splitlines()
+    head = next(ln for ln in lines if ln.startswith(GLOBAL_DECISION))
+    regime = re.search(r"REGIME=(\S+)", head).group(1)
+    gm = float(re.search(r"GROSS_MULTIPLIER=(\S+)", head).group(1))
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("ASSETS"))
+    rows = []
+    for ln in lines[start + 1:]:
+        if not ln.strip():
+            continue
+        c = ln.split("|")
+        sh, _l1 = _labelled(c[4])
+        sc, _l2 = _labelled(c[5])
+        _lz, lz_label = _labelled(c[8])
+        rows.append({"id": c[0], "S_H": sh, "S_C": sc,
+                     "VOL_H": None if c[6] == "null" else float(c[6]),
+                     "RV_ALARM": None if c[7] == "null" else c[7],
+                     "LZ_EXP": lz_label, "ILLIQ": None if c[9] == "null"
+                     else c[9]})
+    return {"regime": regime, "gm": gm, "rows": rows}
+
+
+class RuleBasedBackendV2(RuleBasedBackend):
+    """Backend interface, deterministic, for the two v2 prompts."""
+
+    def fingerprint(self) -> str:
+        return MOCK_FINGERPRINT_V2
+
+    def decide(self, user_text: str) -> Dict[str, Any]:
+        if GLOBAL_DECISION in user_text:
+            p = parse_assets_v2(user_text)
+            return {"assets": [_asset(r) for r in sorted(
+                p["rows"], key=lambda r: r["id"])]}
+        p = parse_dynamic(user_text + "\nASSETS\n")
+        g = _global(p)
+        return {"global": g,
+                "summary": (f"Decisione deterministica: regime "
+                            f"{g['regime']}, moltiplicatore "
+                            f"{g['gross_multiplier']}.")}

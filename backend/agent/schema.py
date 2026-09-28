@@ -169,3 +169,61 @@ def raw_key_order_ok(raw: str) -> bool:
     if [k for k, _ in top["global"]] != GLOBAL_ORDER:
         return False
     return all([k for k, _ in a] == ASSET_ORDER for a in top["assets"])
+
+
+# ── v2: schemas and rules of the two calls ───────────────────────────────
+GLOBAL_TOP_ORDER = ["global", "summary"]
+ASSETS_TOP_ORDER = ["assets"]
+
+
+def build_global_schema() -> Dict[str, Any]:
+    full = build_schema([])
+    return {"type": "object",
+            "properties": {"global": full["properties"]["global"],
+                           "summary": full["properties"]["summary"]},
+            "required": list(GLOBAL_TOP_ORDER),
+            "additionalProperties": False}
+
+
+def build_assets_schema(ids: Sequence[str]) -> Dict[str, Any]:
+    full = build_schema(ids)
+    return {"type": "object",
+            "properties": {"assets": full["properties"]["assets"]},
+            "required": list(ASSETS_TOP_ORDER),
+            "additionalProperties": False}
+
+
+def global_violations(parsed: Dict[str, Any], mode_stress: Feature,
+                      gap_z: Feature, dd_label: str
+                      ) -> List[Dict[str, str]]:
+    """Global rules of a schema-valid global decision (null evidence, P1,
+    HALT_REQUEST only with a DRAWDOWN warning)."""
+    return semantic_violations({"global": parsed["global"], "assets": []},
+                               {}, mode_stress, gap_z, dd_label)
+
+
+def asset_violations(parsed: Dict[str, Any],
+                     assets: Mapping[str, Mapping[str, Feature]]
+                     ) -> List[Dict[str, str]]:
+    """Per-asset rules of a schema-valid chunk (ids once, null evidence,
+    P2, P3); the global rules are not re-checked here."""
+    glob = {"evidence": [], "reason_code": "WEAK_EVIDENCE",
+            "regime": "NEUTRAL", "gross_multiplier": 1}
+    ok = Feature("MODE_STRESS", 0.0, "probability", label="low")
+    gz = Feature("GAP_Z", 0.0, "z", label="normal")
+    return semantic_violations({"global": glob, "assets": parsed["assets"]},
+                               assets, ok, gz, "ok")
+
+
+def raw_key_order_ok_v2(raw: str, call: str) -> bool:
+    """Key order of a raw v2 answer equals its schema order."""
+    try:
+        obj = json.loads(raw, object_pairs_hook=lambda kv: kv)
+    except json.JSONDecodeError:
+        return False
+    top = dict(obj)
+    if call == "global":
+        return [k for k, _ in obj] == GLOBAL_TOP_ORDER and \
+            [k for k, _ in top["global"]] == GLOBAL_ORDER
+    return [k for k, _ in obj] == ASSETS_TOP_ORDER and \
+        all([k for k, _ in a] == ASSET_ORDER for a in top["assets"])

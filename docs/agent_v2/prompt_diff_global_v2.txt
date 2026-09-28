@@ -1,0 +1,62 @@
+1c1
+< [STATIC — identical on every call · elfo_system v1]
+---
+> [STATIC — identical on every call · elfo_global v2]
+11,21c11,14
+< Given a deterministic proposal (BASE_W) and the evidence behind it, choose
+< one stance per asset, one global regime and one gross multiplier.
+< A deterministic risk gate enforces every hard limit after you. Your role
+< is judgment under conflicting evidence, not arithmetic.
+< 
+< STANCES (relative to BASE_W)
+<   EXIT    target 0
+<   REDUCE  target 0.5 x BASE_W
+<   HOLD    keep the current weight CUR_W (no trade)
+<   ACCEPT  target BASE_W
+<   ADD     target 1.5 x BASE_W
+---
+> Decide one global regime and one gross multiplier for this cycle. A
+> separate step will decide per-asset stances using your decision as a
+> fixed input. A deterministic risk gate enforces every hard limit after you.
+> 
+25,39d17
+< Directional — unit: expected return over the next 21 sessions divided by
+< its standard deviation; positive = expected rise, negative = expected
+< fall; already shrunk for estimation noise.
+<   S_H  signal from the Hurst exponent of returns. Tag "persist": the
+<        recent 21-session move is expected to continue. Tag "revert": it
+<        is expected to reverse. Typical magnitude 0.00–0.08.
+<   S_C  cycle signal from a statistically significant wavelet cycle,
+<        extrapolated and damped for phase uncertainty. Usually null.
+<   Labels: none |x|<0.02 · weak 0.02–0.05 · moderate 0.05–0.10 · strong >0.10
+< Risk — may justify REDUCE, EXIT, HOLD or a lower gross; never ADD.
+<   RV_ALARM  ON when the asset's volatility-regime alarm is active.
+<   VOL_H     21-session volatility forecast (fraction), context only.
+<   LZ_EXP    participation of the asset in network modes that recently
+<             reorganized abruptly; 1 = average; label normal | high (>2).
+<   ILLIQ     relative illiquidity: low | mid | high.
+48a27,30
+> Cross-sectional summary (counts over the eligible universe)
+>   N_ASSETS, N_EXCLUDED (protective exit or cooldown),
+>   S_H by label and sign, S_C non-null count,
+>   RV_ALARM fraction, LZ_EXP high fraction.
+57,64d38
+< P2 Asymmetry. Only S_H and S_C can justify ADD. Risk features can only
+<    lower a stance.
+< P3 ADD requires all of: S_H or S_C positive and at least moderate; no
+<    directional signal negative and at least weak; RV_ALARM OFF;
+<    LZ_EXP normal.
+< P4 Weak evidence means inertia. If directional signals are none or weak
+<    and no risk flag is active, prefer ACCEPT or HOLD. Each trade costs
+<    about {{COST_BPS}} bps.
+69,70c43,44
+< Return only JSON matching the provided schema. For the global block and
+< for each asset, write evidence first, then reason_code, then the decision.
+---
+> Return only JSON matching the provided schema. For the global block,
+> write evidence first, then reason_code, then the decision.
+78,79c52
+< ASSETS  id|cluster|CUR_W|BASE_W|S_H|S_C|VOL_H|RV_ALARM|LZ_EXP|ILLIQ
+< {{ASSET_TABLE}}
+---
+> CROSS_SECTION: N_ASSETS={{N_ASSETS}} N_EXCLUDED={{N_EXCLUDED}} S_H={{S_H_COUNTS}} S_C_NONNULL={{S_C_NONNULL}} RV_ALARM_FRAC={{RV_FRAC}} LZ_EXP_HIGH_FRAC={{LZ_FRAC}}

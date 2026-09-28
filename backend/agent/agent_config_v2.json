@@ -236,7 +236,7 @@
     "worker_mem_mib": 300
   },
   "exits": {
-    "pending_approval": true,
+    "pending_approval": false,
     "k_s": 2.5,
     "tau_s": 5,
     "cooldown_sessions": 5,
@@ -247,7 +247,7 @@
     "h_default": 0.5
   },
   "pulse": {
-    "pending_approval": true,
+    "pending_approval": false,
     "interval": "60m",
     "grace_minutes": 3,
     "profile_sessions": 60,
@@ -260,7 +260,7 @@
     "history_period": "730d"
   },
   "review": {
-    "pending_approval": true,
+    "pending_approval": false,
     "weights": {
       "protective_exit": 4.0,
       "protective_breach_intraday": 4.0,
@@ -316,6 +316,7 @@
     "GATE0_compute": "full computation on the universe (no tiered fallback)",
     "GATE0_books": "shadow book X and analyst book H enabled",
     "GATE0_email": "email notifications disabled",
-    "divergence_beta": "elfo_divergence when |w_B - w_A| >= 0.0025 (25 bps of NAV); the specification does not fix beta"
+    "divergence_beta": "elfo_divergence when |w_B - w_A| >= 0.0025 (25 bps of NAV); the specification does not fix beta",
+    "GATE2": "GATE 2 (automatic approval, no human gate in the execution protocol): exits, pulse and review parameters consolidated as final; protocol v2 frozen; epoch v2 opened"
   }
 }

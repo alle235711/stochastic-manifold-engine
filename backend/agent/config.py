@@ -651,3 +651,16 @@ def universe_symbols(cfg: AgentConfigV2) -> Tuple[str, ...]:
             raise ValueError("leverage: unknown symbols")
         _UNIVERSE_CACHE[digest] = syms
     return _UNIVERSE_CACHE[digest]
+
+
+OPERATIONAL_KEYS = ("enabled",)
+
+
+def epoch_config_hash(cfg: AgentConfigV2) -> str:
+    """Config hash of the v2 epoch identity: every parameter except the
+    operational on/off switch, so turning the daemon on does not open a new
+    epoch (any other change does)."""
+    dump = cfg.model_dump(mode="json")
+    for k in OPERATIONAL_KEYS:
+        dump.pop(k, None)
+    return hashlib.sha256(canonical_json(dump).encode("utf-8")).hexdigest()

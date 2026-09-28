@@ -24,8 +24,13 @@ not marked done. Specification: `ELFO_DSS_V2_TASK.md` (Parts I and II).
 | 2.2 risk gate v2 | done — `run_gate_v2` (exits as priority caps, per-step weights); `project`/`finalize` delegate to the step-recording versions (v1 unchanged) | in test_allocation_exits_v2 | f5fddec |
 | 2.3 waterfall | done — `models/allocation/waterfall.py`; persisted in the ledger (`waterfall`, `exit_levels`, `exit_fills`); v2 EOD cycle `agent/cycle_v2.py` (C, A, B, A0, X, H) | test_agent_v2_cycle 6 | f5fddec |
 | 2.4 tests | done — ratchet 10k, gate admissibility 10k (1e-10), F1 (1e-12), first passage vs MC (3 SE, BGK bias ~5% documented), gap fill, idempotency | 18 | f5fddec |
-| 3.1 models/pulse | done — profile, detectors, calibration (pure) | test_pulse_v2 5 | see Phase 3 commit |
-| 3.2 agent/pulse.py | done — hourly job, frozen EOD references, idempotent events, review items, price-basis factor daily/60m; review store `agent/review.py` | test_agent_v2_pulse 7 | see Phase 3 commit |
-| 3.3 weekly calibration | done — `run_calibration` (sessions before the date, versioned); real calibration 2026-09-26: z* 5.01, B* 0.31, v1 0.645 | in tests | see Phase 3 commit |
-| 3.4 book X | done — intraday protective exits at the bar close minus (half spread + 10 bps), cooldown at the next EOD | in test_agent_v2_pulse | see Phase 3 commit |
-| 3.5 tests | done — GBM alarm rate 142/25000 in [97, 155]; profile error 0.0068; N1 byte-identical; bar in progress; calibration look-ahead; idempotency; 120 tickers 2.9 ms | 12 | see Phase 3 commit |
+| 3.1 models/pulse | done — profile, detectors, calibration (pure) | test_pulse_v2 5 | 350565a |
+| 3.2 agent/pulse.py | done — hourly job, frozen EOD references, idempotent events, review items, price-basis factor daily/60m; review store `agent/review.py` | test_agent_v2_pulse 7 | 350565a |
+| 3.3 weekly calibration | done — `run_calibration` (sessions before the date, versioned); real calibration 2026-09-26: z* 5.01, B* 0.31, v1 0.645 | in tests | 350565a |
+| 3.4 book X | done — intraday protective exits at the bar close minus (half spread + 10 bps), cooldown at the next EOD | in test_agent_v2_pulse | 350565a |
+| 3.5 tests | done — GBM alarm rate 142/25000 in [97, 155]; profile error 0.0068; N1 byte-identical; bar in progress; calibration look-ahead; idempotency; 120 tickers 2.9 ms | 12 | 350565a |
+| 4.1 prompts v2 | done — `elfo_global_v2.md`, `elfo_assets_v2.md` (v1 verbatim + documented diff) | test_agent_v2_elfo | see Phase 4 commit |
+| 4.2 governor v2 | done — global call + ceil(N/20) chunks by anonymous id, overrides, fallbacks, one repair | test_agent_v2_elfo | see Phase 4 commit |
+| 4.3 eval v2 | done — 100 global + 250 chunk scenarios; mock meets every threshold incl. chunk invariance; real model NOT evaluated (no GPU) | test_agent_v2_elfo 9 + 1 ollama | see Phase 4 commit |
+| 4.4 protocol draft | done — `docs/agent_v2/elfo_protocol_v2_draft.json` | — | see Phase 4 commit |
+| 4.5 GATE 2 | done — config consolidated, protocol v2 frozen (sha256 ffc74339…b061), epoch v2 d0fa196e7c14ebd2 opened (ledger v2, from 2026-09-29) | — | see Phase 4 commit |

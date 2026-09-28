@@ -1,0 +1,94 @@
+{
+  "protocol": "elfo_protocol",
+  "version": 2,
+  "frozen": true,
+  "frozen_utc": "2026-09-28T23:53:13+00:00",
+  "registered_before_any_replay_or_live_cycle": true,
+  "epoch": "v2",
+  "supersedes": {
+    "version": 1,
+    "sha256": "51e32ab0cacbea5e461832543c6489beb8669731ee0051c37ec609be49b95023",
+    "rule": "v1 and v2 statistics are never aggregated"
+  },
+  "books": {
+    "C": "core: inverse-volatility weights, no signals, no exits (neutral benchmark)",
+    "A": "core + deterministic tilt and risk + exit rules",
+    "B": "A modulated by the Elfo v2 (global call + chunks of 20) + exit rules",
+    "A0": "shadow: A without exit rules",
+    "X": "shadow: B + intraday protective exits at the close of the hourly bar, penalty 10 bps beyond the half spread",
+    "H": "B with the analyst's review choices (a rejected Elfo divergence returns the weight of book A; deadline 09:00 New York of the next session)"
+  },
+  "start": "every book starts from cash (1,000,000 USD); no position is carried over from v1",
+  "returns": "daily NAV return of each book, net of commissions and slippage (ledger nav_snapshots)",
+  "primary_endpoint": {
+    "statistic": "mean of d_t = r_B_t - r_A_t",
+    "hypothesis": "H1: E[d] > 0 (one-sided)",
+    "alpha": 0.05,
+    "standard_error": "Newey-West HAC (statsmodels), Bartlett kernel",
+    "hac_lag": "floor(4 * (T / 100) ** (2 / 9))",
+    "window": "only sessions with as_of > llm_training_cutoff (2024-09-19)"
+  },
+  "secondary_endpoints": [
+    "the primary test on the sessions with as_of <= llm_training_cutoff, marked CONTAMINABLE",
+    "mean of r_A - r_C (deterministic signals), same HAC test",
+    "mean of r_A - r_A0 (exit rules), same HAC test",
+    "mean of r_X - r_B (intraday execution, shadow), same HAC test",
+    "mean of r_H - r_B (analyst contribution), same HAC test",
+    "Sharpe ratio, maximum drawdown and turnover of each book"
+  ],
+  "windows": {
+    "llm_training_cutoff": "2024-09-19",
+    "primary": "as_of > llm_training_cutoff",
+    "epoch": "from the first v2 cycle; statistics per epoch only"
+  },
+  "hashes": {
+    "universe": "310cc841711dfc05cbb0f5b3e289bdeeb8cb29e7e12eb7cf6dba6afbc90686bf",
+    "config": "4ee0f80b8598b3e12207ac3c950184a06c7add1e00c013a3d3c0e1a5cdde8b70",
+    "prompt_global": "a8b9f4562bb90e2a3062ad170ff23eefd733274051b6ae1aebea15e36ad27112",
+    "prompt_assets": "5051587b10223ea137f779c4e829f97fd6cde6ae282fd6d5204ca9e5271a2f9c",
+    "modelfile": "f66d5d04987103e95be8fb729221da5c102999085c6cf888b40093a73bd3c7a5"
+  },
+  "model": {
+    "model": "elfo-qwen2.5-14b",
+    "base_model": "qwen2.5:14b",
+    "fingerprint": null,
+    "note": "null until pinned on the GPU host (agent.llm.setup --pin); pinning changes the config and opens a new epoch"
+  },
+  "eval_v2": {
+    "backend": "mock-rules-v2|mock",
+    "passes": {
+      "schema_validity": true,
+      "rule_compliance": true,
+      "permutation": true,
+      "monotonicity": true,
+      "determinism": true,
+      "chunk_invariance": true,
+      "latency": true,
+      "cycle": true
+    },
+    "metrics": {
+      "schema_validity": 1.0,
+      "rule_compliance": 1.0,
+      "permutation_change": 0.0,
+      "monotonicity": 1.0,
+      "determinism": 1.0,
+      "chunk_invariance_change": 0.0,
+      "latency_p95_s": 0.0,
+      "cycle_100_assets_s": 0.00806572800502181
+    },
+    "real_model": "not evaluated on this machine (no GPU, no Ollama); required before trusting book B: agent.eval.runner_v2 --backend ollama"
+  },
+  "epochs": {
+    "definition": "(epoch v2, model fingerprint, prompt hashes, compiler version, config hash, protocol hash, universe hash)",
+    "rule": "statistics are never aggregated across different epochs"
+  },
+  "invariants": [
+    "N1 sentinel neutrality",
+    "N2 advisor neutrality",
+    "N3 analyst neutrality (only H changes)",
+    "N4 parallelism (P=1 vs P=4 identical features)",
+    "F1 waterfall sums within 1e-12",
+    "F2 advisor context equals the persisted records"
+  ],
+  "amendments": "any change is a new protocol version (v3) and opens a new epoch"
+}

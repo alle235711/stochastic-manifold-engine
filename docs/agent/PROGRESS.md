@@ -29,5 +29,5 @@ not marked done.
 | 2.6 allocator | done — `models/allocation/allocator.py` | test_allocation_allocator 6/6 | d45bb2c |
 | 2.7 risk gate | done — `models/allocation/risk_gate.py` (identity on K) | test_allocation_risk_gate 8/8 (10k cases) | d45bb2c |
 | 2.x compiler | done — `models/allocation/compiler.py` | test_allocation_compiler 6/6 | d45bb2c |
-| 2.8 test suite | done — rough 20, cwt 15 + 2 xfail + 2 xpass, qd 6, graph 9, allocator 6, gate 8, compiler 6; full backend 603 passed, only pre-existing failures | 603 | (phase-2 final) |
-| Phase 2 complete | report `docs/agent/phase2_report.md`; WAITING for instructions (next block: Phase 3) | — | (phase-2 final) |
+| 2.8 test suite | done — rough 20, cwt 15 + 2 xfail + 2 xpass, qd 6, graph 9, allocator 6, gate 8, compiler 6; full backend 603 passed, only pre-existing failures | 603 | 592fa43 |
+| Phase 2 complete | report `docs/agent/phase2_report.md`; WAITING for instructions (next block: Phase 3) | — | 592fa43 |

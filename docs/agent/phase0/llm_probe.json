@@ -1,0 +1,20 @@
+{
+ "nvidia_smi": {
+  "available": false,
+  "output": "nvidia-smi not found"
+ },
+ "ollama_version": {
+  "available": false,
+  "output": "ollama not found"
+ },
+ "ollama_list": {
+  "available": false,
+  "output": "ollama not found"
+ },
+ "base_model_present": false,
+ "commands_to_run": [
+  "curl -fsSL https://ollama.com/install.sh | sh",
+  "ollama pull qwen2.5:14b",
+  "cd backend && ../venv/bin/python -m agent.diagnostics.llm_probe"
+ ]
+}

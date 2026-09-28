@@ -1,0 +1,964 @@
+{
+ "model": "quantum_dynamics",
+ "as_of": "2026-09-25",
+ "symbols": [
+  "PLTR",
+  "SOFI",
+  "MARA",
+  "RIOT",
+  "SOXL",
+  "TQQQ",
+  "SPY",
+  "AAPL",
+  "MSFT",
+  "GOOGL",
+  "AMZN",
+  "NVDA",
+  "META",
+  "TSLA",
+  "QQQ",
+  "IWM"
+ ],
+ "lookback_days": 756,
+ "params": {
+  "sensitivity": false
+ },
+ "keys": [
+  {
+   "path": "status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "meta",
+   "type": "dict",
+   "shape": [
+    21
+   ],
+   "example": [
+    "Lambda_V",
+    "N",
+    "N_v",
+    "T",
+    "T_dyn",
+    "T_gap",
+    "asset_order",
+    "calib_days"
+   ]
+  },
+  {
+   "path": "meta.nu",
+   "type": "float",
+   "shape": [],
+   "example": 2.27903
+  },
+  {
+   "path": "meta.lambda2",
+   "type": "float",
+   "shape": [],
+   "example": 0.131284
+  },
+  {
+   "path": "meta.eps_bar",
+   "type": "float",
+   "shape": [],
+   "example": 2.77198
+  },
+  {
+   "path": "meta.N",
+   "type": "int",
+   "shape": [],
+   "example": 16
+  },
+  {
+   "path": "meta.N_v",
+   "type": "int",
+   "shape": [],
+   "example": 16
+  },
+  {
+   "path": "meta.T",
+   "type": "int",
+   "shape": [],
+   "example": 756
+  },
+  {
+   "path": "meta.calib_days",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "meta.t_start",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "meta.T_dyn",
+   "type": "int",
+   "shape": [],
+   "example": 504
+  },
+  {
+   "path": "meta.cs_window",
+   "type": "int",
+   "shape": [],
+   "example": 21
+  },
+  {
+   "path": "meta.T_gap",
+   "type": "float",
+   "shape": [],
+   "example": 21.0
+  },
+  {
+   "path": "meta.h0_mode",
+   "type": "str",
+   "shape": [],
+   "example": "calibration"
+  },
+  {
+   "path": "meta.normalization",
+   "type": "str",
+   "shape": [],
+   "example": "calibration"
+  },
+  {
+   "path": "meta.Lambda_V",
+   "type": "float",
+   "shape": [],
+   "example": 1.0
+  },
+  {
+   "path": "meta.method",
+   "type": "str",
+   "shape": [],
+   "example": "zoh"
+  },
+  {
+   "path": "meta.initial_state",
+   "type": "str",
+   "shape": [],
+   "example": "ground"
+  },
+  {
+   "path": "meta.labels",
+   "type": "list[str]",
+   "shape": [
+    16
+   ],
+   "example": [
+    "AAPL",
+    "AMZN",
+    "GOOGL"
+   ]
+  },
+  {
+   "path": "meta.vertex_members",
+   "type": "list[str]",
+   "shape": [
+    16,
+    1
+   ],
+   "example": [
+    "AAPL",
+    "AMZN",
+    "GOOGL"
+   ]
+  },
+  {
+   "path": "meta.asset_order",
+   "type": "str",
+   "shape": [],
+   "example": "label-sorted"
+  },
+  {
+   "path": "meta.graph",
+   "type": "dict",
+   "shape": [
+    6
+   ],
+   "example": [
+    "L_tot",
+    "fused_pairs",
+    "n_edges",
+    "n_extra_edges",
+    "n_tree_edges",
+    "norm_H0"
+   ]
+  },
+  {
+   "path": "meta.graph.n_edges",
+   "type": "int",
+   "shape": [],
+   "example": 19
+  },
+  {
+   "path": "meta.graph.n_tree_edges",
+   "type": "int",
+   "shape": [],
+   "example": 15
+  },
+  {
+   "path": "meta.graph.n_extra_edges",
+   "type": "int",
+   "shape": [],
+   "example": 4
+  },
+  {
+   "path": "meta.graph.fused_pairs",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  },
+  {
+   "path": "meta.graph.L_tot",
+   "type": "float",
+   "shape": [],
+   "example": 15.9652
+  },
+  {
+   "path": "meta.graph.norm_H0",
+   "type": "float",
+   "shape": [],
+   "example": 5.46769
+  },
+  {
+   "path": "meta.potential",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "D_ref",
+    "epsilon",
+    "sentiment",
+    "v_max"
+   ]
+  },
+  {
+   "path": "meta.potential.D_ref",
+   "type": "float",
+   "shape": [],
+   "example": 0.00729985
+  },
+  {
+   "path": "meta.potential.v_max",
+   "type": "float",
+   "shape": [],
+   "example": 2.70611
+  },
+  {
+   "path": "meta.potential.epsilon",
+   "type": "float",
+   "shape": [],
+   "example": 0.05
+  },
+  {
+   "path": "meta.potential.sentiment",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "beta_s",
+    "enabled",
+    "rejected_days",
+    "truncated_entries"
+   ]
+  },
+  {
+   "path": "meta.potential.sentiment.enabled",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "meta.potential.sentiment.beta_s",
+   "type": "float",
+   "shape": [],
+   "example": 0.5
+  },
+  {
+   "path": "meta.potential.sentiment.rejected_days",
+   "type": "int",
+   "shape": [],
+   "example": 0
+  },
+  {
+   "path": "meta.potential.sentiment.truncated_entries",
+   "type": "int",
+   "shape": [],
+   "example": 0
+  },
+  {
+   "path": "populations",
+   "type": "list[float]",
+   "shape": [
+    504,
+    16
+   ],
+   "example": [
+    0.000285,
+    0.000253,
+    9e-06
+   ]
+  },
+  {
+   "path": "participation_ratio",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    2.90833,
+    2.90833,
+    2.90917
+   ]
+  },
+  {
+   "path": "dominance",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "changes",
+    "dominant",
+    "threshold"
+   ]
+  },
+  {
+   "path": "dominance.threshold",
+   "type": "float",
+   "shape": [],
+   "example": 0.3
+  },
+  {
+   "path": "dominance.dominant",
+   "type": "list[str]",
+   "shape": [
+    504
+   ],
+   "example": [
+    "RIOT",
+    "RIOT",
+    "RIOT"
+   ]
+  },
+  {
+   "path": "dominance.changes",
+   "type": "list[dict]",
+   "shape": [
+    52
+   ],
+   "example": null
+  },
+  {
+   "path": "dominance.changes[0]",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "from",
+    "index",
+    "p_max",
+    "to"
+   ]
+  },
+  {
+   "path": "dominance.changes[0].index",
+   "type": "int",
+   "shape": [],
+   "example": 137
+  },
+  {
+   "path": "dominance.changes[0].from",
+   "type": "str",
+   "shape": [],
+   "example": "RIOT"
+  },
+  {
+   "path": "dominance.changes[0].to",
+   "type": "str",
+   "shape": [],
+   "example": "IWM"
+  },
+  {
+   "path": "dominance.changes[0].p_max",
+   "type": "float",
+   "shape": [],
+   "example": 0.314057
+  },
+  {
+   "path": "adiabatic",
+   "type": "dict",
+   "shape": [
+    11
+   ],
+   "example": [
+    "A",
+    "a_threshold",
+    "c",
+    "continuity_min",
+    "energies",
+    "gap",
+    "ground_fidelity",
+    "instantaneous_gap"
+   ]
+  },
+  {
+   "path": "adiabatic.n_track",
+   "type": "int",
+   "shape": [],
+   "example": 4
+  },
+  {
+   "path": "adiabatic.energies",
+   "type": "list[float]",
+   "shape": [
+    504,
+    4
+   ],
+   "example": [
+    0.831642,
+    1.05483,
+    1.73487
+   ]
+  },
+  {
+   "path": "adiabatic.gap",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.223187,
+    0.241407,
+    0.262071
+   ]
+  },
+  {
+   "path": "adiabatic.A",
+   "type": "list[float]",
+   "shape": [
+    503
+   ],
+   "example": [
+    0.00860334,
+    0.00664043,
+    0.00239443
+   ]
+  },
+  {
+   "path": "adiabatic.c",
+   "type": "list[float]",
+   "shape": [
+    504,
+    4
+   ],
+   "example": [
+    1.0,
+    5.02163e-31,
+    2.49601e-31
+   ]
+  },
+  {
+   "path": "adiabatic.ground_fidelity",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1.0,
+    0.999923,
+    0.999361
+   ]
+  },
+  {
+   "path": "adiabatic.instantaneous_gap",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.223187,
+    0.241407,
+    0.262071
+   ]
+  },
+  {
+   "path": "adiabatic.tracked_off_ground_days",
+   "type": "int",
+   "shape": [],
+   "example": 0
+  },
+  {
+   "path": "adiabatic.continuity_min",
+   "type": "float",
+   "shape": [],
+   "example": 0.70676
+  },
+  {
+   "path": "adiabatic.a_threshold",
+   "type": "float",
+   "shape": [],
+   "example": 0.1
+  },
+  {
+   "path": "adiabatic.near_crossings",
+   "type": "list[dict]",
+   "shape": [
+    8
+   ],
+   "example": null
+  },
+  {
+   "path": "adiabatic.near_crossings[0]",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "A_max",
+    "c0_after",
+    "c0_before",
+    "gap_min",
+    "index"
+   ]
+  },
+  {
+   "path": "adiabatic.near_crossings[0].index",
+   "type": "int",
+   "shape": [],
+   "example": 116
+  },
+  {
+   "path": "adiabatic.near_crossings[0].gap_min",
+   "type": "float",
+   "shape": [],
+   "example": 0.185766
+  },
+  {
+   "path": "adiabatic.near_crossings[0].A_max",
+   "type": "float",
+   "shape": [],
+   "example": 0.102266
+  },
+  {
+   "path": "adiabatic.near_crossings[0].c0_before",
+   "type": "float",
+   "shape": [],
+   "example": 0.880076
+  },
+  {
+   "path": "adiabatic.near_crossings[0].c0_after",
+   "type": "float",
+   "shape": [],
+   "example": 0.87968
+  },
+  {
+   "path": "expectations",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "D",
+    "H",
+    "H0",
+    "V"
+   ]
+  },
+  {
+   "path": "expectations.H0",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "mean",
+    "var"
+   ]
+  },
+  {
+   "path": "expectations.H0.mean",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.218005,
+    0.218005,
+    0.217512
+   ]
+  },
+  {
+   "path": "expectations.H0.var",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.10766,
+    0.10766,
+    0.106066
+   ]
+  },
+  {
+   "path": "expectations.V",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "mean",
+    "var"
+   ]
+  },
+  {
+   "path": "expectations.V.mean",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.613637,
+    0.637385,
+    0.647164
+   ]
+  },
+  {
+   "path": "expectations.V.var",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.10766,
+    0.111784,
+    0.0924177
+   ]
+  },
+  {
+   "path": "expectations.H",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "mean",
+    "var"
+   ]
+  },
+  {
+   "path": "expectations.H.mean",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.831642,
+    0.85539,
+    0.864675
+   ]
+  },
+  {
+   "path": "expectations.H.var",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1.19629e-29,
+    0.000447479,
+    0.00113761
+   ]
+  },
+  {
+   "path": "expectations.D",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "mean",
+    "var"
+   ]
+  },
+  {
+   "path": "expectations.D.mean",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.0136211,
+    0.0130874,
+    0.0125091
+   ]
+  },
+  {
+   "path": "expectations.D.var",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1.36197e-05,
+    1.26359e-05,
+    9.37279e-06
+   ]
+  },
+  {
+   "path": "work",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "W",
+    "cumulative",
+    "energy",
+    "relative_residual",
+    "step_conservation_max"
+   ]
+  },
+  {
+   "path": "work.W",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.0,
+    0.0237487,
+    0.0092851
+   ]
+  },
+  {
+   "path": "work.cumulative",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.0,
+    0.0237487,
+    0.0330338
+   ]
+  },
+  {
+   "path": "work.energy",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.831642,
+    0.85539,
+    0.864675
+   ]
+  },
+  {
+   "path": "work.relative_residual",
+   "type": "float",
+   "shape": [],
+   "example": 1.69224e-15
+  },
+  {
+   "path": "work.step_conservation_max",
+   "type": "float",
+   "shape": [],
+   "example": 6.52127e-16
+  },
+  {
+   "path": "transition_matrices",
+   "type": "list[dict]",
+   "shape": [
+    3
+   ],
+   "example": null
+  },
+  {
+   "path": "transition_matrices[0]",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "P",
+    "horizon_days",
+    "index"
+   ]
+  },
+  {
+   "path": "transition_matrices[0].horizon_days",
+   "type": "int",
+   "shape": [],
+   "example": 5
+  },
+  {
+   "path": "transition_matrices[0].index",
+   "type": "int",
+   "shape": [],
+   "example": 5
+  },
+  {
+   "path": "transition_matrices[0].P",
+   "type": "list[float]",
+   "shape": [
+    16,
+    16
+   ],
+   "example": [
+    0.281339,
+    0.020835,
+    0.003567
+   ]
+  },
+  {
+   "path": "feynman_kac",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "ground_fidelity",
+    "populations"
+   ]
+  },
+  {
+   "path": "feynman_kac.populations",
+   "type": "list[float]",
+   "shape": [
+    504,
+    16
+   ],
+   "example": [
+    0.000285,
+    0.000253,
+    9e-06
+   ]
+  },
+  {
+   "path": "feynman_kac.ground_fidelity",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1.0,
+    0.999923,
+    0.999308
+   ]
+  },
+  {
+   "path": "sensitivity",
+   "type": "NoneType",
+   "shape": [],
+   "example": null
+  },
+  {
+   "path": "diagnostics",
+   "type": "dict",
+   "shape": [
+    9
+   ],
+   "example": [
+    "cumulative_unitarity",
+    "final_norm_error",
+    "level_sum_error",
+    "max_step_unitarity",
+    "norm_drift",
+    "population_sum_error",
+    "pr_range",
+    "substeps_per_day"
+   ]
+  },
+  {
+   "path": "diagnostics.cumulative_unitarity",
+   "type": "float",
+   "shape": [],
+   "example": 9.82324e-14
+  },
+  {
+   "path": "diagnostics.max_step_unitarity",
+   "type": "float",
+   "shape": [],
+   "example": 7.24034e-15
+  },
+  {
+   "path": "diagnostics.norm_drift",
+   "type": "float",
+   "shape": [],
+   "example": 1.55431e-14
+  },
+  {
+   "path": "diagnostics.final_norm_error",
+   "type": "float",
+   "shape": [],
+   "example": 1.44329e-14
+  },
+  {
+   "path": "diagnostics.substeps_per_day",
+   "type": "int",
+   "shape": [],
+   "example": 1
+  },
+  {
+   "path": "diagnostics.substeps_total",
+   "type": "int",
+   "shape": [],
+   "example": 503
+  },
+  {
+   "path": "diagnostics.population_sum_error",
+   "type": "float",
+   "shape": [],
+   "example": 3.13083e-14
+  },
+  {
+   "path": "diagnostics.level_sum_error",
+   "type": "float",
+   "shape": [],
+   "example": 3.10862e-14
+  },
+  {
+   "path": "diagnostics.pr_range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    2.33095,
+    9.87248
+   ]
+  },
+  {
+   "path": "caveats",
+   "type": "list[str]",
+   "shape": [
+    3
+   ],
+   "example": [
+    "unitary evolution does not collapse onto the ground state: the populations oscil",
+    "nu = 2*pi/(lambda2*T_gap) = 2.27903 is a scale choice; it sets the adiabatic reg",
+    "descriptive model hypothesis, not a trading signal"
+   ]
+  },
+  {
+   "path": "warnings",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  }
+ ]
+}

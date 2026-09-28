@@ -43,5 +43,5 @@ not marked done.
 | 4.2 finding | min-trade (commission/20 bps ~ 3.2% NAV) x turnover cap (30% spread over 16 assets) -> books cannot build/rebalance broadly; reported at the end of Phase 4, approved rules NOT changed | — | — |
 | 4.3 route | done (code) — `routes/agent.py`, `agent/readonly.py` (mode=ro); router registered in server.py (+2 lines; only new flake8 msg = E402 like the neighbouring imports after load_dotenv; server.py has 263 pre-existing issues, not reformatted) | tests green | c14c3ae |
 | 4.4 ops | done — deploy/systemd/quantdesk-agent.service (not installed), docs/agent/operations.md, start_app.sh --with-agent (default unchanged, bash -n ok), CLAUDE.md section | — | 418306b |
-| 4.5 tests | done — cycle 42 (30-cycle invariants, idempotency, expiry, route halt + --rearm, kill switch, stale, LLM fallback, structural), daemon 9 (DST US/EU), route 7; full backend 708 passed, only pre-existing failures | 58 new | (phase-4 final) |
-| Phase 4 complete | report `docs/agent/phase4_report.md`; DESIGN DECISION NEEDED: min trade x turnover deadlock (options measured); WAITING for instructions | — | (phase-4 final) |
+| 4.5 tests | done — cycle 42 (30-cycle invariants, idempotency, expiry, route halt + --rearm, kill switch, stale, LLM fallback, structural), daemon 9 (DST US/EU), route 7; full backend 708 passed, only pre-existing failures | 58 new | 6e2328e |
+| Phase 4 complete | report `docs/agent/phase4_report.md`; DESIGN DECISION NEEDED: min trade x turnover deadlock (options measured); WAITING for instructions | — | 6e2328e |

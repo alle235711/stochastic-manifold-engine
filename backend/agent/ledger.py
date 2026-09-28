@@ -129,7 +129,8 @@ CREATE TABLE IF NOT EXISTS epochs (
     config_hash TEXT,
     seed INTEGER NOT NULL,
     anonymization TEXT NOT NULL,
-    opened_as_of TEXT NOT NULL
+    opened_as_of TEXT NOT NULL,
+    params TEXT
 );
 CREATE TABLE IF NOT EXISTS features (
     as_of TEXT NOT NULL,
@@ -378,6 +379,15 @@ class Ledger:
                            "reason = ? WHERE order_key = ?",
                            (status, filled, reason, key))
 
+    def cancel_pending(self, book: str, reason: str) -> int:
+        """Every PENDING order of the book -> EXPIRED (e.g. halted book)."""
+        with self._lock, self._tx():
+            cur = self._conn.execute(
+                "UPDATE orders SET status = ?, reason = ? "
+                "WHERE book = ? AND status = ?",
+                (EXPIRED, reason, book, PENDING))
+            return cur.rowcount
+
     def expire_orders(self, book: str, session: str) -> int:
         """PENDING orders whose session is before `session` -> EXPIRED."""
         with self._lock, self._tx():
@@ -554,6 +564,18 @@ class Ledger:
                 ":drawdown)", snap)
             return snap
 
+    def last_snapshot(self, book: str, before: Optional[str] = None
+                      ) -> Optional[Dict[str, Any]]:
+        """Latest NAV snapshot (strictly before `before` if given)."""
+        if before is None:
+            row = self._one("SELECT * FROM nav_snapshots WHERE book = ? "
+                            "ORDER BY as_of DESC LIMIT 1", (book,))
+        else:
+            row = self._one("SELECT * FROM nav_snapshots WHERE book = ? AND "
+                            "as_of < ? ORDER BY as_of DESC LIMIT 1",
+                            (book, before))
+        return dict(row) if row is not None else None
+
     def nav_history(self, book: str) -> List[Dict[str, Any]]:
         return [dict(r) for r in self._all(
             "SELECT * FROM nav_snapshots WHERE book = ? ORDER BY as_of",
@@ -572,6 +594,13 @@ class Ledger:
             self._require_book(book)
             self._conn.execute("UPDATE control SET halted = 0, reason = NULL,"
                                " as_of = NULL WHERE book = ?", (book,))
+
+    def halt_reason(self, book: str) -> Optional[str]:
+        row = self._one("SELECT halted, reason FROM control WHERE book = ?",
+                        (book,))
+        if row is None:
+            raise LedgerError(f"unknown book {book!r}")
+        return row["reason"] if row["halted"] else None
 
     def is_halted(self, book: str) -> bool:
         row = self._one("SELECT halted FROM control WHERE book = ?", (book,))
@@ -601,12 +630,26 @@ class Ledger:
             "model_fingerprint": model_fingerprint,
             "detail": _dumps(detail)})
 
+    def cycle(self, as_of: str, book: str) -> Optional[Dict[str, Any]]:
+        row = self._one("SELECT * FROM cycles WHERE as_of = ? AND book = ?",
+                        (as_of, book))
+        return dict(row) if row is not None else None
+
+    def cycles(self, book: Optional[str] = None) -> List[Dict[str, Any]]:
+        if book is None:
+            rows = self._all("SELECT * FROM cycles ORDER BY as_of, book")
+        else:
+            rows = self._all("SELECT * FROM cycles WHERE book = ? "
+                             "ORDER BY as_of", (book,))
+        return [dict(r) for r in rows]
+
     def open_epoch(self, epoch_id: str, *, seed: int,
                    anonymization: Dict[str, str], opened_as_of: str,
                    model_fingerprint: Optional[str],
                    prompt_hash: Optional[str],
                    compiler_version: Optional[str],
-                   config_hash: Optional[str]) -> None:
+                   config_hash: Optional[str],
+                   params: Optional[Dict[str, Any]] = None) -> None:
         with self._lock, self._tx():
             if self._one("SELECT 1 FROM epochs WHERE epoch_id = ?",
                          (epoch_id,)) is not None:
@@ -614,10 +657,21 @@ class Ledger:
             self._conn.execute(
                 "INSERT INTO epochs (epoch_id, model_fingerprint, "
                 "prompt_hash, compiler_version, config_hash, seed, "
-                "anonymization, opened_as_of) VALUES (?,?,?,?,?,?,?,?)",
+                "anonymization, opened_as_of, params) "
+                "VALUES (?,?,?,?,?,?,?,?,?)",
                 (epoch_id, model_fingerprint, prompt_hash, compiler_version,
                  config_hash, int(seed), _dumps(anonymization),
-                 opened_as_of))
+                 opened_as_of, _dumps(params)))
+
+    def epoch(self, epoch_id: str) -> Optional[Dict[str, Any]]:
+        row = self._one("SELECT * FROM epochs WHERE epoch_id = ?",
+                        (epoch_id,))
+        if row is None:
+            return None
+        out = dict(row)
+        out["anonymization"] = json.loads(out["anonymization"])
+        out["params"] = json.loads(out["params"]) if out["params"] else {}
+        return out
 
     def epochs(self) -> List[Dict[str, Any]]:
         return [dict(r) for r in self._all("SELECT * FROM epochs "

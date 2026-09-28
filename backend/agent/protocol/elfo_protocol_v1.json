@@ -1,0 +1,31 @@
+{
+  "protocol": "elfo_protocol",
+  "version": 1,
+  "frozen": true,
+  "registered_before_any_replay_or_live_cycle": true,
+  "books": {
+    "C": "core: inverse-volatility weights",
+    "A": "core + deterministic tilt and risk (allocator)",
+    "B": "A modulated by the Elfo (local LLM governor)"
+  },
+  "returns": "daily NAV return of each book, net of commissions and slippage (ledger nav_snapshots)",
+  "primary_endpoint": {
+    "statistic": "mean of d_t = r_B_t - r_A_t",
+    "hypothesis": "H1: E[d] > 0 (one-sided)",
+    "alpha": 0.05,
+    "standard_error": "Newey-West HAC (statsmodels), Bartlett kernel",
+    "hac_lag": "floor(4 * (T / 100) ** (2 / 9))",
+    "window": "only sessions with as_of > llm_training_cutoff (2024-09-19)"
+  },
+  "secondary_endpoints": [
+    "the primary test on the sessions with as_of <= llm_training_cutoff, marked CONTAMINABLE",
+    "mean of r_A_t - r_C_t with the same HAC test",
+    "Sharpe ratio, maximum drawdown and turnover of each book",
+    "distillation accuracy of the Elfo stances (depth-4 CART, Phase 3 suite)"
+  ],
+  "epochs": {
+    "definition": "(model fingerprint, prompt hash, compiler version, config hash)",
+    "rule": "statistics are never aggregated across different epochs"
+  },
+  "amendments": "any change is a new protocol version (v2) and opens a new epoch"
+}

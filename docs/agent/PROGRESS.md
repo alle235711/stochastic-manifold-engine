@@ -38,7 +38,7 @@ not marked done.
 | 3.4 governor | done — `agent/governor.py`, `agent/anonymize.py` | tests green | a2f3042 |
 | 3.5 evaluation suite | done — mock run meets every threshold; real-model run NOT possible on this machine (commands in docs/agent/phase3_eval.md) | local_llm 11, prompt_schema 15, governor 12, eval 9 + 1 skipped; full backend 650 passed | fe1f69e |
 | Phase 3 complete | report `docs/agent/phase3_report.md`; approved (choices confirmed), Phase 4 authorised | — | fe1f69e |
-| 4.1 protocol | done — `agent/protocol/elfo_protocol_v1.json` (sha256 51e32ab0…) | pending | (phase-4a checkpoint) |
-| 4.2 daemon + cycle | done (code) — `agent/cycle.py`, `agent/daemon.py`, `agent/fast_loop.py`, `agent/providers.py`, `agent/feature_store.py`, `agent/nyse.py`, `agent/sim.py` | pending | (phase-4a checkpoint) |
+| 4.1 protocol | done — `agent/protocol/elfo_protocol_v1.json` (sha256 51e32ab0…) | pending | c3bb45c |
+| 4.2 daemon + cycle | done (code) — `agent/cycle.py`, `agent/daemon.py`, `agent/fast_loop.py`, `agent/providers.py`, `agent/feature_store.py`, `agent/nyse.py`, `agent/sim.py` | pending | c3bb45c |
 | 4.2 finding | min-trade (commission/20 bps ~ 3.2% NAV) x turnover cap (30% spread over 16 assets) -> books cannot build/rebalance broadly; reported at the end of Phase 4, approved rules NOT changed | — | — |
 | 4.3–4.5 | in progress | — | — |

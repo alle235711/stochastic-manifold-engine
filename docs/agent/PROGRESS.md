@@ -54,7 +54,7 @@ not marked done.
 | 5.5 full replay | NOT RUN (instruction); commands in `docs/agent/FINAL_REPORT.md` | — | — |
 | Phase 5 complete | reports `docs/agent/phase5_report.md`, `docs/agent/FINAL_REPORT.md`; STOP | full backend 731 passed, only pre-existing failures (5 + test_quant_api collection error) | 00f3c3a |
 | Phase 6 authorised | frontend read-only monitor; stop only at the end of the phase | — | — |
-| 6.1 API client | done — `lib/api.js` fetchAgent{Status,Books,Nav,Decisions,LlmCalls}, postAgentHalt | agentMonitor.test 7 | (this commit) |
-| 6.2 page + route | done — `pages/quant/AgentMonitorPage.jsx`, `lib/agentMonitor.js`, route `/agent`, sidebar section "Execution Agent"; craco Jest maps the '@' alias | AgentMonitorPage.test 9 | (this commit) |
-| 6.3 checks | frontend 56/56; `yarn build` ok, no warning in Phase-6 files (7 pre-existing exhaustive-deps warnings in 5 untouched pages) | — | (this commit) |
-| Phase 6 complete | FINAL_REPORT.md updated; STOP, waiting for confirmation | — | (this commit) |
+| 6.1 API client | done — `lib/api.js` fetchAgent{Status,Books,Nav,Decisions,LlmCalls}, postAgentHalt | agentMonitor.test 7 | ad4bbbe |
+| 6.2 page + route | done — `pages/quant/AgentMonitorPage.jsx`, `lib/agentMonitor.js`, route `/agent`, sidebar section "Execution Agent"; craco Jest maps the '@' alias | AgentMonitorPage.test 9 | ad4bbbe |
+| 6.3 checks | frontend 56/56; `yarn build` ok, no warning in Phase-6 files (7 pre-existing exhaustive-deps warnings in 5 untouched pages) | — | ad4bbbe |
+| Phase 6 complete | FINAL_REPORT.md updated; STOP, waiting for confirmation | — | ad4bbbe |

@@ -41,4 +41,6 @@ not marked done.
 | 4.1 protocol | done — `agent/protocol/elfo_protocol_v1.json` (sha256 51e32ab0…) | pending | c3bb45c |
 | 4.2 daemon + cycle | done (code) — `agent/cycle.py`, `agent/daemon.py`, `agent/fast_loop.py`, `agent/providers.py`, `agent/feature_store.py`, `agent/nyse.py`, `agent/sim.py` | pending | c3bb45c |
 | 4.2 finding | min-trade (commission/20 bps ~ 3.2% NAV) x turnover cap (30% spread over 16 assets) -> books cannot build/rebalance broadly; reported at the end of Phase 4, approved rules NOT changed | — | — |
-| 4.3–4.5 | in progress | — | — |
+| 4.3 route | done (code) — `routes/agent.py`, `agent/readonly.py` (mode=ro); router registered in server.py (+2 lines; only new flake8 msg = E402 like the neighbouring imports after load_dotenv; server.py has 263 pre-existing issues, not reformatted) | pending | (phase-4b checkpoint) |
+| 4.4 ops | TODO — deploy/systemd/quantdesk-agent.service, start_app.sh --with-agent, CLAUDE.md section | — | — |
+| 4.5 tests | TODO — structural, 30-cycle simulation (test config with lower min_trade to exercise orders), idempotency, expiry, route halt, --rearm, DST trigger, route API | — | — |

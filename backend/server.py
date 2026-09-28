@@ -59,6 +59,7 @@ from routes.spectral import router as spectral_router
 from routes.screener import router as screener_router
 from routes.quant_agent import router as quant_agent_router
 from routes.sandbox import router as sandbox_router
+from routes.agent import router as agent_router
 from alerts.alert_engine import start_scheduler, stop_scheduler
 from journal.advisor_verification import (
     start_scheduler as start_advisor_verification_scheduler,
@@ -877,6 +878,7 @@ api_router.include_router(spectral_router)
 api_router.include_router(screener_router)
 api_router.include_router(quant_agent_router)
 api_router.include_router(sandbox_router)
+api_router.include_router(agent_router)
 app.include_router(api_router)
 
 

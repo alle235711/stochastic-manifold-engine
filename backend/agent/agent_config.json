@@ -25,7 +25,7 @@
     "read_timeout_s": 180.0,
     "concurrency": 1,
     "pinned_fingerprint": null,
-    "reference_hardware": "Linux, NVIDIA GPU with 16 GB VRAM"
+    "reference_hardware": "Linux headless, NVIDIA GPU with 16 GB VRAM"
   },
   "authority": {
     "stances": {
@@ -35,16 +35,42 @@
       "ACCEPT": 1.0,
       "ADD": 1.5
     },
-    "gross_multipliers": [0.0, 0.25, 0.5, 0.75, 1.0]
+    "gross_multipliers": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ]
   },
   "universe": {
     "source": "services/screener/basket.py:DEFAULT_BASKET",
-    "symbols": ["PLTR", "SOFI", "MARA", "RIOT", "SOXL", "TQQQ", "SPY",
-                "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA",
-                "QQQ", "IWM"],
-    "leverage": {"TQQQ": 3.0, "SOXL": 3.0}
+    "symbols": [
+      "PLTR",
+      "SOFI",
+      "MARA",
+      "RIOT",
+      "SOXL",
+      "TQQQ",
+      "SPY",
+      "AAPL",
+      "MSFT",
+      "GOOGL",
+      "AMZN",
+      "NVDA",
+      "META",
+      "TSLA",
+      "QQQ",
+      "IWM"
+    ],
+    "leverage": {
+      "TQQQ": 3.0,
+      "SOXL": 3.0
+    }
   },
-  "core": {"method": "inverse_volatility"},
+  "core": {
+    "method": "inverse_volatility"
+  },
   "direction": "long_only",
   "costs": {
     "commission_eur": 2.95,
@@ -58,18 +84,18 @@
     "min_trade_bps": 20.0
   },
   "limits": {
-    "w_max": 0.10,
+    "w_max": 0.1,
     "cluster_budget": 0.35,
     "gross_max": 1.0,
     "sigma_star": 0.15,
-    "turnover_max": 0.30,
+    "turnover_max": 0.3,
     "dd_kill": 0.15,
     "loss_day": 0.04
   },
   "parameters": {
     "h": 21,
     "tau_max": 0.5,
-    "s_ref": 0.10,
+    "s_ref": 0.1,
     "kappa_h": 1.0,
     "kappa_c": 0.5,
     "g_min": 0.25
@@ -95,9 +121,13 @@
   },
   "prompt_memory": "book_state_only",
   "protocol": {
-    "books": ["C", "A", "B"],
+    "books": [
+      "C",
+      "A",
+      "B"
+    ],
     "primary_endpoint": "mean(d_t = r_B - r_A), Newey-West HAC SE, sessions with as_of > llm_training_cutoff",
-    "llm_training_cutoff": {"value": "2024-09-19", "pending_approval": true}
+    "llm_training_cutoff": "2024-09-19"
   },
   "features": {
     "gap_z_enabled": true,
@@ -107,10 +137,10 @@
     "rough_vol_history_anchor": "2021-01-04",
     "alarm_thresholds": {
       "window": 252,
-      "z_in": null,
-      "m": null,
-      "z_out": null,
-      "status": "to be calibrated once in Phase 2 (GATE0 D2)"
+      "z_in": 2.0,
+      "m": 10,
+      "z_out": 1.0,
+      "status": "calibrated once (GATE0 D2): seed 20260928, 20 x 2520 days, fGn H=0.5 null, ARL0 = 1059.7 days (38 alarms / 40269 in-control days), median SE 0.0543, MDD 0.109; docs/agent/phase2/alarm_calibration_w252.json"
     },
     "cluster_graph_lambda": 0.0,
     "gap_graph": "service_defaults",
@@ -126,15 +156,18 @@
       "D8": "replay: rough vol trailing computed once per ticker; history anchored at the common start",
       "D10": "test_quant_api collection error counted as pre-existing",
       "D11": "runtime artefacts (.logs, metric_ranges.json) do not make the tree dirty"
+    },
+    "gate1_decisions": {
+      "parameters": "all pending_approval groups approved and consolidated as final",
+      "D5": "near_crossings_by_pair implemented for every tracked pair (k >= 1 included)",
+      "D9": "daemon and Elfo run on a Linux headless machine with an NVIDIA 16 GB GPU"
     }
   },
   "exposure": {
-    "pending_approval": true,
     "a": 0.25,
     "b": 0.5
   },
   "haircuts": {
-    "pending_approval": true,
     "rv_alarm": 0.5,
     "nu_top_decile": 0.75,
     "nu_window": 252,
@@ -143,17 +176,18 @@
     "lz_exp_threshold": 2.0,
     "hf_energy": 0.75,
     "hf_energy_z": 2.0,
-    "hf_band": [2, 8],
+    "hf_band": [
+      2,
+      8
+    ],
     "hf_window": 252
   },
   "liquidity": {
-    "pending_approval": true,
     "cap_spread_ref_bps": 30.0,
     "participation_max": 0.01
   },
   "operations": {
-    "pending_approval": true,
-    "dd_warn": 0.10,
+    "dd_warn": 0.1,
     "l_qd": 21,
     "gap_z_ref_step": 21,
     "gap_z_ref_lookback": 756,
@@ -161,7 +195,6 @@
     "gap_z_ref_exclude_current": true
   },
   "labels": {
-    "pending_approval": true,
     "mode_stress_elevated": 0.2,
     "mode_stress_high": 0.5,
     "illiq_mid_bps": 10.0,
@@ -170,7 +203,6 @@
     "gap_z_high": 2.0
   },
   "computation": {
-    "pending_approval": true,
     "cluster_k_min": 2,
     "cluster_k_max": 5,
     "cluster_k_rule": "eigengap",

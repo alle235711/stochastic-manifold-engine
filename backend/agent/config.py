@@ -7,9 +7,9 @@ model dumps back to exactly the file's content. config_hash() is the SHA-256
 of that dump as canonical JSON (sorted keys, compact separators): it is
 recorded in every cycle and is part of the epoch definition.
 
-LLM URLs must point to 127.0.0.1 (local model only). Groups introduced for
-completeness but not yet explicitly approved carry "pending_approval": true;
-pending_parameters() lists them.
+LLM URLs must point to 127.0.0.1 (local model only). Every parameter group
+was approved at GATE 1; pending_parameters() lists any group or value that
+still carries "pending_approval": true (none in the approved configuration).
 """
 
 from __future__ import annotations
@@ -193,15 +193,10 @@ class Anonymization(_Strict):
     hide_dates_names_prices: Literal[True]
 
 
-class PendingDate(_Strict):
-    value: date
-    pending_approval: bool
-
-
 class Protocol(_Strict):
     books: Tuple[Literal["C"], Literal["A"], Literal["B"]]
     primary_endpoint: str
-    llm_training_cutoff: PendingDate
+    llm_training_cutoff: date
 
 
 class AlarmThresholds(_Strict):
@@ -224,16 +219,15 @@ class Features(_Strict):
     qd_crossing_pairs: Literal["ground_pair", "all_tracked_pairs"]
     qd_sensitivity: Literal[False]
     gate0_decisions: Dict[str, str]
+    gate1_decisions: Dict[str, str]
 
 
 class Exposure(_Strict):
-    pending_approval: bool
     a: float = Field(ge=0.0)
     b: float = Field(ge=0.0)
 
 
 class Haircuts(_Strict):
-    pending_approval: bool
     rv_alarm: float = _Fraction
     nu_top_decile: float = _Fraction
     nu_window: int = Field(ge=21)
@@ -247,13 +241,11 @@ class Haircuts(_Strict):
 
 
 class Liquidity(_Strict):
-    pending_approval: bool
     cap_spread_ref_bps: float = Field(gt=0.0)
     participation_max: float = _Fraction
 
 
 class Operations(_Strict):
-    pending_approval: bool
     dd_warn: float = Field(gt=0.0, lt=1.0)
     l_qd: int = Field(ge=1)
     gap_z_ref_step: int = Field(ge=1)
@@ -270,7 +262,6 @@ class Operations(_Strict):
 
 
 class Labels(_Strict):
-    pending_approval: bool
     mode_stress_elevated: float = Field(gt=0.0, lt=1.0)
     mode_stress_high: float = Field(gt=0.0, le=1.0)
     illiq_mid_bps: float = Field(gt=0.0)
@@ -287,7 +278,6 @@ class Labels(_Strict):
 
 
 class Computation(_Strict):
-    pending_approval: bool
     cluster_k_min: int = Field(ge=2)
     cluster_k_max: int = Field(ge=2)
     cluster_k_rule: Literal["eigengap"]

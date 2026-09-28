@@ -90,10 +90,15 @@ def test_extra_keys_are_rejected():
         AgentConfig.model_validate(raw)
 
 
-def test_pending_parameters_listed():
-    pend = {p["path"]: p["values"] for p in pending_parameters(load_config())}
-    assert set(pend) == {"protocol.llm_training_cutoff", "exposure",
-                         "haircuts", "liquidity", "operations", "labels",
-                         "computation"}
-    assert pend["exposure"] == {"a": 0.25, "b": 0.5}
-    assert pend["protocol.llm_training_cutoff"] == {"value": "2024-09-19"}
+def test_no_pending_parameters_after_gate1():
+    cfg = load_config()
+    assert pending_parameters(cfg) == []
+    assert str(cfg.protocol.llm_training_cutoff) == "2024-09-19"
+    assert cfg.exposure.a == 0.25 and cfg.exposure.b == 0.5
+    assert cfg.features.qd_crossing_pairs == "all_tracked_pairs"
+
+
+def test_pending_flag_is_rejected_after_gate1():
+    raw = _with("exposure.pending_approval", True)
+    with pytest.raises(ValidationError):          # no longer a field
+        AgentConfig.model_validate(raw)

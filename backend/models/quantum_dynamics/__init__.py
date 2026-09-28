@@ -22,6 +22,7 @@ from .adiabatic import (
     adiabaticity,
     gap,
     near_crossings,
+    near_crossings_by_pair,
     track_levels,
 )
 from .hamiltonian import H0_MODES, build_h0, h0_from_returns
@@ -72,6 +73,7 @@ _DEFAULTS: Dict[str, Any] = {
     "horizons": [5, 21],
     "n_track": 4,
     "a_threshold": 0.1,
+    "return_crossing_vectors": False,  # u_k, u_{k+1} in near_crossings_by_pair
     "dominance_threshold": 0.3,
     "m": None,                   # None → ⌈N/5⌉ extra edges
     "delta": 0.02,
@@ -248,6 +250,9 @@ def run_quantum_dynamics(
     c = adiabatic_populations(tr["vectors"], states)
     c_all = adiabatic_populations(Phi, states)
     crossings = near_crossings(gaps, A, c[:, 0], float(p["a_threshold"]))
+    by_pair = near_crossings_by_pair(
+        tr["energies"], tr["vectors"], zoh.H, E, Phi, nu, c,
+        float(p["a_threshold"]), bool(p["return_crossing_vectors"]))
     off_ground = int(np.sum(tr["index"][:, 0] != 0))
     if off_ground:
         warnings.append(
@@ -369,6 +374,7 @@ def run_quantum_dynamics(
             "continuity_min": float(np.min(tr["continuity"])),
             "a_threshold": float(p["a_threshold"]),
             "near_crossings": crossings,
+            "near_crossings_by_pair": by_pair,
         },
         "expectations": {
             "H0": {"mean": h0_mean, "var": h0_var},

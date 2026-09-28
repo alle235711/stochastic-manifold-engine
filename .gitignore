@@ -112,3 +112,14 @@ build/
 backend/data/agent_ledger.db*
 backend/data/agent_features.db*
 backend/data/replay/
+
+# Elfo DSS v2 databases and caches
+backend/data/agent_ledger_v2.db*
+backend/data/agent_features_v2.db*
+backend/data/agent_compute_cache.db*
+backend/data/agent_intraday.db*
+backend/data/agent_review.db*
+backend/data/agent_advisor_audit.jsonl
+backend/data/market_cache.db*
+backend/data/replay_v2/
+backend/data/v2_phase0/

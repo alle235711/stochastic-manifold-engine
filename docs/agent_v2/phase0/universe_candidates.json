@@ -1,0 +1,1853 @@
+{
+  "sp100": {
+    "source": "https://en.wikipedia.org/wiki/S%26P_100",
+    "revision_id": "1377086985",
+    "last_edited": "27 September 2026",
+    "retrieved_utc": "2026-09-28T22:15:14.578986+00:00",
+    "constituents": [
+      {
+        "symbol": "AAPL",
+        "name": "Apple Inc.",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "ABBV",
+        "name": "AbbVie",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "ABT",
+        "name": "Abbott Laboratories",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "ACN",
+        "name": "Accenture",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "ADBE",
+        "name": "Adobe Inc.",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "AMAT",
+        "name": "Applied Materials",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "AMD",
+        "name": "Advanced Micro Devices",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "AMGN",
+        "name": "Amgen",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "AMT",
+        "name": "American Tower",
+        "sector": "Real Estate"
+      },
+      {
+        "symbol": "AMZN",
+        "name": "Amazon",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "ANET",
+        "name": "Arista Networks",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "AVGO",
+        "name": "Broadcom",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "AXP",
+        "name": "American Express",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "BA",
+        "name": "Boeing",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "BAC",
+        "name": "Bank of America",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "BKNG",
+        "name": "Booking Holdings",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "BLK",
+        "name": "BlackRock",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "BMY",
+        "name": "Bristol Myers Squibb",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "BNY",
+        "name": "BNY Mellon",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "BRK.B",
+        "name": "Berkshire Hathaway (Class B)",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "C",
+        "name": "Citigroup",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "CAT",
+        "name": "Caterpillar Inc.",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "CMCSA",
+        "name": "Comcast",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "COF",
+        "name": "Capital One",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "COP",
+        "name": "ConocoPhillips",
+        "sector": "Energy"
+      },
+      {
+        "symbol": "COST",
+        "name": "Costco",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "CRM",
+        "name": "Salesforce",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "CSCO",
+        "name": "Cisco",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "CVS",
+        "name": "CVS Health",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "CVX",
+        "name": "Chevron Corporation",
+        "sector": "Energy"
+      },
+      {
+        "symbol": "DE",
+        "name": "Deere & Company",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "DELL",
+        "name": "Dell Technologies",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "DHR",
+        "name": "Danaher Corporation",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "DIS",
+        "name": "Walt Disney Company (The)",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "DUK",
+        "name": "Duke Energy",
+        "sector": "Utilities"
+      },
+      {
+        "symbol": "EMR",
+        "name": "Emerson Electric",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "FDX",
+        "name": "FedEx",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "GD",
+        "name": "General Dynamics",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "GE",
+        "name": "GE Aerospace",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "GEV",
+        "name": "GE Vernova",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "GILD",
+        "name": "Gilead Sciences",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "GM",
+        "name": "General Motors",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "GOOG",
+        "name": "Alphabet Inc. (Class C)",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "GOOGL",
+        "name": "Alphabet Inc. (Class A)",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "GS",
+        "name": "Goldman Sachs",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "HD",
+        "name": "Home Depot",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "IBM",
+        "name": "IBM",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "INTC",
+        "name": "Intel",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "INTU",
+        "name": "Intuit",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "ISRG",
+        "name": "Intuitive Surgical",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "JNJ",
+        "name": "Johnson & Johnson",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "JPM",
+        "name": "JPMorgan Chase",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "KO",
+        "name": "Coca-Cola Company (The)",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "LIN",
+        "name": "Linde plc",
+        "sector": "Materials"
+      },
+      {
+        "symbol": "LLY",
+        "name": "Eli Lilly and Company",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "LMT",
+        "name": "Lockheed Martin",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "LOW",
+        "name": "Lowe's",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "LRCX",
+        "name": "Lam Research",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "MA",
+        "name": "Mastercard",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "MCD",
+        "name": "McDonald's",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "MDLZ",
+        "name": "Mondel\u0113z International",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "MDT",
+        "name": "Medtronic",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "META",
+        "name": "Meta Platforms",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "MMM",
+        "name": "3M",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "MO",
+        "name": "Altria",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "MRK",
+        "name": "Merck & Co.",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "MS",
+        "name": "Morgan Stanley",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "MSFT",
+        "name": "Microsoft",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "MU",
+        "name": "Micron Technology",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "NEE",
+        "name": "NextEra Energy",
+        "sector": "Utilities"
+      },
+      {
+        "symbol": "NFLX",
+        "name": "Netflix, Inc.",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "NOW",
+        "name": "ServiceNow",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "NVDA",
+        "name": "Nvidia",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "ORCL",
+        "name": "Oracle Corporation",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "PANW",
+        "name": "Palo Alto Networks",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "PEP",
+        "name": "PepsiCo",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "PFE",
+        "name": "Pfizer",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "PG",
+        "name": "Procter & Gamble",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "PLTR",
+        "name": "Palantir Technologies",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "PM",
+        "name": "Philip Morris International",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "QCOM",
+        "name": "Qualcomm",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "RTX",
+        "name": "RTX Corporation",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "SBUX",
+        "name": "Starbucks",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "SCHW",
+        "name": "Charles Schwab Corporation",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "SNDK",
+        "name": "Sandisk",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "SO",
+        "name": "Southern Company",
+        "sector": "Utilities"
+      },
+      {
+        "symbol": "T",
+        "name": "AT&T",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "TMO",
+        "name": "Thermo Fisher Scientific",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "TMUS",
+        "name": "T-Mobile US",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "TSLA",
+        "name": "Tesla, Inc.",
+        "sector": "Consumer Discretionary"
+      },
+      {
+        "symbol": "TXN",
+        "name": "Texas Instruments",
+        "sector": "Information Technology"
+      },
+      {
+        "symbol": "UBER",
+        "name": "Uber",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "UNH",
+        "name": "UnitedHealth Group",
+        "sector": "Health Care"
+      },
+      {
+        "symbol": "UNP",
+        "name": "Union Pacific Corporation",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "UPS",
+        "name": "United Parcel Service",
+        "sector": "Industrials"
+      },
+      {
+        "symbol": "USB",
+        "name": "U.S. Bancorp",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "V",
+        "name": "Visa Inc.",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "VZ",
+        "name": "Verizon",
+        "sector": "Communication Services"
+      },
+      {
+        "symbol": "WFC",
+        "name": "Wells Fargo",
+        "sector": "Financials"
+      },
+      {
+        "symbol": "WMT",
+        "name": "Walmart",
+        "sector": "Consumer Staples"
+      },
+      {
+        "symbol": "XOM",
+        "name": "ExxonMobil",
+        "sector": "Energy"
+      }
+    ]
+  },
+  "default_basket": [
+    "PLTR",
+    "SOFI",
+    "MARA",
+    "RIOT",
+    "SOXL",
+    "TQQQ",
+    "SPY",
+    "AAPL",
+    "MSFT",
+    "GOOGL",
+    "AMZN",
+    "NVDA",
+    "META",
+    "TSLA",
+    "QQQ",
+    "IWM"
+  ],
+  "candidates": [
+    "AAPL",
+    "ABBV",
+    "ABT",
+    "ACN",
+    "ADBE",
+    "AMAT",
+    "AMD",
+    "AMGN",
+    "AMT",
+    "AMZN",
+    "ANET",
+    "AVGO",
+    "AXP",
+    "BA",
+    "BAC",
+    "BKNG",
+    "BLK",
+    "BMY",
+    "BNY",
+    "BRK.B",
+    "C",
+    "CAT",
+    "CMCSA",
+    "COF",
+    "COP",
+    "COST",
+    "CRM",
+    "CSCO",
+    "CVS",
+    "CVX",
+    "DE",
+    "DELL",
+    "DHR",
+    "DIS",
+    "DUK",
+    "EMR",
+    "FDX",
+    "GD",
+    "GE",
+    "GEV",
+    "GILD",
+    "GM",
+    "GOOG",
+    "GOOGL",
+    "GS",
+    "HD",
+    "IBM",
+    "INTC",
+    "INTU",
+    "ISRG",
+    "IWM",
+    "JNJ",
+    "JPM",
+    "KO",
+    "LIN",
+    "LLY",
+    "LMT",
+    "LOW",
+    "LRCX",
+    "MA",
+    "MARA",
+    "MCD",
+    "MDLZ",
+    "MDT",
+    "META",
+    "MMM",
+    "MO",
+    "MRK",
+    "MS",
+    "MSFT",
+    "MU",
+    "NEE",
+    "NFLX",
+    "NOW",
+    "NVDA",
+    "ORCL",
+    "PANW",
+    "PEP",
+    "PFE",
+    "PG",
+    "PLTR",
+    "PM",
+    "QCOM",
+    "QQQ",
+    "RIOT",
+    "RTX",
+    "SBUX",
+    "SCHW",
+    "SNDK",
+    "SO",
+    "SOFI",
+    "SOXL",
+    "SPY",
+    "T",
+    "TMO",
+    "TMUS",
+    "TQQQ",
+    "TSLA",
+    "TXN",
+    "UBER",
+    "UNH",
+    "UNP",
+    "UPS",
+    "USB",
+    "V",
+    "VZ",
+    "WFC",
+    "WMT",
+    "XOM"
+  ],
+  "filters": {
+    "min_history_sessions": 756,
+    "min_adv21_usd": 50000000.0,
+    "min_price_usd": 5.0,
+    "start": "2019-01-02"
+  },
+  "download_seconds": 8.073049640996032,
+  "missing": [],
+  "rows": [
+    {
+      "ticker": "AAPL",
+      "history": 1945,
+      "adv21_usd": 13957968292.824198,
+      "last_close": 338.3999938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ABBV",
+      "history": 1945,
+      "adv21_usd": 1063655161.9712656,
+      "last_close": 266.2799987792969,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ABT",
+      "history": 1945,
+      "adv21_usd": 910273834.7719806,
+      "last_close": 100.9800033569336,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ACN",
+      "history": 1945,
+      "adv21_usd": 897969124.3896964,
+      "last_close": 174.47000122070312,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ADBE",
+      "history": 1945,
+      "adv21_usd": 1428678940.3020413,
+      "last_close": 231.00999450683594,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AMAT",
+      "history": 1945,
+      "adv21_usd": 2868411614.6590576,
+      "last_close": 486.760009765625,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AMD",
+      "history": 1945,
+      "adv21_usd": 11754702670.374866,
+      "last_close": 607.8699951171875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AMGN",
+      "history": 1945,
+      "adv21_usd": 1220187271.122919,
+      "last_close": 418.1300048828125,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AMT",
+      "history": 1945,
+      "adv21_usd": 446965229.0651914,
+      "last_close": 168.0,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AMZN",
+      "history": 1945,
+      "adv21_usd": 8942682032.70036,
+      "last_close": 246.14999389648438,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ANET",
+      "history": 1945,
+      "adv21_usd": 928143427.1051462,
+      "last_close": 204.9199981689453,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AVGO",
+      "history": 1945,
+      "adv21_usd": 9680088057.166414,
+      "last_close": 349.57000732421875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "AXP",
+      "history": 1945,
+      "adv21_usd": 966030031.5422581,
+      "last_close": 306.3299865722656,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BA",
+      "history": 1945,
+      "adv21_usd": 1417192591.382639,
+      "last_close": 184.38999938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BAC",
+      "history": 1945,
+      "adv21_usd": 2203938554.2727523,
+      "last_close": 55.470001220703125,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BKNG",
+      "history": 1945,
+      "adv21_usd": 1474746431.53184,
+      "last_close": 163.8699951171875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BLK",
+      "history": 1945,
+      "adv21_usd": 616447120.1827567,
+      "last_close": 1071.25,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BMY",
+      "history": 1945,
+      "adv21_usd": 686579862.6593955,
+      "last_close": 63.880001068115234,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BNY",
+      "history": 1945,
+      "adv21_usd": 593538891.9271357,
+      "last_close": 148.44000244140625,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "BRK.B",
+      "history": 1945,
+      "adv21_usd": 2328742082.0850453,
+      "last_close": 503.0899963378906,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "C",
+      "history": 1945,
+      "adv21_usd": 1303505715.193903,
+      "last_close": 131.30999755859375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "CAT",
+      "history": 1945,
+      "adv21_usd": 1927585267.2613263,
+      "last_close": 819.9500122070312,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "CMCSA",
+      "history": 1945,
+      "adv21_usd": 736948027.0683957,
+      "last_close": 21.790000915527344,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "COF",
+      "history": 1945,
+      "adv21_usd": 732095885.3981272,
+      "last_close": 196.4600067138672,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "COP",
+      "history": 1945,
+      "adv21_usd": 904933648.5578918,
+      "last_close": 126.04000091552734,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "COST",
+      "history": 1945,
+      "adv21_usd": 2121378658.0018804,
+      "last_close": 922.9199829101562,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "CRM",
+      "history": 1945,
+      "adv21_usd": 3575207848.6024685,
+      "last_close": 227.27000427246094,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "CSCO",
+      "history": 1945,
+      "adv21_usd": 1976684505.6347892,
+      "last_close": 106.73999786376953,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "CVS",
+      "history": 1945,
+      "adv21_usd": 694662126.4561608,
+      "last_close": 87.8499984741211,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "CVX",
+      "history": 1945,
+      "adv21_usd": 2108826229.7499623,
+      "last_close": 206.3699951171875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "DE",
+      "history": 1945,
+      "adv21_usd": 920059464.1331003,
+      "last_close": 689.5900268554688,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "DELL",
+      "history": 1945,
+      "adv21_usd": 5812595632.204366,
+      "last_close": 543.4299926757812,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "DHR",
+      "history": 1945,
+      "adv21_usd": 861353156.7736751,
+      "last_close": 227.3300018310547,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "DIS",
+      "history": 1945,
+      "adv21_usd": 870977466.762518,
+      "last_close": 105.58999633789062,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "DUK",
+      "history": 1945,
+      "adv21_usd": 456420164.5067458,
+      "last_close": 113.41000366210938,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "EMR",
+      "history": 1945,
+      "adv21_usd": 337896148.1540404,
+      "last_close": 159.38999938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "FDX",
+      "history": 1945,
+      "adv21_usd": 515398978.7831508,
+      "last_close": 289.6499938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GD",
+      "history": 1945,
+      "adv21_usd": 449985654.17891,
+      "last_close": 334.1600036621094,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GE",
+      "history": 1945,
+      "adv21_usd": 1353958271.2323406,
+      "last_close": 318.239990234375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GEV",
+      "history": 628,
+      "adv21_usd": 2057765363.3411343,
+      "last_close": 949.77001953125,
+      "first_bar": "2024-03-27",
+      "last_bar": "2026-09-28",
+      "included": false,
+      "reason": "history 628 < 756"
+    },
+    {
+      "ticker": "GILD",
+      "history": 1945,
+      "adv21_usd": 870497340.351973,
+      "last_close": 152.2100067138672,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GM",
+      "history": 1945,
+      "adv21_usd": 624427507.6739683,
+      "last_close": 80.63999938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GOOG",
+      "history": 1945,
+      "adv21_usd": 5895334334.323149,
+      "last_close": 339.1600036621094,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GOOGL",
+      "history": 1945,
+      "adv21_usd": 9088617922.476847,
+      "last_close": 342.75,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "GS",
+      "history": 1945,
+      "adv21_usd": 1997716413.8577824,
+      "last_close": 916.280029296875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "HD",
+      "history": 1945,
+      "adv21_usd": 1387172148.614316,
+      "last_close": 289.8900146484375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "IBM",
+      "history": 1945,
+      "adv21_usd": 1295235993.3169584,
+      "last_close": 220.6699981689453,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "INTC",
+      "history": 1945,
+      "adv21_usd": 11344026555.551832,
+      "last_close": 116.02999877929688,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "INTU",
+      "history": 1945,
+      "adv21_usd": 1137921897.3630052,
+      "last_close": 269.3999938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ISRG",
+      "history": 1945,
+      "adv21_usd": 920405098.9560125,
+      "last_close": 414.7900085449219,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "IWM",
+      "history": 1945,
+      "adv21_usd": 6585186010.250499,
+      "last_close": 280.0199890136719,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "JNJ",
+      "history": 1945,
+      "adv21_usd": 1718937740.8532338,
+      "last_close": 271.95001220703125,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "JPM",
+      "history": 1945,
+      "adv21_usd": 2726522537.8416586,
+      "last_close": 336.5899963378906,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "KO",
+      "history": 1945,
+      "adv21_usd": 1377124239.492653,
+      "last_close": 87.18000030517578,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "LIN",
+      "history": 1945,
+      "adv21_usd": 921459397.0499021,
+      "last_close": 472.0400085449219,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "LLY",
+      "history": 1945,
+      "adv21_usd": 2682640637.701695,
+      "last_close": 1184.780029296875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "LMT",
+      "history": 1945,
+      "adv21_usd": 620295851.4426095,
+      "last_close": 518.0999755859375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "LOW",
+      "history": 1945,
+      "adv21_usd": 644011264.3494699,
+      "last_close": 187.66000366210938,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "LRCX",
+      "history": 1945,
+      "adv21_usd": 2736730700.0128713,
+      "last_close": 314.4700012207031,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MA",
+      "history": 1945,
+      "adv21_usd": 1485816716.7756581,
+      "last_close": 568.260009765625,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MARA",
+      "history": 1945,
+      "adv21_usd": 540298955.3658221,
+      "last_close": 12.109999656677246,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MCD",
+      "history": 1945,
+      "adv21_usd": 1441763517.092278,
+      "last_close": 233.60000610351562,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MDLZ",
+      "history": 1945,
+      "adv21_usd": 492157795.71603465,
+      "last_close": 60.18000030517578,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MDT",
+      "history": 1945,
+      "adv21_usd": 957927851.2376331,
+      "last_close": 89.5,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "META",
+      "history": 1945,
+      "adv21_usd": 15728052331.598377,
+      "last_close": 715.6199951171875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MMM",
+      "history": 1945,
+      "adv21_usd": 487189847.87157184,
+      "last_close": 169.47999572753906,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MO",
+      "history": 1945,
+      "adv21_usd": 557752796.5415595,
+      "last_close": 69.12999725341797,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MRK",
+      "history": 1945,
+      "adv21_usd": 1439229970.7509823,
+      "last_close": 148.69000244140625,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MS",
+      "history": 1945,
+      "adv21_usd": 1011731325.5233504,
+      "last_close": 193.63999938964844,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MSFT",
+      "history": 1945,
+      "adv21_usd": 10890097841.490463,
+      "last_close": 509.2200012207031,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "MU",
+      "history": 1945,
+      "adv21_usd": 24813992269.120464,
+      "last_close": 1053.97998046875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "NEE",
+      "history": 1945,
+      "adv21_usd": 972865221.9005585,
+      "last_close": 75.48999786376953,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "NFLX",
+      "history": 1945,
+      "adv21_usd": 2487714871.187951,
+      "last_close": 69.2300033569336,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "NOW",
+      "history": 1945,
+      "adv21_usd": 2008529086.0343482,
+      "last_close": 131.4499969482422,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "NVDA",
+      "history": 1945,
+      "adv21_usd": 26040339861.592606,
+      "last_close": 228.86000061035156,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "ORCL",
+      "history": 1945,
+      "adv21_usd": 4932930129.926072,
+      "last_close": 132.60000610351562,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "PANW",
+      "history": 1945,
+      "adv21_usd": 2551145760.084272,
+      "last_close": 392.0899963378906,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "PEP",
+      "history": 1945,
+      "adv21_usd": 1188628165.5331798,
+      "last_close": 128.5,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "PFE",
+      "history": 1945,
+      "adv21_usd": 931717892.1005274,
+      "last_close": 28.719999313354492,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "PG",
+      "history": 1945,
+      "adv21_usd": 1180736878.4953308,
+      "last_close": 149.02999877929688,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "PLTR",
+      "history": 1505,
+      "adv21_usd": 4636488556.525153,
+      "last_close": 187.47999572753906,
+      "first_bar": "2020-09-30",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "PM",
+      "history": 1945,
+      "adv21_usd": 831884776.3567425,
+      "last_close": 193.75999450683594,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "QCOM",
+      "history": 1945,
+      "adv21_usd": 2665015324.189456,
+      "last_close": 187.47999572753906,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "QQQ",
+      "history": 1945,
+      "adv21_usd": 24225200039.74849,
+      "last_close": 736.530029296875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "RIOT",
+      "history": 1945,
+      "adv21_usd": 352142456.4568343,
+      "last_close": 21.6200008392334,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "RTX",
+      "history": 1945,
+      "adv21_usd": 757733527.5477586,
+      "last_close": 187.66000366210938,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "SBUX",
+      "history": 1945,
+      "adv21_usd": 670461709.4879572,
+      "last_close": 95.2699966430664,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "SCHW",
+      "history": 1945,
+      "adv21_usd": 896170313.2335198,
+      "last_close": 98.30000305175781,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "SNDK",
+      "history": 407,
+      "adv21_usd": 17491382236.745342,
+      "last_close": 1712.8900146484375,
+      "first_bar": "2025-02-13",
+      "last_bar": "2026-09-28",
+      "included": false,
+      "reason": "history 407 < 756"
+    },
+    {
+      "ticker": "SO",
+      "history": 1945,
+      "adv21_usd": 523840479.2806095,
+      "last_close": 82.3499984741211,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "SOFI",
+      "history": 1440,
+      "adv21_usd": 773295231.4764364,
+      "last_close": 15.930000305175781,
+      "first_bar": "2021-01-04",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "SOXL",
+      "history": 1945,
+      "adv21_usd": 7245470538.384077,
+      "last_close": 142.2899932861328,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "SPY",
+      "history": 1945,
+      "adv21_usd": 33352696101.98079,
+      "last_close": 765.6099853515625,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "T",
+      "history": 1945,
+      "adv21_usd": 965543300.3257297,
+      "last_close": 24.899999618530273,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "TMO",
+      "history": 1945,
+      "adv21_usd": 1378943729.3472667,
+      "last_close": 678.5999755859375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "TMUS",
+      "history": 1945,
+      "adv21_usd": 888934060.4701407,
+      "last_close": 166.4499969482422,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "TQQQ",
+      "history": 1945,
+      "adv21_usd": 3621704524.6092587,
+      "last_close": 77.04000091552734,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "TSLA",
+      "history": 1945,
+      "adv21_usd": 14466168600.96814,
+      "last_close": 357.45001220703125,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "TXN",
+      "history": 1945,
+      "adv21_usd": 1591804746.457348,
+      "last_close": 278.30999755859375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "UBER",
+      "history": 1856,
+      "adv21_usd": 1329431513.7453134,
+      "last_close": 68.16000366210938,
+      "first_bar": "2019-05-10",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "UNH",
+      "history": 1945,
+      "adv21_usd": 1951233382.4960384,
+      "last_close": 377.8299865722656,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "UNP",
+      "history": 1945,
+      "adv21_usd": 694937226.0933561,
+      "last_close": 274.1000061035156,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "UPS",
+      "history": 1945,
+      "adv21_usd": 458939364.0123843,
+      "last_close": 94.25,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "USB",
+      "history": 1945,
+      "adv21_usd": 467754043.4947829,
+      "last_close": 58.779998779296875,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "V",
+      "history": 1945,
+      "adv21_usd": 2244724642.4816604,
+      "last_close": 367.739990234375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "VZ",
+      "history": 1945,
+      "adv21_usd": 1029185066.8096731,
+      "last_close": 46.68000030517578,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "WFC",
+      "history": 1945,
+      "adv21_usd": 1241155660.1979733,
+      "last_close": 80.80999755859375,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "WMT",
+      "history": 1945,
+      "adv21_usd": 2402250905.315035,
+      "last_close": 108.7300033569336,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    },
+    {
+      "ticker": "XOM",
+      "history": 1945,
+      "adv21_usd": 2345824559.1572666,
+      "last_close": 162.52000427246094,
+      "first_bar": "2019-01-02",
+      "last_bar": "2026-09-28",
+      "included": true,
+      "reason": null
+    }
+  ],
+  "included": [
+    "AAPL",
+    "ABBV",
+    "ABT",
+    "ACN",
+    "ADBE",
+    "AMAT",
+    "AMD",
+    "AMGN",
+    "AMT",
+    "AMZN",
+    "ANET",
+    "AVGO",
+    "AXP",
+    "BA",
+    "BAC",
+    "BKNG",
+    "BLK",
+    "BMY",
+    "BNY",
+    "BRK.B",
+    "C",
+    "CAT",
+    "CMCSA",
+    "COF",
+    "COP",
+    "COST",
+    "CRM",
+    "CSCO",
+    "CVS",
+    "CVX",
+    "DE",
+    "DELL",
+    "DHR",
+    "DIS",
+    "DUK",
+    "EMR",
+    "FDX",
+    "GD",
+    "GE",
+    "GILD",
+    "GM",
+    "GOOG",
+    "GOOGL",
+    "GS",
+    "HD",
+    "IBM",
+    "INTC",
+    "INTU",
+    "ISRG",
+    "IWM",
+    "JNJ",
+    "JPM",
+    "KO",
+    "LIN",
+    "LLY",
+    "LMT",
+    "LOW",
+    "LRCX",
+    "MA",
+    "MARA",
+    "MCD",
+    "MDLZ",
+    "MDT",
+    "META",
+    "MMM",
+    "MO",
+    "MRK",
+    "MS",
+    "MSFT",
+    "MU",
+    "NEE",
+    "NFLX",
+    "NOW",
+    "NVDA",
+    "ORCL",
+    "PANW",
+    "PEP",
+    "PFE",
+    "PG",
+    "PLTR",
+    "PM",
+    "QCOM",
+    "QQQ",
+    "RIOT",
+    "RTX",
+    "SBUX",
+    "SCHW",
+    "SO",
+    "SOFI",
+    "SOXL",
+    "SPY",
+    "T",
+    "TMO",
+    "TMUS",
+    "TQQQ",
+    "TSLA",
+    "TXN",
+    "UBER",
+    "UNH",
+    "UNP",
+    "UPS",
+    "USB",
+    "V",
+    "VZ",
+    "WFC",
+    "WMT",
+    "XOM"
+  ]
+}

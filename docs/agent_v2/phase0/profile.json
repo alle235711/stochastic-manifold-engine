@@ -1,0 +1,130 @@
+{
+  "cpu": 8,
+  "mem_total_gib": 7.542964935302734,
+  "n_universe": 107,
+  "per_ticker": {
+    "rough": {
+      "median_s": 8.192040520501905,
+      "p95_s": 9.75853662805057,
+      "max_s": 9.761411195999244,
+      "n": 20
+    },
+    "cwt": {
+      "median_s": 0.010969745002512354,
+      "p95_s": 0.01801850665033271,
+      "max_s": 0.018716046994086355,
+      "n": 20
+    },
+    "total": {
+      "median_s": 8.206832517498697,
+      "p95_s": 9.769045641903721,
+      "max_s": 9.77420030200301,
+      "n": 20
+    },
+    "tickers": [
+      "AAPL",
+      "AMAT",
+      "ANET",
+      "BKNG",
+      "C",
+      "COST",
+      "DE",
+      "EMR",
+      "GM",
+      "IBM",
+      "JNJ",
+      "LMT",
+      "MCD",
+      "MO",
+      "NEE",
+      "PANW",
+      "PM",
+      "SBUX",
+      "SPY",
+      "TSLA"
+    ]
+  },
+  "cross_sectional": {
+    "16": {
+      "qd_s": 0.17896628799644532,
+      "graph_s": 2.124294784000085,
+      "cluster_graph_s": 1.858831650999491,
+      "synthetic_tickers": 0,
+      "qd_status": "ok",
+      "graph_status": "ok"
+    },
+    "50": {
+      "qd_s": 0.9481797449989244,
+      "graph_s": 1.8732398219945026,
+      "cluster_graph_s": 2.0249944259994663,
+      "synthetic_tickers": 0,
+      "qd_status": "ok",
+      "graph_status": "ok"
+    },
+    "100": {
+      "qd_s": 3.8994810419972055,
+      "graph_s": 2.0756825740027125,
+      "cluster_graph_s": 1.95606995599519,
+      "synthetic_tickers": 0,
+      "qd_status": "ok",
+      "graph_status": "ok"
+    },
+    "120": {
+      "qd_s": 4.325494429001992,
+      "graph_s": 2.2041998469940154,
+      "cluster_graph_s": 2.0240359449962853,
+      "synthetic_tickers": 13,
+      "qd_status": "ok",
+      "graph_status": "ok"
+    }
+  },
+  "gate_n120": {
+    "median_s": 0.0005604399993899278,
+    "p95_s": 0.0006804011965868995,
+    "max_s": 0.0006929899973329157,
+    "n": 5
+  },
+  "compiler": {
+    "n": 107,
+    "serial_rough_all_s": 825.1475423790034,
+    "compile_s": 1.1643042539944872,
+    "none_counts": {
+      "S_H": 0,
+      "VOL_H": 0,
+      "RV_ALARM": 0,
+      "S_C": 98,
+      "HF_Z": 0,
+      "NU_TOP": 28,
+      "LZ_EXP": 0,
+      "ILLIQ": 0
+    },
+    "s_c_non_null": 9,
+    "mode_stress": 0.08157093124,
+    "clusters_k": 2,
+    "cluster_reason": null
+  },
+  "worker_mem": {
+    "start_kib": 512152,
+    "peak_kib": 512152
+  },
+  "projection": {
+    "1": {
+      "t1_s": 1074.5950206094094,
+      "t_eod_s": 1088.6932800401853
+    },
+    "2": {
+      "t1_s": 537.2975103047047,
+      "t_eod_s": 551.3957697354806
+    },
+    "4": {
+      "t1_s": 293.07136925711166,
+      "t_eod_s": 307.1696286878876
+    },
+    "6": {
+      "t1_s": 195.38091283807444,
+      "t_eod_s": 209.4791722688504
+    }
+  },
+  "gap_reference_rebuild_s": 74.72457266409765,
+  "decision": "calcolo completo sull'universo (T_EOD \u2264 30 min anche con P = 1)"
+}

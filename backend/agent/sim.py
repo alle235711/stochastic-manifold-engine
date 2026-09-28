@@ -120,3 +120,38 @@ class FakeModels:
                 "graph": {"n_vertices": n, "edges": edges,
                           "vertex_members": [[t] for t in labels]},
                 "eigenfunction_samples": modes}
+
+
+# ── v2: synthetic 60-minute bars with a known U-shaped profile ───────────
+U_PROFILE = (0.30, 0.11, 0.08, 0.07, 0.08, 0.12, 0.24)
+
+
+def synthetic_intraday(n_tickers: int = 100, n_days: int = 500,
+                       warmup: int = 63, profile=U_PROFILE, seed: int = 11,
+                       sigma_range=(0.01, 0.03)):
+    """Driftless GBM on K = 7 bars per session, bar 1 with the overnight gap.
+
+    Returns (closes (D, N, K), prev_close (D, N), sigma1 (D, N), dates,
+    sigma_true (N,), v_true (K,)) for the D = n_days sessions after a
+    `warmup` of sessions used to estimate sigma_hat_1 (sd, ddof 1, of the
+    last 63 close-to-close log-returns known before each session).
+    """
+    rng = np.random.default_rng(seed)
+    v = np.asarray(profile, dtype=float)
+    v = v / v.sum()
+    sig = rng.uniform(*sigma_range, n_tickers)
+    total = n_days + warmup
+    eps = rng.standard_normal((total, n_tickers, v.size))
+    r = eps * sig[None, :, None] * np.sqrt(v)[None, None, :]
+    daily = r.sum(axis=-1)                               # (T, N)
+    log_c = np.log(100.0) + np.concatenate(
+        [np.zeros((1, n_tickers)), np.cumsum(daily, axis=0)])
+    prev = log_c[:-1]                                    # C_{d-1}
+    bars = prev[..., None] + np.cumsum(r, axis=-1)
+    s1 = np.full((total, n_tickers), np.nan)
+    for d in range(warmup, total):
+        s1[d] = np.std(daily[d - 63:d], axis=0, ddof=1)
+    dates = [str(x.date()) for x in pd.bdate_range("2023-01-02",
+                                                   periods=total)]
+    sl = slice(warmup, total)
+    return (np.exp(bars[sl]), np.exp(prev[sl]), s1[sl], dates[sl], sig, v)

@@ -20,7 +20,12 @@ not marked done. Specification: `ELFO_DSS_V2_TASK.md` (Parts I and II).
 | 1.4 compute engine | done — `agent/compute/{engine,cache}.py` (T0-T3, spawn pool, chunks of 5, per-task timeout, BrokenProcessPool isolation, content-addressed cache); Compiler refactored into ticker_parts + compile_from_parts (v1 bit-identical) | test_agent_v2_engine 5 + 1 slow | 3140d95 |
 | 1.5 tests | done — N4 (P = 0/1/4 identical), timeout, crash, cache hit/miss, look-ahead, bar in progress; full backend 793 passed, only pre-existing failures | 31 new | 3140d95 |
 | 1.6 GATE 1 | report `docs/agent_v2/phase1_report.md`: T_EOD 651 s @P=2, 557 s @P=4 (worker RSS 207 MiB); full computation confirmed | — | 3140d95 |
-| 2.1 exits | done — `models/allocation/exits.py` (ratchet protective exit, conditional target exit with steps, cooldown, first-passage diagnostic, slippage) | test_allocation_exits_v2 12 | see Phase 2 commit |
-| 2.2 risk gate v2 | done — `run_gate_v2` (exits as priority caps, per-step weights); `project`/`finalize` delegate to the step-recording versions (v1 unchanged) | in test_allocation_exits_v2 | see Phase 2 commit |
-| 2.3 waterfall | done — `models/allocation/waterfall.py`; persisted in the ledger (`waterfall`, `exit_levels`, `exit_fills`); v2 EOD cycle `agent/cycle_v2.py` (C, A, B, A0, X, H) | test_agent_v2_cycle 6 | see Phase 2 commit |
-| 2.4 tests | done — ratchet 10k, gate admissibility 10k (1e-10), F1 (1e-12), first passage vs MC (3 SE, BGK bias ~5% documented), gap fill, idempotency | 18 | see Phase 2 commit |
+| 2.1 exits | done — `models/allocation/exits.py` (ratchet protective exit, conditional target exit with steps, cooldown, first-passage diagnostic, slippage) | test_allocation_exits_v2 12 | f5fddec |
+| 2.2 risk gate v2 | done — `run_gate_v2` (exits as priority caps, per-step weights); `project`/`finalize` delegate to the step-recording versions (v1 unchanged) | in test_allocation_exits_v2 | f5fddec |
+| 2.3 waterfall | done — `models/allocation/waterfall.py`; persisted in the ledger (`waterfall`, `exit_levels`, `exit_fills`); v2 EOD cycle `agent/cycle_v2.py` (C, A, B, A0, X, H) | test_agent_v2_cycle 6 | f5fddec |
+| 2.4 tests | done — ratchet 10k, gate admissibility 10k (1e-10), F1 (1e-12), first passage vs MC (3 SE, BGK bias ~5% documented), gap fill, idempotency | 18 | f5fddec |
+| 3.1 models/pulse | done — profile, detectors, calibration (pure) | test_pulse_v2 5 | see Phase 3 commit |
+| 3.2 agent/pulse.py | done — hourly job, frozen EOD references, idempotent events, review items, price-basis factor daily/60m; review store `agent/review.py` | test_agent_v2_pulse 7 | see Phase 3 commit |
+| 3.3 weekly calibration | done — `run_calibration` (sessions before the date, versioned); real calibration 2026-09-26: z* 5.01, B* 0.31, v1 0.645 | in tests | see Phase 3 commit |
+| 3.4 book X | done — intraday protective exits at the bar close minus (half spread + 10 bps), cooldown at the next EOD | in test_agent_v2_pulse | see Phase 3 commit |
+| 3.5 tests | done — GBM alarm rate 142/25000 in [97, 155]; profile error 0.0068; N1 byte-identical; bar in progress; calibration look-ahead; idempotency; 120 tickers 2.9 ms | 12 | see Phase 3 commit |

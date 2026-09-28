@@ -18,9 +18,9 @@ not marked done.
 | 1.4 ledger | done — `agent/ledger.py` (WAL, synchronous=NORMAL) | test_agent_ledger 15/15 | 041fe66 |
 | 1.5 tests | done — full backend 526 passed, only pre-existing failures | 68/68 new | 041fe66 |
 | 1.6 GATE 1 | approved (all parameters consolidated; D5 extension; D9 hardware) | — | 041fe66 |
-| 2.0 config consolidation + D2 alarm W=252 | done — no pending flags; z_in 2.0 / m 10 / z_out 1.0, ARL0 1059.7 d; config hash e95a9969… | test_agent_config 31/31 | (phase-2a commit) |
-| 2.0 D5 near_crossings_by_pair | done — additive QD extension | QD suite 73/73 | (phase-2a commit) |
-| 2.1 feature contract | done — `models/allocation/features.py` | — | (phase-2a commit) |
-| 2.2 rough -> S_H, sigma_h | done — `models/allocation/rough.py`; all 2.8 tolerances met (probes) | probes | (phase-2a commit) |
-| 2.3 CWT -> S_C | implemented as specified + gate table; STOP: phase tolerance 0.02 rad unreachable (0.034); FPR borderline for alpha>0 | probes | (phase-2a commit) |
+| 2.0 config consolidation + D2 alarm W=252 | done — no pending flags; z_in 2.0 / m 10 / z_out 1.0, ARL0 1059.7 d; config hash e95a9969… | test_agent_config 31/31 | 5634e65 |
+| 2.0 D5 near_crossings_by_pair | done — additive QD extension | QD suite 73/73 | 5634e65 |
+| 2.1 feature contract | done — `models/allocation/features.py` | — | 5634e65 |
+| 2.2 rough -> S_H, sigma_h | done — `models/allocation/rough.py`; all 2.8 tolerances met (probes) | probes | 5634e65 |
+| 2.3 CWT -> S_C | implemented as specified + gate table; STOP: phase tolerance 0.02 rad unreachable (0.034); FPR borderline for alpha>0 | probes | 5634e65 |
 | 2.4–2.7 | NOT STARTED — waiting for decisions in `docs/agent/phase2_stop_report.md` (STOP 2: cluster k rule 10/20) | — | — |

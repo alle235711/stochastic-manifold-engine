@@ -1,0 +1,183 @@
+{
+  "config_version": 1,
+  "enabled": false,
+  "storage": {
+    "ledger_db": "data/agent_ledger.db",
+    "ledger_db_env": "AGENT_LEDGER_DB",
+    "features_db": "data/agent_features.db",
+    "features_db_env": "AGENT_FEATURES_DB",
+    "replay_dir": "data/replay",
+    "journal_mode": "WAL"
+  },
+  "llm": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "native_url": "http://127.0.0.1:11434",
+    "base_model": "qwen2.5:14b",
+    "quantization": "Q4",
+    "model": "elfo-qwen2.5-14b",
+    "num_ctx": 8192,
+    "temperature": 0.0,
+    "seed": 20260928,
+    "k": 1,
+    "decoding": "greedy",
+    "max_tokens": 1500,
+    "connect_timeout_s": 2.0,
+    "read_timeout_s": 180.0,
+    "concurrency": 1,
+    "pinned_fingerprint": null,
+    "reference_hardware": "Linux, NVIDIA GPU with 16 GB VRAM"
+  },
+  "authority": {
+    "stances": {
+      "EXIT": 0.0,
+      "REDUCE": 0.5,
+      "HOLD": null,
+      "ACCEPT": 1.0,
+      "ADD": 1.5
+    },
+    "gross_multipliers": [0.0, 0.25, 0.5, 0.75, 1.0]
+  },
+  "universe": {
+    "source": "services/screener/basket.py:DEFAULT_BASKET",
+    "symbols": ["PLTR", "SOFI", "MARA", "RIOT", "SOXL", "TQQQ", "SPY",
+                "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA",
+                "QQQ", "IWM"],
+    "leverage": {"TQQQ": 3.0, "SOXL": 3.0}
+  },
+  "core": {"method": "inverse_volatility"},
+  "direction": "long_only",
+  "costs": {
+    "commission_eur": 2.95,
+    "fx_symbol": "EURUSD=X",
+    "spread_floor_bps": 5.0,
+    "cs_window": 21,
+    "impact_y": 1.0,
+    "fill": "open_next_session",
+    "initial_nav_usd": 50000.0,
+    "ledger_currency": "USD",
+    "min_trade_bps": 20.0
+  },
+  "limits": {
+    "w_max": 0.10,
+    "cluster_budget": 0.35,
+    "gross_max": 1.0,
+    "sigma_star": 0.15,
+    "turnover_max": 0.30,
+    "dd_kill": 0.15,
+    "loss_day": 0.04
+  },
+  "parameters": {
+    "h": 21,
+    "tau_max": 0.5,
+    "s_ref": 0.10,
+    "kappa_h": 1.0,
+    "kappa_c": 0.5,
+    "g_min": 0.25
+  },
+  "schedule": {
+    "day_of_week": "mon-fri",
+    "hour": 17,
+    "minute": 30,
+    "timezone": "America/New_York",
+    "coalesce": true,
+    "misfire_grace_time_s": 21600,
+    "max_instances": 1,
+    "heartbeat_s": 60,
+    "intraday_sentinel": false
+  },
+  "anonymization": {
+    "enabled": true,
+    "live_and_replay": true,
+    "id_prefix": "A",
+    "id_width": 2,
+    "per_epoch_seeded_permutation": true,
+    "hide_dates_names_prices": true
+  },
+  "prompt_memory": "book_state_only",
+  "protocol": {
+    "books": ["C", "A", "B"],
+    "primary_endpoint": "mean(d_t = r_B - r_A), Newey-West HAC SE, sessions with as_of > llm_training_cutoff",
+    "llm_training_cutoff": {"value": "2024-09-19", "pending_approval": true}
+  },
+  "features": {
+    "gap_z_enabled": true,
+    "gap_z_decision": "GATE0 0.3 pre-registered test: rho_s=0.728, CI95=[0.375, 0.845] -> ENABLE",
+    "rv_alarm_source": "H_vol",
+    "rough_vol_window": 252,
+    "rough_vol_history_anchor": "2021-01-04",
+    "alarm_thresholds": {
+      "window": 252,
+      "z_in": null,
+      "m": null,
+      "z_out": null,
+      "status": "to be calibrated once in Phase 2 (GATE0 D2)"
+    },
+    "cluster_graph_lambda": 0.0,
+    "gap_graph": "service_defaults",
+    "qd_crossing_pairs": "all_tracked_pairs",
+    "qd_sensitivity": false,
+    "gate0_decisions": {
+      "D1": "RV_ALARM = regimes.H_vol.state != 0",
+      "D2": "alarm thresholds recalibrated for W=252 in Phase 2, passed via params",
+      "D3": "clusters on the Lambda=0 metric graph; GAP_Z on service defaults",
+      "D4": "S_QD kept as specified (risk only)",
+      "D5": "additive extension near_crossings_by_pair approved (Phase 2)",
+      "D7": "sigma_star = 15% confirmed",
+      "D8": "replay: rough vol trailing computed once per ticker; history anchored at the common start",
+      "D10": "test_quant_api collection error counted as pre-existing",
+      "D11": "runtime artefacts (.logs, metric_ranges.json) do not make the tree dirty"
+    }
+  },
+  "exposure": {
+    "pending_approval": true,
+    "a": 0.25,
+    "b": 0.5
+  },
+  "haircuts": {
+    "pending_approval": true,
+    "rv_alarm": 0.5,
+    "nu_top_decile": 0.75,
+    "nu_window": 252,
+    "nu_quantile": 0.9,
+    "lz_exp_high": 0.75,
+    "lz_exp_threshold": 2.0,
+    "hf_energy": 0.75,
+    "hf_energy_z": 2.0,
+    "hf_band": [2, 8],
+    "hf_window": 252
+  },
+  "liquidity": {
+    "pending_approval": true,
+    "cap_spread_ref_bps": 30.0,
+    "participation_max": 0.01
+  },
+  "operations": {
+    "pending_approval": true,
+    "dd_warn": 0.10,
+    "l_qd": 21,
+    "gap_z_ref_step": 21,
+    "gap_z_ref_lookback": 756,
+    "gap_z_ref_points": 36,
+    "gap_z_ref_exclude_current": true
+  },
+  "labels": {
+    "pending_approval": true,
+    "mode_stress_elevated": 0.2,
+    "mode_stress_high": 0.5,
+    "illiq_mid_bps": 10.0,
+    "illiq_high_bps": 30.0,
+    "lz_exp_high": 2.0,
+    "gap_z_high": 2.0
+  },
+  "computation": {
+    "pending_approval": true,
+    "cluster_k_min": 2,
+    "cluster_k_max": 5,
+    "cluster_k_rule": "eigengap",
+    "vol_target_annualization": 252,
+    "sigma1_window": 63,
+    "sigma1_ddof": 1,
+    "adv_window": 21,
+    "adv_definition": "mean(Close*Volume)"
+  }
+}

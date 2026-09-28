@@ -107,3 +107,8 @@ __pycache__/
 .env
 node_modules/
 build/
+
+# Execution agent (Elfo) databases
+backend/data/agent_ledger.db*
+backend/data/agent_features.db*
+backend/data/replay/

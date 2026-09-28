@@ -23,4 +23,10 @@ not marked done.
 | 2.1 feature contract | done — `models/allocation/features.py` | — | 5634e65 |
 | 2.2 rough -> S_H, sigma_h | done — `models/allocation/rough.py`; all 2.8 tolerances met (probes) | probes | 5634e65 |
 | 2.3 CWT -> S_C | implemented as specified + gate table; STOP: phase tolerance 0.02 rad unreachable (0.034); FPR borderline for alpha>0 | probes | 5634e65 |
-| 2.4–2.7 | NOT STARTED — waiting for decisions in `docs/agent/phase2_stop_report.md` (STOP 2: cluster k rule 10/20) | — | — |
+| STOP resolved | CWT phase tol -> 0.035 rad; cluster k = argmax log(E_k/E_{k-1}), test >= 18/20; CWT FPR 1-D table accepted (alpha>0 cases xfail, non-strict) | — | — |
+| 2.4 QD features | done (code) — `models/allocation/qd_features.py` | pending | (phase-2b checkpoint) |
+| 2.5 graph features | done (code) — `models/allocation/graph_features.py` (log-ratio k) | pending | (phase-2b checkpoint) |
+| 2.6 allocator | done (code) — `models/allocation/allocator.py` | pending | (phase-2b checkpoint) |
+| 2.7 risk gate | done (code) — `models/allocation/risk_gate.py` | pending | (phase-2b checkpoint) |
+| 2.x compiler | done (code) — `models/allocation/compiler.py` | pending | (phase-2b checkpoint) |
+| 2.8 test suite | in progress | — | — |

@@ -146,6 +146,16 @@ Exposed via **`GET /api/spectral/metric-graph`** (`routes/spectral.py`, distinct
 ### PaperBroker
 SQLite at `backend/data/paper_broker.db`. All mutations guarded by `threading.Lock`. The live fill price comes from `MarketDataRouter.get_quote()`.
 
+### Execution Agent (Elfo)
+A daemon that manages **simulated** portfolios only (paper trading; it never imports `ib_insync` order APIs or `execution.PaperBroker`). Blueprint, reports and progress log: `docs/agent/`.
+
+- **Separate process, not a fourth scheduler.** `python -m agent.daemon` runs its own `BlockingScheduler` (Mon–Fri 17:30 America/New_York). `server.py` only mounts the read-only router `/api/agent` (`routes/agent.py`); the one mutation is `POST /api/agent/halt` with `{"book": ..., "confirm": "HALT"}`. Re-arming a book is CLI only.
+- **Local LLM, not Gemini.** `services/local_llm.py` talks to Ollama on loopback (`elfo-qwen2.5-14b`, derived from `backend/agent/llm/Modelfile.elfo`). `services/quant_agent.py` remains the only Gemini service.
+- **Own databases.** Ledger `backend/data/agent_ledger.db` (`AGENT_LEDGER_DB`) and feature store `backend/data/agent_features.db` (`AGENT_FEATURES_DB`), both SQLite WAL, separate from `paper_broker.db` (the ledger refuses that path).
+- **Layout.** Pure math in `models/allocation/` (cost model, feature compiler, allocator, risk gate); orchestration and I/O in `agent/` (config, ledger, cycle, governor, prompt, daemon); the frozen prompt is `agent/prompts/elfo_system_v1.md` and the pre-registered protocol `agent/protocol/elfo_protocol_v1.json`. `agent/agent_config.json` is the single source of the approved parameters (`"enabled": false` by default).
+- **Commands** (from `backend/`): `../venv/bin/python -m agent.daemon [--once --as-of DATE] [--rearm BOOK] [--repin-model]`; `../venv/bin/python -m agent.llm.setup --create --pin`; `../venv/bin/python -m agent.eval.runner --backend mock|ollama`; `./start_app.sh --with-agent` starts it with the app; systemd user unit in `deploy/systemd/quantdesk-agent.service` (see `docs/agent/operations.md`).
+- **Env.** `AGENT_LEDGER_DB`, `AGENT_FEATURES_DB`, `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_NATIVE_URL`, `LOCAL_LLM_MODEL`; tests marked `ollama` need `RUN_OLLAMA=1`.
+
 ---
 
 ## Environment (`backend/.env`)

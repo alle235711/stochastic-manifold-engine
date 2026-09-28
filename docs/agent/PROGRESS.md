@@ -12,9 +12,9 @@ not marked done.
 | 0.4 descriptive diagnostics | done — `docs/agent/phase0/descriptive.json` | — | 8426bc6 |
 | 0.5 LLM probe | done — no NVIDIA GPU, no Ollama on this machine | — | 8426bc6 |
 | 0.6 GATE 0 | approved (D1–D11) | — | 8426bc6 |
-| 1.1 config | done — `agent/agent_config.json` (hash a8f15756…), `agent/config.py` | test_agent_config 30/30 | (phase-1 commit) |
-| 1.2 accounting extraction | done — `execution/accounting.py`; PaperBroker re-imports, lint-only reflow | test_agent_accounting 14/14 | (phase-1 commit) |
-| 1.3 cost model | done — `models/allocation/costs.py` | test_allocation_costs 9/9 | (phase-1 commit) |
-| 1.4 ledger | done — `agent/ledger.py` (WAL, synchronous=NORMAL) | test_agent_ledger 15/15 | (phase-1 commit) |
-| 1.5 tests | done — full backend 526 passed, only pre-existing failures | 68/68 new | (phase-1 commit) |
-| 1.6 GATE 1 | report written (`docs/agent/phase1_report.md`); WAITING for explicit approval | — | (phase-1 commit) |
+| 1.1 config | done — `agent/agent_config.json` (hash a8f15756…), `agent/config.py` | test_agent_config 30/30 | 041fe66 |
+| 1.2 accounting extraction | done — `execution/accounting.py`; PaperBroker re-imports, lint-only reflow | test_agent_accounting 14/14 | 041fe66 |
+| 1.3 cost model | done — `models/allocation/costs.py` | test_allocation_costs 9/9 | 041fe66 |
+| 1.4 ledger | done — `agent/ledger.py` (WAL, synchronous=NORMAL) | test_agent_ledger 15/15 | 041fe66 |
+| 1.5 tests | done — full backend 526 passed, only pre-existing failures | 68/68 new | 041fe66 |
+| 1.6 GATE 1 | report written (`docs/agent/phase1_report.md`); WAITING for explicit approval | — | 041fe66 |

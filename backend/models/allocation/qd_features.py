@@ -13,9 +13,10 @@ D5 extension covering every tracked pair (k, k+1)).
   * non_isolated flag when P_hat/P_LZ is outside [0.5, 2] (reported only;
     S_QD is unchanged).
   * pi_v = sum_k P_hat_k (|u_k(v)|^2 + |u_{k+1}(v)|^2)/2 / sum_k P_hat_k on
-    the graph vertices; a fused vertex splits its mass equally among its
-    member tickers; e_i = N pi_i (N = tickers in the payload), so
-    mean_i e_i = 1. If sum P_hat = 0, e_i = 1.
+    the graph vertices (each |u|^2 renormalised to sum 1, removing the
+    10-digit rounding of the payload); a fused vertex splits its mass
+    equally among its member tickers; e_i = N pi_i (N = tickers in the
+    payload), so mean_i e_i = 1. If sum P_hat = 0, e_i = 1.
 """
 
 from __future__ import annotations
@@ -51,6 +52,13 @@ def non_isolated(rec: Dict[str, Any], band=RATIO_BAND) -> bool:
     return not band[0] <= ratio <= band[1]
 
 
+def _unit_mass(u) -> np.ndarray:
+    """|u|^2 renormalised to sum 1 (payload values carry 10 digits)."""
+    m = np.abs(np.asarray(u, dtype=float)) ** 2
+    tot = m.sum()
+    return m / tot if tot > 0 else m
+
+
 def qd_features(payload: Optional[Dict[str, Any]], tickers: List[str],
                 l_qd: int = 21, pairs: str = "all_tracked_pairs",
                 elevated: float = 0.2, high: float = 0.5,
@@ -79,8 +87,8 @@ def qd_features(payload: Optional[Dict[str, Any]], tickers: List[str],
         mass_v = np.zeros(len(members))
         if total > 0:
             for r in recent:
-                uk = np.abs(np.asarray(r["u_k"], dtype=float)) ** 2
-                uk1 = np.abs(np.asarray(r["u_k1"], dtype=float)) ** 2
+                uk = _unit_mass(r["u_k"])
+                uk1 = _unit_mass(r["u_k1"])
                 mass_v += float(r["P_hat"]) * 0.5 * (uk + uk1)
             mass_v /= total
         e: Dict[str, float] = {}

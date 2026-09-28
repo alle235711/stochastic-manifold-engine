@@ -83,12 +83,19 @@ def _cluster_groups(clusters: Optional[Sequence[Optional[str]]]):
 
 def project(w, ub, clusters, lim: GateLimits, sigma, gross_max=None,
             w_max=None):
-    """Sequential down-scaling onto K -> (w_K, binding sets)."""
-    w = np.clip(np.asarray(w, dtype=float), 0.0, None)
+    """Sequential down-scaling onto K -> (w_K, binding sets).
+
+    A non-negative w already in K (within TOL) is returned unchanged, so the
+    projection is exactly idempotent and the identity on K.
+    """
+    w0 = np.asarray(w, dtype=float)
     ub = np.asarray(ub, dtype=float)
     w_max = lim.w_max if w_max is None else w_max
     gross_max = lim.gross_max if gross_max is None else gross_max
-    binding = [set() for _ in range(w.size)]
+    binding = [set() for _ in range(w0.size)]
+    if np.all(w0 >= 0) and in_k(w0, ub, clusters, lim, sigma, gross_max):
+        return w0.copy(), binding
+    w = np.clip(w0, 0.0, None)
     over = w > ub
     for i in np.flatnonzero(over):
         binding[i].add("liquidity" if ub[i] < w_max - 1e-15 else "w_max")

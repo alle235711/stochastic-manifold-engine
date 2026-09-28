@@ -24,9 +24,10 @@ not marked done.
 | 2.2 rough -> S_H, sigma_h | done — `models/allocation/rough.py`; all 2.8 tolerances met (probes) | probes | 5634e65 |
 | 2.3 CWT -> S_C | implemented as specified + gate table; STOP: phase tolerance 0.02 rad unreachable (0.034); FPR borderline for alpha>0 | probes | 5634e65 |
 | STOP resolved | CWT phase tol -> 0.035 rad; cluster k = argmax log(E_k/E_{k-1}), test >= 18/20; CWT FPR 1-D table accepted (alpha>0 cases xfail, non-strict) | — | — |
-| 2.4 QD features | done (code) — `models/allocation/qd_features.py` | pending | d45bb2c |
-| 2.5 graph features | done (code) — `models/allocation/graph_features.py` (log-ratio k) | pending | d45bb2c |
-| 2.6 allocator | done (code) — `models/allocation/allocator.py` | pending | d45bb2c |
-| 2.7 risk gate | done (code) — `models/allocation/risk_gate.py` | pending | d45bb2c |
-| 2.x compiler | done (code) — `models/allocation/compiler.py` | pending | d45bb2c |
-| 2.8 test suite | in progress | — | — |
+| 2.4 QD features | done — `models/allocation/qd_features.py` | test_allocation_qd 6/6 | d45bb2c |
+| 2.5 graph features | done — `models/allocation/graph_features.py` (log-ratio k, 18/20) | test_allocation_graph 9/9 | d45bb2c |
+| 2.6 allocator | done — `models/allocation/allocator.py` | test_allocation_allocator 6/6 | d45bb2c |
+| 2.7 risk gate | done — `models/allocation/risk_gate.py` (identity on K) | test_allocation_risk_gate 8/8 (10k cases) | d45bb2c |
+| 2.x compiler | done — `models/allocation/compiler.py` | test_allocation_compiler 6/6 | d45bb2c |
+| 2.8 test suite | done — rough 20, cwt 15 + 2 xfail + 2 xpass, qd 6, graph 9, allocator 6, gate 8, compiler 6; full backend 603 passed, only pre-existing failures | 603 | (phase-2 final) |
+| Phase 2 complete | report `docs/agent/phase2_report.md`; WAITING for instructions (next block: Phase 3) | — | (phase-2 final) |

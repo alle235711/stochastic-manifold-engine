@@ -34,7 +34,8 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 
 from .features import (
-    NOT_IDENTIFIABLE, UNAVAILABLE, Feature, directional_label, missing,
+    FAILED, NOT_IDENTIFIABLE, UNAVAILABLE, Feature, directional_label,
+    missing,
 )
 
 SE_MAX = 0.10
@@ -53,9 +54,34 @@ def block_rho_se(h, se_h):
         * np.asarray(se_h, dtype=float)
 
 
+def eb_shrink_rho(rho_hat, se_rho, identifiable, min_n: int = MIN_EB
+                  ) -> Dict[str, Any]:
+    """Empirical-Bayes shrinkage towards 0 in rho space (identifiable only).
+
+    tau2 = max(0, Var_cs(rho_hat) - mean(SE^2)) with ddof = 1 over the
+    identifiable entries (0 if fewer than min_n); f = tau2/(tau2 + SE^2);
+    rho_tilde = f rho_hat. Non-identifiable entries get NaN.
+    """
+    rho = np.asarray(rho_hat, dtype=float)
+    se = np.asarray(se_rho, dtype=float)
+    ok = np.asarray(identifiable, dtype=bool) & np.isfinite(rho) & \
+        np.isfinite(se)
+    tau2 = 0.0
+    if int(ok.sum()) >= min_n:
+        tau2 = max(0.0, float(np.var(rho[ok], ddof=1)
+                              - np.mean(se[ok] ** 2)))
+    se_ok = np.where(ok, se, 1.0)
+    denom = tau2 + se_ok ** 2
+    f = np.where(ok, np.divide(tau2, denom, out=np.zeros_like(rho),
+                               where=denom > 0), np.nan)
+    rho_t = np.where(ok, np.nan_to_num(f) * np.where(ok, rho, 0.0), np.nan)
+    return {"tau2": tau2, "n_identifiable": int(ok.sum()), "f": f,
+            "rho_tilde": rho_t, "identifiable": ok}
+
+
 def eb_shrinkage(h, se_h, identifiable, min_n: int = MIN_EB
                  ) -> Dict[str, Any]:
-    """Cross-sectional empirical-Bayes shrinkage of rho_hat towards 0."""
+    """EB on rho_hat = 2^{2H-1} - 1, mapped back to H_tilde."""
     h = np.asarray(h, dtype=float)
     se_h = np.asarray(se_h, dtype=float)
     ok = np.asarray(identifiable, dtype=bool) & np.isfinite(h) & \
@@ -63,17 +89,12 @@ def eb_shrinkage(h, se_h, identifiable, min_n: int = MIN_EB
     rho = np.where(ok, block_rho(np.where(ok, h, 0.5)), np.nan)
     se_rho = np.where(ok, block_rho_se(np.where(ok, h, 0.5),
                                        np.where(ok, se_h, 0.0)), np.nan)
-    tau2 = 0.0
-    if int(ok.sum()) >= min_n:
-        tau2 = max(0.0, float(np.var(rho[ok], ddof=1)
-                              - np.mean(se_rho[ok] ** 2)))
-    denom = tau2 + np.where(ok, se_rho, 1.0) ** 2
-    f = np.where(ok, np.divide(tau2, denom, out=np.zeros_like(h),
-                               where=denom > 0), np.nan)
-    rho_t = np.where(ok, np.nan_to_num(f) * np.nan_to_num(rho), np.nan)
+    core = eb_shrink_rho(rho, se_rho, ok, min_n)
+    f = core["f"]
     h_t = np.where(ok, 0.5 + np.nan_to_num(f) * (h - 0.5), 0.5)
-    return {"tau2": tau2, "n_identifiable": int(ok.sum()), "rho_hat": rho,
-            "se_rho": se_rho, "f": f, "rho_tilde": rho_t, "h_tilde": h_t,
+    return {"tau2": core["tau2"], "n_identifiable": core["n_identifiable"],
+            "rho_hat": rho, "se_rho": se_rho, "f": f,
+            "rho_tilde": core["rho_tilde"], "h_tilde": h_t,
             "identifiable": ok}
 
 
@@ -157,7 +178,9 @@ def rough_features(tickers: List[str], rough: Dict[str, RoughInputs],
             sg = float(sigma_h(s1, eb["h_tilde"][i], horizon))
             vol = Feature("VOL_H", sg, "fraction/21d", reliable=True)
             ps = past_sum.get(t)
-            if not ident[i]:
+            if rough[t].status != "ok":
+                sh = missing("S_H", "z/21d", FAILED)
+            elif not ident[i]:
                 sh = missing("S_H", "z/21d", NOT_IDENTIFIABLE)
             elif ps is None:
                 sh = missing("S_H", "z/21d", UNAVAILABLE)
@@ -170,9 +193,13 @@ def rough_features(tickers: List[str], rough: Dict[str, RoughInputs],
                              label=directional_label(val),
                              tag=signal_tag(rt))
         alarm = rough[t].rv_alarm
-        rv = (missing("RV_ALARM", "flag", UNAVAILABLE) if alarm is None
-              else Feature("RV_ALARM", 1.0 if alarm else 0.0, "flag",
-                           reliable=True, label="ON" if alarm else "OFF"))
+        if rough[t].status != "ok":
+            rv = missing("RV_ALARM", "flag", FAILED)
+        elif alarm is None:
+            rv = missing("RV_ALARM", "flag", UNAVAILABLE)
+        else:
+            rv = Feature("RV_ALARM", 1.0 if alarm else 0.0, "flag",
+                         reliable=True, label="ON" if alarm else "OFF")
         out[t] = {"S_H": sh, "VOL_H": vol, "RV_ALARM": rv}
     diag = {"tau2": eb["tau2"], "n_identifiable": eb["n_identifiable"],
             "shrinkage": {t: (None if not ident[i] else float(eb["f"][i]))

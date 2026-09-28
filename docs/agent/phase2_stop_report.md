@@ -21,7 +21,7 @@ Numeri riproducibili con `cd backend && ../venv/bin/python -m agent.diagnostics.
 - **Nuovo hash della config: `e95a99696a44f55e430e0d9e4e7a28e0d028096d526325d859ba74e31c32cab0`.**
 - **D5 — estensione additiva `near_crossings_by_pair`** in `models/quantum_dynamics/adiabatic.py`, collegata a `run_quantum_dynamics` come `adiabatic.near_crossings_by_pair`, più il parametro `return_crossing_vectors` (default `False`).
   - Per ogni coppia tracciata (k, k+1) riporta: indice, Δ_min, A_max, v, P_LZ, P̂ (ripropagazione ZOH da φ_k(t_{n−1}) e popolazione di φ_{k+1}(t_{n+1})), popolazioni prima e dopo e, opzionalmente, u_k e u_{k+1} ai vertici.
-  - 7 test nuovi:
+  - 6 test nuovi:
     - la coppia (0,1) riproduce esattamente `near_crossings`;
     - su un gap iperbolico v è esatto a 10⁻⁹ e P_LZ coincide con la formula chiusa;
     - uno sweep brusco dà un P̂ maggiore di uno lento;

@@ -36,5 +36,5 @@ not marked done.
 | 3.2 local LLM service | done — `services/local_llm.py` | tests green | a2f3042 |
 | 3.3 prompt + schema | done — `agent/prompts/elfo_system_v1.md` (verbatim), `agent/prompt.py`, `agent/schema.py` | tests green | a2f3042 |
 | 3.4 governor | done — `agent/governor.py`, `agent/anonymize.py` | tests green | a2f3042 |
-| 3.5 evaluation suite | done — mock run meets every threshold; real-model run NOT possible on this machine (commands in docs/agent/phase3_eval.md) | local_llm 11, prompt_schema 15, governor 12, eval 9 + 1 skipped; full backend 650 passed | (phase-3 final) |
-| Phase 3 complete | report `docs/agent/phase3_report.md`; WAITING for instructions (next: Phase 4) | — | (phase-3 final) |
+| 3.5 evaluation suite | done — mock run meets every threshold; real-model run NOT possible on this machine (commands in docs/agent/phase3_eval.md) | local_llm 11, prompt_schema 15, governor 12, eval 9 + 1 skipped; full backend 650 passed | fe1f69e |
+| Phase 3 complete | report `docs/agent/phase3_report.md`; WAITING for instructions (next: Phase 4) | — | fe1f69e |

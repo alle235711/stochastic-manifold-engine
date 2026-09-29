@@ -1,6 +1,6 @@
 """
 Phase 3.2 — services.local_llm with mocked HTTP transports (no network, no
-Ollama): request contract, timeouts (connect 2 s / read 180 s), fallbacks,
+Ollama): request contract, timeouts (connect 2 s / read 1800 s, CPU-only inference), fallbacks,
 context guards, introspection, loopback-only URLs, concurrency 1.
 """
 
@@ -78,7 +78,7 @@ def test_request_contract_and_telemetry():
     assert rf["json_schema"] == {"name": "elfo_decision", "schema": SCHEMA,
                                  "strict": True}
     assert seen["timeout"]["connect"] == 2.0
-    assert seen["timeout"]["read"] == 180.0
+    assert seen["timeout"]["read"] == 1800.0
     assert res.parsed == {"a": "x"} and res.raw_text == '{"a": "x"}'
     t = res.telemetry
     assert t["prompt_tokens"] == 120 and t["completion_tokens"] == 30
@@ -88,7 +88,7 @@ def test_request_contract_and_telemetry():
 
 def test_default_client_timeouts_and_no_retries():
     b = OpenAICompatBackend()
-    assert b.client.timeout.connect == 2.0 and b.client.timeout.read == 180
+    assert b.client.timeout.connect == 2.0 and b.client.timeout.read == 1800
     assert b.client.max_retries == 0
 
 

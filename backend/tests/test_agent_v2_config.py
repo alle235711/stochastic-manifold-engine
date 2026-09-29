@@ -31,7 +31,7 @@ def _with(path, value):
 
 def test_v2_config_loads_and_dumps_to_the_file():
     cfg = load_config_v2()
-    assert cfg.enabled is False and cfg.epoch == "v2"
+    assert cfg.enabled is True and cfg.epoch == "v2"   # activated 2026-09-30
     assert canonical_json(cfg) == canonical_json(RAW)
     assert cfg.costs.initial_nav_usd == 1_000_000.0
     assert cfg.books.protocol == ("C", "A", "B", "A0")

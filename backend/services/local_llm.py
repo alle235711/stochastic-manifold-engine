@@ -6,7 +6,9 @@ quant_agent.py remains the only Gemini client of the backend.
 Generation (OpenAICompatBackend): the `openai` client pointed at Ollama's
 OpenAI-compatible endpoint, response_format json_schema (strict),
 temperature 0, fixed seed, max_tokens 1500, connect timeout 2 s, read
-timeout 180 s, no automatic retries, concurrency 1 (semaphore).
+timeout 1800 s (sized for CPU-only inference of the 14B model; the per-call
+value comes from agent_config*.json llm.read_timeout_s), no automatic
+retries, concurrency 1 (semaphore).
 
 Metadata and preload (OllamaIntrospection, native endpoints): model digest
 from /api/tags, Ollama version from /api/version; preload through
@@ -42,7 +44,7 @@ DEFAULT_MODEL = "elfo-qwen2.5-14b"
 NUM_CTX = 8192
 MAX_TOKENS = 1500
 CONNECT_TIMEOUT_S = 2.0
-READ_TIMEOUT_S = 180.0
+READ_TIMEOUT_S = 1800.0      # CPU-only 14B: cold load + prompt eval + decode
 CONTEXT_BUDGET = 0.6
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 SCHEMA_NAME = "elfo_decision"

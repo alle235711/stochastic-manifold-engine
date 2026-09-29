@@ -231,7 +231,8 @@ def test_frozen_protocol_matches_the_artefacts():
     from agent.protocol import PROTOCOL_PATH, load_protocol_v2
     cfg = load_config_v2()
     p = load_protocol_v2(cfg)
-    assert p["frozen"] is True and p["version"] == 2
+    # current protocol: v3 (amendment of 2026-09-30, CPU timeouts)
+    assert p["frozen"] is True and p["version"] == 3
     assert not pending_parameters(cfg)
     h = p["hashes"]
     assert h["config"] == epoch_config_hash(cfg)
@@ -239,7 +240,21 @@ def test_frozen_protocol_matches_the_artefacts():
     assert h["prompt_global"] == file_sha256(PROMPT_V2_PATHS["global"])
     assert h["prompt_assets"] == file_sha256(PROMPT_V2_PATHS["assets"])
     assert h["modelfile"] == file_sha256(BACKEND_DIR / cfg.llm.modelfile)
-    assert p["supersedes"]["sha256"] == file_sha256(PROTOCOL_PATH) == \
-        "51e32ab0cacbea5e461832543c6489beb8669731ee0051c37ec609be49b95023"
     assert set(p["books"]) == {"C", "A", "B", "A0", "X", "H"}
     assert all(p["eval_v2"]["passes"].values())
+    # chain v3 -> v2 -> v1, each file byte-identical to what it superseded
+    v2_path = BACKEND_DIR / "agent/protocol/elfo_protocol_v2.json"
+    assert p["supersedes"] == {**p["supersedes"], "version": 2,
+                               "sha256": file_sha256(v2_path)}
+    assert file_sha256(v2_path) == \
+        "ffc74339adbf0e161296a32b0d9440a6012c5c1db13c21cb00c5d266867bb061"
+    v2 = json.loads(v2_path.read_text())
+    assert v2["frozen"] is True and v2["version"] == 2
+    assert v2["supersedes"]["sha256"] == file_sha256(PROTOCOL_PATH) == \
+        "51e32ab0cacbea5e461832543c6489beb8669731ee0051c37ec609be49b95023"
+    # an amendment may change the config hash only, never the design
+    same = ("books", "start", "returns", "primary_endpoint",
+            "secondary_endpoints", "windows", "eval_v2", "invariants")
+    assert all(p[k] == v2[k] for k in same)
+    assert {k: h[k] for k in h if k != "config"} == \
+        {k: v2["hashes"][k] for k in v2["hashes"] if k != "config"}

@@ -1,7 +1,7 @@
 {
   "config_version": 2,
   "epoch": "v2",
-  "enabled": false,
+  "enabled": true,
   "storage": {
     "ledger_db": "data/agent_ledger_v2.db",
     "ledger_db_env": "AGENT_V2_LEDGER_DB",
@@ -35,7 +35,7 @@
     "decoding": "greedy",
     "max_tokens": 1500,
     "connect_timeout_s": 2.0,
-    "read_timeout_s": 180.0,
+    "read_timeout_s": 1800.0,
     "concurrency": 1,
     "pinned_fingerprint": null,
     "reference_hardware": "Linux headless, NVIDIA GPU with 16 GB VRAM",
@@ -134,7 +134,7 @@
   },
   "prompt_memory": "book_state_only",
   "protocol": {
-    "file": "agent/protocol/elfo_protocol_v2.json",
+    "file": "agent/protocol/elfo_protocol_v3.json",
     "primary_endpoint": "mean(d_t = r_B - r_A), Newey-West HAC SE, one-sided 5%, sessions with as_of > llm_training_cutoff",
     "llm_training_cutoff": "2024-09-19"
   },
@@ -229,7 +229,7 @@
     "max_workers": 8,
     "reserve_cpus": 2,
     "chunk_size": 5,
-    "task_timeout_s": 300.0,
+    "task_timeout_s": 1800.0,
     "start_method": "spawn",
     "tier_threshold_s": 1800.0,
     "staleness_max_sessions": 5,

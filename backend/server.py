@@ -15,6 +15,13 @@ from pathlib import Path
 from typing import List, Literal, Optional
 from datetime import datetime, timezone
 
+# Load backend/.env BEFORE any project import: the model modules below pull in
+# services.market_data transitively, which reads IBKR_* at import time. With
+# the old order .env was ignored for those keys (IBKR_ENABLED stayed "true",
+# IBKR_CLIENT_ID stayed 1).
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / ".env")
+
 # ── TDA imports ────────────────────────────────────────────────────────────
 from models.tda_neighborhoods import run_tda_local_neighborhoods
 from models.tda_mapper        import run_mapper_analysis
@@ -37,9 +44,6 @@ from models.affine_scheme import run_affine_scheme
 from models.hodge_decomposition import run_hodge_decomposition
 from models.quantum_graph_spectrum import run_quantum_graph_spectrum
 # ──────────────────────────────────────────────────────────────────────────
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / ".env")
 
 
 import numpy as np

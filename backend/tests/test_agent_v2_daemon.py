@@ -88,6 +88,9 @@ def test_eod_end_to_end_and_filelock(v2env):
 
 def test_cli_disabled_and_rearm(v2env, monkeypatch):
     cfg, _d, _t = v2env
+    # explicit: the repository config may be enabled (it is since
+    # 2026-09-30); this test is about the disabled path
+    cfg = cfg.model_copy(update={"enabled": False})
     import agent.config as ac
     monkeypatch.setattr(ac, "load_config_v2", lambda path=None: cfg)
     assert daemon.main(["--v2"]) == 0                  # disabled: exit 0

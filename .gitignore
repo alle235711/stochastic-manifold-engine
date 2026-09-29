@@ -123,3 +123,7 @@ backend/data/agent_advisor_audit.jsonl
 backend/data/market_cache.db*
 backend/data/replay_v2/
 backend/data/v2_phase0/
+
+# Runtime logs (start_app.sh) and the local PaperBroker state
+.logs/
+backend/data/paper_broker.db

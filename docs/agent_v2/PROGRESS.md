@@ -45,7 +45,8 @@ not marked done. Specification: `ELFO_DSS_V2_TASK.md` (Parts I and II).
 | 6.3 explainer | done — content/agentExplainer.js (8 sections) | in page test | aed1f49 |
 | 6.4 accessibility | done — keyboard buttons, aria-labels on (?), aria-sort/pressed, stance text + icon | in page test | aed1f49 |
 | 6.5 tests | done — frontend 68/68; `CI=true yarn build` clean; backend advisor 13 | 21 new (frontend) | aed1f49 |
-| 7.1 daemon v2 | done — `agent/daemon.py --v2` (BlockingScheduler + ThreadPoolExecutor(2): EOD, pulse, calibration, heartbeat; max_instances 1; filelock on EOD; busy_timeout); systemd unit `quantdesk-agent-v2.service` | test_agent_v2_daemon 3 | see final commit |
-| 7.2 trial replay | done — `agent/replay_v2.py` + `agent/report_v2.py`; 60 real sessions (2026-07-06..2026-09-28), 6 books, intraday layer, mock Elfo: 60/60 done, 354 pulse runs, 13 calibrations, F1 max 1.7e-18 on 38,413 records, H == B; full replay NOT launched (commands in FINAL_REPORT) | test_agent_v2_replay 2 | see final commit |
-| 7.3 CLAUDE.md | done — Elfo DSS v2 section (daemon, two clocks, invariants, Advisor bridge, commands, env) | — | see final commit |
-| 7.4 final report | done — `docs/agent_v2/FINAL_REPORT.md`; backend 845 passed / same 5 failures + test_quant_api collection error; frontend 68/68 | — | see final commit |
+| 7.1 daemon v2 | done — `agent/daemon.py --v2` (BlockingScheduler + ThreadPoolExecutor(2): EOD, pulse, calibration, heartbeat; max_instances 1; filelock on EOD; busy_timeout); systemd unit `quantdesk-agent-v2.service` | test_agent_v2_daemon 3 | f7a9767 |
+| 7.2 trial replay | done — `agent/replay_v2.py` + `agent/report_v2.py`; 60 real sessions (2026-07-06..2026-09-28), 6 books, intraday layer, mock Elfo: 60/60 done, 354 pulse runs, 13 calibrations, F1 max 1.7e-18 on 38,413 records, H == B; full replay NOT launched (commands in FINAL_REPORT) | test_agent_v2_replay 2 | f7a9767 |
+| 7.3 CLAUDE.md | done — Elfo DSS v2 section (daemon, two clocks, invariants, Advisor bridge, commands, env) | — | f7a9767 |
+| 7.4 final report | done — `docs/agent_v2/FINAL_REPORT.md`; backend 845 passed / same 5 failures + test_quant_api collection error; frontend 68/68 | — | f7a9767 |
+| PHASES 0-7 COMPLETE | Elfo DSS v2 delivered on claude/elfo-dss-v2; no PR; full replay and real-model evaluation left to the GPU host (FINAL_REPORT.md) | — | — |

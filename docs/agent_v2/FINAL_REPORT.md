@@ -29,7 +29,7 @@
 | 4 | `8bed4d6` | Prompt v2, governor v2, eval v2, GATE 2 | mock sopra tutte le soglie; protocollo congelato; epoca aperta |
 | 5 | `741df1f` | Coda di revisione, Context Provider, bridge verso l'Advisor, route | N2, N3, F2 verificati |
 | 6 | `aed1f49` | AgentMonitorPage v2 e glossario | frontend 68/68, build CI pulita |
-| 7 | (finale) | Daemon v2, replay di prova, documentazione | replay di prova di 60 sedute reali completo; suite 845 superati con i soli fallimenti preesistenti |
+| 7 | `f7a9767` | Daemon v2, replay di prova, documentazione | replay di prova di 60 sedute reali completo; suite 845 superati con i soli fallimenti preesistenti |
 
 I dettagli sono nei report di fase `phase0_report.md` … `phase6_report.md`.
 

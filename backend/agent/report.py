@@ -116,10 +116,10 @@ def _load(path: Path) -> Dict[str, pd.DataFrame]:
 
 
 def book_returns(nav: pd.DataFrame, cycles: pd.DataFrame,
-                 fills: pd.DataFrame) -> pd.DataFrame:
+                 fills: pd.DataFrame, books=BOOKS) -> pd.DataFrame:
     """as_of, book, nav, r, turnover, epoch (decision epoch, see above)."""
     out = []
-    for b in BOOKS:
+    for b in books:
         s = nav[nav.book == b].sort_values("as_of").reset_index(drop=True)
         if s.empty:
             continue

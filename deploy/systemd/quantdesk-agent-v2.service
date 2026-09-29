@@ -1,0 +1,22 @@
+# Elfo DSS v2 — decision support on SIMULATED portfolios (no real orders).
+# User unit, installed like the v1 one (docs/agent/operations.md), with
+# "enabled": true in backend/agent/agent_config_v2.json. Do not run the v1
+# and v2 daemons on the same machine at the same time.
+[Unit]
+Description=Stochastic Manifold Engine - Elfo DSS v2 (simulated portfolios only)
+Wants=network-online.target
+After=network-online.target ollama.service
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=%h/quantitative_research/stochastic-manifold-engine/backend
+ExecStart=%h/quantitative_research/stochastic-manifold-engine/venv/bin/python -m agent.daemon --v2
+Restart=on-failure
+RestartSec=30
+# SIGTERM lets the running EOD finish its current (atomic) step
+KillSignal=SIGTERM
+TimeoutStopSec=1800
+
+[Install]
+WantedBy=default.target

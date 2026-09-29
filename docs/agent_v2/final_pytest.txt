@@ -1,0 +1,247 @@
+........................................................................ [  8%]
+........................................................................ [ 16%]
+.................s...................................................... [ 25%]
+................................................................s....... [ 33%]
+s..............................................Xx..Xx................... [ 42%]
+................................................................FF...... [ 50%]
+FF................................................................F..... [ 58%]
+........................................................................ [ 67%]
+........................................................................ [ 75%]
+........................................................................ [ 84%]
+........................................................................ [ 92%]
+.................................................................        [100%]
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_quant_api.py ___________________
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+    ???
+../venv/lib/python3.12/site-packages/_pytest/assertion/rewrite.py:197: in exec_module
+    exec(co, module.__dict__)
+/home/alle/app_trading/predective-trading-app-main/backend/tests/test_quant_api.py:7: in <module>
+    ???
+E   AttributeError: 'NoneType' object has no attribute 'rstrip'
+=================================== FAILURES ===================================
+________________ test_stage1_passes_only_the_dislocated_outlier ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7075450a7590>
+
+>   ???
+E   AttributeError: <module 'services.dislocation_hunter' from '/home/alle/quantitative_research/stochastic-manifold-engine/backend/services/dislocation_hunter.py'> has no attribute 'fetch_basket_closes'
+
+/home/alle/app_trading/predective-trading-app-main/backend/tests/test_dislocation_hunter.py:81: AttributeError
+____________ test_stage1_returns_empty_when_m2_ranking_unavailable _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7075451cc8f0>
+
+>   ???
+E   AttributeError: <module 'services.dislocation_hunter' from '/home/alle/quantitative_research/stochastic-manifold-engine/backend/services/dislocation_hunter.py'> has no attribute 'fetch_basket_closes'
+
+/home/alle/app_trading/predective-trading-app-main/backend/tests/test_dislocation_hunter.py:100: AttributeError
+_____________ test_hunt_caps_survivors_and_ranks_by_outlier_zscore _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7075450a6ba0>
+
+>   ???
+E   AttributeError: <module 'services.dislocation_hunter' from '/home/alle/quantitative_research/stochastic-manifold-engine/backend/services/dislocation_hunter.py'> has no attribute 'fetch_basket_closes'
+
+/home/alle/app_trading/predective-trading-app-main/backend/tests/test_dislocation_hunter.py:187: AttributeError
+___________ test_hunt_yields_no_survivors_when_nothing_passes_stage1 ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7075450eddf0>
+
+>   ???
+E   AttributeError: <module 'services.dislocation_hunter' from '/home/alle/quantitative_research/stochastic-manifold-engine/backend/services/dislocation_hunter.py'> has no attribute 'fetch_basket_closes'
+
+/home/alle/app_trading/predective-trading-app-main/backend/tests/test_dislocation_hunter.py:215: AttributeError
+____ test_regime_aware_strategy_reduces_drawdown_vs_static_on_regime_switch ____
+
+>   ???
+E   assert -0.5406802273773739 >= (-0.496702752007234 - 1e-09)
+
+/home/alle/app_trading/predective-trading-app-main/backend/tests/test_markov_backtest.py:183: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 180: 'covars' must be symmetric, positive-definite
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1053.460991941995 is not greater than 1053.5119764013623. Delta is -0.05098445936732787
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1053.3004275285334 is not greater than 1053.493485689002. Delta is -0.19305816046858126
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1043.4318299222227 is not greater than 1048.7464414989256. Delta is -5.314611576702873
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 201: 'covars' must be symmetric, positive-definite
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1044.5278334604916 is not greater than 1047.2008380518212. Delta is -2.6730045913295726
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 202: 'covars' must be symmetric, positive-definite
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1075.1616661768182 is not greater than 1082.4752236813024. Delta is -7.313557504484152
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1075.1616661967205 is not greater than 1082.101839951458. Delta is -6.940173754737543
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1075.1616660972352 is not greater than 1082.3303622329272. Delta is -7.1686961356920165
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1074.963519035856 is not greater than 1081.763132165059. Delta is -6.799613129202953
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1076.5517075650048 is not greater than 1089.2870261334208. Delta is -12.735318568416005
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1076.5516239300741 is not greater than 1082.1319362524223. Delta is -5.580312322348163
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 233: 'covars' must be symmetric, positive-definite
+WARNING  hmmlearn.base:base.py:498 Some rows of transmat_ have zero sum because no transition from the state was ever observed.
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1070.4924498694452 is not greater than 1072.5050788366325. Delta is -2.012628967187311
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 234: transmat_ rows must sum to 1 (got row sums of [1. 0.])
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1064.0234439496035 is not greater than 1064.0243975002838. Delta is -0.000953550680378612
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1059.1564629539569 is not greater than 1059.2003534468352. Delta is -0.04389049287829039
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1039.6401455076045 is not greater than 1040.486250074462. Delta is -0.846104566857548
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1064.0235755865885 is not greater than 1064.024263328999. Delta is -0.0006877424104914098
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1030.7029294694482 is not greater than 1030.7030500918381. Delta is -0.00012062238988619356
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1030.7029202632632 is not greater than 1030.7029550141258. Delta is -3.4750862596411025e-05
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 993.3878407819126 is not greater than 993.3888573801631. Delta is -0.0010165982505441207
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 993.3878522374064 is not greater than 993.3890163749838. Delta is -0.001164137577461588
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 993.3878457610626 is not greater than 993.388943714834. Delta is -0.001097953771363791
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 993.3878360414509 is not greater than 993.3887435589729. Delta is -0.0009075175220232268
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 968.6595087023309 is not greater than 968.6611018543764. Delta is -0.0015931520455296777
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 968.6595156739202 is not greater than 968.6611418946445. Delta is -0.0016262207243471494
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 968.6595274844756 is not greater than 968.6609185371915. Delta is -0.001391052715916885
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 968.6595242927131 is not greater than 968.660900689969. Delta is -0.0013763972559672766
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 934.1909692737922 is not greater than 934.1939720712505. Delta is -0.0030027974582935713
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 934.1910405432301 is not greater than 934.1946814683579. Delta is -0.0036409251277973453
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 934.1909579437724 is not greater than 934.1936840864505. Delta is -0.002726142678056931
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 934.1909458294381 is not greater than 934.1932921776361. Delta is -0.0023463481979888456
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 876.8790939633982 is not greater than 876.8849810236469. Delta is -0.005887060248710441
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 876.880115216404 is not greater than 876.8866657621627. Delta is -0.0065505457587278215
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 876.880117602499 is not greater than 876.8872368340802. Delta is -0.0071192315812140805
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 876.8790363744282 is not greater than 876.8825046504836. Delta is -0.0034682760554005654
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 876.8792018135725 is not greater than 876.8877258078195. Delta is -0.008523994246957045
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 876.8792043960582 is not greater than 876.8877731085719. Delta is -0.008568712513692844
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 836.3454056883434 is not greater than 836.355894708591. Delta is -0.010489020247632652
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 836.3451040332818 is not greater than 836.3515413039381. Delta is -0.006437270656306282
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 836.3450199003835 is not greater than 836.3483997557703. Delta is -0.0033798553868109593
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 836.3449907487002 is not greater than 836.3465426158792. Delta is -0.0015518671790459848
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 836.3451396202652 is not greater than 836.3524246091463. Delta is -0.007284988881110621
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 836.3450551809717 is not greater than 836.3499756453546. Delta is -0.004920464382848877
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 797.4190227333789 is not greater than 797.4285937977575. Delta is -0.009571064378519623
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 797.4189942195936 is not greater than 797.4279785469346. Delta is -0.008984327340954223
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 797.4189700214403 is not greater than 797.4273877095828. Delta is -0.008417688142571933
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 797.4189894309974 is not greater than 797.4278664573653. Delta is -0.008877026367940744
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 797.4189842342362 is not greater than 797.427742052946. Delta is -0.008757818709796084
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 797.4191467908847 is not greater than 797.4303927084225. Delta is -0.011245917537735295
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 774.3639683992986 is not greater than 774.3670259054994. Delta is -0.003057506200775606
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 774.364182586258 is not greater than 774.3756836014097. Delta is -0.011501015151679894
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 774.364196777984 is not greater than 774.3761183077149. Delta is -0.011921529730898328
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 774.3642853956718 is not greater than 774.3786270923632. Delta is -0.014341696691417383
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 774.364199847216 is not greater than 774.3762108551499. Delta is -0.01201100793389287
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 774.3641935175632 is not greater than 774.3760194379298. Delta is -0.011825920366618448
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 742.8882558236485 is not greater than 742.9011940332807. Delta is -0.012938209632238795
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 742.8884066023942 is not greater than 742.9035260134826. Delta is -0.015119411088448942
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 742.8886385023874 is not greater than 742.9063889289712. Delta is -0.017750426583802437
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 742.8883503269377 is not greater than 742.9027035907219. Delta is -0.01435326378418722
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 742.888504405142 is not greater than 742.9048358537999. Delta is -0.01633144865786562
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 742.8882778169018 is not greater than 742.901561458591. Delta is -0.013283641689213255
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 714.7951191109299 is not greater than 714.8135259366168. Delta is -0.0184068256868386
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 714.7938480860549 is not greater than 714.7976707267085. Delta is -0.003822640653538656
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 714.7956391869635 is not greater than 714.8144935472308. Delta is -0.018854360267255288
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 714.7953866603416 is not greater than 714.8143441210417. Delta is -0.01895746070010773
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 714.7950312725778 is not greater than 714.8131167216437. Delta is -0.018085449065893044
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 714.7959942333611 is not greater than 714.8135941216995. Delta is -0.01759988833839543
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 674.1816861589166 is not greater than 674.1838047293868. Delta is -0.0021185704702020303
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 674.1817250210886 is not greater than 674.1855970627639. Delta is -0.00387204167532218
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 674.1816782101699 is not greater than 674.1833449116858. Delta is -0.0016667015158873255
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 674.1816825844784 is not greater than 674.1836021193983. Delta is -0.0019195349199208067
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 674.1817299320338 is not greater than 674.185784409742. Delta is -0.004054477708223203
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 674.1818344878334 is not greater than 674.1890463055433. Delta is -0.007211817709958268
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 653.6263520493734 is not greater than 653.6282392467976. Delta is -0.0018871974242529177
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 600.1261566832335 is not greater than 600.1354260065652. Delta is -0.009269323331750456
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 600.1132583321128 is not greater than 600.1173521885021. Delta is -0.004093856389317807
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 600.1242705139139 is not greater than 600.1339278531755. Delta is -0.009657339261593734
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 600.1079822875424 is not greater than 600.1091700706341. Delta is -0.0011877830917228493
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 590.029116066865 is not greater than 590.0410543589397. Delta is -0.011938292074773926
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 588.2739983156987 is not greater than 588.2760498097988. Delta is -0.002051494100101081
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 588.2691815218886 is not greater than 588.2704993281512. Delta is -0.001317806262591148
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 588.2754553606088 is not greater than 588.2762666780652. Delta is -0.0008113174563959547
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 588.271769735232 is not greater than 588.2725647952825. Delta is -0.0007950600504500471
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 598.1980919864911 is not greater than 598.2014796665151. Delta is -0.003387680023934081
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 598.2071293825202 is not greater than 598.2139696180275. Delta is -0.006840235507297621
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 597.2773506571476 is not greater than 597.2774286391558. Delta is -7.798200817887846e-05
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 598.1958696251064 is not greater than 598.1962408262111. Delta is -0.00037120110471278167
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 570.1321476735704 is not greater than 570.1328850412953. Delta is -0.000737367724809701
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 623.0762142171073 is not greater than 623.0805475139738. Delta is -0.004333296866434466
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 589.654953157412 is not greater than 589.6561059306258. Delta is -0.00115277321378926
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 640.6714036587376 is not greater than 640.6750842069575. Delta is -0.003680548219904267
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 641.049940191891 is not greater than 641.053462347336. Delta is -0.0035221554450117765
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 641.0449889148769 is not greater than 641.0453917351579. Delta is -0.0004028202810104631
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 589.0408188036771 is not greater than 589.0418761495706. Delta is -0.0010573458935141389
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 594.7718739251338 is not greater than 601.0783187733354. Delta is -6.306444848201522
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 590.1943639107384 is not greater than 593.1999150791729. Delta is -3.005551168434522
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 643.4371311564302 is not greater than 643.4396559796373. Delta is -0.0025248232071817256
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 647.7509089646531 is not greater than 647.7562122093713. Delta is -0.0053032447181067255
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 653.3639788776973 is not greater than 653.3675191227884. Delta is -0.0035402450911306005
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 655.3032002451208 is not greater than 655.3063646426275. Delta is -0.0031643975066799612
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 660.9538272646515 is not greater than 660.95552598565. Delta is -0.0016987209984336005
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 645.5253136715194 is not greater than 645.5263525983952. Delta is -0.001038926875821744
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 661.049746326038 is not greater than 661.0547728664991. Delta is -0.005026540461130935
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 661.049001656357 is not greater than 661.055118840507. Delta is -0.006117184150070898
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 661.0496900494114 is not greater than 661.0556236808821. Delta is -0.005933631470725231
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 661.0397324573065 is not greater than 661.0550583973925. Delta is -0.015325940085972434
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 661.0369818125405 is not greater than 661.0541637783941. Delta is -0.01718196585363785
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 616.1853712074477 is not greater than 616.1942048679082. Delta is -0.008833660460481951
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 664.5099262109985 is not greater than 664.51005103059. Delta is -0.0001248195915195538
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 664.522878821575 is not greater than 664.5231096122681. Delta is -0.00023079069308096223
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 664.5227180297047 is not greater than 664.523223872282. Delta is -0.0005058425772404007
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 599.1358904051901 is not greater than 599.1462062251136. Delta is -0.010315819923448544
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 654.0478642444715 is not greater than 654.058985799117. Delta is -0.011121554645455944
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 654.0468532502002 is not greater than 654.0586742848933. Delta is -0.011821034693070942
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 654.0554549815034 is not greater than 654.0559768188265. Delta is -0.0005218373230491125
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 612.267868864612 is not greater than 612.300910262057. Delta is -0.033041397445003895
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 621.7254011078163 is not greater than 621.7254058908759. Delta is -4.78305958040437e-06
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 621.7254011089876 is not greater than 621.7254153112781. Delta is -1.4202290458342759e-05
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 643.7518620158032 is not greater than 643.7518621190873. Delta is -1.0328403732273728e-07
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 643.7518620158028 is not greater than 643.7518620413189. Delta is -2.5516101231914945e-08
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 643.7518620158032 is not greater than 643.7518620961011. Delta is -8.029792297747917e-08
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 643.7518620158037 is not greater than 643.7518621161971. Delta is -1.0039343578682747e-07
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 656.6822639969628 is not greater than 656.6823771641438. Delta is -0.00011316718098441925
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 656.6822639962903 is not greater than 656.6822948142368. Delta is -3.0817946480965475e-05
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 487.41243530247397 is not greater than 487.413690842089. Delta is -0.001255539615044654
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 491.12668006405625 is not greater than 491.12858950018364. Delta is -0.0019094361273914728
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 993.0226528071727 is not greater than 993.0226528881782. Delta is -8.100550985545851e-08
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1030.0618307030918 is not greater than 1030.0618307408704. Delta is -3.777859092224389e-08
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1030.061830703107 is not greater than 1030.061830915728. Delta is -2.1262098925944883e-07
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1030.0618307031004 is not greater than 1030.0618308334442. Delta is -1.3034377843723632e-07
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1030.0618307031002 is not greater than 1030.0618308113894. Delta is -1.0828921404026914e-07
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1056.9603555807662 is not greater than 1056.9603556349136. Delta is -5.414744919107761e-08
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1079.4241222101355 is not greater than 1091.8129175877355. Delta is -12.38879537759999
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1094.094213052309 is not greater than 1094.189121224207. Delta is -0.09490817189794143
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1079.4241221738182 is not greater than 1091.9750429095934. Delta is -12.550920735775208
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1115.5912573876815 is not greater than 1116.7402061959847. Delta is -1.148948808303203
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1101.8749611137953 is not greater than 1101.8750583820272. Delta is -9.726823191158473e-05
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 665: 'covars' must be symmetric, positive-definite
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 666: 'covars' must be symmetric, positive-definite
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 677: 'covars' must be symmetric, positive-definite
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 678: 'covars' must be symmetric, positive-definite
+WARNING  quant.backtester:backtester.py:284 [backtester] HMM refit failed at bar 679: 'covars' must be symmetric, positive-definite
+WARNING  hmmlearn.base:base.py:114 Model is not converging.  Current: 1087.327137935732 is not greater than 1087.3611358995215. Delta is -0.033997963789488495
+=============================== warnings summary ===============================
+services/quant_agent.py:30
+  /home/alle/quantitative_research/stochastic-manifold-engine/backend/services/quant_agent.py:30: FutureWarning: 
+  
+  All support for the `google.generativeai` package has ended. It will no longer be receiving 
+  updates or bug fixes. Please switch to the `google.genai` package as soon as possible.
+  See README for more details:
+  
+  https://github.com/google-gemini/deprecated-generative-ai-python/blob/main/README.md
+  
+    import google.generativeai as genai
+
+../venv/lib/python3.12/site-packages/eventkit/util.py:21
+  /home/alle/quantitative_research/stochastic-manifold-engine/venv/lib/python3.12/site-packages/eventkit/util.py:21: DeprecationWarning: There is no current event loop
+    return asyncio.get_event_loop_policy().get_event_loop()
+
+../venv/lib/python3.12/site-packages/starlette/formparsers.py:12
+  /home/alle/quantitative_research/stochastic-manifold-engine/venv/lib/python3.12/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_dislocation_hunter.py::test_stage1_passes_only_the_dislocated_outlier
+FAILED tests/test_dislocation_hunter.py::test_stage1_returns_empty_when_m2_ranking_unavailable
+FAILED tests/test_dislocation_hunter.py::test_hunt_caps_survivors_and_ranks_by_outlier_zscore
+FAILED tests/test_dislocation_hunter.py::test_hunt_yields_no_survivors_when_nothing_passes_stage1
+FAILED tests/test_markov_backtest.py::test_regime_aware_strategy_reduces_drawdown_vs_static_on_regime_switch
+ERROR tests/test_quant_api.py - AttributeError: 'NoneType' object has no attr...
+5 failed, 845 passed, 3 skipped, 2 xfailed, 2 xpassed, 3 warnings, 1 error in 649.67s (0:10:49)
+EXIT 1

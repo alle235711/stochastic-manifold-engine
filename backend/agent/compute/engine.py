@@ -178,7 +178,8 @@ class EngineStats:
 
 
 class ComputeEngine:
-    """T0-T3 for one session; `workers` = 0 runs T1 in-process."""
+    """T0-T3 for one session; `workers` = 0 runs T1 in-process (then
+    `suite` may be a model-suite object instead of an import path)."""
 
     def __init__(self, db_path: Path, model_params: Dict[str, Any],
                  compiler: CompilerParams, cache: Optional[ComputeCache],
@@ -192,10 +193,18 @@ class ComputeEngine:
         self.workers = int(workers)
         self.chunk_size = int(chunk_size)
         self.task_timeout_s = float(task_timeout_s)
+        if not isinstance(suite, str) and self.workers > 0:
+            raise ValueError("worker processes need a suite import path")
         self.suite = suite
-        self.cross = cross_models or load_suite(suite)
+        self.cross = cross_models or self._suite()
         self._pool: Optional[cf.ProcessPoolExecutor] = None
         self.stats = EngineStats(workers=self.workers)
+
+    def _suite(self):
+        """The model suite object (import path, or an object in-process,
+        e.g. the replay's rough-once-per-ticker suite)."""
+        return load_suite(self.suite) if isinstance(self.suite, str) \
+            else self.suite
 
     # pool management ------------------------------------------------------
     def _new_pool(self, n: int) -> cf.ProcessPoolExecutor:
@@ -242,7 +251,7 @@ class ComputeEngine:
                 todo.append(t)
                 self.stats.cache_misses += 1
         if self.workers <= 0:
-            suite = load_suite(self.suite)
+            suite = self._suite()
             for t in todo:
                 results[t] = compute_t1(frames[t], t, suite,
                                         self.model_params, self.p)

@@ -12,6 +12,21 @@ minute=30, timezone="America/New_York"), coalesce, misfire grace 6 h,
 max_instances 1. With "enabled": false the daemon logs and exits 0. A
 heartbeat is written every 60 s. On SIGTERM the running cycle finishes its
 current (atomic, idempotent) step and the process exits.
+
+Elfo DSS v2 (--v2, agent_config_v2.json): one BlockingScheduler with a
+ThreadPoolExecutor(2) and four jobs, each max_instances = 1:
+    eod          Mon-Fri 17:30 New York: market-cache refresh, v2 cycle (a
+                 filelock on the ledger makes two EOD runs impossible);
+    pulse        Mon-Fri 10:33..15:33 New York: 60m refresh + Fast-Pulse;
+    calibration  Saturday 10:00 New York: weekly pulse calibration;
+    heartbeat    every heartbeat_s seconds.
+Every job opens its own SQLite connections (busy_timeout from the config),
+so the EOD and the pulse can run concurrently on the two threads.
+    cd backend && ../venv/bin/python -m agent.daemon --v2
+    cd backend && ../venv/bin/python -m agent.daemon --v2 --once [--as-of D]
+    cd backend && ../venv/bin/python -m agent.daemon --v2 --pulse-once
+    cd backend && ../venv/bin/python -m agent.daemon --v2 --calibrate DATE
+    cd backend && ../venv/bin/python -m agent.daemon --v2 --rearm B
 """
 
 from __future__ import annotations
@@ -146,7 +161,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--as-of", default=None)
     ap.add_argument("--rearm", default=None, metavar="BOOK")
     ap.add_argument("--repin-model", action="store_true")
+    ap.add_argument("--v2", action="store_true",
+                    help="Elfo DSS v2 (agent_config_v2.json)")
+    ap.add_argument("--pulse-once", action="store_true")
+    ap.add_argument("--calibrate", default=None, metavar="DATE")
     args = ap.parse_args(argv)
+    if args.v2:
+        return main_v2(args)
     cfg = load_config()
     if args.rearm:
         rearm(args.rearm, cfg)
@@ -160,6 +181,240 @@ def main(argv: Optional[List[str]] = None) -> int:
         log.info("cycle: %s", run_once(args.as_of, cfg))
         return 0
     return serve(cfg)
+
+
+# ── Elfo DSS v2 ──────────────────────────────────────────────────────────
+def _paths_v2(cfg):
+    from agent.readonly_v2 import Paths
+    return Paths.of(cfg)
+
+
+def open_ledger_v2(cfg) -> Ledger:
+    led = Ledger(_paths_v2(cfg).ledger)
+    led._conn.execute(f"PRAGMA busy_timeout={cfg.storage.busy_timeout_ms}")
+    return led
+
+
+def open_features_v2(cfg) -> FeatureStore:
+    st = FeatureStore(_paths_v2(cfg).features)
+    st._conn.execute(f"PRAGMA busy_timeout={cfg.storage.busy_timeout_ms}")
+    return st
+
+
+def open_cache_v2(cfg, readonly: bool = False):
+    from agent.data.market_cache import MarketCache
+    return MarketCache(_paths_v2(cfg).market, cfg.storage.busy_timeout_ms,
+                       readonly=readonly)
+
+
+def run_eod_v2(as_of: Optional[str] = None, cfg=None,
+               stop: Optional[threading.Event] = None,
+               refresh: bool = True, backend=None,
+               suite: str = "agent.fast_loop:LiveModels") -> dict:
+    """One v2 EOD: cache refresh, then the cycle under the ledger lock."""
+    from filelock import FileLock
+    from agent.compute.cache import ComputeCache
+    from agent.compute.engine import ComputeEngine
+    from agent.config import load_config_v2, resolve_storage_path
+    from agent.cycle_v2 import CycleDepsV2, run_cycle_v2
+    from agent.data.market_cache import (
+        CacheProvider, refresh_daily, refresh_h60,
+    )
+    from agent.fast_loop import compiler_params, model_params
+    from agent.governor import elfo_v2
+    from agent.review import open_review
+    cfg = cfg or load_config_v2()
+    day = as_of or str(session_of(datetime.now(timezone.utc)))
+    if not is_session(day):
+        return {"as_of": day, "status": "not_a_session"}
+    syms = list(cfg.symbols)
+    cache = open_cache_v2(cfg)
+    if refresh:
+        from datetime import timedelta
+        g = timedelta(minutes=cfg.pulse.grace_minutes)
+        refresh_daily(cache, syms + [cfg.costs.fx_symbol], grace=g)
+        refresh_h60(cache, syms, period=cfg.pulse.download_period, grace=g)
+    ledger, store = open_ledger_v2(cfg), open_features_v2(cfg)
+    review = open_review(cfg)
+    s = cfg.storage
+    engine = ComputeEngine(
+        cache.path, model_params(cfg), compiler_params(cfg),
+        ComputeCache(resolve_storage_path(s.compute_cache_db,
+                                          s.compute_cache_db_env),
+                     s.busy_timeout_ms),
+        workers=cfg.compute.workers(), chunk_size=cfg.compute.chunk_size,
+        task_timeout_s=cfg.compute.task_timeout_s, suite=suite)
+    if backend is None:
+        from services.local_llm import default_backend
+        backend = default_backend()
+    lock = FileLock(str(ledger.path) + ".eod.lock")
+    try:
+        with lock.acquire(timeout=5):
+            deps = CycleDepsV2(cfg, ledger, store,
+                               CacheProvider(cache, syms), engine,
+                               elfo_v2(backend, cfg),
+                               lambda d: str(next_session(d)),
+                               review=review, stop=stop)
+            out = run_cycle_v2(deps, day)
+            out["engine"] = engine.stats.as_dict()
+            out["engine"].pop("data_quality", None)
+            return out
+    finally:
+        engine.close()
+        for c in (ledger, store, review, cache):
+            c.close()
+
+
+def run_pulse_v2(cfg=None, now: Optional[datetime] = None,
+                 refresh: bool = True) -> dict:
+    from datetime import timedelta
+    from agent.config import load_config_v2
+    from agent.data.market_cache import CacheProvider, refresh_h60
+    from agent.pulse import (
+        IntradayStore, PulseDeps, email_notifier, run_pulse,
+    )
+    from agent.review import open_review
+    cfg = cfg or load_config_v2()
+    syms = list(cfg.symbols)
+    cache = open_cache_v2(cfg)
+    ledger, store = open_ledger_v2(cfg), open_features_v2(cfg)
+    intra = IntradayStore(_paths_v2(cfg).intraday,
+                          cfg.storage.busy_timeout_ms)
+    review = open_review(cfg)
+    g = timedelta(minutes=cfg.pulse.grace_minutes)
+
+    def do_refresh(t):
+        refresh_h60(cache, syms, t, period=cfg.pulse.download_period,
+                    grace=g)
+    try:
+        deps = PulseDeps(cfg, ledger, store,
+                         CacheProvider(cache, syms, cfg.costs.fx_symbol, g),
+                         intra, review,
+                         refresh=do_refresh if refresh else None,
+                         notify=email_notifier(cfg))
+        return run_pulse(deps, now)
+    finally:
+        for c in (ledger, store, intra, review, cache):
+            c.close()
+
+
+def run_calibration_v2(cfg=None, day: Optional[str] = None) -> dict:
+    from agent.config import load_config_v2
+    from agent.pulse import IntradayStore, run_calibration
+    cfg = cfg or load_config_v2()
+    day = day or str(datetime.now(NY).date())
+    cache = open_cache_v2(cfg, readonly=True)
+    intra = IntradayStore(_paths_v2(cfg).intraday,
+                          cfg.storage.busy_timeout_ms)
+    try:
+        cal = run_calibration(cfg, cache, intra, day)
+        return {k: cal[k] for k in ("calibration_date", "window", "z_star",
+                                    "b_star", "version")}
+    finally:
+        intra.close()
+        cache.close()
+
+
+def build_scheduler_v2(cfg, stop: threading.Event):
+    """BlockingScheduler, ThreadPoolExecutor(2), the four v2 jobs."""
+    from apscheduler.executors.pool import ThreadPoolExecutor
+    from apscheduler.schedulers.blocking import BlockingScheduler
+    from apscheduler.triggers.cron import CronTrigger
+    s = cfg.schedule
+    sched = BlockingScheduler(
+        timezone=NY,
+        executors={"default": ThreadPoolExecutor(s.executor_threads)},
+        job_defaults={"coalesce": s.coalesce, "max_instances":
+                      s.max_instances,
+                      "misfire_grace_time": s.misfire_grace_time_s})
+
+    def guarded(name, fn):
+        def job():
+            try:
+                log.info("%s: %s", name, fn())
+            except Exception:                      # never kill the daemon
+                log.exception("%s failed", name)
+        return job
+
+    def heartbeat():
+        led = open_ledger_v2(cfg)
+        try:
+            led.heartbeat(os.getpid(), note="alive")
+        finally:
+            led.close()
+    sched.add_job(guarded("eod", lambda: run_eod_v2(stop=stop)),
+                  CronTrigger(day_of_week=s.eod_day_of_week, hour=s.eod_hour,
+                              minute=s.eod_minute, timezone=s.timezone),
+                  id="elfo_v2_eod")
+    sched.add_job(guarded("pulse", lambda: run_pulse_v2()),
+                  CronTrigger(day_of_week=s.pulse_day_of_week,
+                              hour=s.pulse_hours, minute=s.pulse_minute,
+                              timezone=s.timezone), id="elfo_v2_pulse")
+    sched.add_job(guarded("calibration", lambda: run_calibration_v2()),
+                  CronTrigger(day_of_week=s.calibration_day_of_week,
+                              hour=s.calibration_hour,
+                              minute=s.calibration_minute,
+                              timezone=s.timezone), id="elfo_v2_calibration")
+    sched.add_job(heartbeat, "interval", seconds=s.heartbeat_s,
+                  id="elfo_v2_heartbeat")
+    return sched
+
+
+def serve_v2(cfg) -> int:
+    stop = threading.Event()
+    sched = build_scheduler_v2(cfg, stop)
+
+    def on_term(signum, _frame) -> None:
+        log.info("signal %s: finishing the current step, then exiting",
+                 signum)
+        stop.set()
+        threading.Thread(target=lambda: sched.shutdown(wait=True),
+                         daemon=True).start()
+    signal.signal(signal.SIGTERM, on_term)
+    signal.signal(signal.SIGINT, on_term)
+    led = open_ledger_v2(cfg)
+    led.heartbeat(os.getpid(), note="started")
+    led.close()
+    try:
+        sched.start()
+    finally:
+        stop.set()
+        led = open_ledger_v2(cfg)
+        led.heartbeat(os.getpid(), note="stopped")
+        led.close()
+    return 0
+
+
+def main_v2(args) -> int:
+    import json
+    from agent.config import load_config_v2
+    from agent.readonly_v2 import BOOKS_V2
+    cfg = load_config_v2()
+    if args.rearm:
+        if args.rearm not in BOOKS_V2:
+            raise SystemExit(f"unknown book {args.rearm!r}; expected one "
+                             f"of {BOOKS_V2}")
+        led = open_ledger_v2(cfg)
+        try:
+            led.rearm(args.rearm)
+        finally:
+            led.close()
+        log.info("v2 book %s re-armed", args.rearm)
+        return 0
+    if args.calibrate:
+        print(json.dumps(run_calibration_v2(cfg, args.calibrate)))
+        return 0
+    if not cfg.enabled:
+        log.info("agent v2 disabled (agent_config_v2.json enabled=false): "
+                 "exit")
+        return 0
+    if args.pulse_once:
+        print(json.dumps(run_pulse_v2(cfg), default=str))
+        return 0
+    if args.once:
+        print(json.dumps(run_eod_v2(args.as_of, cfg), default=str))
+        return 0
+    return serve_v2(cfg)
 
 
 if __name__ == "__main__":

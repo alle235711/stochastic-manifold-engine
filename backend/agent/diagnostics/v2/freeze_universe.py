@@ -34,8 +34,8 @@ def build_rows(doc):
         if not r["included"]:
             continue
         t = r["ticker"]
-        src = "+".join(x for x, ok in (("sp100", t in sp),
-                                        ("basket", t in basket)) if ok)
+        tags = (("sp100", t in sp), ("basket", t in basket))
+        src = "+".join(x for x, ok in tags if ok)
         info = sp.get(t, {})
         rows.append({"ticker": t, "name": info.get("name", ""),
                      "sector": info.get("sector", ""), "source": src,

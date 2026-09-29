@@ -326,10 +326,12 @@ def _intraday_exits(led: Ledger, as_of: str) -> Set[str]:
 
 
 # ── H: the analyst's book, finalised one cycle later ─────────────────────
-def finalize_h(deps: CycleDepsV2, as_of: str, eid: Optional[str],
-               commission: Optional[float]) -> Optional[Dict[str, Any]]:
+def finalize_h(deps: CycleDepsV2, as_of: str, eid: Optional[str]
+               ) -> Optional[Dict[str, Any]]:
     """Finalise H's decision of the previous cycle (orders valid for the
-    session after it, normally as_of) with the analyst's rejections."""
+    session after it, normally as_of) with the analyst's rejections. Every
+    input is the one of the decision's session (features, closes, NAV,
+    EURUSD for the commission), so without actions H equals B exactly."""
     led, cfg = deps.ledger, deps.cfg
     prev = [c for c in led.cycles("H") if c["as_of"] < as_of]
     if not prev:
@@ -341,6 +343,8 @@ def finalize_h(deps: CycleDepsV2, as_of: str, eid: Optional[str],
         return None
     t_prev = last["as_of"]
     symbols = list(cfg.symbols)
+    commission = costs.commission_usd(deps.provider.eurusd(t_prev),
+                                      cfg.costs.commission_eur)
     rec = deps.store.get_compiled(t_prev, COMPILER_VERSION,
                                   feature_key_v2(cfg, deps.namespace))
     comp = compiled_from_record(rec)
@@ -424,7 +428,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     # 2 — H: finalise yesterday's decision (orders valid for today) --------
     h_final = None
     if "H" in books and done["H"] not in FINAL and not led.is_halted("H"):
-        h_final = finalize_h(deps, as_of, eid, commission)
+        h_final = finalize_h(deps, as_of, eid)
 
     # 3 — settlement at the Open --------------------------------------------
     inputs: Dict[str, CostInputs] = settlement_inputs(cfg, bars, ts)

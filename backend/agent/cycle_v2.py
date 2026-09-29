@@ -9,16 +9,15 @@ pulse; H = B with the analyst's choices.
 
 Steps for session t:
  1. freshness (every symbol has a bar for t; otherwise a recorded no-op);
- 2. H: the decision of the previous cycle is finalised now, with the
-    analyst actions recorded up to the deadline (09:00 New York of the next
-    session), and its orders are placed for session t (they fill in step 3,
-    exactly like the orders every other book placed yesterday);
+ 2. H: the analyst's valid overrides on the previous decision (a reject of
+    an Elfo divergence recorded by 09:00 New York of this session) are
+    applied before the fill; without any, nothing is recomputed;
  3. settlement of the PENDING orders at the Open of t (protective exit fills
     get their slippage against the level);
  4. mark at the close, drawdown kill switch, daily return;
  5. Fast Loop v2 (compute engine T0-T3) -> compiled features -> w_C, w_A;
- 6. exits per book (A, B, X; H in its finalisation), state machine of
-    models.allocation.exits on each book's own holdings;
+ 6. exits per book (A, B, X, H), state machine of models.allocation.exits
+    on each book's own holdings;
  7. Elfo on book B: the assets in protective exit or cooldown are excluded
     and recorded as deterministic overrides;
  8. risk gate v2 per book (exits as priority overrides) -> whole-share
@@ -29,6 +28,16 @@ Nothing here reads the intraday tables: the only intraday input is book X's
 own ledger (its intraday fills), so C, A, B and A0 never depend on the pulse
 (invariant N1). Analyst actions reach only H (N3).
 All gates run in the universe (ticker) order, the same for every book.
+
+Book H (ADR-07) is B plus an override layer on B's target BEFORE the gate:
+at the EOD it receives B's target vector unchanged (same values, no
+recomputation) and runs the same gate and fill path with its own state, so
+without overrides H equals B bit for bit (invariant N5). An override is only
+a `reject` of an elfo_divergence recorded by 09:00 New York of the next
+session; at the next cycle, before the fill, the rejected assets get w_A of
+that cycle, every other target stays B's, the same gate runs again with H's
+state and H's still-pending orders of that decision are replaced (the
+superseded ones are kept in H's cycle record).
 """
 
 from __future__ import annotations
@@ -205,6 +214,19 @@ def _sessions_since_rebalance(led: Ledger, book: str) -> int:
     return sum(1 for s in led.nav_history(book) if s["as_of"] > last)
 
 
+def _b_run(led: Ledger, symbols: List[str], closes: Dict[str, float],
+           nav_b: float, elfo: ElfoOutcome, alloc: Dict[str, Any],
+           exits_b: Dict[str, ExitDecision]) -> BookRun:
+    """Book B's target and causes (the B branch of the cycle), for H when
+    B has already been decided in an earlier run of this session."""
+    w_cur, _h = _weights(led, "B", closes, nav_b, symbols)
+    target = {t: stance_weight(elfo.stances[t], elfo.g, alloc["w_A"][t],
+                               w_cur[t]) for t in symbols}
+    cause = {t: {k: elfo.stances[t].get(k) for k in
+                 ("stance", "reason_code", "source")} for t in symbols}
+    return BookRun("B", target, cause, exits_b)
+
+
 # ── gate + orders + waterfall of one book ────────────────────────────────
 @dataclass
 class BookRun:
@@ -325,63 +347,101 @@ def _intraday_exits(led: Ledger, as_of: str) -> Set[str]:
     return led.intraday_exit_tickers("X", as_of)
 
 
-# ── H: the analyst's book, finalised one cycle later ─────────────────────
-def finalize_h(deps: CycleDepsV2, as_of: str, eid: Optional[str]
-               ) -> Optional[Dict[str, Any]]:
-    """Finalise H's decision of the previous cycle (orders valid for the
-    session after it, normally as_of) with the analyst's rejections. Every
-    input is the one of the decision's session (features, closes, NAV,
-    EURUSD for the commission), so without actions H equals B exactly."""
+# ── H: B plus the analyst's overrides ────────────────────────────────────
+def divergent_assets(stances: Dict[str, Dict[str, Any]],
+                     target: Dict[str, float], w_a: Dict[str, float],
+                     beta: float) -> List[str]:
+    """Elfo divergences (review items): an Elfo stance other than ACCEPT
+    moving the weight by at least beta from book A."""
+    return [t for t in sorted(target)
+            if stances[t].get("source") == "elfo"
+            and stances[t]["stance"] != "ACCEPT"
+            and abs(target[t] - w_a[t]) >= beta]
+
+
+def _withdraw_pending(led: Ledger, book: str, as_of: str
+                      ) -> List[Dict[str, Any]]:
+    """Remove the still-PENDING orders of one decision (returns them)."""
+    with led._lock, led._tx():
+        rows = [dict(r) for r in led._all(
+            "SELECT * FROM orders WHERE book = ? AND as_of = ? AND "
+            "status = 'PENDING' ORDER BY order_key", (book, as_of))]
+        led._conn.execute("DELETE FROM orders WHERE book = ? AND as_of = ? "
+                          "AND status = 'PENDING'", (book, as_of))
+    return rows
+
+
+def _snapshot_at(led: Ledger, book: str, as_of: str):
+    hist = led.nav_history(book)
+    i = next(k for k, r in enumerate(hist) if r["as_of"] == as_of)
+    return hist[i], (hist[i - 1] if i > 0 else None)
+
+
+def apply_h_overrides(deps: CycleDepsV2, as_of: str, eid: Optional[str]
+                      ) -> Optional[Dict[str, Any]]:
+    """Apply the valid overrides on H's latest decision before as_of.
+
+    Without any valid override nothing is written: H keeps the records it
+    got at the EOD, identical to B's. With overrides the decision is taken
+    again on the inputs of its own session (features, closes, NAV, EURUSD,
+    exit state, B's persisted targets and stances)."""
     led, cfg = deps.ledger, deps.cfg
-    prev = [c for c in led.cycles("H") if c["as_of"] < as_of]
+    prev = [c for c in led.cycles("H") if c["as_of"] < as_of
+            and c["status"] == "done"]
     if not prev:
         return None
     last = prev[-1]
     det = json.loads(last["detail"]) if last["detail"] else {}
-    pend = det.get("pending_h")
-    if not pend or det.get("finalized"):
-        return None
     t_prev = last["as_of"]
+    if det.get("finalized"):
+        return {"as_of": t_prev, "rejected": det.get("rejected", []),
+                "orders": det.get("orders")}
+    deadline = h_deadline(cfg, deps.next_session(t_prev))
+    rejected: Set[str] = set()
+    if deps.review is not None:
+        rejected = set(deps.review.rejected_divergences(t_prev, deadline))
+    rejected &= set(det.get("divergent") or [])
+    if not rejected:
+        return {"as_of": t_prev, "rejected": [], "orders": None}
     symbols = list(cfg.symbols)
-    commission = costs.commission_usd(deps.provider.eurusd(t_prev),
-                                      cfg.costs.commission_eur)
     rec = deps.store.get_compiled(t_prev, COMPILER_VERSION,
                                   feature_key_v2(cfg, deps.namespace))
     comp = compiled_from_record(rec)
     alloc = propose(symbols, comp["features"], comp["global"],
                     allocator_params(cfg))
     closes = dict(zip(comp["tickers"], comp["risk"]["closes"]))
-    snap = led.last_snapshot("H", before=as_of)
-    before = led.last_snapshot("H", before=t_prev)
+    snap, before = _snapshot_at(led, "H", t_prev)
     day_ret = snap["nav"] / before["nav"] - 1.0 if before else 0.0
-    deadline = h_deadline(cfg, deps.next_session(t_prev))
-    rejected: Set[str] = set()
-    if deps.review is not None:
-        rejected = set(deps.review.rejected_divergences(t_prev, deadline))
-    rejected &= set(pend["divergent"])
-    exits = evaluate_exits(led, "H", t_prev, symbols, comp, closes,
-                           exit_params(cfg))
-    w_cur, _held = _weights(led, "H", closes, snap["nav"], symbols)
+    commission = costs.commission_usd(deps.provider.eurusd(t_prev),
+                                      cfg.costs.commission_eur)
+    b_steps = {r["ticker"]: {x["step"]: x for x in r["steps"]}
+               for r in led.waterfall(t_prev, "B")}
+    stances = json.loads(led.cycle(t_prev, "B")["detail"])["stances"]
     target, cause = {}, {}
     for t in symbols:
-        st = pend["stances"][t]
         if t in rejected:
             target[t] = alloc["w_A"][t]
-            cause[t] = {"analyst": "reject", "elfo": st["stance"]}
+            cause[t] = {"analyst": "reject",
+                        "elfo": stances[t]["stance"]}
         else:
-            target[t] = stance_weight(st, pend["g"], alloc["w_A"][t],
-                                      w_cur[t])
-            cause[t] = {"stance": st["stance"],
-                        "reason_code": st.get("reason_code"),
-                        "source": st.get("source")}
-    run = BookRun("H", target, cause, exits)
-    out = gate_book(cfg, led, run, t_prev, deps.next_session(t_prev), eid,
-                    symbols, alloc, comp, closes, snap, day_ret, commission,
-                    pend["stances"])
+            target[t] = b_steps[t]["stance"]["value"]
+            cause[t] = b_steps[t]["stance"]["cause"]
+    p = exit_params(cfg)
+    exits = {}
+    for r in led.exit_levels(t_prev, "H"):
+        cap = None if r["kind"] is None else (
+            p.f_t if r["kind"] == "target_exit" else 0.0)
+        exits[r["ticker"]] = ExitDecision(r["kind"], cap, r["level_s"],
+                                          r["level_t"], r["provenance"])
+    superseded = _withdraw_pending(led, "H", t_prev)
+    out = gate_book(cfg, led, BookRun("H", target, cause, exits), t_prev,
+                    deps.next_session(t_prev), eid, symbols, alloc, comp,
+                    closes, snap, day_ret, commission, stances)
     if out["kill_switch"]:
         led.halt("H", "kill_switch", t_prev)
     det.update(finalized=True, rejected=sorted(rejected),
-               deadline=deadline.isoformat(), orders=out["orders"])
+               deadline=deadline.isoformat(), orders=out["orders"],
+               superseded_orders=superseded)
     led.record_cycle(t_prev, "H", last["status"], last["epoch_id"],
                      config_hash=last["config_hash"],
                      prompt_hash=last["prompt_hash"],
@@ -425,10 +485,10 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     eurusd = deps.provider.eurusd(as_of)
     commission = costs.commission_usd(eurusd, cfg.costs.commission_eur)
 
-    # 2 — H: finalise yesterday's decision (orders valid for today) --------
+    # 2 — H: the analyst's overrides on yesterday's decision --------------
     h_final = None
     if "H" in books and done["H"] not in FINAL and not led.is_halted("H"):
-        h_final = finalize_h(deps, as_of, eid)
+        h_final = apply_h_overrides(deps, as_of, eid)
 
     # 3 — settlement at the Open --------------------------------------------
     inputs: Dict[str, CostInputs] = settlement_inputs(cfg, bars, ts)
@@ -498,7 +558,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     p = exit_params(cfg)
     exits: Dict[str, Dict[str, ExitDecision]] = {}
     intraday = _intraday_exits(led, as_of)
-    for b in ("A", "B", "X"):
+    for b in ("A", "B", "X", "H"):
         if b in books and done[b] not in FINAL and not led.is_halted(b):
             exits[b] = evaluate_exits(led, b, as_of, symbols, comp, closes,
                                       p, intraday if b == "X" else set())
@@ -550,6 +610,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     nxt = deps.next_session(as_of)
     out = {"as_of": as_of, "status": "done", "epoch": eid, "books": {},
            "h_finalized": h_final}
+    b_run: Optional[BookRun] = None
     for b in books:
         if done[b] in FINAL:
             continue
@@ -557,9 +618,13 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
             led.record_cycle(as_of, b, "halted", eid, **_hashes(ident))
             out["books"][b] = "halted"
             continue
-        if b == "H":
-            continue                    # decided at the next cycle (step 2)
-        if b == "C":
+        if b == "H":                    # B's target before the gate
+            if b_run is None:
+                b_run = _b_run(led, symbols, closes, snaps["B"]["nav"],
+                               elfo, alloc, exits.get("B", {}))
+            run = BookRun("H", dict(b_run.target), dict(b_run.stance_cause),
+                          exits.get("H", {}))
+        elif b == "C":
             run = BookRun(b, dict(alloc["w_C"]), {}, {})
         elif b in ("A", "A0"):
             run = BookRun(b, dict(alloc["w_A"]), {},
@@ -573,23 +638,31 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
                          ("stance", "reason_code", "source")}
                      for t in symbols}
             run = BookRun(b, target, cause, exits.get(b, {}))
+            if b == "B":
+                b_run = run
         res = gate_book(cfg, led, run, as_of, nxt, eid, symbols, alloc,
                         comp, closes, snaps[b], day_ret[b], commission,
-                        elfo.stances if b in ("B", "X") else None)
+                        elfo.stances if b in ("B", "X", "H") else None)
         if res["kill_switch"]:
             led.halt(b, "kill_switch", as_of)
             led.record_risk_event(as_of, b, "kill_switch", "",
                                   {"drawdown": snaps[b]["drawdown"]})
         if commission is None:
             led.record_risk_event(as_of, b, "no_fx_rate", "", None)
-        led.record_cycle(as_of, b, "done", eid, **_hashes(ident), detail={
+        detail = {
             "orders": res["orders"], "kill_switch": res["kill_switch"],
             "fallback": elfo.fallback if b in ("B", "X") else None,
             "g_elfo": elfo.g if b in ("B", "X") else None,
             "elfo_global": elfo.global_decision if b == "B" else None,
             "elfo_summary": elfo.summary if b == "B" else None,
             "stances": elfo.stances if b == "B" else None,
-            "excluded": excluded if b == "B" else None})
+            "excluded": excluded if b == "B" else None}
+        if b == "H":                    # only H's record carries it
+            detail["divergent"] = divergent_assets(
+                elfo.stances, run.target, alloc["w_A"],
+                cfg.review.divergence_beta)
+        led.record_cycle(as_of, b, "done", eid, **_hashes(ident),
+                         detail=detail)
         out["books"][b] = "done"
         if b == "B":
             beta = cfg.review.divergence_beta
@@ -613,16 +686,13 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
                                    "w_b": run.target[t],
                                    "w_a": alloc["w_A"][t]}})
             out["divergent"] = div
-    if "H" in books and done["H"] not in FINAL and not led.is_halted("H"):
-        led.record_cycle(as_of, "H", "done", eid, **_hashes(ident), detail={
-            "pending_h": {"stances": elfo.stances, "g": elfo.g,
-                          "divergent": out.get("divergent", [])}})
-        out["books"]["H"] = "pending"
 
     # 9 — EOD review items ---------------------------------------------------
     held_any = {t for b in books for t, q in led.positions(b).items()
                 if q["qty"] > 0}
     for b, decs in sorted(exits.items()):
+        if b == "H":                    # H's exits are B's (no review item)
+            continue
         for t, d in sorted(decs.items()):
             if d.kind in (PROTECTIVE, "target_exit"):
                 items.append({"type": d.kind, "ticker": t, "held": True,

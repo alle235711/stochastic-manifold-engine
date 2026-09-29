@@ -1,237 +1,256 @@
-# Elfo DSS v2 — report finale (Fasi 0–7)
+# Elfo DSS v2 — report finale
 
-## Stato
+> Sistema di ricerca e supporto decisionale su portafogli simulati. Non esegue ordini reali e non fornisce raccomandazioni personalizzate.
 
-**Branch:** `claude/elfo-dss-v2`, creato da `claude/execution-agent` @ `47339a4` (Elfo v1). Un commit per fase più il commit finale, tutti pushati. Nessuna PR, nessun merge, nessun force-push.
+Tutti i numeri di questo documento sono generati dallo script `backend/agent/diagnostics/v2/final_metrics.py` a partire dagli archivi del trial replay rieseguito dopo la correzione del book H e dagli output dei test; nessun numero è scritto a mano.
 
-**Che cosa c'è.** Un sistema di supporto decisionale su **portafogli simulati**, che non esegue ordini reali e non produce raccomandazioni personalizzate:
-- **Daemon separato** con due orologi: EOD giornaliero e sentinella oraria. `server.py` e i suoi scheduler non sono stati toccati.
-- **Universo:** 107 titoli (S&P 100 + DEFAULT_BASKET, filtri ADR-09) congelati per l'epoca v2.
-- **Sei book da 1.000.000 USD simulati:** C, A, B, A0, X, H.
-- **Uscite trasparenti** nel Risk Gate e **cascata decisionale** persistita per ogni (ciclo, book, asset).
-- **Elfo v2 a due stadi:** una chiamata globale, poi chunk da 20 id anonimi.
-- **Coda di revisione** con priorità deterministica e **book H** dell'analista.
-- **Bridge verso l'Advisor:** modalità aggiuntiva dell'unico servizio Gemini, con contesto in sola lettura e validatore di grounding.
-- **Nuova interfaccia `/agent`**, con glossario come fonte unica.
+- Comando: `../venv/bin/python -m agent.diagnostics.v2.final_metrics report --run data/replay_v2/trial-5d00d41f2b65-60 --previous data/replay_v2/trial-5d00d41f2b65-60.pre_hfix --superseded data/replay_v2/trial-5d00d41f2b65-60.run1_superseded --replay-log data/replay_v2/trial-5d00d41f2b65-60.rerun.log --pytest data/replay_v2/closure/final_pytest.txt --jest data/replay_v2/closure/final_jest.txt --flake8 data/replay_v2/closure/final_flake8.txt --out ../docs/agent_v2/FINAL_REPORT.md --json data/replay_v2/closure/final_metrics.json` (da `backend/`)
+- SHA-256 dello script: `6319c68d7cb4f37349a79d2845e63e4f5e9eb9107aa603f7be83d9bb3c98450f`
+- Generato: 2026-09-29T11:27:34+00:00
+- Report delle fasi 0–7: `docs/agent_v2/phase*_report.md`; versione precedente di questo report (sintesi delle fasi) al commit `cd9ef72`
 
-**Invarianti di neutralità e fedeltà:** tutti verificati da test automatici (tabella sotto).
-
-**Limite principale:** questa macchina non ha GPU né Ollama. Il modello reale dell'Elfo **non è stato valutato**: la suite gira con un backend mock a regole, che verifica la macchina di misura e non l'Elfo. Fino al fingerprint fissato sulla macchina con GPU, il book B va in fallback HOLD.
-
-## Sintesi per fase
-
-| Fase | Commit | Contenuto | Esito |
-|---|---|---|---|
-| 0 | `ad1cf3b` | Baseline, audit v1, universo candidato, profilazione, fattibilità intraday, inventari | 107/109 ammessi; T_EOD proiettato 18 min con P = 1, quindi calcolo completo; 60m disponibili (730 sedute) |
-| 1 | `3140d95` | Chiusura v1, config e universo v2, cache di mercato, motore a stadi | v1 senza dati (0 sedute); N4 verificato; T_EOD 651 s (P = 2) e 557 s (P = 4) |
-| 2 | `f5fddec` | Uscite, Risk Gate v2, cascata, ciclo v2 | cricchetto su 10k traiettorie; ammissibilità su 10k casi; F1; primo passaggio contro MC |
-| 3 | `350565a` | Fast-Pulse, coda di revisione, book X, calibrazione | tasso di allarme GBM dentro l'IC; N1 byte-identico; calibrazione reale z* 5,01 |
-| 4 | `8bed4d6` | Prompt v2, governor v2, eval v2, GATE 2 | mock sopra tutte le soglie; protocollo congelato; epoca aperta |
-| 5 | `741df1f` | Coda di revisione, Context Provider, bridge verso l'Advisor, route | N2, N3, F2 verificati |
-| 6 | `aed1f49` | AgentMonitorPage v2 e glossario | frontend 68/68, build CI pulita |
-| 7 | `f7a9767` | Daemon v2, replay di prova, documentazione | replay di prova di 60 sedute reali completo; suite 845 superati con i soli fallimenti preesistenti |
-
-I dettagli sono nei report di fase `phase0_report.md` … `phase6_report.md`.
-
-## Fase 7: integrazione, replay, documentazione
-
-**Daemon v2** (`agent/daemon.py`, aggiunte; la CLI v1 è invariata e i suoi 9 test sono verdi).
-
-`python -m agent.daemon --v2` avvia un solo `BlockingScheduler` con `ThreadPoolExecutor(2)` e quattro job, ciascuno con `max_instances = 1`:
-
-| Job | Orario (New York) | Cosa fa |
-|---|---|---|
-| EOD | lun–ven 17:30 | aggiornamento della cache (daily + 60m) e ciclo v2 sotto `filelock` sul ledger |
-| pulse | lun–ven 10:33–15:33 | aggiornamento 60m e Fast-Pulse |
-| calibrazione | sabato 10:00 | calibrazione settimanale del pulse |
-| heartbeat | ogni 60 s | battito nel ledger v2 |
-
-- Ogni job apre connessioni proprie con `busy_timeout` = 5000 ms, quindi EOD e pulse possono girare in parallelo.
-- **CLI:** `--once [--as-of]`, `--pulse-once`, `--calibrate DATE`, `--rearm BOOK`. Con `"enabled": false` il processo esce con 0.
-- È disponibile l'unità systemd `deploy/systemd/quantdesk-agent-v2.service`.
-- **Test** (`test_agent_v2_daemon.py`, 3):
-  - job e trigger, compreso il passaggio all'ora legale;
-  - un EOD completo su dati sintetici con l'Elfo mock;
-  - un secondo EOD concorrente rifiutato dal `filelock`;
-  - `busy_timeout`; CLI disabilitata e riarmo.
-
-**Replay v2** (`agent/replay_v2.py`) e **report del protocollo v2** (`agent/report_v2.py`).
-- Stesso codice del live (`run_cycle_v2`, `run_pulse`) su una copia congelata e indicizzata per contenuto della cache di mercato, con asserzioni anti look-ahead.
-- La rough volatility si calcola una sola volta per ticker e si tronca per seduta (D8 della v1). Le 107 esecuzioni complete e i punti di riferimento GAP_Z sono pre-calcolati in un pool `spawn`.
-- **Ripristinabile:** cicli, pulse e calibrazioni sono idempotenti.
-- Smoke di CI: `test_agent_v2_replay.py`, 2 test.
-
-### Replay di prova (eseguito)
-
-`python -m agent.replay_v2 trial --sessions 60 --snapshot 5d00d41f2b657b5f`, su dati reali.
-- **Snapshot:** cache di mercato congelata, SHA-256 `5d00d41f2b657b5f…`, daily fino al 2026-09-28.
-- **Periodo:** ultime 60 sedute (2026-07-06 → 2026-09-28), tutti e sei i book, strato intraday attivo.
-- **Elfo:** backend **mock a regole** (qui non c'è Ollama). **Il replay verifica la macchina, non l'Elfo:** i rendimenti di B e l'endpoint primario non hanno valore statistico.
+## 1. Identificazione
 
 | Voce | Valore |
 |---|---|
-| Sedute | 60/60 `done` |
-| Tempo totale | 1.638 s: pre-calcolo 911 s (107 rough complete + 795 gap di riferimento, 5 worker), poi circa 12 s per seduta (EOD + pulse) |
-| Strato intraday | 59 sedute con pulse (la prima non ha un EOD precedente), 354 run orari (6 barre chiuse per seduta, dalle 10:30 alle 15:30), 13 calibrazioni settimanali con z* fra 4,96 e 5,11 |
-| Eventi pulse | 493 `protective_breach_intraday`, 117 `target_reached_intraday`, 56 `shock_down`, 51 `breakout_up`, 2 `systemic_pulse` |
-| Uscite (livelli) | 388 trigger protettivi, 45 obiettivi, 1.779 sedute di cooldown (su tutti i book con uscite) |
-| Uscite eseguite | A 96 e B 94 all'apertura, slippage medio rispetto al livello −1,03% e −1,08%; X 93 intraday (−1,42%) e 26 all'apertura |
-| Chiamate LLM | 390, tutte valide al primo tentativo (mock): 1 globale + ⌈eleggibili/20⌉ chunk, cioè 7 chiamate in 30 sedute e 6 nelle altre 30 (asset esclusi per uscita o cooldown: da 0 a 24 per seduta) |
-| Cascata | 38.413 record; residuo F1 massimo 1,7e-18 |
-| Book H | identico a B in ogni seduta: nessuna azione dell'analista, test H − B "degenerate" |
+| Epoca | `d0fa196e7c14ebd2` (aperta il 2026-07-06; epoche nel ledger: 1) |
+| Protocollo v2 | `ffc74339adbf0e161296a32b0d9440a6012c5c1db13c21cb00c5d266867bb061` (coincide con l'epoca) |
+| Config (hash d'epoca) | `4ee0f80b8598b3e12207ac3c950184a06c7add1e00c013a3d3c0e1a5cdde8b70` (coincide con epoca e manifest) |
+| Universo | `310cc841711dfc05cbb0f5b3e289bdeeb8cb29e7e12eb7cf6dba6afbc90686bf`, 107 ticker (coincide) |
+| Prompt globale | `a8b9f4562bb90e2a3062ad170ff23eefd733274051b6ae1aebea15e36ad27112` (coincide) |
+| Prompt asset | `5051587b10223ea137f779c4e829f97fd6cde6ae282fd6d5204ca9e5271a2f9c` (coincide) |
+| Fingerprint del modello LLM | `None` nell'epoca; backend del replay `mock-rules-v2|mock` (Elfo simulato a regole) |
+| Commit | `cd9ef72` (Record the Phase 7 commit in the v2 progress log and final report) più la correzione del book H in `backend/agent/cycle_v2.py` (SHA-256 `41f18ed27509f3d970653bd2af9354667f3eed0c21975a4c1e9cbcefbebe2aea`) e il filtro del glossario in `backend/services/elfo_context.py`, inclusi nel commit di chiusura con tag `elfo-dss-v2.0` |
+| Finestra del replay | 2026-07-06 – 2026-09-28, 60 sedute (esiti: done 60) |
+| Snapshot di mercato | `5d00d41f2b657b5f` (SHA-256 `d878073f0a8931b4d309b5a7f2395661c6ca0ef92ab58c59b640f5e3c78131fe`) |
+| Seed | epoca 3506051438 (anonimizzazione); LLM 20260928 |
 
-**NAV finali:** C 983.927, A 978.382, B 976.156, A0 980.482, X 973.663, H 976.156 USD.
+*Sorgente: tabella `epochs` e `llm_calls` del ledger del run, `manifest.json`, SHA-256 dei file del repository, `git`.*
 
-**Endpoint primario** (solo per verificare la macchina): media di d = r_B − r_A pari a −4,2e-5, SE HAC 1,6e-4, p = 0,60 su T = 59. Report completo: `phase7_trial_report.md`; manifest: `phase7_trial_manifest.json`.
+## 2. Book
 
-Il primo run ha rivelato un errore nella finalizzazione di H: la commissione usava il cambio EUR/USD della seduta successiva, e un trade al limite del minimo divergeva da B. H ora usa il cambio della seduta della decisione, il test sintetico verifica H = B esattamente e il replay è stato rieseguito da zero.
+| Book | Sedute | NAV finale (NAV₀ = 1) | Rendimento cumulato | Volatilità annualizzata | Max drawdown | Turnover medio one-way per ciclo | Ordini (eseguiti) | Costi totali (bps del NAV₀) | Uscite protettive | Uscite su obiettivo | Slippage medio da gap, uscite protettive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| C | 60 | 0,983927 | -1,61% | 6,31% | 3,72% | 2,56% | 2541 (2527) | 179,7 | 0 | 0 | — (n = 0) |
+| A | 60 | 0,978382 | -2,16% | 5,30% | 3,31% | 3,92% | 2722 (2671) | 232,0 | 96 | 12 | -1,03% (n = 96) |
+| B | 60 | 0,976156 | -2,38% | 3,47% | 2,47% | 3,71% | 2291 (2217) | 199,4 | 94 | 11 | -1,08% (n = 94) |
+| A0 | 60 | 0,980482 | -1,95% | 6,01% | 3,90% | 3,21% | 3115 (3063) | 223,8 | 0 | 0 | — (n = 0) |
+| X | 60 | 0,973663 | -2,63% | 3,42% | 2,63% | 3,84% | 2328 (2235) | 193,2 | 119 (di cui 93 intraday) | 11 | -0,37% (n = 26); intraday -1,42% (n = 93) |
+| H | 60 | 0,976156 | -2,38% | 3,47% | 2,47% | 3,71% | 2291 (2217) | 199,4 | 94 | 11 | -1,08% (n = 94) |
 
-### Comandi per il replay completo (NON lanciato)
+*Sorgente: `nav_snapshots`, `fills`, `orders`, `exit_fills` e `books` del ledger del run. Unità: NAV normalizzato al NAV iniziale (1.000.000 USD); rendimenti, volatilità (√252 × deviazione standard dei rendimenti giornalieri), drawdown e turnover in % del NAV; turnover one-way = ½ Σ|quantità × prezzo di fill| della seduta / NAV della seduta precedente, media sulle sedute; costi = commissioni + slippage dei fill, in bps del NAV iniziale; slippage delle uscite relativo al livello di uscita (negativo = eseguito sotto il livello). Gli ordini includono quelli dell'ultimo ciclo, validi per la seduta successiva alla finestra.*
 
-Da `backend/`:
+## 3. Differenze fra book
 
-```bash
-../venv/bin/python -m agent.data.market_cache refresh --h60      # cache aggiornata
-../venv/bin/python -m agent.replay_v2 snapshot                    # congela → <SHA>
-# sulla macchina con GPU, dopo agent.llm.setup --create --pin e l'eval reale:
-../venv/bin/python -m agent.replay_v2 run --snapshot <SHA> --from 2023-01-04 --backend ollama --intraday
-../venv/bin/python -m agent.report_v2 --ledger data/replay_v2/<RUN_ID>/ledger.db
-# variante senza GPU (verifica della macchina, non dell'Elfo):
-../venv/bin/python -m agent.replay_v2 run --snapshot <SHA> --from 2023-01-04 --backend mock --intraday
-```
+**Queste cifre sono operative e non inferenziali**: la finestra di prova è breve, l'Elfo è simulato a regole e l'endpoint primario si valuta solo sulla finestra pre-registrata del protocollo v2.
 
-- **Finestre:** il daily copre dal 2023-01-04 (935+ sedute); lo strato intraday si attiva solo dove esistono barre 60m, circa dal novembre 2023. La calibrazione ha bisogno di almeno 60 sedute di storia 60m.
-- **Durata stimata su questa macchina** (estrapolata dal replay di prova): pre-calcolo circa 30–40 min (107 rough complete e circa 1.700 punti GAP_Z; nella prova 795 punti più le 107 rough hanno richiesto 911 s), poi circa 12 s per seduta, cioè circa 3 h per 940 sedute, più la latenza dell'LLM (6–7 chiamate per seduta, p95 ≤ 60 s).
-- **Ripresa:** si rilancia lo stesso comando; SIGINT e SIGTERM terminano la seduta in corso.
+| Differenza | T | media di d_t (bps/seduta) | SE HAC Newey–West (bps) | lag | t | max |d_t| | sedute con d_t ≠ 0 |
+|---|---|---|---|---|---|---|---|
+| B − A (Elfo, endpoint primario) | 59 | -0,417 | 1,634 | 3 | -0,26 | 3,85e-03 | 59 |
+| A − C (segnali deterministici) | 59 | -0,980 | 1,458 | 3 | -0,67 | 3,17e-03 | 59 |
+| A − A0 (regole di uscita) | 59 | -0,379 | 1,242 | 3 | -0,31 | 2,32e-03 | 53 |
+| X − B (esecuzione intraday, ombra) | 59 | -0,434 | 0,204 | 3 | -2,13 | 7,89e-04 | 54 |
+| H − B (analista) | 59 | +0,000 | 0,000 | 3 | non definita (d_t ≡ 0) | 0 | 0 |
 
-## Test
+H − B è **esattamente 0**: 0 sedute su 59 con d_t ≠ 0, max |d_t| = 0.
 
-**Suite backend completa** (`pytest tests/ --continue-on-collection-errors`, 10 min 49 s; output in `final_pytest.txt`):
+*Sorgente: `agent.report.book_returns` e `hac_mean_test` (lag ⌊4 (T/100)^(2/9)⌋) sui NAV del ledger del run. d_t = r_x,t − r_y,t giornaliero.*
 
-| Voce | Baseline (Fase 0) | Finale |
-|---|---|---|
-| Superati | 731 | **845** |
-| Falliti | 5 | **5, gli stessi** |
-| Saltati | 1 (`ollama`) | 3 (`ollama` v1, `ollama` v2, `slow`) |
-| xfail / xpass | 2 / 2 | 2 / 2 |
-| Errori di raccolta | 1 (`test_quant_api`) | 1, lo stesso |
+## 4. Risk Gate e cascata decisionale
 
-**Fallimenti preesistenti invariati:** `test_dislocation_hunter` ×4, `test_markov_backtest` ×1, più l'errore di raccolta di `test_quant_api` (variabile d'ambiente mancante).
-- Il task indicava anche un fallimento in `test_screener_tier_c`: su questa macchina quel test **passa**, sia in baseline sia alla fine.
-- I "6 fallimenti noti" corrispondono quindi a 5 fallimenti più 1 errore di raccolta, invariati.
-- Nessun test v1 è stato modificato, a parte la riscrittura del test della pagina frontend v1, sostituita dalla v2.
+| Vincolo attivo | C | A | B | A0 | X | H |
+|---|---|---|---|---|---|---|
+| clip (w_max, liquidità) | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% |
+| cluster | 94,5% | 83,1% | 4,4% | 83,1% | 4,4% | 4,4% |
+| gross | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% |
+| volatilità | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% |
+| turnover | 3,3% | 3,3% | 8,3% | 3,3% | 8,3% | 8,3% |
+| de-risk (portafoglio corrente fuori da K) | 43,3% | 13,3% | 0,0% | 31,7% | 0,0% | 0,0% |
+| uscite o cooldown | 0,0% | 8,8% | 8,6% | 0,0% | 8,7% | 8,6% |
+| trade minimo | 61,0% | 46,9% | 52,4% | 52,1% | 52,0% | 52,4% |
+| partecipazione | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% |
+| arrotondamento | 8,1% | 0,0% | 0,0% | 7,0% | 0,0% | 0,0% |
+| perdita giornaliera | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% |
+| kill switch | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% | 0,0% |
+| nessun vincolo | 1,2% | 6,7% | 31,1% | 5,2% | 31,1% | 31,1% |
+| record (book × asset × ciclo) | 6420 | 6420 | 6420 | 6420 | 6420 | 6420 |
 
-**Da dove vengono i 114 superati in più:**
-- **92** test nuovi della v2 (94 raccolti, di cui 2 saltati: `slow` e `ollama`) in 12 file:
+Residuo massimo dell'invariante F1 (|w_core + Σ δ − w_final|) su 38520 record: 1,73e-18 (tolleranza 1e-12); coerenza passo per passo della cascata: 8,67e-19.
 
-| File | Test |
-|---|---|
-| `test_agent_v2_config` | 19 |
-| `test_agent_v2_market_cache` | 7 |
-| `test_agent_v2_engine` | 5 + 1 `slow` |
-| `test_allocation_exits_v2` | 12 |
-| `test_agent_v2_cycle` | 6 |
-| `test_pulse_v2` | 5 |
-| `test_agent_v2_pulse` | 7 |
-| `test_agent_v2_elfo` | 9 + 1 `ollama` |
-| `test_agent_v2_review` | 4 |
-| `test_agent_v2_advisor` | 13 |
-| `test_agent_v2_daemon` | 3 |
-| `test_agent_v2_replay` | 2 |
+*Sorgente: colonna `binding` di `decisions` e `waterfall` del ledger del run; frequenza = record con il vincolo attivo / record del book. Più vincoli possono essere attivi sullo stesso record.*
 
-- **22** esecuzioni in più del test strutturale v1 `test_structural_paper_trading_only` (niente `ib_insync`, niente `execution.PaperBroker`), che è parametrizzato su ogni file di `agent/` e ora copre anche i 22 moduli nuovi.
-
-**Benchmark `slow`** (eseguito a parte con `RUN_SLOW=1`): T_EOD sull'universo reale, vedi Tempi.
-
-**Frontend:** 68/68 (13 suite); `CI=true yarn build` pulita, senza warning.
-
-**flake8:** pulito su tutti i file backend toccati dalla v2 (64). Fanno eccezione i soli messaggi preesistenti di `services/quant_agent.py` e `routes/quant_agent.py`, dove i conteggi sono invariati perché i file sono stati estesi solo in modo additivo.
-
-### Invarianti
-
-| Invariante | Test | Esito |
-|---|---|---|
-| N1 sentinella | `test_agent_v2_pulse.py::test_n1_protocol_books_are_byte_identical` | C, A, B, A0 e feature store byte-identici con e senza pulse |
-| N2 Advisor | `test_agent_v2_advisor.py::test_n2_…` | 50 richieste: hash di ledger, coda, intraday, cache, feature store e journal invariati |
-| N3 analista | `test_agent_v2_review.py::test_n3_…` | C, A, B, A0 e X identici; cambia solo H, e solo per i rifiuti entro le 09:00 |
-| N4 parallelismo | `test_agent_v2_engine.py::test_n4_…` | P = 0, 1 e 4 danno lo stesso hash del feature store |
-| F1 cascata | `test_allocation_exits_v2.py`, `test_agent_v2_cycle.py`; replay reale | residuo ≤ 1e-12 su 10.000 casi casuali e su tutti i record (massimo 1,7e-18 su 38.413 reali) |
-| F2 spiegazione | `test_agent_v2_advisor.py::test_f2_…` | contesto = record persistiti, campo per campo |
-
-## Tempi
+## 5. Elfo v2
 
 | Misura | Valore |
 |---|---|
-| T_EOD, universo reale di 107 ticker, cache fredda | 651 s con P = 2, 557 s con P = 4 (portatile i5-1035G1 con throttling), sotto la soglia di 30 min |
-| T_EOD con cache di calcolo calda | T1 ≈ 0,7 s (lettura più hash degli input); T2 a regime ≈ 8 s (QD 3,9 s + 2 grafi) |
-| Seduta di replay (EOD + pulse) | ≈ 12 s |
-| Calcolo di una barra del pulse, 120 ticker | 2,9 ms per 7 barre (soglia 5 s) |
-| Download | 60m per 107 ticker: 11 s (730 giorni); refresh daily completo: 23 s |
-| Calibrazione del pulse | 250 sedute × 107 ticker: 7 s |
+| Chiamate globali | 60 |
+| Chiamate a chunk | 330 |
+| Tentativi totali (chiamate + riparazioni) | 390 |
+| Riparazioni | 0 |
+| Validità al primo tentativo | 100,0% |
+| Validità finale | 100,0% |
+| Cicli con fallback globale | 0 su 60 |
+| Stance in fallback HOLD | 0 |
+| Latenza per chiamata p50 / p95 (s) | 0,000 / 0,000 |
+| Latenza per ciclo p50 / p95 (s) | 0,000 / 0,000 |
 
-## Esiti della eval v2 (backend mock)
+Distribuzione delle stance (asset × ciclo del book B):
 
-Validità 100% e 100%; regole 100% e 100%; permutazione 0%; monotonia 100% e 100%; determinismo 100%; invarianza per chunk 0%; latenza p95 0 s; ciclo di 100 asset in 0,008 s. **Modello reale non valutato** (`agent.eval.runner_v2 --backend ollama` è pronto).
+| Origine | Stance | N | Quota |
+|---|---|---|---|
+| elfo | ACCEPT | 189 | 2,9% |
+| elfo | ADD | 2 | 0,0% |
+| elfo | EXIT | 63 | 1,0% |
+| elfo | REDUCE | 5623 | 87,6% |
+| override | OVERRIDE | 543 | 8,5% |
 
-## Hash e identità
+Stance dell'Elfo alterate dal Gate (peso dopo il Gate, prima dell'arrotondamento ad azioni intere, diverso dal target della stance oltre 1e-12):
 
-| Oggetto | Valore |
+| Stance | N | alterate | quota |
+|---|---|---|---|
+| ACCEPT | 189 | 94 | 49,7% |
+| ADD | 2 | 0 | 0,0% |
+| EXIT | 63 | 1 | 1,6% |
+| REDUCE | 5623 | 3788 | 67,4% |
+| **totale** | 5877 | 3883 | 66,1% |
+
+*Sorgente: `llm_calls` (telemetria, tentativi, validità), `cycles` (dettaglio del book B: stance, fallback) e `waterfall` del book B del ledger del run. Latenze in secondi: con il backend simulato sono nulle per costruzione e non misurano un modello reale.*
+
+## 6. Calcolo
+
+| Misura | Valore |
 |---|---|
-| Protocollo v2 (congelato) | **`ffc74339adbf0e161296a32b0d9440a6012c5c1db13c21cb00c5d266867bb061`** |
-| Epoca v2 | `d0fa196e7c14ebd2`, aperta dal 2026-09-29 nel ledger live `backend/data/agent_ledger_v2.db` |
-| Config (hash d'epoca, senza `enabled`) | `4ee0f80b8598b3e12207ac3c950184a06c7add1e00c013a3d3c0e1a5cdde8b70` |
-| Universo (107) | `310cc841711dfc05cbb0f5b3e289bdeeb8cb29e7e12eb7cf6dba6afbc90686bf` |
-| Prompt globale / asset | `a8b9f456…7112` / `5051587b…2f9c` |
-| Modelfile | `f66d5d04…c7a5` (invariato) |
-| Protocollo v1 sostituito | `51e32ab0…95023` (nessuna statistica aggregata) |
-| Fingerprint del modello | `null`: fissarlo apre un'epoca successiva della v2 |
+| Durata totale del run | 1.641 s |
+| Prefill con P worker (rough completa per ticker, gap del grafo) | 955 s (calcoli: rough 107, gaps 795; serie rough: rough_full 107, rough_truncated 6420) |
+| Tempo per seduta (EOD + pulse, T1 in-process), p50 / p95 / max | 10 / 17 / 17 s su 59 intervalli |
+| P del run | cfg.compute.workers() al lancio (non registrato nel manifest): al più min(CPU 8 − 2, max 8) = 6, ridotto se la RAM libera non basta; i risultati non dipendono da P (N4) |
+| Cache di calcolo T1 | 6420 richieste, 6420 voci scritte, hit rate 0,0% (primo passaggio: la chiave dipende dalla seduta) |
+| Timeout dei worker | 0 |
+| Crash dei worker | 0 |
+| Altri ticker senza feature | 0 |
+| Errori dei modelli | 0 |
+| Benchmark Fase 1, T_EOD a cache fredda, P = 2 (2026-09-28) | 651 s (T1 567 s, T2 84 s); timeout 0, crash 0 |
+| Benchmark Fase 1, T_EOD a cache fredda, P = 4 (2026-09-28) | 557 s (T1 472 s, T2 85 s); timeout 0, crash 0 |
 
-## Comandi
+*Sorgente: `manifest.json` e log del run (durate), `created_utc` delle voci EOD della coda di revisione (orologio reale a fine seduta: differenze fra sedute consecutive), `compute.db` (voci T1), diagnostica `engine` dei record compilati di `features.db`, `docs/agent_v2/phase1_bench.jsonl` (benchmark committato, universo reale di 107 ticker). Nel replay il T_EOD per ciclo con P worker non è registrato: il pool lavora nel prefill e la T1 di seduta gira in-process.*
 
-Da `backend/`:
+## 7. Fast-Pulse
 
-```bash
-# dati
-../venv/bin/python -m agent.data.market_cache refresh --h60
-# daemon (prerequisiti: "enabled": true in agent/agent_config_v2.json, Ollama con il modello fissato)
-../venv/bin/python -m agent.daemon --v2                       # scheduler: EOD, pulse, calibrazione, heartbeat
-../venv/bin/python -m agent.daemon --v2 --once --as-of 2026-09-29
-../venv/bin/python -m agent.daemon --v2 --pulse-once
-../venv/bin/python -m agent.daemon --v2 --calibrate 2026-10-03
-../venv/bin/python -m agent.daemon --v2 --rearm B              # riarmo solo da CLI
-# epoca, valutazione, replay, report
-../venv/bin/python -m agent.epoch_v2 --as-of 2026-09-28
-../venv/bin/python -m agent.eval.runner_v2 --backend mock|ollama
-../venv/bin/python -m agent.replay_v2 snapshot | run | trial
-../venv/bin/python -m agent.report_v2 --ledger PATH
-# test
-../venv/bin/pytest tests/ -q --continue-on-collection-errors
-RUN_SLOW=1 BENCH_WORKERS=4 ../venv/bin/pytest tests/test_agent_v2_engine.py -k benchmark -s
-RUN_OLLAMA=1 ../venv/bin/pytest tests/test_agent_v2_elfo.py -m ollama
-```
+| Misura | Valore |
+|---|---|
+| Run (barre elaborate) | 354 su 59 sedute; stato: done 354 |
+| Calibrazioni settimanali | 13 |
+| Eventi | 719: breakout_up 51, protective_breach_intraday 493, shock_down 56, systemic_pulse 2, target_reached_intraday 117 |
+| Allarmi per ticker-giorno (shock_down o breakout_up) | 24 su 6313 = 0,380%; IC 95% Clopper–Pearson [0,244%, 0,565%]; α_td = 0,500% (dentro l'IC) |
+| Sedute con evento sistemico | 2 su 59; IC 95% [0,4%, 11,7%]; α_sys = 2,0% |
+| Tempo di calcolo di una barra (score_bar, 107 ticker) p50 / p95 / max | 0,71 / 1,61 / 7,01 ms su 354 barre; eventi rigenerati identici ai persistiti in 354 barre su 354 |
+| Ritardo dei dati (fine barra → elaborazione) | min 180 s, p50 9.180 s, max 18.180 s; ultima barra della seduta p50 180 s |
 
-Frontend: `cd frontend && yarn start` (pagina `/agent`), `CI=true yarn test --watchAll=false`, `CI=true yarn build`.
+*Sorgente: `pulse_runs`, `pulse_events` e `pulse_calibration` dell'intraday store del run; configurazione `pulse` (α_td, α_sys). Il tempo di calcolo è misurato dallo script rieseguendo la funzione pura `score_bar` sugli input persistiti di ogni run (riferimenti EOD, calibrazione, barre dello snapshot). Nel replay tutte le barre della seduta sono elaborate insieme alle 15:33 New York: il ritardo della prima barra è un recupero, quello dell'ultima è il ritardo di progetto; il ritardo live non è osservato (daemon non avviato).*
 
-## Punti aperti
+## 8. Coda di revisione
 
-1. **Modello reale.** Sulla macchina con GPU servono: `agent.llm.setup --create --pin` (apre un'epoca successiva della v2), la eval v2 reale (se sotto soglia si applica lo stop da protocollo e il prompt non si modifica in autonomia) e il replay completo con `--backend ollama`.
-2. **Ritardo intraday non misurato:** l'audit è avvenuto a mercato chiuso. `intraday_feasibility.py` e il `fetch_log` della cache lo misurano durante una seduta.
-3. **Daemon spento** (`"enabled": false`). L'accensione non cambia l'epoca, perché l'hash d'epoca esclude `enabled`.
-4. **Volume della coda.**
-   - Con l'Elfo mock il replay genera circa 70 divergenze per seduta, perché β = 0,0025 è basso rispetto a pesi di circa 0,5%. Il volume reale dipende dall'Elfo reale; β è in `v2_decisions` e cambiarlo apre una nuova epoca.
-   - Anche gli allarmi intraday `shock_down` e `breakout_up` sono stati circa 1,8 al giorno contro i circa 0,5 attesi in condizioni normali: nelle ultime settimane i movimenti orari sono stati più ampi della finestra di calibrazione.
-5. **z* reale ≈ 5** per le code pesanti (gap sulle trimestrali). La prima barra concentra circa il 65% della varianza giornaliera (gap overnight più prima ora).
-6. **Ticker senza barra:** come nella v1, se un solo ticker non ha la barra della seduta il ciclo è un no-op registrato (con 107 ticker il rischio cresce). Una possibile estensione è escludere il ticker con la feature `stale`.
-7. **H in ritardo di un ciclo:** la decisione di H si finalizza all'EOD successivo, prima del regolamento, con le azioni entro le 09:00. L'effetto sui fill è identico, ma l'interfaccia la mostra con un giorno di ritardo.
-8. **Contesto dell'Advisor:** con due o tre ticker il glossario è il primo elemento sacrificato dopo le liste e i book facoltativi, per stare nei 6000 token (elencato in `truncated`).
-9. **Qualità del codice e verifiche mancanti:**
-   - flake8: in `services/quant_agent.py` (23) e `routes/quant_agent.py` (13) restano i messaggi preesistenti, perché i file sono stati estesi solo in modo additivo; le righe nuove sono pulite.
-   - `yarn eslint src/` resta non funzionante (manca `eslint.config.js`, come in v1); il lint effettivo è quello di CRA in `yarn build`.
-   - La pagina non è stata vista in un browser: rendering, tooltip, drawer, chat e polling sono coperti dai test Jest.
-10. **Limiti noti dei dati e dell'universo:**
-    - bias di sopravvivenza dell'universo congelato (uguale per tutti i book);
-    - coppie quasi duplicate (GOOG e GOOGL) ed ETF sovrapposti ai titoli;
-    - chiusure straordinarie non modellate;
-    - dati Yahoo non ufficiali e rettificabili: la cache rileva le rettifiche e il replay usa snapshot congelati.
-11. **Tempi su questa macchina:** con circa 1,4 GiB di RAM disponibile, P è limitato dalla memoria (300 MiB per worker). La scalabilità da 2 a 4 worker è modesta per il throttling della CPU.
-12. **File di runtime non committati:** `.logs/*` e `backend/journal/metric_ranges.json` risultano modificati dall'app e restano fuori dai commit, come in v1.
+| Tipo | Voci | EOD | Pulse | su asset detenuti | Priorità min / mediana / max |
+|---|---|---|---|---|---|
+| breakout_up | 51 | 0 | 51 | 44 | 3,12 / 11,45 / 14,44 |
+| elfo_divergence | 4154 | 4154 | 0 | 4074 | 2,02 / 11,43 / 18,00 |
+| protective_breach_intraday | 493 | 0 | 493 | 493 | 12,00 / 12,00 / 12,00 |
+| protective_exit | 123 | 123 | 0 | 123 | 12,00 / 12,00 / 12,00 |
+| shock_down | 56 | 0 | 56 | 48 | 3,31 / 10,79 / 18,01 |
+| systemic_pulse | 2 | 0 | 2 | 0 | 3,47 / 3,84 / 4,22 |
+| target_exit | 13 | 13 | 0 | 13 | 6,00 / 6,00 / 6,00 |
+| target_reached_intraday | 117 | 0 | 117 | 117 | 6,00 / 6,00 / 6,00 |
+| **totale** | 5009 | 4290 | 719 | 4912 |  |
+
+Stati finali: new 5009. Azioni dell'analista: N/A nel replay (0 azioni registrate).
+
+*Sorgente: `review_items` e `review_actions` della coda del run; priorità = s_tipo · (1 + 2·detenuto) · min(3, m).*
+
+## 9. Test e invarianti
+
+- Suite backend: 5 failed, 850 passed, 3 skipped, 2 xfailed, 2 xpassed, 3 warnings, 1 error in 742.60s (0:12:22).
+- Fallimenti: 5 (`tests/test_dislocation_hunter.py` ×4, `tests/test_markov_backtest.py` ×1): tutti nell'elenco dei fallimenti noti, invariati; errori di raccolta: tests/test_quant_api.py (preesistente).
+- Elenco dei 6 fallimenti noti: `test_dislocation_hunter` ×4, `test_markov_backtest` ×1, `test_screener_tier_c` ×1; `test_screener_tier_c` su questa macchina: passa (come al baseline della Fase 0). L'errore di raccolta di `test_quant_api` è fuori da quell'elenco ed è presente dal baseline.
+- Conteggi: failed 5, passed 850, skipped 3, xfailed 2, xpassed 2, errors 1.
+- Frontend: test 68 passed, 68 total; suite 13 passed, 13 total.
+- flake8 sui file toccati: pulito.
+
+| Invariante | Test | Criterio | Esito |
+|---|---|---|---|
+| N1, neutralità del pulse | `tests/test_agent_v2_pulse.py::test_n1_protocol_books_are_byte_identical` | C, A, B, A0 e feature store byte-identici con e senza pulse | superato |
+| N2, neutralità dell'Advisor | `tests/test_agent_v2_advisor.py::test_n2_fifty_explanations_leave_the_databases_unchanged` | 50 spiegazioni: hash di ledger, coda, intraday, cache, feature store e journal invariati | superato |
+| N3, neutralità dell'analista | `tests/test_agent_v2_review.py::test_n3_analyst_actions_change_only_h`<br>`tests/test_agent_v2_book_h.py::test_h4_n3_protocol_books_are_unchanged_by_actions` | C, A, B, A0 e X byte-identici con e senza azioni; cambia solo H | superato |
+| N4, parallelismo | `tests/test_agent_v2_engine.py::test_n4_parallelism_does_not_change_the_feature_store` | P = 0, 1 e 4 danno lo stesso hash del feature store | superato |
+| N5, identità di H: senza override, H ≡ B bit per bit | `tests/test_agent_v2_book_h.py::test_h1_identity_without_actions`<br>`tests/test_agent_v2_book_h.py::test_h2_non_override_actions_keep_the_identity`<br>`tests/test_agent_v2_book_h.py::test_h3_a_valid_reject_changes_only_h_from_the_next_fill` | ogni record di H uguale a quello di B (id del book escluso), rendimenti uguali con ==; replay: H − B = 0 su 60 sedute su 60, record di H identici a quelli di B | superato |
+| F1, somme della cascata | `tests/test_agent_v2_cycle.py::test_waterfall_is_persisted_and_adds_up`<br>`tests/test_allocation_exits_v2.py::test_gate_with_exits_is_admissible_and_the_waterfall_adds_up`<br>`tests/test_allocation_exits_v2.py::test_waterfall_f1_on_book_stages` | residuo ≤ 1e-12 per record; replay: residuo massimo 1,73e-18 | superato |
+| F2, fedeltà della spiegazione | `tests/test_agent_v2_advisor.py::test_f2_context_equals_the_persisted_records` | contesto dell'Advisor = record persistiti, campo per campo | superato |
+
+Test del book H (closure task, Step 2):
+
+| Id | Test | Esito |
+|---|---|---|
+| T-H1 | `tests/test_agent_v2_book_h.py::test_h1_identity_without_actions` | PASSED |
+| T-H2 | `tests/test_agent_v2_book_h.py::test_h2_non_override_actions_keep_the_identity` | PASSED |
+| T-H3 | `tests/test_agent_v2_book_h.py::test_h3_a_valid_reject_changes_only_h_from_the_next_fill` | PASSED |
+| T-H4 | `tests/test_agent_v2_book_h.py::test_h4_n3_protocol_books_are_unchanged_by_actions` | PASSED |
+
+*Sorgente: output di `pytest -rA` e di `yarn test` salvati (percorsi nel comando), output di flake8.*
+
+## 10. Erratum del book H
+
+**Prima divergenza (primo trial replay, poi superato).** Ciclo 2026-07-14, asset `AMGN`, fase `gate_output`: al passo `min_trade` B passa 0,006035, H resta a 0,005697. EURUSD dei fill: 2026-07-14 → 1,1384, seduta successiva → 1,1425. Causa **(h)**: la commissione della decisione di H era convertita con l'EURUSD della seduta successiva, quindi la regola del trade minimo vedeva una soglia diversa. Corretta nel commit `f7a9767 Elfo DSS v2 Phase 7: v2 daemon, trial replay, protocol v2 report and documentation` prima del trial pubblicato.
+
+**Difetto strutturale residuo (trial pubblicato, codice precedente al fix).** 499 differenze, tutte nei cicli 2026-09-28, fasi target_before_gate, gate_output, binding, orders, exit_state: H decideva al ciclo successivo, ricalcolando il proprio target (stance applicate ai pesi correnti di H) invece di ricevere il vettore di B prima del Gate, e valutava le uscite con un ciclo di ritardo. Nell'ultimo ciclo del run i record di H mancavano; con un ciclo no-op (barra mancante), il record no-op di H nascondeva la decisione sospesa della seduta precedente, che non veniva mai eseguita (test T-H1 sul codice precedente: primo scarto nella seduta che precede il no-op). Classificazione: nessuna delle cause (a)–(h) in senso stretto. La più vicina è la **(g)** per il percorso diverso (target ricalcolato in un passaggio differito invece del vettore di B), ma il meccanismo non è un arrotondamento da 1e-16: è la decisione differita, assente nell'ultimo ciclo e persa dopo un no-op. (a), (b), (c), (d), (e) e (f) verificate ed escluse; la (h) era la causa del primo run, già corretta.
+
+**Correzione.** H riceve a ogni EOD il target di B prima del Gate, invariato, e segue la stessa funzione di Gate e lo stesso percorso di fill con il proprio stato (uscite comprese). L'override è solo un `reject` di una voce `elfo_divergence` entro le 09:00 New York della seduta successiva: al ciclo seguente, prima del fill, gli asset rifiutati ricevono w^A di quel ciclo, gli altri il target di B, e gli ordini ancora pendenti di H vengono sostituiti (quelli superati restano nel record del ciclo). Commit: quello di chiusura, tag `elfo-dss-v2.0`.
+
+**Effetto collaterale corretto (perimetro esteso con l'approvazione dell'utente).** Con i record di H presenti anche nell'ultimo ciclo, il contesto dell'Advisor supera più spesso il limite di token e perde la cascata o le uscite di alcuni book; l'estratto del glossario, calcolato prima del taglio, citava ancora quei nomi (`test_glossary_excerpt_cites_the_asset_features`). `cap_context` in `services/elfo_context.py` ora tiene nel glossario solo i nomi citati dal contesto tagliato; F2 e N2 invariati.
+
+**Esito del nuovo trial replay (2.5).** Stessi comandi, seed e snapshot. H − B = 0 esattamente su 60 sedute su 60; confronto record per record H/B: identici (30231 record di B). Hash dei record per book, run rieseguito contro run precedente al fix:
+
+| Book | nuovo run | run precedente | uguale | fasi diverse |
+|---|---|---|---|---|
+| C | `0f447406fe825bc5` | `0f447406fe825bc5` | sì | — |
+| A | `71c32098afbd0649` | `71c32098afbd0649` | sì | — |
+| B | `a5ede3e3ca26accd` | `a5ede3e3ca26accd` | sì | — |
+| A0 | `404e0bbcd54cf0d8` | `404e0bbcd54cf0d8` | sì | — |
+| X | `31e7098a2678277f` | `31e7098a2678277f` | sì | — |
+| H | `d4be44f3ca448219` | `fc11a7cd576b3d88` | no | target_before_gate, gate_output, binding, orders, exit_state, cycle_status |
+
+Altri archivi del run (colonne con l'orologio reale escluse):
+
+| Archivio | righe (nuovo) | righe (precedente) | uguale |
+|---|---|---|---|
+| features | 7236 | 7236 | sì |
+| compiled | 60 | 60 | sì |
+| t1 | 6420 | 6420 | sì |
+| ledger.features | 60 | 60 | sì |
+| ledger.epochs | 1 | 1 | sì |
+| pulse_events | 719 | 719 | sì |
+| pulse_runs | 354 | 354 | no (252 righe; campi ['n_events']) |
+| pulse_calibration | 13 | 13 | sì |
+| review_items | 5009 | 5009 | no (564 righe; campi {'detail': 564, 'input_hash': 564}; tipi {'protective_breach_intraday': 467, 'target_reached_intraday': 97}) |
+| llm_calls | 390 | 390 | sì |
+
+Book di protocollo C, A, B, A0 e X: hash dei record **identici** al run precedente al fix: la correzione è locale al book H.
+
+Archivi diversi: pulse_runs, review_items. I livelli di uscita di H esistono ora già all'EOD, quindi il pulse (che sorveglia A, B, X e H) conta anche gli eventi di prossimità di H, duplicati di quelli di B (conteggio `n_events` dei run), e li unisce nelle voci della coda (elenco `books` del dettaglio). Book di protocollo, eventi persistiti, feature, cache di calcolo e chiamate all'Elfo non cambiano.
+
+**Ledger live (2.6).** `backend/data/agent_ledger_v2.db`: epoche ['d0fa196e7c14ebd2']; righe del book H books 1, control 1, cycles 0, orders 0, fills 0, nav_snapshots 0, waterfall 0, decisions 0, exit_levels 0, positions 0; stato iniziale di H uguale a quello di B. Coda di revisione live `backend/data/agent_review.db`: assente, 0 azioni, 0 override su H. Nessun ciclo registrato per H e nessun override: non c'è storia da correggere, nessun evento `erratum` da aggiungere e nessun riallineamento necessario; il primo ciclo live userà il codice corretto.
+
+*Sorgente: `compare_books` e `book_records` di questo script sui ledger del run rieseguito, del run pubblicato con il codice precedente e del primo run; tabelle dei DB dei run; ledger e coda live aperti in sola lettura.*
+
+## 11. Limiti e passi non implementati
+
+- **Replay completo e endpoint primario** (da `backend/`):
+  1. `../venv/bin/python -m agent.replay_v2 snapshot`
+  2. `../venv/bin/python -m agent.replay_v2 run --snapshot SHA --from 2023-01-04 --backend ollama --intraday`
+  3. `../venv/bin/python -m agent.report_v2 --ledger data/replay_v2/<RUN_ID>/ledger.db` (primario: media di d_t = r_B − r_A sulle sedute successive al cutoff dell'LLM, test HAC unilaterale al 5%).
+- Il trial usa l'Elfo simulato a regole: non misura il modello reale (`agent.eval.runner_v2 --backend ollama` è pronto).
+- Validazione walk-forward ancora da eseguire.
+- M-SSA non integrato.
+- Finestra di prova di 60 sedute: statistiche operative, non inferenziali.
+
+## 12. Dichiarazione di chiusura
+
+> Con questo report l'architettura Elfo DSS v2 è formalmente chiusa. Sistema di ricerca e supporto decisionale su portafogli simulati. Non esegue ordini reali e non fornisce raccomandazioni personalizzate.

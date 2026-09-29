@@ -233,6 +233,10 @@ def cap_context(ctx: Dict[str, Any], max_tokens: int) -> Dict[str, Any]:
         if over() and len(assets) > 1:
             del assets[t]
             ctx["truncated"].append(f"assets.{t}")
+    if ctx.get("glossary"):             # only the names still cited
+        cited = cited_names(ctx)
+        ctx["glossary"] = {k: v for k, v in ctx["glossary"].items()
+                           if k in cited}
     ctx["estimated_tokens"] = estimate_tokens(ctx)
     return ctx
 

@@ -87315,3 +87315,25 @@ INFO:     127.0.0.1:58528 - "GET /api/paper/quote?ticker=SPCX HTTP/1.1" 200 OK
 2026-09-29 19:37:03,993 - ib_insync.client - ERROR - Make sure API port on TWS/IBG is open
 2026-09-29 19:37:03,993 - quant.market_data - INFO - [IBKR] unavailable ([Errno 111] Connect call failed ('127.0.0.1', 7497)) — using Yahoo fallback
 INFO:     127.0.0.1:44942 - "GET /api/paper/quote?ticker=SPCX HTTP/1.1" 200 OK
+2026-09-29 19:37:41,613 - quant.predict - INFO - [predict] pre-warmed unified cache for AAPL
+2026-09-29 19:38:03,999 - ib_insync.client - INFO - Connecting to 127.0.0.1:7497 with clientId 1...
+2026-09-29 19:38:04,000 - ib_insync.client - INFO - Disconnecting
+2026-09-29 19:38:04,000 - ib_insync.client - ERROR - API connection failed: ConnectionRefusedError(111, "Connect call failed ('127.0.0.1', 7497)")
+2026-09-29 19:38:04,001 - ib_insync.client - ERROR - Make sure API port on TWS/IBG is open
+2026-09-29 19:38:04,001 - quant.market_data - INFO - [IBKR] unavailable ([Errno 111] Connect call failed ('127.0.0.1', 7497)) — using Yahoo fallback
+INFO:     127.0.0.1:57610 - "GET /api/paper/quote?ticker=SPCX HTTP/1.1" 200 OK
+2026-09-29 19:38:41,492 - quant.predict - INFO - [predict] pre-warmed unified cache for AAPL
+2026-09-29 19:39:03,994 - ib_insync.client - INFO - Connecting to 127.0.0.1:7497 with clientId 1...
+2026-09-29 19:39:03,994 - ib_insync.client - INFO - Disconnecting
+2026-09-29 19:39:03,994 - ib_insync.client - ERROR - API connection failed: ConnectionRefusedError(111, "Connect call failed ('127.0.0.1', 7497)")
+2026-09-29 19:39:03,994 - ib_insync.client - ERROR - Make sure API port on TWS/IBG is open
+2026-09-29 19:39:03,994 - quant.market_data - INFO - [IBKR] unavailable ([Errno 111] Connect call failed ('127.0.0.1', 7497)) — using Yahoo fallback
+INFO:     127.0.0.1:33044 - "GET /api/paper/quote?ticker=SPCX HTTP/1.1" 200 OK
+2026-09-29 19:39:42,856 - quant.predict - INFO - [predict] pre-warmed unified cache for AAPL
+2026-09-29 19:40:03,993 - ib_insync.client - INFO - Connecting to 127.0.0.1:7497 with clientId 1...
+2026-09-29 19:40:03,993 - ib_insync.client - INFO - Disconnecting
+2026-09-29 19:40:03,993 - ib_insync.client - ERROR - API connection failed: ConnectionRefusedError(111, "Connect call failed ('127.0.0.1', 7497)")
+2026-09-29 19:40:03,993 - ib_insync.client - ERROR - Make sure API port on TWS/IBG is open
+2026-09-29 19:40:03,993 - quant.market_data - INFO - [IBKR] unavailable ([Errno 111] Connect call failed ('127.0.0.1', 7497)) — using Yahoo fallback
+INFO:     127.0.0.1:34992 - "GET /api/paper/quote?ticker=SPCX HTTP/1.1" 200 OK
+2026-09-29 19:40:43,726 - quant.predict - INFO - [predict] pre-warmed unified cache for AAPL

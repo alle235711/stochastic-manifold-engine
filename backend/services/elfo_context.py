@@ -86,29 +86,38 @@ def load_glossary(path: Path = GLOSSARY_PATH) -> Dict[str, Any]:
         return {}
 
 
-def _names_in(obj: Any, acc: Set[str]) -> None:
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            acc.add(str(k))
-            _names_in(v, acc)
-    elif isinstance(obj, list):
-        for v in obj:
-            _names_in(v, acc)
-    elif isinstance(obj, str):
-        acc.add(obj)
+def cited_names(ctx: Dict[str, Any]) -> Set[str]:
+    """Names the explanation can cite: the assets' features, stance, reason
+    code and evidence, exit kinds, the waterfall steps that moved the
+    weight, pulse event and review item types, the global features and
+    regime."""
+    out: Set[str] = set()
+    g = ctx.get("global") or {}
+    out |= set((g.get("features") or {}).keys())
+    if g.get("regime"):
+        out |= {g["regime"], "GROSS_MULTIPLIER"}
+    for a in (ctx.get("assets") or {}).values():
+        out |= set((a.get("features") or {}).keys())
+        st = a.get("stance") or {}
+        out |= {x for x in (st.get("stance"), st.get("reason_code")) if x}
+        out |= set(st.get("evidence") or [])
+        for w in (a.get("waterfall") or {}).values():
+            out |= {x["step"] for x in w["steps"] if x["delta"] != 0}
+        out |= {e["kind"] for e in (a.get("exits") or {}).values()
+                if e.get("kind")}
+        out |= {e["type"] for e in a.get("pulse_events") or []}
+        out |= {i["type"] for i in a.get("review") or []}
+    out |= {i["type"] for i in ctx.get("review_top") or []}
+    return out
 
 
 def glossary_excerpt(ctx: Dict[str, Any], glossary: Dict[str, Any]
                      ) -> Dict[str, Any]:
-    names: Set[str] = set()
-    _names_in(ctx, names)
+    """Label and definition of every cited name with a glossary entry."""
     entries = glossary.get("entries", glossary)
-    out = {}
-    for k in sorted(names & set(entries)):
-        e = entries[k]
-        out[k] = {f: e.get(f) for f in ("label", "what", "howToRead",
-                                        "unit") if e.get(f)}
-    return out
+    return {k: {"label": entries[k].get("label"),
+                "what": entries[k].get("what")}
+            for k in sorted(cited_names(ctx) & set(entries))}
 
 
 # ── context ──────────────────────────────────────────────────────────────

@@ -810,3 +810,138 @@ export async function postAgentHalt(book, confirm) {
     );
     return data;
 }
+
+
+// ---------------------------------------------------------------------------
+// Elfo DSS v2 — decision-support views of the simulated books (read-only
+// GETs on the v2 archives) plus the two mutations: the analyst's action on a
+// review item and the HALT of a v2 book. The explanation stream goes to the
+// single Gemini service (/quant-agent/elfo-ask) and never alters a decision.
+// ---------------------------------------------------------------------------
+
+export async function fetchAgentV2Overview() {
+    const { data } = await axios.get(`${API}/agent/v2/overview`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentV2Universe(asOf) {
+    const { data } = await axios.get(`${API}/agent/v2/universe`, {
+        params: asOf ? { as_of: asOf } : {},
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentV2Nav() {
+    const { data } = await axios.get(`${API}/agent/v2/nav`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentReviewQueue({ status, since } = {}) {
+    const params = {};
+    if (status) params.status = status;
+    if (since) params.since = since;
+    const { data } = await axios.get(`${API}/agent/review-queue`, { params, timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+/** action ∈ acknowledge | accept | reject | note */
+export async function postAgentReviewAction(id, action, note) {
+    const { data } = await axios.post(
+        `${API}/agent/review-queue/${encodeURIComponent(id)}/action`,
+        { action, note: note || null },
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+export async function fetchAgentAssetExplain(ticker, { asOf, book = "B" } = {}) {
+    const params = { book };
+    if (asOf) params.as_of = asOf;
+    const { data } = await axios.get(
+        `${API}/agent/assets/${encodeURIComponent(ticker)}/explain`,
+        { params, timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+export async function fetchAgentPulse(since) {
+    const { data } = await axios.get(`${API}/agent/pulse`, {
+        params: since ? { since } : {},
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentExits(book) {
+    const { data } = await axios.get(`${API}/agent/exits`, {
+        params: book ? { book } : {},
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentMeta() {
+    const { data } = await axios.get(`${API}/agent/meta`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+/** Halt one v2 book (the backend accepts only confirm === "HALT"). */
+export async function postAgentHaltV2(book, confirm) {
+    const { data } = await axios.post(
+        `${API}/agent/halt`,
+        { book, confirm, epoch: "v2" },
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+/**
+ * Stream the Advisor's explanation of the Elfo's proposals (SSE). Calls
+ * onEvent({type: context|delta|grounding|done|error, ...}) for every frame.
+ * Returns an AbortController so the caller can cancel.
+ */
+export function streamElfoAsk({ question, history = [], asOf }, onEvent) {
+    const ctrl = new AbortController();
+    (async () => {
+        try {
+            const res = await fetch(`${API}/quant-agent/elfo-ask`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+                body: JSON.stringify({ question, history, as_of: asOf || null }),
+                signal: ctrl.signal,
+            });
+            if (!res.ok || !res.body) {
+                const detail = await res.text().catch(() => "");
+                onEvent({ type: "error", message: detail || `HTTP ${res.status}`, status: res.status });
+                return;
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = "";
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const frames = buf.split("\n\n");
+                buf = frames.pop() || "";
+                for (const frame of frames) {
+                    const line = frame.split("\n").find((l) => l.startsWith("data:"));
+                    if (!line) continue;
+                    const payload = line.slice(5).trim();
+                    if (!payload) continue;
+                    try {
+                        onEvent(JSON.parse(payload));
+                    } catch {
+                        // ignore malformed frame
+                    }
+                }
+            }
+        } catch (err) {
+            if (err.name !== "AbortError") {
+                onEvent({ type: "error", message: err.message || "stream failed" });
+            }
+        }
+    })();
+    return ctrl;
+}

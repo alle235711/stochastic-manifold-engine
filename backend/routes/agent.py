@@ -28,6 +28,7 @@ router = APIRouter(prefix="/agent", tags=["agent"])
 class HaltRequest(BaseModel):
     book: str
     confirm: str
+    epoch: Optional[str] = None          # "v2": a book of the v2 ledger
 
 
 @router.get("/status")
@@ -65,6 +66,9 @@ async def agent_halt(req: HaltRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=400,
                             detail='confirm must be exactly "HALT"')
     try:
+        if req.epoch == "v2":
+            return await asyncio.to_thread(readonly_v2.halt_v2, req.book,
+                                           load_config_v2())
         return await asyncio.to_thread(readonly.halt, req.book)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

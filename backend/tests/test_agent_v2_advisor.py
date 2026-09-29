@@ -335,3 +335,28 @@ def test_json_contract_of_the_v2_routes(env, app):
     assert meta["thresholds"]["exits"]["k_s"] == 2.5
     assert meta["thresholds"]["pulse"]["z_star"] == 3.0
     assert meta["disclaimer"].startswith("Sistema di ricerca")
+
+
+def test_halt_of_a_v2_book(env, app):
+    r = app.post("/api/agent/halt", json={"book": "X", "confirm": "HALT",
+                                          "epoch": "v2"})
+    assert r.status_code == 200 and r.json() == {"book": "X",
+                                                 "halted": True,
+                                                 "epoch": "v2"}
+    assert env["deps"].ledger.is_halted("X")
+    assert app.post("/api/agent/halt", json={
+        "book": "Q", "confirm": "HALT", "epoch": "v2"}).status_code == 404
+    assert app.post("/api/agent/halt", json={
+        "book": "X", "confirm": "halt", "epoch": "v2"}).status_code == 400
+    env["deps"].ledger.rearm("X")                     # CLI only in real life
+
+
+def test_glossary_excerpt_cites_the_asset_features(env):
+    from services.elfo_context import cited_names
+    ctx = build_context("REDUCE su AAA?", env["cfg"], env["paths"])
+    assert "glossary" not in ctx["truncated"]
+    g = ctx["glossary"]
+    assert {"S_H", "VOL_H", "ILLIQ"} <= set(g)
+    assert set(g) <= cited_names(ctx)
+    assert all(set(e) == {"label", "what"} and e["what"] for e in g.values())
+    assert ctx["estimated_tokens"] <= env["cfg"].advisor.max_context_tokens

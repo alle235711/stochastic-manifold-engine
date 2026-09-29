@@ -1,0 +1,5286 @@
+{
+ "overview": {
+  "disclaimer": "Sistema di ricerca e supporto decisionale su portafogli simulati. Non esegue ordini reali e non fornisce raccomandazioni personalizzate.",
+  "enabled": false,
+  "heartbeat": {
+   "id": 1,
+   "ts": "2026-09-29T21:31:00+00:00",
+   "pid": 4242,
+   "as_of": "2024-10-31",
+   "note": "alive",
+   "age_s": 42
+  },
+  "epoch": {
+   "epoch_id": "86a5ba02cf664ba4",
+   "model_fingerprint": null,
+   "prompt_hash": "5051587b10223ea137f779c4e829f97fd6cde6ae282fd6d5204ca9e5271a2f9c",
+   "compiler_version": "compiler-v1",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "seed": 2259008002,
+   "opened_as_of": "2024-10-24",
+   "params": {
+    "compiler_version": "compiler-v1",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "cost_bps": 115.0,
+    "epoch": "v2",
+    "model_fingerprint": null,
+    "prompt_assets_hash": "5051587b10223ea137f779c4e829f97fd6cde6ae282fd6d5204ca9e5271a2f9c",
+    "prompt_global_hash": "a8b9f4562bb90e2a3062ad170ff23eefd733274051b6ae1aebea15e36ad27112",
+    "protocol_hash": "ffc74339adbf0e161296a32b0d9440a6012c5c1db13c21cb00c5d266867bb061",
+    "universe_hash": "a7f9511debf907211df92fe7f9b1d864258901a6aad0abdce47068a20b75b6b4"
+   }
+  },
+  "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+  "protocol": {
+   "file": "agent/protocol/elfo_protocol_v2.json"
+  },
+  "last_eod": {
+   "as_of": "2024-10-31",
+   "books": {
+    "A": "done",
+    "A0": "done",
+    "B": "done",
+    "C": "done",
+    "H": "done",
+    "X": "done"
+   }
+  },
+  "last_pulse": {
+   "session": "2024-10-30",
+   "bar_end": "2024-10-30 19:30:00",
+   "run_utc": "2024-10-30T19:33:00+00:00",
+   "status": "done",
+   "n_scored": 12,
+   "n_events": 9,
+   "calibration_version": "test-cal",
+   "reference_as_of": "2024-10-29",
+   "delay_s": 180.0,
+   "breadth": null,
+   "detail": {
+    "new_events": 6,
+    "x_fills": [],
+    "review_items": 6
+   }
+  },
+  "data": {
+   "available": true,
+   "last_daily": "2024-11-01",
+   "last_h60_end_utc": "2024-10-30 20:00:00",
+   "data_missing": [],
+   "last_fetch": []
+  },
+  "halts": {
+   "C": {
+    "halted": false,
+    "reason": null
+   },
+   "A": {
+    "halted": false,
+    "reason": null
+   },
+   "B": {
+    "halted": false,
+    "reason": null
+   },
+   "A0": {
+    "halted": false,
+    "reason": null
+   },
+   "X": {
+    "halted": false,
+    "reason": null
+   },
+   "H": {
+    "halted": false,
+    "reason": null
+   }
+  },
+  "global": {
+   "regime": "RISK_ON",
+   "gross_multiplier": 1.0,
+   "summary": "Decisione deterministica: regime RISK_ON, moltiplicatore 1.",
+   "fallback": null,
+   "features": {
+    "GAP_Z": {
+     "label": null,
+     "name": "GAP_Z",
+     "reliable": null,
+     "se": null,
+     "status": "unavailable",
+     "tag": null,
+     "unit": "z",
+     "value": null
+    },
+    "MODE_STRESS": {
+     "label": "low",
+     "name": "MODE_STRESS",
+     "reliable": true,
+     "se": null,
+     "status": "ok",
+     "tag": null,
+     "unit": "probability",
+     "value": 0.0
+    }
+   }
+  },
+  "books": [
+   {
+    "book": "C",
+    "last": {
+     "as_of": "2024-10-31",
+     "nav": 992562.5002811897,
+     "nav_norm": 0.9925625002811896,
+     "drawdown": 0.007948761715866892
+    },
+    "status": "done",
+    "halted": false
+   },
+   {
+    "book": "A",
+    "last": {
+     "as_of": "2024-10-31",
+     "nav": 992562.5002811897,
+     "nav_norm": 0.9925625002811896,
+     "drawdown": 0.007948761715866892
+    },
+    "status": "done",
+    "halted": false
+   },
+   {
+    "book": "B",
+    "last": {
+     "as_of": "2024-10-31",
+     "nav": 993436.8206588869,
+     "nav_norm": 0.9934368206588869,
+     "drawdown": 0.007159050515919696
+    },
+    "status": "done",
+    "halted": false
+   },
+   {
+    "book": "A0",
+    "last": {
+     "as_of": "2024-10-31",
+     "nav": 992562.5002811897,
+     "nav_norm": 0.9925625002811896,
+     "drawdown": 0.007948761715866892
+    },
+    "status": "done",
+    "halted": false
+   },
+   {
+    "book": "X",
+    "last": {
+     "as_of": "2024-10-31",
+     "nav": 973222.7854748133,
+     "nav_norm": 0.9732227854748133,
+     "drawdown": 0.027360961163593767
+    },
+    "status": "done",
+    "halted": false
+   },
+   {
+    "book": "H",
+    "last": {
+     "as_of": "2024-10-31",
+     "nav": 993436.8206588869,
+     "nav_norm": 0.9934368206588869,
+     "drawdown": 0.007159050515919696
+    },
+    "status": "done",
+    "halted": false
+   }
+  ],
+  "pulse_today": {
+   "n": 0,
+   "by_type": {}
+  },
+  "review": {
+   "open": 0,
+   "by_status": {
+    "expired": 135
+   }
+  },
+  "telemetry": [
+   {
+    "as_of": "2024-10-31",
+    "call": "B:c01",
+    "attempt": 1,
+    "valid": true,
+    "violations": [],
+    "latency_s": 0.0,
+    "prompt_tokens": 1270,
+    "completion_tokens": 360,
+    "finish_reason": "stop",
+    "fingerprint": "mock-rules-v2|mock"
+   },
+   {
+    "as_of": "2024-10-31",
+    "call": "B:global",
+    "attempt": 1,
+    "valid": true,
+    "violations": [],
+    "latency_s": 0.0,
+    "prompt_tokens": 905,
+    "completion_tokens": 64,
+    "finish_reason": "stop",
+    "fingerprint": "mock-rules-v2|mock"
+   }
+  ]
+ },
+ "universe": {
+  "as_of": "2024-10-31",
+  "global": {
+   "GAP_Z": {
+    "label": null,
+    "name": "GAP_Z",
+    "reliable": null,
+    "se": null,
+    "status": "unavailable",
+    "tag": null,
+    "unit": "z",
+    "value": null
+   },
+   "MODE_STRESS": {
+    "label": "low",
+    "name": "MODE_STRESS",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "probability",
+    "value": 0.0
+   }
+  },
+  "rows": [
+   {
+    "ticker": "AAA",
+    "weights": {
+     "A": 0.04710877977119907,
+     "A0": 0.04710877977119907,
+     "B": 0.033000008274333345,
+     "C": 0.04710877977119907,
+     "X": 0.0
+    },
+    "actions": {
+     "A": "sell",
+     "A0": "sell",
+     "B": "hold",
+     "C": "sell",
+     "X": "hold"
+    },
+    "exits": {
+     "X": "cooldown"
+    },
+    "w_core": 0.0878173119686794,
+    "w_a": 0.06586298397650954,
+    "w_b": 0.03293149198825477,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.08259222414369996
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 63.553184410491106
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.06771361995964945
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H"
+    ],
+    "outlier_z": 1.3934338223269132,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 9,
+     "terms": {
+      "held": 4,
+      "exit": 3,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "BBB",
+    "weights": {
+     "A": 0.02991550791832822,
+     "A0": 0.02991550791832822,
+     "B": 0.029081363722283024,
+     "C": 0.02991550791832822,
+     "X": 0.0
+    },
+    "actions": {
+     "A": "buy",
+     "A0": "buy",
+     "B": "buy",
+     "C": "buy",
+     "X": "hold"
+    },
+    "exits": {
+     "X": "cooldown"
+    },
+    "w_core": 0.07862348160608393,
+    "w_a": 0.05896761120456294,
+    "w_b": 0.02948380560228147,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 1.3266679629426967
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 99.36364562831857
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.07563170654687713
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H"
+    ],
+    "outlier_z": -0.1922608536025877,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 9,
+     "terms": {
+      "held": 4,
+      "exit": 3,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "CCC",
+    "weights": {
+     "A": 0.03652681149415616,
+     "A0": 0.03652681149415616,
+     "B": 0.027538918513237757,
+     "C": 0.03652681149415616,
+     "X": 0.0
+    },
+    "actions": {
+     "A": "sell",
+     "A0": "sell",
+     "B": "hold",
+     "C": "sell",
+     "X": "hold"
+    },
+    "exits": {
+     "X": "cooldown"
+    },
+    "w_core": 0.07327731229200342,
+    "w_a": 0.054957984219002554,
+    "w_b": 0.027478992109501277,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.6149392220117685
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 81.98542039354342
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.08114964785865994
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H"
+    ],
+    "outlier_z": -1.3238803460441961,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 9,
+     "terms": {
+      "held": 4,
+      "exit": 3,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "DDD",
+    "weights": {
+     "A": 0.024662760321977062,
+     "A0": 0.024662760321977062,
+     "B": 0.02464105471023472,
+     "C": 0.024662760321977062,
+     "X": 0.02466286375728097
+    },
+    "actions": {
+     "A": "buy",
+     "A0": "buy",
+     "B": "buy",
+     "C": "buy",
+     "X": "buy"
+    },
+    "exits": {},
+    "w_core": 0.08103408996538469,
+    "w_a": 0.060775567474038505,
+    "w_b": 0.030387783737019253,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.8686801434713348
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 121.46221276629834
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.0733818087062527
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": -0.6520441060123219,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "EEE",
+    "weights": {
+     "A": 0.021446998822941758,
+     "A0": 0.021446998822941758,
+     "B": 0.021428123391991946,
+     "C": 0.021446998822941758,
+     "X": 0.021317091825187352
+    },
+    "actions": {
+     "A": "sell",
+     "A0": "sell",
+     "B": "sell",
+     "C": "sell",
+     "X": "sell"
+    },
+    "exits": {},
+    "w_core": 0.09199988322406494,
+    "w_a": 0.06899991241804869,
+    "w_b": 0.034499956209024345,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.8696570986920902
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 139.64967057597508
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.06463516996040805
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": 0.36277431124299275,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "FFF",
+    "weights": {
+     "A": 0.02301439638868447,
+     "A0": 0.02301439638868447,
+     "B": 0.022994141496451178,
+     "C": 0.02301439638868447,
+     "X": 0.02301508596081117
+    },
+    "actions": {
+     "A": "hold",
+     "A0": "hold",
+     "B": "hold",
+     "C": "hold",
+     "X": "hold"
+    },
+    "exits": {},
+    "w_core": 0.08255328322481063,
+    "w_a": 0.061914962418607965,
+    "w_b": 0.030957481209303982,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": -0.4188062056200865
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 130.20028221911355
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.07203139422488755
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": -0.27041023262442837,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "GGG",
+    "weights": {
+     "A": 0.027823066595046984,
+     "A0": 0.027823066595046984,
+     "B": 0.02779857960846847,
+     "C": 0.027823066595046984,
+     "X": 0.028025641244927395
+    },
+    "actions": {
+     "A": "buy",
+     "A0": "buy",
+     "B": "buy",
+     "C": "buy",
+     "X": "buy"
+    },
+    "exits": {},
+    "w_core": 0.0753575305017886,
+    "w_a": 0.05651814787634144,
+    "w_b": 0.02825907393817072,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.34226544926209335
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 106.97027173400939
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.07890954027990597
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": -0.17303285747999694,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "HHH",
+    "weights": {
+     "A": 0.03157551506641178,
+     "A0": 0.03157551506641178,
+     "B": 0.031547725562655976,
+     "C": 0.03157551506641178,
+     "X": 0.031517808488871674
+    },
+    "actions": {
+     "A": "sell",
+     "A0": "sell",
+     "B": "sell",
+     "C": "sell",
+     "X": "sell"
+    },
+    "exits": {},
+    "w_core": 0.09909474136835646,
+    "w_a": 0.07432105602626732,
+    "w_b": 0.03716052801313366,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 1.6452691396139938
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 94.61624961214125
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.06000750399479807
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": 0.5448126484141853,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "III",
+    "weights": {
+     "A": 0.029592528627088204,
+     "A0": 0.029592528627088204,
+     "B": 0.026281319415977337,
+     "C": 0.029592528627088204,
+     "X": 0.026217478952380073
+    },
+    "actions": {
+     "A": "buy",
+     "A0": "buy",
+     "B": "hold",
+     "C": "buy",
+     "X": "hold"
+    },
+    "exits": {},
+    "w_core": 0.07025013309473191,
+    "w_a": 0.052687599821048925,
+    "w_b": 0.026343799910524462,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.03459684850910145
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 101.2315662792682
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.08464650281169442
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": -0.8983656412086735,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "JJJ",
+    "weights": {
+     "A": 0.02616592626488726,
+     "A0": 0.02616592626488726,
+     "B": 0.026142897721894924,
+     "C": 0.02616592626488726,
+     "X": 0.026137080926217724
+    },
+    "actions": {
+     "A": "hold",
+     "A0": "hold",
+     "B": "hold",
+     "C": "hold",
+     "X": "hold"
+    },
+    "exits": {},
+    "w_core": 0.09704329384095972,
+    "w_a": 0.07278247038071978,
+    "w_b": 0.03639123519035989,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": -0.4826024133218169
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 114.55284881738325
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.06127603313084662
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": 2.1657870315454484,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 7,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 1
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "KKK",
+    "weights": {
+     "A": 0.03110900202475621,
+     "A0": 0.03110900202475621,
+     "B": 0.030506037484629166,
+     "C": 0.03110900202475621,
+     "X": 0.030552113444210504
+    },
+    "actions": {
+     "A": "sell",
+     "A0": "sell",
+     "B": "hold",
+     "C": "sell",
+     "X": "hold"
+    },
+    "exits": {},
+    "w_core": 0.08172853247170626,
+    "w_a": 0.06129639935377969,
+    "w_b": 0.030648199676889844,
+    "features": {
+     "HF_Z": {
+      "label": "normal",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 0.5899546227468205
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 95.75378279269873
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.07275828781807302
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": -0.05613412046460234,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   },
+   {
+    "ticker": "LLL",
+    "weights": {
+     "A": 0.026707026096073654,
+     "A0": 0.026707026096073654,
+     "B": 0.022907551333008057,
+     "C": 0.026707026096073654,
+     "X": 0.022869426144393433
+    },
+    "actions": {
+     "A": "buy",
+     "A0": "buy",
+     "B": "hold",
+     "C": "buy",
+     "X": "hold"
+    },
+    "exits": {},
+    "w_core": 0.08122040644143008,
+    "w_a": 0.04568647862330441,
+    "w_b": 0.022843239311652205,
+    "features": {
+     "HF_Z": {
+      "label": "high",
+      "name": "HF_Z",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "z",
+      "value": 3.634988854660585
+     },
+     "ILLIQ": {
+      "label": "high",
+      "name": "ILLIQ",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "bps",
+      "value": 111.63497081129658
+     },
+     "LZ_EXP": {
+      "label": "normal",
+      "name": "LZ_EXP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "ratio (1 = average participation)",
+      "value": 1.0
+     },
+     "NU_TOP": {
+      "label": "ON",
+      "name": "NU_TOP",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 1.0
+     },
+     "RV_ALARM": {
+      "label": "OFF",
+      "name": "RV_ALARM",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "flag",
+      "value": 0.0
+     },
+     "S_C": {
+      "label": null,
+      "name": "S_C",
+      "reliable": null,
+      "se": null,
+      "status": "not_significant",
+      "tag": null,
+      "unit": "z/21d",
+      "value": null
+     },
+     "S_H": {
+      "label": "none",
+      "name": "S_H",
+      "reliable": true,
+      "se": 0.0,
+      "status": "ok",
+      "tag": "neutral",
+      "unit": "z/21d",
+      "value": 0.0
+     },
+     "VOL_H": {
+      "label": null,
+      "name": "VOL_H",
+      "reliable": true,
+      "se": null,
+      "status": "ok",
+      "tag": null,
+      "unit": "fraction/21d",
+      "value": 0.07321347367072385
+     }
+    },
+    "stance": {
+     "evidence": [
+      "ILLIQ"
+     ],
+     "reason_code": "ILLIQUIDITY",
+     "source": "elfo",
+     "stance": "REDUCE"
+    },
+    "held": [
+     "A",
+     "A0",
+     "B",
+     "C",
+     "H",
+     "X"
+    ],
+    "outlier_z": -0.9006796560926961,
+    "review": {
+     "n": 1,
+     "max_priority": 18.0
+    },
+    "attention": {
+     "score": 6,
+     "terms": {
+      "held": 4,
+      "exit": 0,
+      "risk": 2,
+      "signal": 0,
+      "outlier": 0
+     }
+    },
+    "focus": true
+   }
+  ]
+ },
+ "nav": {
+  "A": [
+   {
+    "as_of": "2024-10-24",
+    "nav": 1000000.0,
+    "nav_norm": 1.0,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-25",
+    "nav": 1000515.3584586426,
+    "nav_norm": 1.0005153584586426,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-28",
+    "nav": 997178.3291074033,
+    "nav_norm": 0.9971783291074033,
+    "drawdown": 0.003335310470776065
+   },
+   {
+    "as_of": "2024-10-29",
+    "nav": 993695.6580526498,
+    "nav_norm": 0.9936956580526498,
+    "drawdown": 0.006816187626043968
+   },
+   {
+    "as_of": "2024-10-30",
+    "nav": 995201.8111484561,
+    "nav_norm": 0.9952018111484561,
+    "drawdown": 0.005310810339156036
+   },
+   {
+    "as_of": "2024-10-31",
+    "nav": 992562.5002811897,
+    "nav_norm": 0.9925625002811896,
+    "drawdown": 0.007948761715866892
+   }
+  ],
+  "A0": [
+   {
+    "as_of": "2024-10-24",
+    "nav": 1000000.0,
+    "nav_norm": 1.0,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-25",
+    "nav": 1000515.3584586426,
+    "nav_norm": 1.0005153584586426,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-28",
+    "nav": 997178.3291074033,
+    "nav_norm": 0.9971783291074033,
+    "drawdown": 0.003335310470776065
+   },
+   {
+    "as_of": "2024-10-29",
+    "nav": 993695.6580526498,
+    "nav_norm": 0.9936956580526498,
+    "drawdown": 0.006816187626043968
+   },
+   {
+    "as_of": "2024-10-30",
+    "nav": 995201.8111484561,
+    "nav_norm": 0.9952018111484561,
+    "drawdown": 0.005310810339156036
+   },
+   {
+    "as_of": "2024-10-31",
+    "nav": 992562.5002811897,
+    "nav_norm": 0.9925625002811896,
+    "drawdown": 0.007948761715866892
+   }
+  ],
+  "B": [
+   {
+    "as_of": "2024-10-24",
+    "nav": 1000000.0,
+    "nav_norm": 1.0,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-25",
+    "nav": 1000600.167806451,
+    "nav_norm": 1.000600167806451,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-28",
+    "nav": 997633.1198182274,
+    "nav_norm": 0.9976331198182273,
+    "drawdown": 0.0029652683296347293
+   },
+   {
+    "as_of": "2024-10-29",
+    "nav": 994510.5375813115,
+    "nav_norm": 0.9945105375813116,
+    "drawdown": 0.006085977617302785
+   },
+   {
+    "as_of": "2024-10-30",
+    "nav": 995808.6760351432,
+    "nav_norm": 0.9958086760351432,
+    "drawdown": 0.004788617797068628
+   },
+   {
+    "as_of": "2024-10-31",
+    "nav": 993436.8206588869,
+    "nav_norm": 0.9934368206588869,
+    "drawdown": 0.007159050515919696
+   }
+  ],
+  "C": [
+   {
+    "as_of": "2024-10-24",
+    "nav": 1000000.0,
+    "nav_norm": 1.0,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-25",
+    "nav": 1000515.3584586426,
+    "nav_norm": 1.0005153584586426,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-28",
+    "nav": 997178.3291074033,
+    "nav_norm": 0.9971783291074033,
+    "drawdown": 0.003335310470776065
+   },
+   {
+    "as_of": "2024-10-29",
+    "nav": 993695.6580526498,
+    "nav_norm": 0.9936956580526498,
+    "drawdown": 0.006816187626043968
+   },
+   {
+    "as_of": "2024-10-30",
+    "nav": 995201.8111484561,
+    "nav_norm": 0.9952018111484561,
+    "drawdown": 0.005310810339156036
+   },
+   {
+    "as_of": "2024-10-31",
+    "nav": 992562.5002811897,
+    "nav_norm": 0.9925625002811896,
+    "drawdown": 0.007948761715866892
+   }
+  ],
+  "H": [
+   {
+    "as_of": "2024-10-24",
+    "nav": 1000000.0,
+    "nav_norm": 1.0,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-25",
+    "nav": 1000600.167806451,
+    "nav_norm": 1.000600167806451,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-28",
+    "nav": 997633.1198182274,
+    "nav_norm": 0.9976331198182273,
+    "drawdown": 0.0029652683296347293
+   },
+   {
+    "as_of": "2024-10-29",
+    "nav": 994510.5375813115,
+    "nav_norm": 0.9945105375813116,
+    "drawdown": 0.006085977617302785
+   },
+   {
+    "as_of": "2024-10-30",
+    "nav": 995808.6760351432,
+    "nav_norm": 0.9958086760351432,
+    "drawdown": 0.004788617797068628
+   },
+   {
+    "as_of": "2024-10-31",
+    "nav": 993436.8206588869,
+    "nav_norm": 0.9934368206588869,
+    "drawdown": 0.007159050515919696
+   }
+  ],
+  "X": [
+   {
+    "as_of": "2024-10-24",
+    "nav": 1000000.0,
+    "nav_norm": 1.0,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-25",
+    "nav": 1000600.167806451,
+    "nav_norm": 1.000600167806451,
+    "drawdown": 0.0
+   },
+   {
+    "as_of": "2024-10-28",
+    "nav": 974660.4726852458,
+    "nav_norm": 0.9746604726852458,
+    "drawdown": 0.02592413628919432
+   },
+   {
+    "as_of": "2024-10-29",
+    "nav": 973126.1471681914,
+    "nav_norm": 0.9731261471681913,
+    "drawdown": 0.027457541505803484
+   },
+   {
+    "as_of": "2024-10-30",
+    "nav": 974382.8075440396,
+    "nav_norm": 0.9743828075440396,
+    "drawdown": 0.026201634884677194
+   },
+   {
+    "as_of": "2024-10-31",
+    "nav": 973222.7854748133,
+    "nav_norm": 0.9732227854748133,
+    "drawdown": 0.027360961163593767
+   }
+  ]
+ },
+ "queue": [
+  {
+   "id": "9f89a8ebd1301308",
+   "key": "2024-10-28|2024-10-28 15:30:00|AAA|shock_down",
+   "source": "pulse",
+   "session": "2024-10-28",
+   "bar_end": "2024-10-28 15:30:00",
+   "type": "shock_down",
+   "ticker": "AAA",
+   "held": true,
+   "magnitude": 13.015496787034335,
+   "priority": 27.0,
+   "terms": {
+    "priority": 27.0,
+    "s_type": 3.0,
+    "held_term": 3.0,
+    "magnitude_term": 3.0,
+    "magnitude": 13.015496787034335,
+    "formula": "s_type * (1 + 2*held) * min(3, m)"
+   },
+   "reason": "Calo intraday anomalo: z = -39.05 oltre la soglia 3.00",
+   "detail": {
+    "V_k": 0.41,
+    "bar": 2,
+    "books": [],
+    "price": 76.80670624609493,
+    "z": -39.046490361103004,
+    "z_star": 3.0
+   },
+   "status": "expired",
+   "created_utc": "2024-10-28T19:33:00+00:00",
+   "expires_utc": "2024-10-28T21:30:00+00:00",
+   "h_deadline_utc": null,
+   "updated_utc": null,
+   "epoch": "v2",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "input_hash": "3964857db5096106",
+   "code_version": "elfo-dss-v2.0"
+  },
+  {
+   "id": "2ec532fd8a85bd7f",
+   "key": "2024-10-28|2024-10-28 16:30:00|AAA|shock_down",
+   "source": "pulse",
+   "session": "2024-10-28",
+   "bar_end": "2024-10-28 16:30:00",
+   "type": "shock_down",
+   "ticker": "AAA",
+   "held": true,
+   "magnitude": 11.960087862870884,
+   "priority": 27.0,
+   "terms": {
+    "priority": 27.0,
+    "s_type": 3.0,
+    "held_term": 3.0,
+    "magnitude_term": 3.0,
+    "magnitude": 11.960087862870884,
+    "formula": "s_type * (1 + 2*held) * min(3, m)"
+   },
+   "reason": "Calo intraday anomalo: z = -35.88 oltre la soglia 3.00",
+   "detail": {
+    "V_k": 0.49,
+    "bar": 3,
+    "books": [],
+    "price": 76.68049040932436,
+    "z": -35.88026358861265,
+    "z_star": 3.0
+   },
+   "status": "expired",
+   "created_utc": "2024-10-28T19:33:00+00:00",
+   "expires_utc": "2024-10-28T21:30:00+00:00",
+   "h_deadline_utc": null,
+   "updated_utc": null,
+   "epoch": "v2",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "input_hash": "3662fc090190aec0",
+   "code_version": "elfo-dss-v2.0"
+  },
+  {
+   "id": "dabec8233c0269b4",
+   "key": "2024-10-28|2024-10-28 17:30:00|AAA|shock_down",
+   "source": "pulse",
+   "session": "2024-10-28",
+   "bar_end": "2024-10-28 17:30:00",
+   "type": "shock_down",
+   "ticker": "AAA",
+   "held": true,
+   "magnitude": 11.23852058691773,
+   "priority": 27.0,
+   "terms": {
+    "priority": 27.0,
+    "s_type": 3.0,
+    "held_term": 3.0,
+    "magnitude_term": 3.0,
+    "magnitude": 11.23852058691773,
+    "formula": "s_type * (1 + 2*held) * min(3, m)"
+   },
+   "reason": "Calo intraday anomalo: z = -33.72 oltre la soglia 3.00",
+   "detail": {
+    "V_k": 0.56,
+    "bar": 4,
+    "books": [],
+    "price": 76.55448198201358,
+    "z": -33.71556176075319,
+    "z_star": 3.0
+   },
+   "status": "expired",
+   "created_utc": "2024-10-28T19:33:00+00:00",
+   "expires_utc": "2024-10-28T21:30:00+00:00",
+   "h_deadline_utc": null,
+   "updated_utc": null,
+   "epoch": "v2",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "input_hash": "bd76c096424ada96",
+   "code_version": "elfo-dss-v2.0"
+  },
+  {
+   "id": "6c5ebed8ce01039a",
+   "key": "2024-10-28|2024-10-28 18:30:00|AAA|shock_down",
+   "source": "pulse",
+   "session": "2024-10-28",
+   "bar_end": "2024-10-28 18:30:00",
+   "type": "shock_down",
+   "ticker": "AAA",
+   "held": true,
+   "magnitude": 10.560269905213842,
+   "priority": 27.0,
+   "terms": {
+    "priority": 27.0,
+    "s_type": 3.0,
+    "held_term": 3.0,
+    "magnitude_term": 3.0,
+    "magnitude": 10.560269905213842,
+    "formula": "s_type * (1 + 2*held) * min(3, m)"
+   },
+   "reason": "Calo intraday anomalo: z = -31.68 oltre la soglia 3.00",
+   "detail": {
+    "V_k": 0.64,
+    "bar": 5,
+    "books": [],
+    "price": 76.42868062332835,
+    "z": -31.680809715641523,
+    "z_star": 3.0
+   },
+   "status": "expired",
+   "created_utc": "2024-10-28T19:33:00+00:00",
+   "expires_utc": "2024-10-28T21:30:00+00:00",
+   "h_deadline_utc": null,
+   "updated_utc": null,
+   "epoch": "v2",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "input_hash": "d89bc2687e4785c3",
+   "code_version": "elfo-dss-v2.0"
+  },
+  {
+   "id": "f9b423372fa24668",
+   "key": "2024-10-28|2024-10-28 19:30:00|AAA|shock_down",
+   "source": "pulse",
+   "session": "2024-10-28",
+   "bar_end": "2024-10-28 19:30:00",
+   "type": "shock_down",
+   "ticker": "AAA",
+   "held": true,
+   "magnitude": 9.734445836175437,
+   "priority": 27.0,
+   "terms": {
+    "priority": 27.0,
+    "s_type": 3.0,
+    "held_term": 3.0,
+    "magnitude_term": 3.0,
+    "magnitude": 9.734445836175437,
+    "formula": "s_type * (1 + 2*held) * min(3, m)"
+   },
+   "reason": "Calo intraday anomalo: z = -29.20 oltre la soglia 3.00",
+   "detail": {
+    "V_k": 0.76,
+    "bar": 6,
+    "books": [],
+    "price": 76.30308599299443,
+    "z": -29.20333750852631,
+    "z_star": 3.0
+   },
+   "status": "expired",
+   "created_utc": "2024-10-28T19:33:00+00:00",
+   "expires_utc": "2024-10-28T21:30:00+00:00",
+   "h_deadline_utc": null,
+   "updated_utc": null,
+   "epoch": "v2",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "input_hash": "7942c6e7b728bbc1",
+   "code_version": "elfo-dss-v2.0"
+  },
+  {
+   "id": "56ac2560faaa9429",
+   "key": "2024-10-30|2024-10-30 15:30:00|AAA|shock_down",
+   "source": "pulse",
+   "session": "2024-10-30",
+   "bar_end": "2024-10-30 15:30:00",
+   "type": "shock_down",
+   "ticker": "AAA",
+   "held": true,
+   "magnitude": 12.5053197033739,
+   "priority": 27.0,
+   "terms": {
+    "priority": 27.0,
+    "s_type": 3.0,
+    "held_term": 3.0,
+    "magnitude_term": 3.0,
+    "magnitude": 12.5053197033739,
+    "formula": "s_type * (1 + 2*held) * min(3, m)"
+   },
+   "reason": "Calo intraday anomalo: z = -37.52 oltre la soglia 3.00",
+   "detail": {
+    "V_k": 0.41,
+    "bar": 2,
+    "books": [],
+    "price": 73.90071814245051,
+    "z": -37.5159591101217,
+    "z_star": 3.0
+   },
+   "status": "expired",
+   "created_utc": "2024-10-30T19:33:00+00:00",
+   "expires_utc": "2024-10-30T21:30:00+00:00",
+   "h_deadline_utc": null,
+   "updated_utc": null,
+   "epoch": "v2",
+   "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+   "input_hash": "805b9fa041a8cb4a",
+   "code_version": "elfo-dss-v2.0"
+  }
+ ],
+ "pulse": {
+  "events": [
+   {
+    "key": "2024-10-30|2024-10-30 19:30:00|AAA|shock_down",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "ticker": "AAA",
+    "type": "shock_down",
+    "z": -27.063539750302816,
+    "z_star": 3.0,
+    "magnitude": 9.021179916767606,
+    "price": 74.36820084514049,
+    "detail": {
+     "V_k": 0.76,
+     "bar": 6
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "e4737a03c516437a",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 19:30:00|AAA|protective_breach_intraday",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "ticker": "AAA",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 74.36820084514049,
+    "detail": {
+     "bar": 6,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "7f79027e6b6fb9a5",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 19:30:00|BBB|shock_down",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "ticker": "BBB",
+    "type": "shock_down",
+    "z": -26.134104518433425,
+    "z_star": 3.0,
+    "magnitude": 8.711368172811142,
+    "price": 289.62453343051885,
+    "detail": {
+     "V_k": 0.76,
+     "bar": 6
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "d8322578be332ec3",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 19:30:00|BBB|protective_breach_intraday",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "ticker": "BBB",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 289.62453343051885,
+    "detail": {
+     "bar": 6,
+     "book": "A",
+     "level": 5.9674303135352735,
+     "level_price": 390.5009154328586
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "d2cc0a7746caac93",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 19:30:00|CCC|shock_down",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "ticker": "CCC",
+    "type": "shock_down",
+    "z": -22.777403944251866,
+    "z_star": 3.0,
+    "magnitude": 7.592467981417289,
+    "price": 155.65297343117592,
+    "detail": {
+     "V_k": 0.76,
+     "bar": 6
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "d807f41b2f220a95",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 19:30:00|CCC|protective_breach_intraday",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "ticker": "CCC",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 155.65297343117592,
+    "detail": {
+     "bar": 6,
+     "book": "A",
+     "level": 5.303544499944652,
+     "level_price": 201.04816373859097
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "e5da2080b9f7526a",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 18:30:00|AAA|shock_down",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "ticker": "AAA",
+    "type": "shock_down",
+    "z": -29.625711125779876,
+    "z_star": 3.0,
+    "magnitude": 9.875237041926626,
+    "price": 74.25105365900428,
+    "detail": {
+     "V_k": 0.64,
+     "bar": 5
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "0ded6a6676bfb6e5",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 18:30:00|AAA|protective_breach_intraday",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "ticker": "AAA",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 74.25105365900428,
+    "detail": {
+     "bar": 5,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "ba1d8544ad3d1a6f",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 18:30:00|BBB|shock_down",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "ticker": "BBB",
+    "type": "shock_down",
+    "z": -28.307872868330374,
+    "z_star": 3.0,
+    "magnitude": 9.435957622776792,
+    "price": 290.26911805859123,
+    "detail": {
+     "V_k": 0.64,
+     "bar": 5
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "3d13ba4ee1f0a3ce",
+    "code_version": "elfo-dss-v2.0"
+   },
+   {
+    "key": "2024-10-30|2024-10-30 18:30:00|BBB|protective_breach_intraday",
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "ticker": "BBB",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 290.26911805859123,
+    "detail": {
+     "bar": 5,
+     "book": "A",
+     "level": 5.9674303135352735,
+     "level_price": 390.5009154328586
+    },
+    "created_utc": "2024-10-30T19:33:00+00:00",
+    "calibration_version": "test-cal",
+    "config_hash": "4c7dabc69496d4abb03f79c2eb958ad84db8774c953a6207d61a48fb4c628e2d",
+    "input_hash": "d82b047075b11836",
+    "code_version": "elfo-dss-v2.0"
+   }
+  ],
+  "runs": [
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "run_utc": "2024-10-30T19:33:00+00:00",
+    "status": "done",
+    "n_scored": 12,
+    "n_events": 9,
+    "calibration_version": "test-cal",
+    "reference_as_of": "2024-10-29",
+    "delay_s": 180.0,
+    "breadth": null,
+    "detail": {
+     "new_events": 6,
+     "x_fills": [],
+     "review_items": 6
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "run_utc": "2024-10-30T19:33:00+00:00",
+    "status": "done",
+    "n_scored": 12,
+    "n_events": 9,
+    "calibration_version": "test-cal",
+    "reference_as_of": "2024-10-29",
+    "delay_s": 3780.0,
+    "breadth": null,
+    "detail": {
+     "new_events": 6,
+     "x_fills": [],
+     "review_items": 6
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 17:30:00",
+    "run_utc": "2024-10-30T19:33:00+00:00",
+    "status": "done",
+    "n_scored": 12,
+    "n_events": 9,
+    "calibration_version": "test-cal",
+    "reference_as_of": "2024-10-29",
+    "delay_s": 7380.0,
+    "breadth": null,
+    "detail": {
+     "new_events": 6,
+     "x_fills": [],
+     "review_items": 6
+    }
+   }
+  ],
+  "calibration": {
+   "b_star": 0.5,
+   "calibration_date": "2000-01-01",
+   "profile": [
+    0.3,
+    0.11,
+    0.08,
+    0.07,
+    0.08,
+    0.12,
+    0.24
+   ],
+   "profile_cum": [
+    0.3,
+    0.41,
+    0.49,
+    0.56,
+    0.64,
+    0.76,
+    1.0
+   ],
+   "version": "test-cal",
+   "z_star": 3.0
+  }
+ },
+ "meta": {
+  "disclaimer": "Sistema di ricerca e supporto decisionale su portafogli simulati. Non esegue ordini reali e non fornisce raccomandazioni personalizzate.",
+  "epoch": "v2",
+  "books": {
+   "protocol": [
+    "C",
+    "A",
+    "B",
+    "A0"
+   ],
+   "X": true,
+   "H": true,
+   "X_penalty_bps": 10.0
+  },
+  "thresholds": {
+   "directional": {
+    "none": 0.02,
+    "weak": 0.05,
+    "moderate": 0.1
+   },
+   "mode_stress": {
+    "elevated": 0.2,
+    "high": 0.5
+   },
+   "gap_z_high": 2.0,
+   "lz_exp_high": 2.0,
+   "illiq_bps": {
+    "mid": 10.0,
+    "high": 30.0
+   },
+   "dd_warn": 0.1,
+   "dd_kill": 0.15,
+   "loss_day": 0.04,
+   "limits": {
+    "w_max": 0.1,
+    "cluster_budget": 0.35,
+    "gross_max": 1.0,
+    "sigma_star": 0.15,
+    "turnover_max": 0.3,
+    "dd_kill": 0.15,
+    "loss_day": 0.04
+   },
+   "min_trade_bps": 100.0,
+   "participation_max": 0.01,
+   "haircuts": {
+    "rv_alarm": 0.5,
+    "nu_top_decile": 0.75,
+    "nu_window": 252,
+    "nu_quantile": 0.9,
+    "lz_exp_high": 0.75,
+    "lz_exp_threshold": 2.0,
+    "hf_energy": 0.75,
+    "hf_energy_z": 2.0,
+    "hf_band": [
+     2,
+     8
+    ],
+    "hf_window": 252
+   },
+   "exits": {
+    "pending_approval": false,
+    "k_s": 2.5,
+    "tau_s": 5,
+    "cooldown_sessions": 5,
+    "k_t": 2.0,
+    "tau_t": 21,
+    "f_t": 0.5,
+    "target_min_gap_sessions": 21,
+    "h_default": 0.5
+   },
+   "pulse": {
+    "pending_approval": false,
+    "interval": "60m",
+    "grace_minutes": 3,
+    "profile_sessions": 60,
+    "winsor_quantile": 0.995,
+    "alpha_td": 0.005,
+    "alpha_sys": 0.02,
+    "calibration_sessions": 250,
+    "breadth_z": 2.0,
+    "download_period": "5d",
+    "history_period": "730d",
+    "z_star": 3.0,
+    "b_star": 0.5,
+    "calibration_version": "test-cal",
+    "calibration_date": "2000-01-01",
+    "profile": [
+     0.3,
+     0.11,
+     0.08,
+     0.07,
+     0.08,
+     0.12,
+     0.24
+    ]
+   },
+   "review": {
+    "pending_approval": false,
+    "weights": {
+     "protective_exit": 4.0,
+     "protective_breach_intraday": 4.0,
+     "systemic_pulse": 3.0,
+     "shock_down": 3.0,
+     "breakout_up": 3.0,
+     "elfo_divergence": 2.0,
+     "target_exit": 2.0,
+     "target_reached_intraday": 2.0,
+     "data_quality": 1.0,
+     "model_failure": 1.0
+    },
+    "held_factor": 2.0,
+    "magnitude_cap": 3.0,
+    "divergence_beta": 0.0025,
+    "intraday_expiry": "next_eod",
+    "eod_expiry": "next_eod",
+    "h_deadline_local": "09:00",
+    "page_size": 25,
+    "formula": "priority = s_type * (1 + 2*held) * min(3, m)"
+   },
+   "advisor": {
+    "requests_per_minute": 10,
+    "cache_ttl_s": 600,
+    "max_context_tokens": 6000,
+    "grounding_rel_tol": 0.005,
+    "max_tickers": 3,
+    "history_decisions": 10,
+    "queue_items_without_ticker": 5
+   },
+   "authority": {
+    "stances": {
+     "EXIT": 0.0,
+     "REDUCE": 0.5,
+     "HOLD": null,
+     "ACCEPT": 1.0,
+     "ADD": 1.5
+    },
+    "gross_multipliers": [
+     0.0,
+     0.25,
+     0.5,
+     0.75,
+     1.0
+    ]
+   }
+  },
+  "schedule": {
+   "timezone": "America/New_York",
+   "eod_day_of_week": "mon-fri",
+   "eod_hour": 17,
+   "eod_minute": 30,
+   "pulse_day_of_week": "mon-fri",
+   "pulse_hours": "10-15",
+   "pulse_minute": 33,
+   "calibration_day_of_week": "sat",
+   "calibration_hour": 10,
+   "calibration_minute": 0,
+   "coalesce": true,
+   "misfire_grace_time_s": 21600,
+   "max_instances": 1,
+   "heartbeat_s": 60,
+   "executor_threads": 2
+  },
+  "universe": {
+   "n": 12,
+   "sha256": "a7f9511debf907211df92fe7f9b1d864258901a6aad0abdce47068a20b75b6b4",
+   "frozen_as_of": "2026-09-28"
+  },
+  "initial_nav_usd": 1000000.0
+ },
+ "exits": {
+  "as_of": "2024-10-31",
+  "levels": [
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "AAA",
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.86394266839679,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 105.07507468516243,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 0.4496264081172739,
+      "d_s": 0.006643825165089545,
+      "d_t": 0.20926757672630103,
+      "expected_sessions": 6.367770048473913,
+      "p_protective_first": 0.9692289285934442
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 4.6480312665053996,
+     "level_s_candidate": 4.618654030001984,
+     "level_s_prev": 4.6480312665053996,
+     "level_t": 4.86394266839679,
+     "max_close": 110.08537359165513,
+     "p_entry": 4.7285154284774915,
+     "session": "2024-10-31",
+     "sigma1": 0.014776323287836485,
+     "sigma_tau_s": 0.03304086332911557,
+     "sigma_tau_t": 0.06771361995964945,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "BBB",
+    "kind": null,
+    "level_s": 5.967431914440524,
+    "level_t": 6.208636214450604,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.967431914440524,
+     "log_max": 6.055436775155721,
+     "p_entry": 6.05737280135685,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.967431914440524
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 401.2569099540214,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 1.646247320103308,
+      "d_s": 0.027169980924632853,
+      "d_t": 0.21403431908544768,
+      "expected_sessions": 21.34932968613449,
+      "p_protective_first": 0.8873569794423344
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.967431914440524,
+     "level_s_candidate": 5.963175540235322,
+     "level_s_prev": 5.967431914440524,
+     "level_t": 6.208636214450604,
+     "max_close": 426.4251166821704,
+     "p_entry": 6.05737280135685,
+     "session": "2024-10-31",
+     "sigma1": 0.016504191437607223,
+     "sigma_tau_s": 0.03690449396815973,
+     "sigma_tau_t": 0.07563170654687713,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "CCC",
+    "kind": null,
+    "level_s": 5.3056123775130635,
+    "level_t": 5.558836658858222,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.3056123775130635,
+     "log_max": 5.404604811594331,
+     "p_entry": 5.396537363140902,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.300139145350993
+      ],
+      [
+       "2024-10-28",
+       5.301726951948416
+      ],
+      [
+       "2024-10-29",
+       5.303544499944652
+      ],
+      [
+       "2024-10-30",
+       5.30511753146787
+      ],
+      [
+       "2024-10-31",
+       5.3056123775130635
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 222.42419229410635,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 5.58912654444904,
+      "d_s": 0.09897395724827174,
+      "d_t": 0.15425032409688644,
+      "expected_sessions": 48.684760251041475,
+      "p_protective_first": 0.6091450759677941
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.3056123775130635,
+     "level_s_candidate": 5.3056123775130635,
+     "level_s_prev": 5.30511753146787,
+     "level_t": 5.558836658858222,
+     "max_close": 222.42830202672903,
+     "p_entry": 5.396537363140902,
+     "session": "2024-10-31",
+     "sigma1": 0.01770830494911049,
+     "sigma_tau_s": 0.03959697363250701,
+     "sigma_tau_t": 0.08114964785865994,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "DDD",
+    "kind": null,
+    "level_s": 4.2878989581909135,
+    "level_t": 4.513017282722139,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.2878989581909135,
+     "log_max": 4.377415598777823,
+     "p_entry": 4.3662536653096335,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.281226826304395
+      ],
+      [
+       "2024-10-28",
+       4.281273779488832
+      ],
+      [
+       "2024-10-29",
+       4.282074263770941
+      ],
+      [
+       "2024-10-30",
+       4.284199734880894
+      ],
+      [
+       "2024-10-31",
+       4.2878989581909135
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 79.47834756174439,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 5.469583858740103,
+      "d_s": 0.08758566865936768,
+      "d_t": 0.13753265587185748,
+      "expected_sessions": 46.97657505745802,
+      "p_protective_first": 0.6109349656819294
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 4.2878989581909135,
+     "level_s_candidate": 4.2878989581909135,
+     "level_s_prev": 4.284199734880894,
+     "level_t": 4.513017282722139,
+     "max_close": 79.63196628872562,
+     "p_entry": 4.3662536653096335,
+     "session": "2024-10-31",
+     "sigma1": 0.016013223477579643,
+     "sigma_tau_s": 0.03580665623476366,
+     "sigma_tau_t": 0.0733818087062527,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "EEE",
+    "kind": null,
+    "level_s": 5.128685437315481,
+    "level_t": 5.310767278223627,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.128685437315481,
+     "log_max": 5.207532271164735,
+     "p_entry": 5.181496938302811,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.118373715708601
+      ],
+      [
+       "2024-10-28",
+       5.118513298441234
+      ],
+      [
+       "2024-10-29",
+       5.1194014626836095
+      ],
+      [
+       "2024-10-30",
+       5.128398323653356
+      ],
+      [
+       "2024-10-31",
+       5.128685437315481
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 180.40243029853224,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 4.7151195851950245,
+      "d_s": 0.06650464194365391,
+      "d_t": 0.11557719896449203,
+      "expected_sessions": 38.6371984972806,
+      "p_protective_first": 0.634754121487583
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.128685437315481,
+     "level_s_candidate": 5.128685437315481,
+     "level_s_prev": 5.128398323653356,
+     "level_t": 5.310767278223627,
+     "max_close": 182.64278874107558,
+     "p_entry": 5.181496938302811,
+     "session": "2024-10-31",
+     "sigma1": 0.014104550423805037,
+     "sigma_tau_s": 0.03153873353970153,
+     "sigma_tau_t": 0.06463516996040805,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "FFF",
+    "kind": null,
+    "level_s": 4.45133192702136,
+    "level_t": 4.676056662897589,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.45133192702136,
+     "log_max": 4.535323869669155,
+     "p_entry": 4.5319938744478145,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.45133192702136
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 88.88415105842428,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 2.2904114418873047,
+      "d_s": 0.03600192129709434,
+      "d_t": 0.1887228145791351,
+      "expected_sessions": 27.499559418219057,
+      "p_protective_first": 0.8397954673003912
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 4.45133192702136,
+     "level_s_candidate": 4.4474545660708396,
+     "level_s_prev": 4.45133192702136,
+     "level_t": 4.676056662897589,
+     "max_close": 93.25371246319095,
+     "p_entry": 4.5319938744478145,
+     "session": "2024-10-31",
+     "sigma1": 0.015718538878512007,
+     "sigma_tau_s": 0.03514772143932616,
+     "sigma_tau_t": 0.07203139422488755,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "GGG",
+    "kind": null,
+    "level_s": 5.7542975315534886,
+    "level_t": 5.989662473629057,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.7542975315534886,
+     "log_max": 5.850347934396571,
+     "p_entry": 5.831843393069245,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.754285882719762
+      ],
+      [
+       "2024-10-30",
+       5.7542975315534886
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 340.9399079638257,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 4.49541663822131,
+      "d_s": 0.07740870722095128,
+      "d_t": 0.15795623485461707,
+      "expected_sessions": 41.236980354003634,
+      "p_protective_first": 0.6711119908584442
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.7542975315534886,
+     "level_s_candidate": 5.754088151752201,
+     "level_s_prev": 5.7542975315534886,
+     "level_t": 5.989662473629057,
+     "max_close": 347.35521628362255,
+     "p_entry": 5.831843393069245,
+     "session": "2024-10-31",
+     "sigma1": 0.01721947339937314,
+     "sigma_tau_s": 0.03850391305774773,
+     "sigma_tau_t": 0.07890954027990597,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "HHH",
+    "kind": null,
+    "level_s": 5.75360363155333,
+    "level_t": 5.948621228447556,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.75360363155333,
+     "log_max": 5.821960243865879,
+     "p_entry": 5.82860622045796,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.75360363155333
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 333.41140619131966,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 4.259242548399759,
+      "d_s": 0.05577354990976868,
+      "d_t": 0.1392440469844578,
+      "expected_sessions": 45.291123503800435,
+      "p_protective_first": 0.7140076034265815
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.75360363155333,
+     "level_s_candidate": 5.7487585844584,
+     "level_s_prev": 5.75360363155333,
+     "level_t": 5.948621228447556,
+     "max_close": 337.63324887140703,
+     "p_entry": 5.82860622045796,
+     "session": "2024-10-31",
+     "sigma1": 0.01309471092007272,
+     "sigma_tau_s": 0.02928066376299142,
+     "sigma_tau_t": 0.06000750399479807,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "III",
+    "kind": null,
+    "level_s": 5.62990916296608,
+    "level_t": 5.885276430729647,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.62990916296608,
+     "log_max": 5.732471043353709,
+     "p_entry": 5.715983425106258,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.629726689898487
+      ],
+      [
+       "2024-10-28",
+       5.62990916296608
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 296.69125458328637,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 3.3989276380388995,
+      "d_s": 0.06278288827540646,
+      "d_t": 0.1925843794881601,
+      "expected_sessions": 35.4375431324581,
+      "p_protective_first": 0.7541466890990336
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.62990916296608,
+     "level_s_candidate": 5.629212883017746,
+     "level_s_prev": 5.62990916296608,
+     "level_t": 5.885276430729647,
+     "max_close": 308.7312148048021,
+     "p_entry": 5.715983425106258,
+     "session": "2024-10-31",
+     "sigma1": 0.018471381259422954,
+     "sigma_tau_s": 0.041303264134385405,
+     "sigma_tau_t": 0.08464650281169442,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "JJJ",
+    "kind": null,
+    "level_s": 4.1700753957144325,
+    "level_t": 4.358900232461611,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.1700753957144325,
+     "log_max": 4.24482450221742,
+     "p_entry": 4.236348166199917,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.167958456243197
+      ],
+      [
+       "2024-10-31",
+       4.1700753957144325
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 66.76431155694023,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 2.325335370812633,
+      "d_s": 0.03109328393180366,
+      "d_t": 0.15773155281537488,
+      "expected_sessions": 27.42983414355395,
+      "p_protective_first": 0.835332658206213
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 4.1700753957144325,
+     "level_s_candidate": 4.1700753957144325,
+     "level_s_prev": 4.167958456243197,
+     "level_t": 4.358900232461611,
+     "max_close": 69.74351923683317,
+     "p_entry": 4.236348166199917,
+     "session": "2024-10-31",
+     "sigma1": 0.01337152667184412,
+     "sigma_tau_s": 0.029899642601194976,
+     "sigma_tau_t": 0.06127603313084662,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "KKK",
+    "kind": null,
+    "level_s": 6.26391259299029,
+    "level_t": 6.468924638856862,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 6.26391259299029,
+     "log_max": 6.352631828320885,
+     "p_entry": 6.323408063220716,
+     "ratchet": [
+      [
+       "2024-10-25",
+       6.24657064112529
+      ],
+      [
+       "2024-10-29",
+       6.247455035060926
+      ],
+      [
+       "2024-10-30",
+       6.26391259299029
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 571.8079413137892,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 5.346710288649747,
+      "d_s": 0.08489057507323494,
+      "d_t": 0.1201214707933369,
+      "expected_sessions": 40.45148509906549,
+      "p_protective_first": 0.58592396503138
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 6.26391259299029,
+     "level_s_candidate": 6.2638758053343,
+     "level_s_prev": 6.26391259299029,
+     "level_t": 6.468924638856862,
+     "max_close": 574.0013959704546,
+     "p_entry": 6.323408063220716,
+     "session": "2024-10-31",
+     "sigma1": 0.015877160064843,
+     "sigma_tau_s": 0.03550240919463392,
+     "sigma_tau_t": 0.07275828781807302,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "book": "B",
+    "ticker": "LLL",
+    "kind": null,
+    "level_s": 5.442052726279381,
+    "level_t": 5.678716181089826,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 5.442052726279381,
+     "log_max": 5.525289096337248,
+     "p_entry": 5.532289233748378,
+     "ratchet": [
+      [
+       "2024-10-25",
+       5.442052726279381
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 250.07917544333816,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 4.990135155348498,
+      "d_s": 0.0797248432167974,
+      "d_t": 0.15693861159364797,
+      "expected_sessions": 49.01858259524272,
+      "p_protective_first": 0.6631298935416425
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 5.442052726279381,
+     "level_s_candidate": 5.435977803467154,
+     "level_s_prev": 5.442052726279381,
+     "level_t": 5.678716181089826,
+     "max_close": 250.95887882736747,
+     "p_entry": 5.532289233748378,
+     "session": "2024-10-31",
+     "sigma1": 0.015976489761273735,
+     "sigma_tau_s": 0.03572451714803746,
+     "sigma_tau_t": 0.07321347367072385,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   }
+  ]
+ },
+ "explain": {
+  "ticker": "AAA",
+  "features": {
+   "HF_Z": {
+    "label": "normal",
+    "name": "HF_Z",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "z",
+    "value": 0.08259222414369996
+   },
+   "ILLIQ": {
+    "label": "high",
+    "name": "ILLIQ",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "bps",
+    "value": 63.553184410491106
+   },
+   "LZ_EXP": {
+    "label": "normal",
+    "name": "LZ_EXP",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "ratio (1 = average participation)",
+    "value": 1.0
+   },
+   "NU_TOP": {
+    "label": "ON",
+    "name": "NU_TOP",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "flag",
+    "value": 1.0
+   },
+   "RV_ALARM": {
+    "label": "OFF",
+    "name": "RV_ALARM",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "flag",
+    "value": 0.0
+   },
+   "S_C": {
+    "label": null,
+    "name": "S_C",
+    "reliable": null,
+    "se": null,
+    "status": "not_significant",
+    "tag": null,
+    "unit": "z/21d",
+    "value": null
+   },
+   "S_H": {
+    "label": "none",
+    "name": "S_H",
+    "reliable": true,
+    "se": 0.0,
+    "status": "ok",
+    "tag": "neutral",
+    "unit": "z/21d",
+    "value": 0.0
+   },
+   "VOL_H": {
+    "label": null,
+    "name": "VOL_H",
+    "reliable": true,
+    "se": null,
+    "status": "ok",
+    "tag": null,
+    "unit": "fraction/21d",
+    "value": 0.06771361995964945
+   }
+  },
+  "stance": {
+   "evidence": [
+    "ILLIQ"
+   ],
+   "reason_code": "ILLIQUIDITY",
+   "source": "elfo",
+   "stance": "REDUCE"
+  },
+  "waterfall": {
+   "C": {
+    "w_core": 0.0878173119686794,
+    "w_final": 0.04710877977119907,
+    "action": "sell",
+    "steps": [
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "tilt",
+      "value": 0.0878173119686794
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "haircut",
+      "value": 0.0878173119686794
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "g",
+      "value": 0.0878173119686794
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "stance",
+      "value": 0.0878173119686794
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "kill_switch",
+      "value": 0.0878173119686794
+     },
+     {
+      "cause": [
+       "liquidity"
+      ],
+      "delta": -0.04061275364752669,
+      "step": "clip",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "cluster",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "gross",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "vol",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": "derisk",
+      "delta": 0.0,
+      "step": "turnover",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "exits",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "min_trade",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 6.938893903907228e-18,
+      "step": "participation",
+      "value": 0.04720455832115271
+     },
+     {
+      "cause": "whole_shares",
+      "delta": -9.577854995363594e-05,
+      "step": "rounding",
+      "value": 0.04710877977119907
+     }
+    ]
+   },
+   "A": {
+    "w_core": 0.0878173119686794,
+    "w_final": 0.04710877977119907,
+    "action": "sell",
+    "steps": [
+     {
+      "cause": {
+       "no_signal": false,
+       "signal": 0.0
+      },
+      "delta": -1.3877787807814457e-17,
+      "step": "tilt",
+      "value": 0.08781731196867938
+     },
+     {
+      "cause": [
+       "NU_TOP"
+      ],
+      "delta": -0.021954327992169842,
+      "step": "haircut",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": {
+       "g": 1.0
+      },
+      "delta": 0.0,
+      "step": "g",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "stance",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "kill_switch",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": [
+       "liquidity"
+      ],
+      "delta": -0.018658425655356838,
+      "step": "clip",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "cluster",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "gross",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "vol",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": "derisk",
+      "delta": 0.0,
+      "step": "turnover",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "exits",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "min_trade",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 6.938893903907228e-18,
+      "step": "participation",
+      "value": 0.04720455832115271
+     },
+     {
+      "cause": "whole_shares",
+      "delta": -9.577854995363594e-05,
+      "step": "rounding",
+      "value": 0.04710877977119907
+     }
+    ]
+   },
+   "B": {
+    "w_core": 0.0878173119686794,
+    "w_final": 0.033000008274333345,
+    "action": "hold",
+    "steps": [
+     {
+      "cause": {
+       "no_signal": false,
+       "signal": 0.0
+      },
+      "delta": -1.3877787807814457e-17,
+      "step": "tilt",
+      "value": 0.08781731196867938
+     },
+     {
+      "cause": [
+       "NU_TOP"
+      ],
+      "delta": -0.021954327992169842,
+      "step": "haircut",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": {
+       "g": 1.0
+      },
+      "delta": 0.0,
+      "step": "g",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": {
+       "reason_code": "ILLIQUIDITY",
+       "source": "elfo",
+       "stance": "REDUCE"
+      },
+      "delta": -0.03293149198825477,
+      "step": "stance",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "kill_switch",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "clip",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "cluster",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "gross",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "vol",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": "derisk",
+      "delta": 0.0,
+      "step": "turnover",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "exits",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": "min_trade",
+      "delta": 6.851628607857513e-05,
+      "step": "min_trade",
+      "value": 0.033000008274333345
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "participation",
+      "value": 0.033000008274333345
+     },
+     {
+      "cause": "whole_shares",
+      "delta": 0.0,
+      "step": "rounding",
+      "value": 0.033000008274333345
+     }
+    ]
+   },
+   "A0": {
+    "w_core": 0.0878173119686794,
+    "w_final": 0.04710877977119907,
+    "action": "sell",
+    "steps": [
+     {
+      "cause": {
+       "no_signal": false,
+       "signal": 0.0
+      },
+      "delta": -1.3877787807814457e-17,
+      "step": "tilt",
+      "value": 0.08781731196867938
+     },
+     {
+      "cause": [
+       "NU_TOP"
+      ],
+      "delta": -0.021954327992169842,
+      "step": "haircut",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": {
+       "g": 1.0
+      },
+      "delta": 0.0,
+      "step": "g",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "stance",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "kill_switch",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": [
+       "liquidity"
+      ],
+      "delta": -0.018658425655356838,
+      "step": "clip",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "cluster",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "gross",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "vol",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": "derisk",
+      "delta": 0.0,
+      "step": "turnover",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "exits",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "min_trade",
+      "value": 0.0472045583211527
+     },
+     {
+      "cause": null,
+      "delta": 6.938893903907228e-18,
+      "step": "participation",
+      "value": 0.04720455832115271
+     },
+     {
+      "cause": "whole_shares",
+      "delta": -9.577854995363594e-05,
+      "step": "rounding",
+      "value": 0.04710877977119907
+     }
+    ]
+   },
+   "X": {
+    "w_core": 0.0878173119686794,
+    "w_final": 0.0,
+    "action": "hold",
+    "steps": [
+     {
+      "cause": {
+       "no_signal": false,
+       "signal": 0.0
+      },
+      "delta": -1.3877787807814457e-17,
+      "step": "tilt",
+      "value": 0.08781731196867938
+     },
+     {
+      "cause": [
+       "NU_TOP"
+      ],
+      "delta": -0.021954327992169842,
+      "step": "haircut",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": {
+       "g": 1.0
+      },
+      "delta": 0.0,
+      "step": "g",
+      "value": 0.06586298397650954
+     },
+     {
+      "cause": {
+       "reason_code": "ILLIQUIDITY",
+       "source": "elfo",
+       "stance": "REDUCE"
+      },
+      "delta": -0.03293149198825477,
+      "step": "stance",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "kill_switch",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "clip",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "cluster",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "gross",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "vol",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": "derisk",
+      "delta": 0.0,
+      "step": "turnover",
+      "value": 0.03293149198825477
+     },
+     {
+      "cause": "cooldown",
+      "delta": -0.03293149198825477,
+      "step": "exits",
+      "value": 0.0
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "min_trade",
+      "value": 0.0
+     },
+     {
+      "cause": null,
+      "delta": 0.0,
+      "step": "participation",
+      "value": 0.0
+     },
+     {
+      "cause": "whole_shares",
+      "delta": 0.0,
+      "step": "rounding",
+      "value": 0.0
+     }
+    ]
+   }
+  },
+  "exits": {
+   "A": {
+    "kind": null,
+    "level_s": 4.648036751126973,
+    "level_t": 4.863948153018364,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.648036751126973,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.728520913099065,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.648036751126973
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 105.07507468516243,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 0.4492552317788198,
+      "d_s": 0.006638340543515753,
+      "d_t": 0.20927306134787482,
+      "expected_sessions": 6.362680069289985,
+      "p_protective_first": 0.9692543307793674
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 4.648036751126973,
+     "level_s_candidate": 4.618654030001984,
+     "level_s_prev": 4.648036751126973,
+     "level_t": 4.863948153018364,
+     "max_close": 110.08537359165513,
+     "p_entry": 4.728520913099065,
+     "session": "2024-10-31",
+     "sigma1": 0.014776323287836485,
+     "sigma_tau_s": 0.03304086332911557,
+     "sigma_tau_t": 0.06771361995964945,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   "B": {
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.86394266839679,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 105.07507468516243,
+     "first_passage": {
+      "approximation": "brownian, H=1/2, zero drift",
+      "buffer_sigma": 0.4496264081172739,
+      "d_s": 0.006643825165089545,
+      "d_t": 0.20926757672630103,
+      "expected_sessions": 6.367770048473913,
+      "p_protective_first": 0.9692289285934442
+     },
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "level_s": 4.6480312665053996,
+     "level_s_candidate": 4.618654030001984,
+     "level_s_prev": 4.6480312665053996,
+     "level_t": 4.86394266839679,
+     "max_close": 110.08537359165513,
+     "p_entry": 4.7285154284774915,
+     "session": "2024-10-31",
+     "sigma1": 0.014776323287836485,
+     "sigma_tau_s": 0.03304086332911557,
+     "sigma_tau_t": 0.06771361995964945,
+     "signal_decayed": true,
+     "target_gap_ok": true,
+     "target_steps": 0,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   },
+   "X": {
+    "kind": "cooldown",
+    "level_s": 4.6480312665053996,
+    "level_t": null,
+    "state": {
+     "cooldown_left": 2,
+     "entry_index": null,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": null,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "cooldown",
+     "target_steps": 0
+    },
+    "provenance": {
+     "close": 105.07507468516243,
+     "cooldown_left": 2,
+     "h_tilde": 0.5,
+     "index": 6256,
+     "k_s": 2.5,
+     "k_t": 2.0,
+     "session": "2024-10-31",
+     "sigma1": 0.014776323287836485,
+     "tau_s": 5,
+     "tau_t": 21
+    }
+   }
+  },
+  "decisions_B": [
+   {
+    "as_of": "2024-10-31",
+    "stance": "REDUCE",
+    "reason_code": "ILLIQUIDITY",
+    "evidence": [
+     "ILLIQ"
+    ],
+    "w_a": 0.06586298397650954,
+    "w_b": 0.03293149198825477,
+    "w_final": 0.033000008274333345,
+    "action": "hold",
+    "binding": [
+     "derisk",
+     "min_trade"
+    ]
+   },
+   {
+    "as_of": "2024-10-30",
+    "stance": "REDUCE",
+    "reason_code": "ILLIQUIDITY",
+    "evidence": [
+     "ILLIQ"
+    ],
+    "w_a": 0.06647908209314232,
+    "w_b": 0.03323954104657116,
+    "w_final": 0.033339000625442525,
+    "action": "hold",
+    "binding": [
+     "derisk",
+     "min_trade"
+    ]
+   },
+   {
+    "as_of": "2024-10-29",
+    "stance": "REDUCE",
+    "reason_code": "ILLIQUIDITY",
+    "evidence": [
+     "ILLIQ"
+    ],
+    "w_a": 0.06652380662251697,
+    "w_b": 0.03326190331125849,
+    "w_final": 0.03301615657750488,
+    "action": "hold",
+    "binding": [
+     "derisk",
+     "min_trade"
+    ]
+   },
+   {
+    "as_of": "2024-10-28",
+    "stance": "REDUCE",
+    "reason_code": "ILLIQUIDITY",
+    "evidence": [
+     "ILLIQ"
+    ],
+    "w_a": 0.06826483858448178,
+    "w_b": 0.03413241929224089,
+    "w_final": 0.034034042641612056,
+    "action": "buy",
+    "binding": [
+     "derisk"
+    ]
+   },
+   {
+    "as_of": "2024-10-25",
+    "stance": "REDUCE",
+    "reason_code": "ILLIQUIDITY",
+    "evidence": [
+     "ILLIQ"
+    ],
+    "w_a": 0.06790219506080666,
+    "w_b": 0.03395109753040333,
+    "w_final": 0.03388595780526431,
+    "action": "buy",
+    "binding": [
+     "derisk"
+    ]
+   },
+   {
+    "as_of": "2024-10-24",
+    "stance": "REDUCE",
+    "reason_code": "ILLIQUIDITY",
+    "evidence": [
+     "ILLIQ"
+    ],
+    "w_a": 0.06871177361133492,
+    "w_b": 0.03435588680566746,
+    "w_final": 0.03290673923215017,
+    "action": "buy",
+    "binding": [
+     "turnover"
+    ]
+   }
+  ],
+  "pulse_events": [
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "type": "shock_down",
+    "z": -27.063539750302816,
+    "z_star": 3.0,
+    "magnitude": 9.021179916767606,
+    "price": 74.36820084514049,
+    "detail": {
+     "V_k": 0.76,
+     "bar": 6
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 19:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 74.36820084514049,
+    "detail": {
+     "bar": 6,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "type": "shock_down",
+    "z": -29.625711125779876,
+    "z_star": 3.0,
+    "magnitude": 9.875237041926626,
+    "price": 74.25105365900428,
+    "detail": {
+     "V_k": 0.64,
+     "bar": 5
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 18:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 74.25105365900428,
+    "detail": {
+     "bar": 5,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 17:30:00",
+    "type": "shock_down",
+    "z": -31.814365099528246,
+    "z_star": 3.0,
+    "magnitude": 10.604788366509416,
+    "price": 74.1340910068902,
+    "detail": {
+     "V_k": 0.56,
+     "bar": 4
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 17:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 74.1340910068902,
+    "detail": {
+     "bar": 4,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 16:30:00",
+    "type": "shock_down",
+    "z": -34.16401824492185,
+    "z_star": 3.0,
+    "magnitude": 11.388006081640617,
+    "price": 74.01731259811429,
+    "detail": {
+     "V_k": 0.49,
+     "bar": 3
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 16:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 74.01731259811429,
+    "detail": {
+     "bar": 3,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 15:30:00",
+    "type": "shock_down",
+    "z": -37.5159591101217,
+    "z_star": 3.0,
+    "magnitude": 12.5053197033739,
+    "price": 73.90071814245051,
+    "detail": {
+     "V_k": 0.41,
+     "bar": 2
+    }
+   },
+   {
+    "session": "2024-10-30",
+    "bar_end": "2024-10-30 15:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 73.90071814245051,
+    "detail": {
+     "bar": 2,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 19:30:00",
+    "type": "shock_down",
+    "z": -29.20333750852631,
+    "z_star": 3.0,
+    "magnitude": 9.734445836175437,
+    "price": 76.30308599299443,
+    "detail": {
+     "V_k": 0.76,
+     "bar": 6
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 19:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 76.30308599299443,
+    "detail": {
+     "bar": 6,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 18:30:00",
+    "type": "shock_down",
+    "z": -31.680809715641523,
+    "z_star": 3.0,
+    "magnitude": 10.560269905213842,
+    "price": 76.42868062332835,
+    "detail": {
+     "V_k": 0.64,
+     "bar": 5
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 18:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 76.42868062332835,
+    "detail": {
+     "bar": 5,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 17:30:00",
+    "type": "shock_down",
+    "z": -33.71556176075319,
+    "z_star": 3.0,
+    "magnitude": 11.23852058691773,
+    "price": 76.55448198201358,
+    "detail": {
+     "V_k": 0.56,
+     "bar": 4
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 17:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 76.55448198201358,
+    "detail": {
+     "bar": 4,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 16:30:00",
+    "type": "shock_down",
+    "z": -35.88026358861265,
+    "z_star": 3.0,
+    "magnitude": 11.960087862870884,
+    "price": 76.68049040932436,
+    "detail": {
+     "V_k": 0.49,
+     "bar": 3
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 16:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 76.68049040932436,
+    "detail": {
+     "bar": 3,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 15:30:00",
+    "type": "shock_down",
+    "z": -39.046490361103004,
+    "z_star": 3.0,
+    "magnitude": 13.015496787034335,
+    "price": 76.80670624609493,
+    "detail": {
+     "V_k": 0.41,
+     "bar": 2
+    }
+   },
+   {
+    "session": "2024-10-28",
+    "bar_end": "2024-10-28 15:30:00",
+    "type": "protective_breach_intraday",
+    "z": null,
+    "z_star": null,
+    "magnitude": 1.0,
+    "price": 76.80670624609493,
+    "detail": {
+     "bar": 2,
+     "book": "A",
+     "level": 4.648036751126973,
+     "level_price": 104.37986064357692
+    }
+   }
+  ],
+  "review": [
+   {
+    "id": "9f89a8ebd1301308",
+    "session": "2024-10-28",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -39.05 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 13.015496787034335,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "2ec532fd8a85bd7f",
+    "session": "2024-10-28",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -35.88 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 11.960087862870884,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "dabec8233c0269b4",
+    "session": "2024-10-28",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -33.72 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 11.23852058691773,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "6c5ebed8ce01039a",
+    "session": "2024-10-28",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -31.68 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 10.560269905213842,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "f9b423372fa24668",
+    "session": "2024-10-28",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -29.20 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 9.734445836175437,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "56ac2560faaa9429",
+    "session": "2024-10-30",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -37.52 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 12.5053197033739,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "304d6952b05fe012",
+    "session": "2024-10-30",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -34.16 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 11.388006081640617,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "9a38bfee09bda4f4",
+    "session": "2024-10-30",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -31.81 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 10.604788366509416,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "c1c73fcab0dd0f7d",
+    "session": "2024-10-30",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -29.63 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 9.875237041926626,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   },
+   {
+    "id": "8fcdb3d6cd56a741",
+    "session": "2024-10-30",
+    "type": "shock_down",
+    "status": "expired",
+    "priority": 27.0,
+    "reason": "Calo intraday anomalo: z = -27.06 oltre la soglia 3.00",
+    "terms": {
+     "priority": 27.0,
+     "s_type": 3.0,
+     "held_term": 3.0,
+     "magnitude_term": 3.0,
+     "magnitude": 9.021179916767606,
+     "formula": "s_type * (1 + 2*held) * min(3, m)"
+    }
+   }
+  ],
+  "as_of": "2024-10-31",
+  "book": "B",
+  "exit_history": [
+   {
+    "as_of": "2024-10-25",
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.860470187704299,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    }
+   },
+   {
+    "as_of": "2024-10-28",
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.859871261775398,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    }
+   },
+   {
+    "as_of": "2024-10-29",
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.863395597300708,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    }
+   },
+   {
+    "as_of": "2024-10-30",
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.863975276710006,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    }
+   },
+   {
+    "as_of": "2024-10-31",
+    "kind": null,
+    "level_s": 4.6480312665053996,
+    "level_t": 4.86394266839679,
+    "state": {
+     "cooldown_left": 0,
+     "entry_index": 6252,
+     "entry_session": "2024-10-25",
+     "last_target_index": null,
+     "level_s": 4.6480312665053996,
+     "log_max": 4.701256188324773,
+     "p_entry": 4.7285154284774915,
+     "ratchet": [
+      [
+       "2024-10-25",
+       4.6480312665053996
+      ]
+     ],
+     "status": "open",
+     "target_steps": 0
+    }
+   }
+  ],
+  "prices": [
+   {
+    "date": "2024-06-28",
+    "close": 107.32262544791269
+   },
+   {
+    "date": "2024-07-01",
+    "close": 105.22972303241788
+   },
+   {
+    "date": "2024-07-02",
+    "close": 104.23305721003729
+   },
+   {
+    "date": "2024-07-03",
+    "close": 102.72374019870374
+   },
+   {
+    "date": "2024-07-04",
+    "close": 101.32262989599025
+   },
+   {
+    "date": "2024-07-05",
+    "close": 100.19779131506706
+   },
+   {
+    "date": "2024-07-08",
+    "close": 101.79653843077958
+   },
+   {
+    "date": "2024-07-09",
+    "close": 101.79950570445979
+   },
+   {
+    "date": "2024-07-10",
+    "close": 101.44702014354479
+   },
+   {
+    "date": "2024-07-11",
+    "close": 103.73699869616438
+   },
+   {
+    "date": "2024-07-12",
+    "close": 105.40546028136366
+   },
+   {
+    "date": "2024-07-15",
+    "close": 104.43091967916767
+   },
+   {
+    "date": "2024-07-16",
+    "close": 104.30585829010795
+   },
+   {
+    "date": "2024-07-17",
+    "close": 105.58810351540973
+   },
+   {
+    "date": "2024-07-18",
+    "close": 104.01502022997543
+   },
+   {
+    "date": "2024-07-19",
+    "close": 105.03778238573688
+   },
+   {
+    "date": "2024-07-22",
+    "close": 105.904290841563
+   },
+   {
+    "date": "2024-07-23",
+    "close": 107.44991738587778
+   },
+   {
+    "date": "2024-07-24",
+    "close": 106.5675913630414
+   },
+   {
+    "date": "2024-07-25",
+    "close": 108.71011407892884
+   },
+   {
+    "date": "2024-07-26",
+    "close": 110.2352835806246
+   },
+   {
+    "date": "2024-07-29",
+    "close": 111.34461828992768
+   },
+   {
+    "date": "2024-07-30",
+    "close": 110.10521654494251
+   },
+   {
+    "date": "2024-07-31",
+    "close": 111.81441054135009
+   },
+   {
+    "date": "2024-08-01",
+    "close": 109.55794076914718
+   },
+   {
+    "date": "2024-08-02",
+    "close": 109.97601521555718
+   },
+   {
+    "date": "2024-08-05",
+    "close": 111.24214391918343
+   },
+   {
+    "date": "2024-08-06",
+    "close": 112.02012335365261
+   },
+   {
+    "date": "2024-08-07",
+    "close": 113.71245653500635
+   },
+   {
+    "date": "2024-08-08",
+    "close": 112.53015299787624
+   },
+   {
+    "date": "2024-08-09",
+    "close": 115.68594357658584
+   },
+   {
+    "date": "2024-08-12",
+    "close": 117.32759984390108
+   },
+   {
+    "date": "2024-08-13",
+    "close": 120.45547129060881
+   },
+   {
+    "date": "2024-08-14",
+    "close": 118.64068760929428
+   },
+   {
+    "date": "2024-08-15",
+    "close": 116.58179073442726
+   },
+   {
+    "date": "2024-08-16",
+    "close": 116.1006501328768
+   },
+   {
+    "date": "2024-08-19",
+    "close": 114.61438583359092
+   },
+   {
+    "date": "2024-08-20",
+    "close": 114.91064514573617
+   },
+   {
+    "date": "2024-08-21",
+    "close": 114.1513638882934
+   },
+   {
+    "date": "2024-08-22",
+    "close": 116.06705382998635
+   },
+   {
+    "date": "2024-08-23",
+    "close": 115.18658372457442
+   },
+   {
+    "date": "2024-08-26",
+    "close": 115.8908237418336
+   },
+   {
+    "date": "2024-08-27",
+    "close": 116.9600944788193
+   },
+   {
+    "date": "2024-08-28",
+    "close": 116.4373576592458
+   },
+   {
+    "date": "2024-08-29",
+    "close": 118.48396536217368
+   },
+   {
+    "date": "2024-08-30",
+    "close": 118.70363078963399
+   },
+   {
+    "date": "2024-09-02",
+    "close": 121.55173005451962
+   },
+   {
+    "date": "2024-09-03",
+    "close": 120.63165311436448
+   },
+   {
+    "date": "2024-09-04",
+    "close": 119.82014328962458
+   },
+   {
+    "date": "2024-09-05",
+    "close": 123.56575702128615
+   },
+   {
+    "date": "2024-09-06",
+    "close": 125.48536148512888
+   },
+   {
+    "date": "2024-09-09",
+    "close": 125.72787402637566
+   },
+   {
+    "date": "2024-09-10",
+    "close": 125.49560185260844
+   },
+   {
+    "date": "2024-09-11",
+    "close": 125.86274226539662
+   },
+   {
+    "date": "2024-09-12",
+    "close": 122.4031993615652
+   },
+   {
+    "date": "2024-09-13",
+    "close": 123.13560108481491
+   },
+   {
+    "date": "2024-09-16",
+    "close": 122.6962074194622
+   },
+   {
+    "date": "2024-09-17",
+    "close": 122.9891040858944
+   },
+   {
+    "date": "2024-09-18",
+    "close": 124.14439142249041
+   },
+   {
+    "date": "2024-09-19",
+    "close": 122.19703462059488
+   },
+   {
+    "date": "2024-09-20",
+    "close": 124.02526462157519
+   },
+   {
+    "date": "2024-09-23",
+    "close": 122.79131170278558
+   },
+   {
+    "date": "2024-09-24",
+    "close": 123.98577235072794
+   },
+   {
+    "date": "2024-09-25",
+    "close": 124.5694218040703
+   },
+   {
+    "date": "2024-09-26",
+    "close": 125.73164034136866
+   },
+   {
+    "date": "2024-09-27",
+    "close": 125.53671016478046
+   },
+   {
+    "date": "2024-09-30",
+    "close": 124.51851892494734
+   },
+   {
+    "date": "2024-10-01",
+    "close": 124.85032454836767
+   },
+   {
+    "date": "2024-10-02",
+    "close": 123.00918977680934
+   },
+   {
+    "date": "2024-10-03",
+    "close": 122.99428465489271
+   },
+   {
+    "date": "2024-10-04",
+    "close": 124.06468197192657
+   },
+   {
+    "date": "2024-10-07",
+    "close": 123.19425247853175
+   },
+   {
+    "date": "2024-10-08",
+    "close": 127.29479664535104
+   },
+   {
+    "date": "2024-10-09",
+    "close": 128.4869153342074
+   },
+   {
+    "date": "2024-10-10",
+    "close": 125.92078230167077
+   },
+   {
+    "date": "2024-10-11",
+    "close": 124.18543297209126
+   },
+   {
+    "date": "2024-10-14",
+    "close": 124.43178673443036
+   },
+   {
+    "date": "2024-10-15",
+    "close": 123.38171050362409
+   },
+   {
+    "date": "2024-10-16",
+    "close": 121.7578563620976
+   },
+   {
+    "date": "2024-10-17",
+    "close": 120.83530729676195
+   },
+   {
+    "date": "2024-10-18",
+    "close": 118.73891125250148
+   },
+   {
+    "date": "2024-10-21",
+    "close": 115.60017759053137
+   },
+   {
+    "date": "2024-10-22",
+    "close": 115.75212131679815
+   },
+   {
+    "date": "2024-10-23",
+    "close": 112.17148389844698
+   },
+   {
+    "date": "2024-10-24",
+    "close": 112.3096902121166
+   },
+   {
+    "date": "2024-10-25",
+    "close": 110.08537359165513
+   },
+   {
+    "date": "2024-10-28",
+    "close": 108.82528250185261
+   },
+   {
+    "date": "2024-10-29",
+    "close": 105.24011418834338
+   },
+   {
+    "date": "2024-10-30",
+    "close": 106.40790408063054
+   },
+   {
+    "date": "2024-10-31",
+    "close": 105.07507468516243
+   }
+  ]
+ }
+}

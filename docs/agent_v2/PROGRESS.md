@@ -34,9 +34,14 @@ not marked done. Specification: `ELFO_DSS_V2_TASK.md` (Parts I and II).
 | 4.3 eval v2 | done — 100 global + 250 chunk scenarios; mock meets every threshold incl. chunk invariance; real model NOT evaluated (no GPU) | test_agent_v2_elfo 9 + 1 ollama | 8bed4d6 |
 | 4.4 protocol draft | done — `docs/agent_v2/elfo_protocol_v2_draft.json` | — | 8bed4d6 |
 | 4.5 GATE 2 | done — config consolidated, protocol v2 frozen (sha256 ffc74339…b061), epoch v2 d0fa196e7c14ebd2 opened (ledger v2, from 2026-09-29) | — | 8bed4d6 |
-| 5.1 review queue + H | done — `agent/review.py` (priority, lifecycle, expiry, actions audit, H deadline) | test_agent_v2_review 4 (N3) | see Phase 5 commit |
-| 5.2 context provider | done — `services/elfo_context.py` (read-only context, ticker extraction, 6000-token cap), `agent/readonly_v2.py` (views, attention router, meta) | test_agent_v2_advisor | see Phase 5 commit |
-| 5.3 quant_agent additions | done — ELFO_EXPLAIN_SYSTEM_INSTRUCTION, `_elfo_explain_model`, `elfo_explain_stream` (additions only, verified) | test_agent_v2_advisor | see Phase 5 commit |
-| 5.4 grounding + guard | done — validator with final SSE event, token bucket, answer cache, audit (metadata and hashes only) | test_agent_v2_advisor | see Phase 5 commit |
-| 5.5 routes | done — review-queue GET/POST, assets explain, pulse, exits, meta, v2 overview/universe/nav, quant-agent elfo-ask (SSE) | test_agent_v2_advisor | see Phase 5 commit |
-| 5.6 tests | done — N2, N3, F2, grounding, streaming, no journal, rate limit, expired refusal, route contracts | 15 | see Phase 5 commit |
+| 5.1 review queue + H | done — `agent/review.py` (priority, lifecycle, expiry, actions audit, H deadline) | test_agent_v2_review 4 (N3) | 741df1f |
+| 5.2 context provider | done — `services/elfo_context.py` (read-only context, ticker extraction, 6000-token cap), `agent/readonly_v2.py` (views, attention router, meta) | test_agent_v2_advisor | 741df1f |
+| 5.3 quant_agent additions | done — ELFO_EXPLAIN_SYSTEM_INSTRUCTION, `_elfo_explain_model`, `elfo_explain_stream` (additions only, verified) | test_agent_v2_advisor | 741df1f |
+| 5.4 grounding + guard | done — validator with final SSE event, token bucket, answer cache, audit (metadata and hashes only) | test_agent_v2_advisor | 741df1f |
+| 5.5 routes | done — review-queue GET/POST, assets explain, pulse, exits, meta, v2 overview/universe/nav, quant-agent elfo-ask (SSE) | test_agent_v2_advisor | 741df1f |
+| 5.6 tests | done — N2, N3, F2, grounding, streaming, no journal, rate limit, expired refusal, route contracts | 15 | 741df1f |
+| 6.1 interface | done — AgentMonitorPage v2 + components/agent/* (StatusBar, GlobalRegimeCard, BooksPanel, PulsePanel, ReviewQueue, UniverseTable, AssetDrawer, DecisionWaterfall, ExitLevelsChart, AdvisorChatPanel, MetricLabel, ExplainerDrawer, StanceBadge, HaltDialog) | AgentMonitorPage.test 11 | see Phase 6 commit |
+| 6.2 glossary | done — lib/agentGlossary.json (93 entries) + agentGlossary.js; thresholds from /api/agent/meta | agentGlossary.test 3 | see Phase 6 commit |
+| 6.3 explainer | done — content/agentExplainer.js (8 sections) | in page test | see Phase 6 commit |
+| 6.4 accessibility | done — keyboard buttons, aria-labels on (?), aria-sort/pressed, stance text + icon | in page test | see Phase 6 commit |
+| 6.5 tests | done — frontend 68/68; `CI=true yarn build` clean; backend advisor 13 | 21 new (frontend) | see Phase 6 commit |

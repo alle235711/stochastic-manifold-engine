@@ -408,6 +408,19 @@ def overview(ro: ReadOnlyV2) -> Dict[str, Any]:
         books.append({"book": bk, "last": s[-1] if s else None,
                       "status": (cyc.get(bk) or {}).get("status"),
                       "halted": control.get(bk, {}).get("halted", False)})
+    tele = []
+    for r in _rows(ro.ledger, "SELECT as_of, book, attempt, valid, "
+                   "violations, telemetry FROM llm_calls WHERE as_of = ? "
+                   "ORDER BY book, attempt", (as_of,)) if as_of else []:
+        t = _json(r["telemetry"]) or {}
+        tele.append({"as_of": r["as_of"], "call": r["book"],
+                     "attempt": r["attempt"], "valid": bool(r["valid"]),
+                     "violations": _json(r["violations"]),
+                     "latency_s": t.get("latency_s"),
+                     "prompt_tokens": t.get("prompt_tokens"),
+                     "completion_tokens": t.get("completion_tokens"),
+                     "finish_reason": t.get("finish_reason"),
+                     "fingerprint": t.get("fingerprint")})
     today = datetime.now(timezone.utc).date().isoformat()
     ev_today = ro.pulse_events(since=today)
     runs = ro.pulse_runs(limit=1)
@@ -435,6 +448,7 @@ def overview(ro: ReadOnlyV2) -> Dict[str, Any]:
         "review": {"open": sum(1 for i in items if i["status"] in
                                ("new", "acknowledged")),
                    "by_status": _count(i["status"] for i in items)},
+        "telemetry": tele,
     }
 
 
@@ -506,3 +520,21 @@ def exits_view(ro: ReadOnlyV2, book: Optional[str] = None,
     rows = [r for r in ro.exit_levels(as_of, book)
             if r["state"].get("status") != "flat" or r["kind"]]
     return {"as_of": as_of, "levels": rows}
+
+
+def halt_v2(book: str, cfg: Optional[AgentConfigV2] = None
+            ) -> Dict[str, Any]:
+    """Halt one v2 book (with the v1 halt, the only mutation of a ledger
+    exposed to the API; re-arming is CLI only)."""
+    from agent.ledger import Ledger
+    cfg = cfg or load_config_v2()
+    if book not in BOOKS_V2:
+        raise ValueError(f"unknown book {book!r}")
+    led = Ledger(Paths.of(cfg).ledger)
+    try:
+        if not any(b["book"] == book for b in led.books()):
+            led.create_book(book, cfg.costs.initial_nav_usd, "api")
+        led.halt(book, "manual_halt_api", None)
+        return {"book": book, "halted": True, "epoch": "v2"}
+    finally:
+        led.close()

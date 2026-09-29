@@ -199,8 +199,8 @@ export const NAV_SECTIONS = [
             {
                 id: "agent-monitor",
                 path: "/agent",
-                label: "Agent Monitor · Elfo",
-                short: "3 book simulati · sola lettura",
+                label: "Agent Monitor · Elfo DSS v2",
+                short: "6 book simulati · revisione",
                 icon: Bot,
                 status: "beta",
                 badge: "PAPER",

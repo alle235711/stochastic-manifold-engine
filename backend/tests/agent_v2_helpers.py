@@ -126,3 +126,69 @@ def make_deps_v2(tmp_path, symbols=SYMBOLS, elfo=None, review=None,
                        elfo or accept_all,
                        lambda d: sessions[pos[d] + 1], review=review)
     return deps, sessions, cache
+
+
+# ── a populated v2 environment (routes, advisor, review tests) ───────────
+LETTERS = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH", "III",
+           "JJJ", "KKK", "LLL"]
+
+
+def populated_v2(tmp_path, n_cycles: int = 6, symbols=LETTERS,
+                 pulse: bool = True):
+    """EOD cycles with the v2 mock Elfo, pulse runs on two sessions, the
+    review queue filled; returns a dict with deps, sessions, paths."""
+    from datetime import datetime, timezone
+    import numpy as np
+    import pandas as pd
+    from agent.cycle_v2 import run_cycle_v2
+    from agent.data.market_cache import h60_bar_end
+    from agent.eval.mock_backend import RuleBasedBackendV2
+    from agent.governor import elfo_v2
+    from agent.nyse import NY
+    from agent.pulse import IntradayStore, PulseDeps, run_pulse
+    from agent.readonly_v2 import Paths
+    from agent.review import open_review
+    tmp_path = Path(tmp_path)
+    deps, sessions, cache = make_deps_v2(tmp_path, symbols=symbols,
+                                         n_days=1000)
+    review = open_review(deps.cfg, path=tmp_path / "review.db")
+    deps.review = review
+    deps.elfo = elfo_v2(RuleBasedBackendV2(), deps.cfg)
+    intra = IntradayStore(tmp_path / "intraday.db")
+    intra.put_calibration({"version": "test-cal",
+                           "calibration_date": "2000-01-01",
+                           "profile_cum": list(np.cumsum(
+                               [0.3, 0.11, 0.08, 0.07, 0.08, 0.12, 0.24])),
+                           "z_star": 3.0, "b_star": 0.5,
+                           "profile": [0.3, 0.11, 0.08, 0.07, 0.08, 0.12,
+                                       0.24]},
+                          datetime(2020, 1, 1, tzinfo=timezone.utc))
+    pdeps = PulseDeps(deps.cfg, deps.ledger, deps.store, deps.provider,
+                      intra, review)
+    days = sessions[-(n_cycles + 1):-1]
+    for i, d in enumerate(days):
+        if pulse and i in (2, 4):
+            for t in symbols:
+                f = cache.daily(t)
+                j = f.index.get_loc(pd.Timestamp(d))
+                c0, c1 = float(f["Close"].iloc[j - 1]), \
+                    float(f["Close"].iloc[j])
+                path = c0 * (c1 / c0) ** (np.arange(1, 8) / 7.0)
+                path[1:6] *= 0.7 if t in symbols[:3] else 1.0
+                start = pd.Timestamp(f"{d} 09:30", tz=NY)
+                idx = pd.DatetimeIndex([(start + pd.Timedelta(hours=k))
+                                        .tz_convert("UTC")
+                                        for k in range(7)])
+                df = pd.DataFrame({"Open": path, "High": path, "Low": path,
+                                   "Close": path, "Volume": np.ones(7)},
+                                  index=idx)
+                df["bar_end"] = [h60_bar_end(x) for x in df.index]
+                cache.put_h60(t, df)
+            run_pulse(pdeps, datetime(*pd.Timestamp(d).timetuple()[:3], 15,
+                                      33, tzinfo=NY))
+        run_cycle_v2(deps, d)
+    paths = Paths(deps.ledger.path, deps.store.path, intra.path,
+                  review.path, cache.path)
+    return {"deps": deps, "days": days, "sessions": sessions,
+            "paths": paths, "review": review, "intraday": intra,
+            "cfg": deps.cfg, "cache": cache}

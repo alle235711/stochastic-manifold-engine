@@ -293,6 +293,23 @@ Your mandate:
 """
 
 
+# Elfo DSS v2 — explanation mode (ADR-06): an additional mode of this single
+# Gemini service. It explains the Elfo's proposals from the read-only context
+# of services.elfo_context only; its answers are never written to the
+# journal and nothing flows back to the Elfo.
+ELFO_EXPLAIN_SYSTEM_INSTRUCTION = """\
+Sei l'assistente esplicativo di un sistema di ricerca e supporto decisionale
+su portafogli simulati. Spiega le proposte dell'Elfo usando ESCLUSIVAMENTE il
+CONTESTO JSON fornito. Cita i nomi dei campi da cui ricavi ogni affermazione.
+Separa i fatti presenti nel contesto dalle tue interpretazioni. Se usi
+conoscenza esterna al contesto, dichiaralo esplicitamente. Non formulare
+raccomandazioni personalizzate e non esortare ad agire. Se il contesto non
+contiene l'informazione richiesta, dillo. Rispondi in italiano, in prosa chiara.
+Sistema di ricerca e supporto decisionale su portafogli simulati. Non esegue
+ordini reali e non fornisce raccomandazioni personalizzate.
+"""  # noqa: E501  (verbatim text of the specification)
+
+
 class QuantAgentService:
     """
     Thin wrapper that:
@@ -763,6 +780,84 @@ class QuantAgentService:
                 ticker, query, context, full_text, include_rd_models, cohort_id,
             )
         )
+
+    # ------------------------------------------------------------------ #
+    # Elfo DSS v2 — explanation of the Elfo's proposals (ADR-06)
+    # ------------------------------------------------------------------ #
+    def _elfo_explain_model(self) -> genai.GenerativeModel:
+        return genai.GenerativeModel(
+            self._model_name,
+            system_instruction=ELFO_EXPLAIN_SYSTEM_INSTRUCTION,
+        )
+
+    @staticmethod
+    def _build_elfo_prompt(
+        question: str,
+        context: Dict[str, Any],
+        history: Optional[list] = None,
+    ) -> str:
+        compact = json.dumps(context, indent=1, sort_keys=True,
+                             ensure_ascii=False, default=str)
+        turns = ""
+        for h in (history or [])[-6:]:
+            role = "ANALISTA" if h.get("role") == "user" else "ASSISTENTE"
+            turns += f"{role}: {str(h.get('text', '')).strip()}\n"
+        return (
+            "=== CONTESTO JSON (sola lettura) ===\n"
+            f"{compact}\n"
+            "=== FINE CONTESTO ===\n\n"
+            + (f"=== CONVERSAZIONE PRECEDENTE ===\n{turns}"
+               "=== FINE CONVERSAZIONE ===\n\n" if turns else "")
+            + f"DOMANDA:\n{(question or '').strip()}"
+        )
+
+    async def elfo_explain_stream(
+        self,
+        question: str,
+        context: Dict[str, Any],
+        history: Optional[list] = None,
+    ) -> AsyncIterator[Dict[str, Any]]:
+        """
+        Stream an explanation of the Elfo's proposals grounded in `context`
+        (built read-only by services.elfo_context). Same SSE event shape as
+        advisor_stream() plus a final grounding event:
+            {"type": "context", ...}              once, before any token
+            {"type": "delta", "text": ...}        many
+            {"type": "grounding", "unverified": [...], "checked": n}
+            {"type": "done"}
+            {"type": "error", "message": ...}     only on failure
+        Unlike advisor_stream(), nothing is written to journal/entries.json:
+        these are explanations, not predictions.
+        """
+        if not self._configured:
+            yield {"type": "error",
+                   "message": "GEMINI_API_KEY is not configured."}
+            return
+        from services.elfo_context import grounding
+
+        yield {
+            "type": "context",
+            "model": f"elfo-explain/{self._model_name}",
+            "as_of": context.get("as_of"),
+            "tickers": context.get("question_tickers") or [],
+            "truncated": context.get("truncated") or [],
+        }
+        prompt = self._build_elfo_prompt(question, context, history)
+        model = self._elfo_explain_model()
+        parts: list[str] = []
+        try:
+            response = await model.generate_content_async(prompt, stream=True)
+            async for chunk in response:
+                piece = getattr(chunk, "text", None)
+                if piece:
+                    parts.append(piece)
+                    yield {"type": "delta", "text": piece}
+        except Exception as exc:
+            logger.exception("[elfo-explain] streaming Gemini call failed")
+            yield {"type": "error", "message": f"Gemini API error: {exc}"}
+            return
+        yield {"type": "grounding", **grounding("".join(parts), context)}
+        yield {"type": "done"}
 
 
 # Module-level singleton (lazy init reads env at import time)

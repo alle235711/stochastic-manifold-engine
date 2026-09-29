@@ -29,8 +29,14 @@ not marked done. Specification: `ELFO_DSS_V2_TASK.md` (Parts I and II).
 | 3.3 weekly calibration | done — `run_calibration` (sessions before the date, versioned); real calibration 2026-09-26: z* 5.01, B* 0.31, v1 0.645 | in tests | 350565a |
 | 3.4 book X | done — intraday protective exits at the bar close minus (half spread + 10 bps), cooldown at the next EOD | in test_agent_v2_pulse | 350565a |
 | 3.5 tests | done — GBM alarm rate 142/25000 in [97, 155]; profile error 0.0068; N1 byte-identical; bar in progress; calibration look-ahead; idempotency; 120 tickers 2.9 ms | 12 | 350565a |
-| 4.1 prompts v2 | done — `elfo_global_v2.md`, `elfo_assets_v2.md` (v1 verbatim + documented diff) | test_agent_v2_elfo | see Phase 4 commit |
-| 4.2 governor v2 | done — global call + ceil(N/20) chunks by anonymous id, overrides, fallbacks, one repair | test_agent_v2_elfo | see Phase 4 commit |
-| 4.3 eval v2 | done — 100 global + 250 chunk scenarios; mock meets every threshold incl. chunk invariance; real model NOT evaluated (no GPU) | test_agent_v2_elfo 9 + 1 ollama | see Phase 4 commit |
-| 4.4 protocol draft | done — `docs/agent_v2/elfo_protocol_v2_draft.json` | — | see Phase 4 commit |
-| 4.5 GATE 2 | done — config consolidated, protocol v2 frozen (sha256 ffc74339…b061), epoch v2 d0fa196e7c14ebd2 opened (ledger v2, from 2026-09-29) | — | see Phase 4 commit |
+| 4.1 prompts v2 | done — `elfo_global_v2.md`, `elfo_assets_v2.md` (v1 verbatim + documented diff) | test_agent_v2_elfo | 8bed4d6 |
+| 4.2 governor v2 | done — global call + ceil(N/20) chunks by anonymous id, overrides, fallbacks, one repair | test_agent_v2_elfo | 8bed4d6 |
+| 4.3 eval v2 | done — 100 global + 250 chunk scenarios; mock meets every threshold incl. chunk invariance; real model NOT evaluated (no GPU) | test_agent_v2_elfo 9 + 1 ollama | 8bed4d6 |
+| 4.4 protocol draft | done — `docs/agent_v2/elfo_protocol_v2_draft.json` | — | 8bed4d6 |
+| 4.5 GATE 2 | done — config consolidated, protocol v2 frozen (sha256 ffc74339…b061), epoch v2 d0fa196e7c14ebd2 opened (ledger v2, from 2026-09-29) | — | 8bed4d6 |
+| 5.1 review queue + H | done — `agent/review.py` (priority, lifecycle, expiry, actions audit, H deadline) | test_agent_v2_review 4 (N3) | see Phase 5 commit |
+| 5.2 context provider | done — `services/elfo_context.py` (read-only context, ticker extraction, 6000-token cap), `agent/readonly_v2.py` (views, attention router, meta) | test_agent_v2_advisor | see Phase 5 commit |
+| 5.3 quant_agent additions | done — ELFO_EXPLAIN_SYSTEM_INSTRUCTION, `_elfo_explain_model`, `elfo_explain_stream` (additions only, verified) | test_agent_v2_advisor | see Phase 5 commit |
+| 5.4 grounding + guard | done — validator with final SSE event, token bucket, answer cache, audit (metadata and hashes only) | test_agent_v2_advisor | see Phase 5 commit |
+| 5.5 routes | done — review-queue GET/POST, assets explain, pulse, exits, meta, v2 overview/universe/nav, quant-agent elfo-ask (SSE) | test_agent_v2_advisor | see Phase 5 commit |
+| 5.6 tests | done — N2, N3, F2, grounding, streaming, no journal, rate limit, expired refusal, route contracts | 15 | see Phase 5 commit |

@@ -258,3 +258,96 @@ async def advisor(req: AdvisorRequest):
             "Connection": "keep-alive",
         },
     )
+
+
+# ── Elfo DSS v2: explanation of the Elfo's proposals (ADR-06) ────────────
+# The context is built read-only (services.elfo_context) and the answer is
+# streamed by the single Gemini service; nothing is written to the journal
+# and nothing flows back to the Elfo. Only metadata and hashes are audited.
+
+class ElfoAskTurn(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    text: str = Field(..., max_length=4000)
+
+
+class ElfoAskRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=1000)
+    history: Optional[list[ElfoAskTurn]] = Field(None, max_length=10)
+    as_of: Optional[str] = None
+
+
+_elfo_guard = None
+
+
+def _guard(cfg):
+    global _elfo_guard
+    if _elfo_guard is None:
+        from services.elfo_context import AskGuard
+        _elfo_guard = AskGuard(cfg.advisor.requests_per_minute,
+                               cfg.advisor.cache_ttl_s)
+    return _elfo_guard
+
+
+@router.post("/elfo-ask")
+async def elfo_ask(req: ElfoAskRequest):
+    """Server-Sent Events: context, delta..., grounding, done."""
+    import asyncio
+
+    from agent.config import BACKEND_DIR, load_config_v2
+    from services.elfo_context import audit, build_context, canonical_hash
+    if not quant_agent.configured:
+        raise HTTPException(
+            status_code=503,
+            detail="Quant agent is not configured. GEMINI_API_KEY missing.",
+        )
+    cfg = load_config_v2()
+    guard = _guard(cfg)
+    if not guard.allow():
+        raise HTTPException(status_code=429,
+                            detail="troppe richieste: riprova fra poco")
+    ctx = await asyncio.to_thread(build_context, req.question, cfg, None,
+                                  req.as_of)
+    history = [t.model_dump() for t in (req.history or [])]
+    key = guard.key(req.question + json.dumps(history), ctx)
+    cached = guard.get(key)
+    audit_path = BACKEND_DIR / cfg.storage.advisor_audit
+
+    async def event_source():
+        events = []
+        try:
+            if cached is not None:
+                events = cached
+                for ev in cached:
+                    yield f"data: {json.dumps(ev)}\n\n"
+            else:
+                async for ev in quant_agent.elfo_explain_stream(
+                        req.question, ctx, history):
+                    events.append(ev)
+                    yield f"data: {json.dumps(ev)}\n\n"
+                if events and events[-1].get("type") == "done":
+                    guard.put(key, events)
+        except Exception as exc:
+            logger.exception("[elfo-explain] stream failed")
+            events.append({"type": "error", "message": str(exc)})
+            yield f"data: {json.dumps(events[-1])}\n\n"
+        text = "".join(e.get("text", "") for e in events
+                       if e.get("type") == "delta")
+        g = next((e for e in events if e.get("type") == "grounding"), {})
+        await asyncio.to_thread(audit, audit_path, {
+            "question_sha256": key[0], "context_sha256": key[1],
+            "tickers": ctx.get("question_tickers"), "as_of": ctx.get("as_of"),
+            "answer_sha256": canonical_hash(text), "answer_chars": len(text),
+            "unverified": len(g.get("unverified") or []),
+            "cached": cached is not None, "model": quant_agent.model,
+            "context_tokens": ctx.get("estimated_tokens"),
+            "context_hash": canonical_hash(ctx)})
+
+    return StreamingResponse(
+        event_source(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )

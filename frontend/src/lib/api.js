@@ -310,6 +310,82 @@ export async function fetchMetricGraph(
 }
 
 // ---------------------------------------------------------------------------
+// Non-stationary dynamics (wavelet CWT, rough volatility, quantum dynamics)
+// and the PDE surface / regime rooms. Undefined options are omitted so the
+// backend defaults apply.
+// ---------------------------------------------------------------------------
+const NONSTATIONARY_TIMEOUT = 180000;
+
+/** Keep only the defined entries of a {queryName: value} map. */
+function definedParams(entries) {
+    const out = {};
+    Object.entries(entries).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) out[k] = v;
+    });
+    return out;
+}
+
+/** Morlet CWT of the ticker's log-returns (scalogram, COI, ridges, bands). */
+export async function fetchWaveletTransform(ticker, { lookbackDays, seriesMode, nRidges, asOfDate } = {}) {
+    const params = definedParams({
+        ticker, lookback_days: lookbackDays, series_mode: seriesMode, n_ridges: nRidges, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/wavelet/cwt`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** Hurst exponents of returns and log-volatility with causal regime alarms. */
+export async function fetchRoughVolatility(
+    ticker,
+    { lookbackDays, window, proxy, mode, standardizeReturns, asOfDate } = {},
+) {
+    const params = definedParams({
+        ticker, lookback_days: lookbackDays, window, proxy, mode,
+        standardize_returns: standardizeReturns, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/rough-volatility/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** Unitary dynamics H(t) = H₀ + V(t) on the correlation metric graph. */
+export async function fetchQuantumDynamics(
+    ticker,
+    { symbols, nPeers, lookbackDays, lambdaV, tGap, nTrack, initialState, asOfDate } = {},
+) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        n_peers: nPeers, lookback_days: lookbackDays, Lambda_V: lambdaV, T_gap: tGap,
+        n_track: nTrack, initial_state: initialState, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/quantum-dynamics/evolve`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** Fokker–Planck density surface u(X, T) for T = 1 … nDays trading days. */
+export async function fetchPdeSurface(ticker, { horizon, days, nDays, sentimentIndex } = {}) {
+    const params = definedParams({
+        ticker, horizon, days, n_days: nDays,
+        sentiment_index: sentimentIndex === undefined ? undefined : quantizeSentiment(sentimentIndex),
+    });
+    const { data } = await axios.get(`${API}/pde/surface`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** HMM volatility regime + persistence topology of the ticker's basket. */
+export async function fetchRegimeDetect(
+    ticker,
+    { nStates, lookbackDays, basketLookbackDays, timelineDays, asOfDate } = {},
+) {
+    const params = definedParams({
+        ticker, n_states: nStates, lookback_days: lookbackDays,
+        basket_lookback_days: basketLookbackDays, timeline_days: timelineDays, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/regime/detect`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+// ---------------------------------------------------------------------------
 // Ticker validation & search
 // ---------------------------------------------------------------------------
 const TICKER_TIMEOUT = 15000;

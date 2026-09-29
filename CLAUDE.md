@@ -130,6 +130,20 @@ The fire-and-forget journal write is intentional for the live SSE endpoint. In t
 
 The Dislocation Hunter *does not* use the M0/M2 stack for Stage 1 — it inlines the geometry math directly to avoid double-fetching and Ripser overhead over 12k tickers.
 
+### Non-stationary / PDE / regime endpoints (thin GET routers)
+Shared helpers in `routes/_common.py` (TTL cache, symbol validation → 422). Envelope: `{status, module, ticker, result}`; degraded service payloads pass through inside `result`.
+
+| Endpoint | Router | Service (unchanged math) |
+|---|---|---|
+| `GET /api/wavelet/cwt` | `routes/wavelet.py` | `wavelet_service.run_wavelet_for_ticker` |
+| `GET /api/rough-volatility/analysis` | `routes/rough_volatility.py` | `rough_volatility_service.run_rough_volatility_for_ticker` |
+| `GET /api/quantum-dynamics/evolve` | `routes/quantum_dynamics.py` | `quantum_dynamics_service.run_quantum_dynamics_analysis` (basket via `resolve_peers_safe`) |
+| `GET /api/pde/surface` | `routes/pde.py` | `pde_surface_service.fp_density_surface` — one `solve_fokker_planck` per horizon d = 1…n_days, resampled on a common grid |
+| `GET /api/regime/detect` | `routes/regime.py` | `regime_detection_service.detect_regime` — Gaussian HMM (`markov_engine`) + M0/M1 persistence; Wasserstein drift and Naive Bayes are declared `not_implemented` |
+
+### Frontend navigation (dual mode)
+`frontend/src/config/navigation.js` holds a single `NAV_ITEMS` registry and two views over it: `pipelineNavigation` (FASE 1–4, default) and `academicNavigation` (mathematical domains). The Sidebar switch persists the choice in `localStorage["quantdesk.navMode"]`. `navigation.test.js` enforces that each view lists every room exactly once and that every path is routed in `App.js` — add new rooms to `NAV_ITEMS`, both views and `App.js`.
+
 ### Math models (`models/`)
 All pure functions: `run_*(...)` → `Dict`. No state, no I/O, no DB. The route handlers call them via `asyncio.to_thread()` since they are CPU-bound. Validated signal families (SDE/Fokker-Planck/HJB/TDA/holomorphic) have been tested across eleven backtests and found to be **noise or non-alpha** — they are used as advisory context, not signals.
 

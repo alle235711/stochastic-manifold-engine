@@ -60,6 +60,11 @@ from routes.screener import router as screener_router
 from routes.quant_agent import router as quant_agent_router
 from routes.sandbox import router as sandbox_router
 from routes.agent import router as agent_router
+from routes.wavelet import router as wavelet_router
+from routes.rough_volatility import router as rough_volatility_router
+from routes.quantum_dynamics import router as quantum_dynamics_router
+from routes.pde import router as pde_router
+from routes.regime import router as regime_router
 from alerts.alert_engine import start_scheduler, stop_scheduler
 from journal.advisor_verification import (
     start_scheduler as start_advisor_verification_scheduler,
@@ -879,6 +884,11 @@ api_router.include_router(screener_router)
 api_router.include_router(quant_agent_router)
 api_router.include_router(sandbox_router)
 api_router.include_router(agent_router)
+api_router.include_router(wavelet_router)
+api_router.include_router(rough_volatility_router)
+api_router.include_router(quantum_dynamics_router)
+api_router.include_router(pde_router)
+api_router.include_router(regime_router)
 app.include_router(api_router)
 
 

@@ -21,6 +21,10 @@ end of the session anyway.
 
 First run for a ticker: 60 sessions of bars are downloaded and S0 is
 calibrated on the sessions before today (agent.sniper.calibrate).
+
+Live runs (serve and --once) require the frozen sniper protocol
+(agent/protocol/sniper_protocol_v1.json): a configuration or prompt that
+differs from the frozen hashes is refused (agent.sniper.protocol).
 """
 
 from __future__ import annotations
@@ -46,6 +50,7 @@ from agent.sniper.clock import utc
 from agent.sniper.config import (
     backend_path, load_sniper_config, resolve_db_path,
 )
+from agent.sniper.protocol import require_protocol
 from agent.sniper.store import SniperStore
 
 log = logging.getLogger("agent.sniper")
@@ -168,8 +173,10 @@ def run_once(cfg, ticker: str, at: Optional[str], no_llm: bool,
     from filelock import FileLock
     now = utc(pd.Timestamp(at).tz_localize(NY)) if at else \
         utc(datetime.now(timezone.utc))
+    proto = require_protocol(cfg)
     deps, close = build_deps(cfg, ticker, db, no_llm, offline, fetcher,
                              backend)
+    deps.protocol = proto
     lock = FileLock(f"{deps.store.path}.{ticker}.lock")
     try:
         with lock.acquire(timeout=5):
@@ -189,7 +196,9 @@ def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None) -> int:
     from apscheduler.schedulers.blocking import BlockingScheduler
     from apscheduler.triggers.cron import CronTrigger
     from filelock import FileLock
+    proto = require_protocol(cfg)
     deps, close = build_deps(cfg, ticker, db, no_llm)
+    deps.protocol = proto
     lock = FileLock(f"{deps.store.path}.{ticker}.lock")
     lock.acquire(timeout=5)
     stop = threading.Event()

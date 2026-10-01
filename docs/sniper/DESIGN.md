@@ -775,3 +775,41 @@ Un baseline sul branch di partenza è in corso in background.
 7. **Payload:** le 27 chiavi del §5, comprese le 4 di prezzo normalizzato e
    le 4 di stato. Senza le chiavi `px_*` né S0 né l'LLM avrebbero
    un'informazione direzionale: le feature wavelet e QD non hanno segno.
+
+---
+
+## 18. Addendum post-approvazione (2026-10-01): cosa è cambiato
+
+Le decisioni vincolanti dell'approvazione e le scelte d'implementazione
+che modificano i paragrafi precedenti. Dove c'è conflitto, vale questo
+addendum.
+
+| Tema | Fase 0 (sopra) | Implementato |
+|---|---|---|
+| Regola S0 | A o B | **A** `regime_filter_v1` (§6.1) |
+| Payload | 27 chiavi, con `px_ret_z1`, `px_ret_z4`, `px_sess_z`, `st_session_frac`, `st_orders_left`, `st_pnl_vs_stop` | **26 chiavi** (sotto): nessuna feature di prezzo con segno, nessun P&L; solo `px_cost_sigma` (senza segno), `st_bars_to_close` (barre fino al flat forzato) e `st_entry_allowed`. S vede le informazioni di S0 più il proprio stato |
+| Età wavelet | solo documentata | **chiavi del payload** `wv_shock_age`, `wv_b28_age`, `wv_ridge_age`, spiegate nel prompt |
+| Percentile dello shock | rango dell'intensità più recente fra tutte le intensità della finestra | rango fra le intensità della finestra **ricalcolate sulle stesse scale** valide nell'istante più recente. Il replay di prova ha mostrato il bias del rango ingenuo: al bordo valgono solo 2–3 scale, contro le decine sommate all'interno, e θ_shock (q90) risultava 0,37. Con il rango sulle stesse scale, θ_shock = 0,91. Stessa potenza e stesse soglie del modello; `models/` invariato |
+| Pareggi a intensità nulla | — | SHOCK richiede anche `wv_shock_frac > 0` (almeno una scala significativa al 95%). Al bordo circa il 94% delle intensità è esattamente 0, quindi il q90 del percentile può cadere dentro quella massa: nel replay il 39% dei flag di taratura scattava senza alcuna scala significativa, solo per la quota di zeri della finestra. La soglia resta il q90 su tutte le barre (approvazione 3); il vincolo gestisce solo i pareggi |
+| Fill | primario Open(t+1), sensibilità a 5m | **primario causale**: Open della prima barra da 5m che inizia dopo l'istante della decisione (passo + tempo di calcolo e LLM). **Sensibilità ottimistica** con i book seguaci `S0_opt` e `S_opt`, che replicano gli obiettivi di S0 e S con fill all'Open(t+1) a 15m |
+| Spread | CS mediano della finestra di lookback | CS mediano (coppie di barre della stessa seduta) della **finestra di taratura**, pavimento 1 bp, **congelato** con le soglie nella riga `s0_calibration`, e riportato nel report |
+| Taratura nel replay | le sedute di taratura girano ma sono escluse | i book **non operano** nelle sedute di riscaldamento e taratura (le soglie e lo spread non esistono ancora causalmente); operano solo in valutazione. Live: taratura automatica al primo avvio sulle 15 sedute precedenti, poi congelata |
+| Codici di motivo dell'LLM | con `MOMENTUM_UP/DOWN` | `COHERENT_CYCLE, STABLE_REGIME, SHOCK_RISK, REGIME_TRANSITION, MEAN_REVERSION, COST_NOT_COVERED, SESSION_END, WEAK_EVIDENCE` (niente momentum: il payload non ha direzione) |
+| Orizzonti QD | in barre | in minuti (`horizons_minutes` [60, 390]); variazioni `*_d1h` a un'ora, indipendenti dall'intervallo |
+| `--no-llm` | "local_llm e openai mai importati" | correzione: `agent.daemon` importa già `services.local_llm` tramite `agent.cycle` → `agent.governor` (catena preesistente). Il **client** non viene mai istanziato e `openai` non viene mai importato; lo verificano un test con i costruttori patchati e un test in un interprete pulito |
+| Protocollo | — | `agent/protocol/sniper_protocol_v1.json`, scritto dal replay e congelato. Il daemon live (servizio e `--once`) **rifiuta** una configurazione o un prompt diversi dagli hash congelati; ogni seduta registra versione e hash del protocollo |
+
+**Le 26 chiavi del payload, in ordine.**
+- Wavelet: `wv_status`, `wv_ar1`, `wv_ridge_period_rel`,
+  `wv_ridge_power_rel`, `wv_ridge_sig95_frac`, `wv_ridge_age`,
+  `wv_shock_pctile`, `wv_shock_frac`, `wv_shock_age`, `wv_b28_z`,
+  `wv_b28_age`, `wv_short_share`.
+- Quantum dynamics: `qd_status`, `qd_n_assets`, `qd_gap_rel`,
+  `qd_gap_min_rel`, `qd_gap_pctile`, `qd_fidelity`, `qd_fidelity_d1h`,
+  `qd_pop_rel`, `qd_pop_d1h`, `qd_pr_rel`.
+- Stato e costo: `st_position`, `st_bars_to_close`, `st_entry_allowed`,
+  `px_cost_sigma`.
+
+Il prompt reale (statico più payload) stima al massimo **805 token** su
+361 payload AAPL reali (circa 2.400 caratteri), con la regola conservativa
+di `local_llm` (caratteri / 3); il test richiede `< 1000`.

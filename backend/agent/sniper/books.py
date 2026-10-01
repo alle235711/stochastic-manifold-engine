@@ -86,6 +86,7 @@ class SniperDeps:
     resolve_peers: Callable[[str, int], List[str]] = default_peers
     features: Callable[..., Any] = compute_market_payload
     clock_fn: Callable[[], float] = time.perf_counter
+    protocol: Optional[Dict[str, Any]] = None   # frozen protocol (live)
     status: Dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -188,7 +189,8 @@ def ensure_session(deps: SniperDeps, clock: SessionClock
            "s0_version": cal["version"], "status": "open",
            "detail": json.dumps({"thresholds": cal["thresholds"],
                                  "calibration_window": [cal["window_from"],
-                                                        cal["window_to"]]})}
+                                                        cal["window_to"]],
+                                 "protocol": deps.protocol})}
     st.put_session(row)
     return st.session(sess, tk)
 

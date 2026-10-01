@@ -48,6 +48,8 @@ def test_daemon_once_no_llm_never_builds_the_client(tmp_path, monkeypatch,
     import agent.sniper.daemon as sd
     monkeypatch.setattr(sd, "load_sniper_config", lambda: sniper_cfg())
     monkeypatch.setattr(sd, "setup_logging", lambda cfg: None)
+    monkeypatch.setattr(sd, "require_protocol",
+                        lambda cfg: {"version": 0, "sha256": "test"})
 
     def make_refresh(cfg, store, ticker, deps_ref, fetcher=None):
         def refresh(now, session):
@@ -61,8 +63,20 @@ def test_daemon_once_no_llm_never_builds_the_client(tmp_path, monkeypatch,
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert out["status"] == "done" and out["bar_end"].endswith("15:00:00")
     st = SniperStore(db)
-    assert st.session(DAY, TARGET)["mode"] == "no_llm"
+    row = st.session(DAY, TARGET)
+    assert row["mode"] == "no_llm"
+    assert row["detail"]["protocol"] == {"version": 0, "sha256": "test"}
     assert st.payload(TARGET, out["bar_end"]) is not None
+
+
+def test_live_run_is_refused_without_a_matching_protocol(
+        tmp_path, monkeypatch):
+    import agent.sniper.daemon as sd
+    monkeypatch.setattr(sd, "setup_logging", lambda cfg: None)
+    db = prepared_db(tmp_path)
+    with pytest.raises(RuntimeError, match="protocol"):
+        sd.run_once(sniper_cfg(), TARGET, f"{DAY} 10:03", True, str(db),
+                    offline=True)
 
 
 def test_no_llm_mode_does_not_import_openai(tmp_path):

@@ -1,0 +1,152 @@
+{
+  "name": "sniper_protocol",
+  "version": 1,
+  "frozen": true,
+  "frozen_utc": "2026-10-01T10:03:09+00:00",
+  "supersedes": null,
+  "scope": "Intraday Sniper, simulated shadow books on one ticker (no real orders), separate from the Elfo v2 epoch",
+  "hashes": {
+    "sniper_config_file": "ee05f118d228c02a710e991a7db234d20f3a694be8547b9e19311255dd7b6e3d",
+    "sniper_config_canonical": "1fad82b5fd2a6d5ffea89cf79ae74bd8bc9e4062bf3f653bf065c54aea54ee9c",
+    "prompt": "6259b615a579e76c6f8c80f37cb165fa3eff6079611d675238e4613353866c42",
+    "code": {
+      "agent/sniper/clock.py": "66ba779cafc49dae2312f6b5364e6d1820b890af63f7338c2eb7c86a9a27878d",
+      "agent/sniper/features.py": "a32d1c1ba99b9344f68c363443f0ade04cdab2ef3fa788a5d189c88327583484",
+      "agent/sniper/rules.py": "48f7260a061eb8890decf6e77e3a9303402ef2081dda26b8720693025c2781a6",
+      "agent/sniper/governor.py": "2aa868e6351ba070524df1bc4de4146f28fdbac629241659f75fb43c8a1c0e82",
+      "agent/sniper/books.py": "4634d82e1a6cec1abbc8fe6c37a48d1ff197ac02e063752239999134d010369e"
+    }
+  },
+  "books": {
+    "BH": "long at the Open of 09:30 New York, flat at flat_at (benchmark; no daily stop, no order budget)",
+    "S0": "rule regime_filter_v1 on the payload (wavelet shock / QD gap collapse -> FLAT, re-entry after 2 clear bars)",
+    "S": "elfo-qwen2.5-14b on the same payload (long/flat), full mode only; invalid output or no answer -> keep position",
+    "S0_opt, S_opt": "same targets as S0 / S, optimistic fill (sensitivity only)"
+  },
+  "execution": {
+    "decision": "close of bar t + grace_minutes",
+    "fill_primary": "Open of the first 5m bar starting at or after the decision instant, +- half the frozen spread",
+    "fill_sensitivity": "Open of the 15m bar t+1 (optimistic)",
+    "commission": "commission_eur x EURUSD (last close before the session) per order",
+    "spread": "median Corwin-Schultz of the calibration window, floor spread_floor_bps, frozen",
+    "limits": {
+      "daily_stop_pct": 2.0,
+      "max_trades_per_session": 6,
+      "budget_includes_final_flat": true,
+      "applies_to": [
+        "S0",
+        "S"
+      ]
+    },
+    "flat_at": "15:45",
+    "no_overnight": true
+  },
+  "sessions": {
+    "warmup": 10,
+    "calibration": 15,
+    "calibration_rule": "quantiles q_shock / q_gap of the feature distributions, never P&L",
+    "live": "S0 calibrated once on the calibration sessions that precede the first live session, then frozen; every live session after it is an evaluation session",
+    "replay_reference": {
+      "ticker": "AAPL",
+      "warmup": [
+        "2026-07-08",
+        "2026-07-21",
+        10
+      ],
+      "calibration": [
+        "2026-07-22",
+        "2026-08-11",
+        15
+      ],
+      "evaluation": [
+        "2026-08-12",
+        "2026-09-30",
+        35
+      ],
+      "calibration_version": "s0-AAPL-2026-08-11-f9d2423b23",
+      "thresholds": {
+        "shock": 0.47659,
+        "gap": 0.07233
+      },
+      "spread": 0.00054154
+    }
+  },
+  "endpoints": {
+    "unit": "net return of a session (NAV at the last mark of the session / NAV at the end of the previous one - 1)",
+    "test": "one-sided HAC (Newey-West) test of H1: E[d] > 0 (agent.report.hac_mean_test)",
+    "alpha": 0.05,
+    "hac_lag": "floor(4 (T/100)^(2/9))",
+    "primary": [
+      {
+        "id": "S0-BH",
+        "d": "r_S0 - r_BH",
+        "question": "value of the deterministic risk filter",
+        "sessions": "evaluation sessions"
+      },
+      {
+        "id": "S-S0",
+        "d": "r_S - r_S0",
+        "question": "contribution of the LLM",
+        "sessions": "evaluation sessions run in full mode (fallback bars count as decisions of S)"
+      }
+    ],
+    "secondary": [
+      "S0_opt-BH and S_opt-S0_opt (latency sensitivity)",
+      "turnover, costs, hit rate, break-even move per round trip",
+      "LLM valid share, fallbacks, latency, fingerprints"
+    ],
+    "planned_analysis_sessions": 120,
+    "interim": "reports before the planned number of live sessions are descriptive; no early stopping on significance"
+  },
+  "mde": {
+    "alpha": 0.05,
+    "power": 0.8,
+    "formula": "(z_(1-alpha) + z_power) x sd / sqrt(n) (iid approximation of the HAC test)",
+    "sd_reference_bps": 98.26446137133229,
+    "sd_source": "standard deviation of the daily S0 - BH differences in the replay 2026-07-01..2026-09-30 (35 sessions); used for S - S0 too until LLM data exist",
+    "table": [
+      {
+        "sessions": 20,
+        "hac_lag": 2,
+        "mde_bps": 54.63
+      },
+      {
+        "sessions": 35,
+        "hac_lag": 3,
+        "mde_bps": 41.3
+      },
+      {
+        "sessions": 60,
+        "hac_lag": 3,
+        "mde_bps": 31.54
+      },
+      {
+        "sessions": 120,
+        "hac_lag": 4,
+        "mde_bps": 22.3
+      },
+      {
+        "sessions": 250,
+        "hac_lag": 4,
+        "mde_bps": 15.45
+      },
+      {
+        "sessions": 500,
+        "hac_lag": 5,
+        "mde_bps": 10.93
+      }
+    ]
+  },
+  "replay_reference": {
+    "data_hash": "a93ab046cf12014390740fc592874f0d2560a9e2f7a2e926e4c41730cd3efdea",
+    "config_hash": "1fad82b5fd2a6d5ffea89cf79ae74bd8bc9e4062bf3f653bf065c54aea54ee9c",
+    "S0-BH": {
+      "T": 35,
+      "mean": -0.0011909597328451061,
+      "se": 0.0014475107427541596,
+      "t": -0.8227640028281122,
+      "p_one_sided": 0.7946788945736678,
+      "reject": false
+    }
+  }
+}

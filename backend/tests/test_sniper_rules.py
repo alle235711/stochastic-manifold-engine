@@ -15,9 +15,9 @@ from sniper_helpers import SESSIONS, TARGET, populate
 TH = {"shock": 0.8, "gap": 0.2}
 
 
-def f(shock=0.5, gap=0.5, wv="ok", qd="ok"):
+def f(shock=0.5, gap=0.5, wv="ok", qd="ok", frac=0.5):
     return {"wv_status": wv, "qd_status": qd, "wv_shock_pctile": shock,
-            "qd_gap_pctile": gap}
+            "wv_shock_frac": frac, "qd_gap_pctile": gap}
 
 
 def test_risk_flags_and_degraded_models():
@@ -29,6 +29,13 @@ def test_risk_flags_and_degraded_models():
     assert rules.risk_flags({"wv_status": "ok", "qd_status": "ok",
                              "wv_shock_pctile": None,
                              "qd_gap_pctile": None}, TH) == (False, False)
+
+
+def test_no_significant_scale_is_never_a_shock():
+    """Ties at zero intensity: a high percentile alone is not a shock."""
+    assert rules.risk_flags(f(0.95, frac=0.0), TH) == (False, False)
+    assert rules.risk_flags(f(0.95, frac=None), TH) == (False, False)
+    assert rules.risk_flags(f(0.95, frac=0.5), TH) == (True, False)
 
 
 def test_first_decision_enters_unless_risk():

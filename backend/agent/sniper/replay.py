@@ -1,0 +1,214 @@
+"""
+agent/sniper/replay.py — causal replay of the Intraday Sniper.
+================================================================================
+The same run_step() as the live process, over a frozen history in its own
+database (backend/data/sniper_replay/<ticker>_<from>_<to>_<backend>.db; the
+live agent_sniper.db is never touched):
+
+  1. data: 60 sessions of yfinance bars (target + peers at the decision
+     interval, target at the 5m fill interval) and daily EURUSD, stored and
+     content-hashed (meta "replay");
+  2. split (approval 3): the first warmup_sessions sessions feed the feature
+     window only, the next calibration_sessions sessions calibrate S0
+     (quantile thresholds + Corwin-Schultz spread, frozen), the rest are the
+     evaluation sessions — the only ones where books trade;
+  3. evaluation: one run_step per bar_end + grace of every session, through
+     FrozenBarProvider (AssertionError on any bar past now - grace or past
+     the horizon). BH, S0 and S0_opt always; S and S_opt only with
+     --backend ollama.
+
+CLI (from backend/):
+    ../venv/bin/python -m agent.sniper.replay --ticker AAPL \
+        --from 2026-07-08 --to 2026-09-30 [--backend none|ollama] \
+        [--db PATH] [--offline] [--force] [--peers A,B,...] [--config F]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Sequence
+
+import pandas as pd
+
+from agent.data.market_cache import yf_fetcher
+from agent.ledger import Ledger
+from agent.sniper import data
+from agent.sniper.books import SniperDeps, default_peers, run_step
+from agent.sniper.calibrate import calibrate, split_sessions
+from agent.sniper.clock import SessionClock
+from agent.sniper.config import backend_path, load_sniper_config, \
+    sniper_config_hash
+from agent.sniper.store import SniperStore
+
+log = logging.getLogger("agent.sniper.replay")
+
+
+def replay_path(cfg, ticker: str, date_from: str, date_to: str,
+                backend: str) -> Path:
+    return backend_path(cfg.storage.replay_dir) / \
+        f"{ticker}_{date_from}_{date_to}_{backend}.db"
+
+
+def load_history(store: SniperStore, cfg, ticker: str, peers: Sequence[str],
+                 fetcher: Callable = yf_fetcher,
+                 now: Optional[datetime] = None) -> Dict[str, Any]:
+    inst = cfg.instrument
+    now = now or datetime.now(timezone.utc)
+    grace = timedelta(minutes=cfg.schedule.grace_minutes)
+    return {"bars": data.refresh_bars(store, [ticker, *peers], inst.interval,
+                                      inst.minutes, now, inst.history_period,
+                                      grace, fetcher),
+            "fill_bars": data.refresh_bars(store, [ticker],
+                                           inst.fill_interval,
+                                           inst.fill_minutes, now,
+                                           inst.history_period, grace,
+                                           fetcher),
+            "fx": data.refresh_fx(store, cfg.costs.fx_symbol, now, grace,
+                                  period="1y", fetcher=fetcher)}
+
+
+def frozen_inputs(path: Path) -> Dict[str, Any]:
+    """Bars and FX of an earlier replay database (a fresh run reuses them
+    and recomputes everything else)."""
+    import sqlite3
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return {"bars": conn.execute("SELECT * FROM bars").fetchall(),
+                "fx": conn.execute("SELECT * FROM fx").fetchall()}
+    finally:
+        conn.close()
+
+
+def restore_inputs(store: SniperStore, kept: Dict[str, Any]) -> None:
+    with store._lock, store._conn:
+        store._conn.executemany("INSERT INTO bars VALUES "
+                                "(?,?,?,?,?,?,?,?,?)", kept["bars"])
+        store._conn.executemany("INSERT INTO fx VALUES (?,?)", kept["fx"])
+
+
+def run_replay(cfg, ticker: str, date_from: str, date_to: str,
+               backend_name: str = "none", db: Optional[Path] = None,
+               offline: bool = False, force: bool = False,
+               fetcher: Callable = yf_fetcher, backend: Any = None,
+               peers: Optional[List[str]] = None,
+               progress: Optional[Callable[[str], None]] = None
+               ) -> Dict[str, Any]:
+    path = Path(db) if db else replay_path(cfg, ticker, date_from, date_to,
+                                           backend_name)
+    kept = None
+    if path.exists():
+        if offline:
+            kept = frozen_inputs(path)
+        elif not force:
+            raise FileExistsError(f"{path} exists (use --force, or "
+                                  "--offline to reuse its bars)")
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(path) + suffix).unlink(missing_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    store = SniperStore(path, cfg.storage.busy_timeout_ms)
+    if kept is not None:
+        restore_inputs(store, kept)
+    ledger = Ledger(store.path)
+    t0 = time.monotonic()
+    try:
+        inst = cfg.instrument
+        if peers is None:
+            peers = list(inst.peers) if inst.peers is not None else \
+                default_peers(ticker, inst.max_peers)
+        peers = [p for p in peers if p != ticker][:inst.max_peers]
+        loaded = None if offline else load_history(store, cfg, ticker,
+                                                   peers, fetcher)
+        sessions = [s for s in store.bar_sessions(ticker, inst.interval)
+                    if date_from <= s <= date_to]
+        split = split_sessions(sessions, cfg.s0.warmup_sessions,
+                               cfg.s0.calibration_sessions)
+        if not split["evaluation"]:
+            raise ValueError(f"{len(sessions)} sessions in [{date_from}, "
+                             f"{date_to}]: need more than "
+                             f"{cfg.s0.warmup_sessions} + "
+                             f"{cfg.s0.calibration_sessions}")
+        grace = pd.Timedelta(minutes=cfg.schedule.grace_minutes)
+        horizon = SessionClock.of(sessions[-1], cfg).close_utc + \
+            pd.Timedelta(hours=1)
+        keys = [(t, inst.interval) for t in [ticker, *peers]] + \
+            [(ticker, inst.fill_interval)]
+        provider = data.FrozenBarProvider(store, grace, keys, horizon)
+        store.put_meta("replay", {
+            "ticker": ticker, "peers": peers, "from": date_from,
+            "to": date_to, "backend": backend_name, "split": split,
+            "config_hash": sniper_config_hash(cfg),
+            "data_hash": store.content_hash(("bars", "fx")),
+            "download": loaded})
+        cal = calibrate(store, provider, cfg, ticker, peers,
+                        split["calibration"])
+        if progress:
+            progress(f"calibration {cal['version']}: "
+                     f"{json.dumps(cal['thresholds'], default=str)}")
+        if backend_name == "ollama" and backend is None:
+            from services.local_llm import default_backend
+            backend = default_backend()
+        deps = SniperDeps(cfg, ticker, store, ledger, provider,
+                          backend=backend if backend_name == "ollama"
+                          else None, peers=peers)
+        n_steps = 0
+        for s in split["evaluation"]:
+            clock = SessionClock.of(s, cfg)
+            for tm in clock.step_times(grace):
+                run_step(deps, tm)
+                n_steps += 1
+            if progress:
+                navs = {b: round(ledger.last_snapshot(b)["nav"], 2)
+                        for b in (x["book"] for x in ledger.books())}
+                progress(f"{s}: {navs}")
+        out = {"db": str(path), "sessions": len(sessions),
+               "split": {k: [v[0], v[-1], len(v)] if v else [None, None, 0]
+                         for k, v in split.items()},
+               "calibration": cal["version"],
+               "thresholds": cal["thresholds"], "spread": cal["spread"],
+               "steps": n_steps, "state_hash": ledger.state_hash(),
+               "seconds": round(time.monotonic() - t0, 1)}
+        store.put_meta("replay_result", out)
+        return out
+    finally:
+        ledger.close()
+        store.close()
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    logging.basicConfig(level=logging.INFO,
+                        format="%(asctime)s %(name)s %(message)s")
+    ap = argparse.ArgumentParser(description="Intraday Sniper replay")
+    ap.add_argument("--ticker", required=True)
+    ap.add_argument("--from", dest="date_from", required=True)
+    ap.add_argument("--to", dest="date_to", required=True)
+    ap.add_argument("--backend", choices=("none", "ollama"), default="none")
+    ap.add_argument("--db", default=None)
+    ap.add_argument("--offline", action="store_true",
+                    help="reuse the bars already in --db")
+    ap.add_argument("--force", action="store_true",
+                    help="overwrite an existing replay database")
+    ap.add_argument("--peers", default=None,
+                    help="comma-separated basket (default: config, else "
+                    "resolve_peers_safe)")
+    ap.add_argument("--config", default=None,
+                    help="alternative sniper_config.json")
+    args = ap.parse_args(argv)
+    cfg = load_sniper_config(Path(args.config) if args.config else None)
+    peers = [p.strip().upper() for p in args.peers.split(",")] \
+        if args.peers else None
+    out = run_replay(cfg, args.ticker.upper(), args.date_from, args.date_to,
+                     args.backend, Path(args.db) if args.db else None,
+                     args.offline, args.force, peers=peers,
+                     progress=log.info)
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

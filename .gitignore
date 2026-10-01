@@ -127,3 +127,7 @@ backend/data/v2_phase0/
 # Runtime logs (start_app.sh) and the local PaperBroker state
 .logs/
 backend/data/paper_broker.db
+
+# Intraday Sniper databases and replays
+backend/data/agent_sniper.db*
+backend/data/sniper_replay/

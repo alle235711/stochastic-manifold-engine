@@ -256,6 +256,14 @@ def build_report(path: Path, cfg=None) -> Dict[str, Any]:
             thresholds=d["s0_calibration"]["thresholds"].map(json.loads))
         .to_dict("records") if not d["s0_calibration"].empty else [],
         "tickers": {}}
+    from agent.sniper.protocol import (
+        check_protocol, code_drift, load_sniper_protocol,
+    )
+    proto = load_sniper_protocol()
+    rep["protocol"] = {
+        "version": proto.get("version") if proto else None,
+        "mismatches": check_protocol(cfg, proto),
+        "code_drift": code_drift(cfg, proto)}
     books = d["books"]["book"].tolist() if not d["books"].empty else []
     for tk in sorted({b.split(":")[1] for b in books}):
         rets = {k: session_returns(d, f"{k}:{tk}") for k in KINDS
@@ -267,6 +275,8 @@ def build_report(path: Path, cfg=None) -> Dict[str, Any]:
         entry = {
             "sessions": [ses.session.min(), ses.session.max(), len(ses)],
             "modes": ses["mode"].value_counts().to_dict(),
+            "protocols": sorted({json.dumps(json.loads(x).get("protocol"))
+                                 for x in ses["detail"].dropna()}),
             "spread_frozen": sorted(set(ses.spread.round(8))),
             "books": {k: {**book_stats(d, f"{k}:{tk}", r),
                           "exposure": exposure(d, f"{k}:{tk}")}
@@ -302,7 +312,12 @@ def _bps(x: Optional[float]) -> Optional[float]:
 def render_markdown(rep: Dict[str, Any]) -> str:
     L = ["# Intraday Sniper — report", "", f"- Database: `{rep['db']}`",
          f"- Generato: {rep['generated_utc']}",
-         f"- Test: HAC unilaterale, H1 E[d] > 0, α = {rep['alpha']}", ""]
+         f"- Test: HAC unilaterale, H1 E[d] > 0, α = {rep['alpha']}"]
+    pr = rep.get("protocol") or {}
+    L += [f"- Protocollo sniper v{pr.get('version')}: configurazione e "
+          f"prompt {'coincidono' if not pr.get('mismatches') else 'DIVERSI'}"
+          f"; moduli decisionali modificati dopo il congelamento: "
+          f"{pr.get('code_drift') or 'nessuno'}", ""]
     rp = rep["meta"].get("replay")
     if rp:
         sp = rp["split"]

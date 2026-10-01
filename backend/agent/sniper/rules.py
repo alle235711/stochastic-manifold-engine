@@ -5,7 +5,8 @@ Rule A "regime_filter_v1" (approved 2026-10-01): long like BH, out on a
 wavelet shock or a collapse of the quantum-dynamics spectral gap, back in
 after the risk has been clear on `confirm_bars` consecutive decision bars.
 
-    SHOCK_t = wv_status == ok and wv_shock_pctile >= theta_shock
+    SHOCK_t = wv_status == ok and wv_shock_frac > 0
+              and wv_shock_pctile >= theta_shock
     GAP_t   = qd_status == ok and qd_gap_pctile   <= theta_gap
     RISK_t  = SHOCK_t or GAP_t
     first decision of the session : LONG if not RISK_t else FLAT
@@ -13,7 +14,12 @@ after the risk has been clear on `confirm_bars` consecutive decision bars.
     FLAT and RISK clear on the last confirm_bars decision bars -> LONG
     otherwise                     -> unchanged
 A degraded model switches its flag off (both degraded: S0 = BH from the
-first decision bar).
+first decision bar). Ties: a bar where no scale is significant at 95%
+(wv_shock_frac = 0, intensity 0) is never a shock. Most edge intensities
+are exactly 0 (about 94% of the AAPL calibration bars), so the q90 of
+the percentile can fall inside that point mass; without this condition the
+flag would fire on zero-intensity bars depending only on the window's share
+of zeros (39% of the calibration flags did, in the replay of 2026-10-01).
 
 Calibration (approval 2-3): theta_shock = q_shock (0.90) quantile of
 wv_shock_pctile and theta_gap = q_gap (0.10) quantile of qd_gap_pctile over
@@ -56,9 +62,10 @@ class S0Decision:
 def risk_flags(f: Mapping[str, Any], th: Mapping[str, float]):
     """(shock, gap) of a payload under the frozen thresholds."""
     sp = f.get("wv_shock_pctile")
+    sf = f.get("wv_shock_frac")
     gp = f.get("qd_gap_pctile")
     shock = f.get("wv_status") == "ok" and sp is not None and \
-        sp >= th["shock"]
+        sf is not None and sf > 0 and sp >= th["shock"]
     gap = f.get("qd_status") == "ok" and gp is not None and gp <= th["gap"]
     return bool(shock), bool(gap)
 

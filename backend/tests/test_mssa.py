@@ -248,3 +248,222 @@ def test_12_window_validation():
     for L in (1, 10, 11):
         with pytest.raises(MSSAInputError):
             trajectory_matrix(x, L)
+
+
+# ------------------------------------------------------------------ 5 ------
+
+from models.mssa.reconstruction import (  # noqa: E402
+    elementary_reconstruction, group_reconstruction, hankelize, w_inner)
+
+
+def _dec(x, L):
+    return decompose(trajectory_matrix(x, L), x.shape[1], L)
+
+
+@pytest.mark.parametrize("N,M,L", [(60, 2, 15), (45, 3, 30)])
+def test_05_fft_hankelization_matches_naive(N, M, L):
+    x = rng(11).standard_normal((N, M))
+    dec = _dec(x, L)
+    idx = [0, 2, 3]
+    Y = (dec.U[:, idx] * dec.singular_values[idx]) @ dec.V[:, idx].T
+    ref = naive_hankelize(Y, M, L)
+    got = group_reconstruction(dec, idx)
+    scale = np.max(np.abs(ref))
+    assert np.max(np.abs(got - ref)) <= 1e-12 * scale
+    ele = elementary_reconstruction(dec, idx)
+    assert np.max(np.abs(ele.sum(axis=2) - ref)) <= 1e-12 * scale
+    assert np.max(np.abs(hankelize(Y, M, L) - ref)) <= 1e-12 * scale
+    # chunked computation (tiny budget) is identical in value
+    ele_small = elementary_reconstruction(dec, idx, max_bytes=2**20)
+    assert np.max(np.abs(ele_small - ele)) <= 1e-14 * scale
+
+
+def test_05_hankel_operator_identities():
+    N, M, L = 50, 3, 12
+    K = N - L + 1
+    r = rng(12)
+    x = r.standard_normal((N, M))
+    # H(T(x)) = x
+    np.testing.assert_allclose(hankelize(trajectory_matrix(x, L), M, L),
+                               x.T, rtol=0, atol=1e-14)
+    # idempotency H(T(H(Y))) = H(Y)
+    Y = r.standard_normal((M * L, K))
+    h = hankelize(Y, M, L)
+    h2 = hankelize(trajectory_matrix(h.T, L), M, L)
+    np.testing.assert_allclose(h2, h, rtol=0, atol=1e-13)
+    # adjoint: <Y, T(x)>_F = <H(Y), x>_w
+    w = hankel_weights(N, L)
+    lhs = float(np.sum(Y * trajectory_matrix(x, L)))
+    rhs = w_inner(h, x.T, w)
+    assert np.isclose(lhs, rhs, rtol=1e-12)
+    np.testing.assert_allclose(naive_hankelize(Y, M, L), h, atol=1e-13)
+
+
+# ------------------------------------------------------------------ 6 ------
+
+@pytest.mark.parametrize("M", [1, 3, 7])
+@pytest.mark.parametrize("N,L", [(80, 20), (80, 60)])     # L <= K, L > K
+def test_06_completeness(M, N, L):
+    x = rng(M * 100 + L).standard_normal((N, M)) * rng(1).uniform(
+        0.5, 3, M)
+    dec = _dec(x, L)
+    rc = elementary_reconstruction(dec, range(dec.d))
+    scale = np.linalg.norm(x)
+    assert np.linalg.norm(rc.sum(axis=2) - x.T) <= 1e-10 * scale
+    g = group_reconstruction(dec, range(dec.d))
+    assert np.linalg.norm(g - x.T) <= 1e-10 * scale
+
+
+# ------------------------------------------------------------------ 8 ------
+
+from models.mssa.analysis import analyze  # noqa: E402
+from models.mssa.types import MSSAParams  # noqa: E402
+
+
+def _trend_plus_cycle(N=239, M=3, P=12, noise=0.05, seed=21):
+    n = np.arange(N, dtype=float)[:, None]
+    r = rng(seed)
+    a = r.uniform(0.5, 1.5, M)
+    b = r.uniform(-0.02, 0.02, M)
+    amp = r.uniform(0.8, 1.6, M)
+    ph = r.uniform(0, 2 * np.pi, M)
+    trend = a + b * n
+    cyc = amp * np.cos(2 * np.pi * n / P + ph)
+    return trend, cyc, noise * r.standard_normal((N, M))
+
+
+def test_08_separability_and_classification():
+    L = 48
+    trend, cyc, eps = _trend_plus_cycle()
+    x = trend + cyc + eps
+    p = MSSAParams(window_length=L, transform="level", standardize="none",
+                   noise_method="cumulative_energy", energy_threshold=0.995)
+    res = analyze(x, p)
+    kinds = res.spectrum.kind
+    S = res.signal_set
+    assert any(kinds[k] == "trend" for k in S)
+    osc_pairs = [pr for pr in res.spectrum.pairs if pr[0] in S]
+    assert osc_pairs
+    P_hat = res.spectrum.period[osc_pairs[0][0]]
+    assert abs(P_hat - 12.0) <= 0.5
+    N = x.shape[0]
+    rec = res.reconstruction
+    inner = slice(L, N - L)
+    err = rec.oscillatory[:, inner] - cyc.T[:, inner]
+    ref = cyc.T[:, inner]
+    rmse = np.sqrt(np.mean(err ** 2)) / np.sqrt(np.mean(ref ** 2))
+    assert rmse < 0.05
+    w = hankel_weights(N, L)
+    num = w_inner(rec.trend, rec.oscillatory, w)
+    den = np.sqrt(w_inner(rec.trend, rec.trend, w)
+                  * w_inner(rec.oscillatory, rec.oscillatory, w))
+    assert abs(num / den) < 0.05
+    # signal + noise = x exactly; energy shares close to one
+    np.testing.assert_allclose(rec.signal + rec.noise, x.T, atol=1e-12)
+    assert np.isclose(res.energy["eta_signal"] + res.energy["eta_noise"],
+                      1.0, atol=1e-12)
+
+
+# ------------------------------------------------------------------ 9 ------
+
+from models.mssa.filterbank import FilterBank  # noqa: E402
+from models.mssa.spectrum import fit_null, monte_carlo_ssa  # noqa: E402
+
+
+def _ar1(n, M, phi, r):
+    e = r.standard_normal((n, M))
+    out = np.empty_like(e)
+    out[0] = e[0] / np.sqrt(1 - phi ** 2)
+    for t in range(1, n):
+        out[t] = phi * out[t - 1] + e[t]
+    return out
+
+
+def test_09_filterbank_matches_explicit_projection():
+    N, M, L = 90, 4, 18
+    x = rng(31).standard_normal((N, M))
+    T = trajectory_matrix(x, L)
+    dec = decompose(T, M, L)
+    r = 6
+    fb = FilterBank(dec.U_blocks()[:, :, :r], N)
+    proj = fb.project(x)
+    ref = dec.U[:, :r].T @ T
+    assert np.max(np.abs(proj - ref.T)) <= 1e-10 * np.max(np.abs(ref))
+    pcs = dec.V[:, :r] * dec.singular_values[:r]
+    assert np.max(np.abs(proj - pcs)) <= 1e-10 * dec.singular_values[0]
+    xs = rng(32).standard_normal((5, N, M))
+    pb = fb.project(xs)
+    for b in range(5):
+        Tb = trajectory_matrix(xs[b], L)
+        assert np.max(np.abs(pb[b] - (dec.U[:, :r].T @ Tb).T)) <= 1e-10 * \
+            np.max(np.abs(Tb)) * L
+
+
+def _mc_inputs(seed, N=200, M=3, L=40, sine=0.0):
+    r = rng(seed)
+    y = 0.01 * _ar1(N, M, 0.5, r)
+    if sine:
+        n = np.arange(N)[:, None]
+        y = y + sine * 0.01 * np.cos(2 * np.pi * n / 10 + r.uniform(0, 6, M))
+    prices = 100 * np.exp(np.vstack([np.zeros((1, M)), np.cumsum(y, 0)]))
+    return prices
+
+
+def test_09_monte_carlo_batch_invariance_and_pvalues():
+    P = _mc_inputs(41)
+    p = MSSAParams(window_length=40, transform="log_return",
+                   n_surrogates=59, mc_components=8)
+    res = analyze(P, p)
+    y = res.preprocessed.y
+    a = monte_carlo_ssa(y, res.decomposition, p, batch_size=7)
+    b = monte_carlo_ssa(y, res.decomposition, p, batch_size=50)
+    for name in ("lambda_null_own", "lambda_null_data", "p_value_own",
+                 "p_value_data"):
+        assert np.array_equal(getattr(a, name), getattr(b, name)), name
+    assert a.k_signal == b.k_signal
+    cnt = np.sum(a.lambda_null_own >= a.lambda_data[None, :], axis=0)
+    np.testing.assert_array_equal(a.p_value_own, (1 + cnt) / (1 + 59))
+    above = np.flatnonzero(a.p_value_own > p.alpha)
+    assert a.k_signal == (above[0] if above.size else a.lambda_data.size)
+    fit = fit_null(y, False, 0.99)
+    assert np.all(np.abs(fit.phi) <= 0.99)
+    np.testing.assert_allclose(np.diag(fit.corr), 1.0, atol=1e-12)
+    assert np.all(np.linalg.eigvalsh(fit.corr) > 0)
+
+
+def test_09_strong_sinusoid_is_significant():
+    P = _mc_inputs(42, N=300, sine=6.0)
+    p = MSSAParams(window_length=40, transform="log_return",
+                   n_surrogates=99, mc_components=10)
+    res = analyze(P, p)
+    assert res.monte_carlo.k_signal >= 2
+    pairs = [pr for pr in res.spectrum.pairs if set(pr) <= set(
+        res.signal_set)]
+    assert pairs, (res.spectrum.pairs, res.signal_set)
+    assert abs(res.spectrum.period[pairs[0][0]] - 10) <= 1.0
+
+
+def test_09_null_false_positive_rate():
+    reps, alpha = 40, 0.05
+    hits = 0
+    for i in range(reps):
+        P = _mc_inputs(1000 + i)
+        p = MSSAParams(window_length=40, transform="log_return",
+                       n_surrogates=99, mc_components=5, seed=500 + i)
+        res = analyze(P, p)
+        hits += int(res.monte_carlo.k_signal >= 1)
+    se = np.sqrt(alpha * (1 - alpha) / reps)
+    assert hits / reps <= alpha + 3 * se
+
+
+def test_09_null_false_positive_rate_random_walk():
+    """log_price input: random-walk null with AR(1) increments and drift."""
+    reps, alpha = 40, 0.05
+    hits = 0
+    for i in range(reps):
+        P = _mc_inputs(2000 + i)
+        p = MSSAParams(window_length=40, transform="log_price",
+                       n_surrogates=99, mc_components=5, seed=700 + i)
+        hits += int(analyze(P, p).monte_carlo.k_signal >= 1)
+    se = np.sqrt(alpha * (1 - alpha) / reps)
+    assert hits / reps <= alpha + 3 * se

@@ -44,13 +44,19 @@ def as_panel(x: np.ndarray) -> FloatArray:
     return np.ascontiguousarray(a)
 
 
-def dimensions(N: int, L: int) -> Tuple[int, int]:
-    """Validate the window and return (L, K)."""
+def dimensions(N: int, L: int, min_K: int = 2) -> Tuple[int, int]:
+    """Validate the window and return (L, K).
+
+    The analysis embedding needs 2 <= L <= N - 1 (K >= 2, min_K = 2); the
+    break test window only needs K >= 1 (N_T >= L, min_K = 1).
+    """
     if not isinstance(L, (int, np.integer)) or isinstance(L, bool):
         raise MSSAInputError(f"L must be an int, got {L!r}")
-    if L < 2 or L > N - 1:
+    hi = N - min_K + 1
+    if L < 2 or L > hi:
         raise MSSAInputError(
-            f"window length L = {L} must satisfy 2 <= L <= N - 1 = {N - 1}")
+            f"window length L = {L} must satisfy 2 <= L <= {hi} "
+            f"(N = {N}, K >= {min_K})")
     return int(L), int(N - L + 1)
 
 
@@ -79,13 +85,13 @@ def trajectory_matrix(x: np.ndarray, L: int,
     return np.ascontiguousarray(T)
 
 
-def trajectory_stack(xs: np.ndarray, L: int) -> FloatArray:
+def trajectory_stack(xs: np.ndarray, L: int, min_K: int = 2) -> FloatArray:
     """Batched trajectory matrices: (B, N, M) -> (B, ML, K), one copy."""
     a = np.asarray(xs, dtype=np.float64)
     if a.ndim != 3:
         raise MSSAInputError(f"expected (B, N, M), got shape {a.shape}")
     B, N, M = a.shape
-    L, K = dimensions(N, L)
+    L, K = dimensions(N, L, min_K)
     win = sliding_window_view(a, L, axis=1)             # (B, K, M, L)
     T = win.transpose(0, 2, 3, 1).reshape(B, M * L, K)
     return np.ascontiguousarray(T)

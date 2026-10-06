@@ -40,7 +40,7 @@ async def mssa_analysis(
     n_peers: int = Query(15, ge=5, le=50),
     lookback_days: int = Query(504, ge=126, le=1260),
     as_of_date: Optional[str] = Query(None, pattern=DATE_PATTERN),
-    L: int = Query(63, ge=4, le=252),
+    L: int = Query(63, ge=4, le=84),          # N_T = 84 >= L (daily preset)
     analysis_length: int = Query(252, ge=20, le=1260),
     transform: Literal["log_price", "log_return"] = Query("log_price"),
     standardize: Literal["zscore", "scale", "demean",
@@ -72,7 +72,7 @@ async def mssa_analysis(
 
     data_key = (tuple(sorted(basket)), int(lookback_days), as_of_date,
                 transform)
-    result_key = (data_key, params.params_hash(), bp.params_hash())
+    result_key = (sym, data_key, params.params_hash(), bp.params_hash())
     cached = _RESULT_CACHE.get(result_key)
     if cached is not None:
         return cached

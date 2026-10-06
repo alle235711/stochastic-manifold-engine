@@ -90,7 +90,7 @@ MSSA_LABEL_EDGES: Dict[str, Any] = {
              "z >= z_in, normal otherwise",
     "calibration_status": CALIBRATION_STATUS,
 }
-ANON_ID_RE = re.compile(r"^A\d{3}$")
+ANON_ID_RE = re.compile(r"A[0-9]{3}")      # used with fullmatch (ASCII)
 _STATUSES = (OK, NOT_IDENTIFIABLE, NOT_SIGNIFICANT, DISABLED, UNAVAILABLE)
 
 
@@ -273,7 +273,7 @@ def _validate_ids(id_by_ticker: Mapping[str, str],
         if c not in id_by_ticker:
             raise MSSAParamError(f"no anonymous id for channel {c!r}")
         aid = str(id_by_ticker[c])
-        if not ANON_ID_RE.match(aid):
+        if not ANON_ID_RE.fullmatch(aid):
             raise MSSAParamError(f"id {aid!r} is not anonymous (^A\\d{{3}}$)")
         out[c] = aid
     if len(set(out.values())) != len(out):
@@ -349,7 +349,8 @@ def feature_vector_from_result(res: MSSAResult) -> MSSAFeatureVector:
     bp = res.break_params
     z_in = bp.z_in if bp is not None else MSSABreakParams().z_in
     if res.breaks is None:
-        return build_feature_vector(res, None, z_in, DISABLED)
+        status = DISABLED if bp is None else UNAVAILABLE
+        return build_feature_vector(res, None, z_in, status)
     bs = res.breaks
     if len(bs) == 0:
         return build_feature_vector(res, None, z_in, UNAVAILABLE)
@@ -415,7 +416,8 @@ def pulse_snapshot(values: np.ndarray,
     """Latest closed bar only: static decomposition of the current window
     with the frozen k*, S_t at the last m bars standardized with the
     frozen median / MAD. Alarm = the entry rule (z >= z_in on the last m
-    bars); the exit hysteresis needs the history, which lives at EOD."""
+    evaluations, spaced by break_stride as at EOD); the exit hysteresis
+    needs the history, which lives at EOD."""
     p = coerce_params(params)
     bp = coerce_break_params(break_params)
     if bp is None:
@@ -429,11 +431,12 @@ def pulse_snapshot(values: np.ndarray,
     y = transform_panel(np.asarray(values, dtype=np.float64), p.transform)
     N = y.shape[0]
     t0 = first_evaluable(bp)
-    last = [t for t in range(N - bp.m, N) if t >= t0]
+    h = bp.break_stride
+    last = [N - 1 - j * h for j in reversed(range(bp.m))]
+    last = [t for t in last if t >= t0]
     if not last:
         raise MSSAInputError("not enough history for one break evaluation")
-    need = sorted(set(last) | {t - bp.break_stride for t in last
-                               if t - bp.break_stride >= t0})
+    need = sorted(set(last) | {t - h for t in last if t - h >= t0})
     bs = break_series(y, p, bp, eval_idx=need)
     pos = [need.index(t) for t in last]
     z_last = z_from_reference(bs.S[pos], reference)

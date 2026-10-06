@@ -254,7 +254,9 @@ class MSSABreakParams(_Hashable):
         _check_int("z_window", self.z_window, lo=2)
         _check_int("z_min_obs", self.z_min_obs, lo=2, hi=self.z_window)
         _check_float("z_in", self.z_in, 0.0, 1e6, lo_open=True)
-        _check_float("z_out", self.z_out, -1e6, float(self.z_in),
+        # the alarm runs on z+ = max(z, 0) >= 0: a negative z_out could
+        # never be crossed and the alarm would only end on a NaN
+        _check_float("z_out", self.z_out, 0.0, float(self.z_in),
                      hi_open=True)
         _check_int("m", self.m, lo=1)
 

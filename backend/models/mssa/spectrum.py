@@ -83,7 +83,7 @@ CAVEAT_HEURISTIC = ("noise_method='cumulative_energy' is a heuristic: the "
 # ----------------------------------------------------------- frequencies --
 
 def pad_length(L: int) -> int:
-    return int(sfft.next_fast_len(max(8 * int(L), 256), real=True))
+    return int(sfft.next_fast_len(max(8 * int(L), 256)))
 
 
 def dominant_frequencies(dec: MSSADecomposition, n: int,

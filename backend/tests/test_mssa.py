@@ -722,3 +722,76 @@ def test_12_degenerate_inputs_raise_typed_errors():
         MSSABreakParams(test_length=10).validate_against(20)
     res = analyze(P[:, :1], MSSAParams(window_length=20, n_surrogates=99))
     assert res.decomposition.M == 1 and res.decomposition.d == 20
+
+
+# ----------------------------------------- regressions (independent review) --
+
+def test_review_test_window_equal_to_L_is_valid():
+    y, _ = _cycle_series(200, seed=81)
+    p = MSSAParams(window_length=12, transform="level",
+                   noise_method="cumulative_energy")
+    bp = _bp(test_length=12)                       # N_T == L -> K_T == 1
+    bp.validate_against(12)
+    bs = break_series(y, p, bp)
+    assert len(bs) > 0 and np.all(np.isfinite(bs.e_out))
+
+
+def test_review_negative_z_out_rejected():
+    with pytest.raises(MSSAParamError):
+        MSSABreakParams(z_out=-0.5)
+    MSSABreakParams(z_out=0.0)
+
+
+def test_review_pad_length_as_specified():
+    import scipy.fft as sfft
+    from models.mssa.spectrum import pad_length
+    for L in (12, 35, 63, 100):
+        assert pad_length(L) == sfft.next_fast_len(max(8 * L, 256))
+    assert pad_length(63) == 504
+
+
+def test_review_constant_base_window_is_not_identifiable():
+    y, _ = _cycle_series(260, seed=82)
+    y[100:180, 1] = 0.7                       # flat over a whole base window
+    p = MSSAParams(window_length=12, transform="level",
+                   noise_method="cumulative_energy")
+    bp = _bp()
+    bs = break_series(y, p, bp)
+    t = bs.eval_idx
+    base_end = t - bp.test_length - bp.gap
+    base_start = base_end - bp.base_length + 1
+    flat = (base_start >= 100) & (base_end < 180)
+    assert flat.any()
+    names = ("S", "e_in", "e_out", "energy_ratio", "delta_explained",
+             "subspace_dist")
+    for name in names:
+        assert np.all(np.isnan(getattr(bs, name)[flat])), name
+    assert np.all(np.isnan(bs.channel_contrib[flat]))
+    assert not bs.identifiable[flat].any()
+
+
+def test_review_break_failure_degrades_only_the_break_block():
+    P = _panel(N=150, M=3)
+    bp = MSSABreakParams(base_length=200, test_length=40, break_rank=2,
+                         z_window=60, z_min_obs=20)
+    res = analyze(P, MSSAParams(window_length=20, n_surrogates=99), None,
+                  MSSABreakParams(**{**bp.to_dict(), "base_length": 140}))
+    assert res.breaks is None or len(res.breaks) == 0
+    res = analyze(P, MSSAParams(window_length=20, n_surrogates=99), None,
+                  MSSABreakParams(**{**bp.to_dict(), "break_rank": 500}))
+    assert res.breaks is None and res.meta["breaks_error"]
+    assert any("break series unavailable" in w for w in res.warnings)
+    fv = feature_vector_from_result(res)
+    assert fv.status("mssa_break_s") == "unavailable"
+    assert fv.get("mssa_signal_share") is not None
+
+
+def test_review_anonymous_id_regex_is_strict():
+    res = analyze(_panel(N=150, M=2), MSSAParams(window_length=20,
+                                                 n_surrogates=99),
+                  ["X", "Y"])
+    fv = feature_vector_from_result(res)
+    fv.to_llm_payload({"X": "A001", "Y": "A002"})
+    for bad in ("A001\n", "A١٢٣", "A01", "a001", "A0001"):
+        with pytest.raises(MSSAParamError):
+            fv.to_llm_payload({"X": bad, "Y": "A002"})

@@ -28,7 +28,7 @@ from models.mssa import (MSSA_SCHEMA_VERSION, MSSABreakParams,
                          MSSAInputError, MSSAParams, MSSAPulseSnapshot,
                          MSSAResult, analyze, eod_reference,
                          feature_vector_from_result, pulse_snapshot)
-from models.mssa.preprocessing import (transform_panel,
+from models.mssa.preprocessing import (standard_stats, transform_panel,
                                        zero_variance_channels)
 from models.mssa.types import (FloatArray, coerce_break_params,
                                coerce_params)
@@ -130,11 +130,37 @@ class MSSAService:
 
     # ------------------------------------------------------- analysis --
 
+    def prepare_panel(self, panel: MSSAPanel,
+                      params: ParamsLike = None) -> MSSAPanel:
+        """Drop channels with zero variance inside the ANALYSIS window
+        (the model's own rule), e.g. a ticker suspended only recently."""
+        p = coerce_params(params)
+        if len(panel.channels) == 0:
+            return panel
+        y = transform_panel(panel.values, p.transform)
+        if p.analysis_length is not None and p.analysis_length <= len(y):
+            y = y[-p.analysis_length:]
+        _mu, s = standard_stats(y, p.standardize)
+        zero = zero_variance_channels(y, s, p.standardize)
+        if not np.any(zero):
+            return panel
+        keep = np.flatnonzero(~zero)
+        gone = [panel.channels[i] for i in np.flatnonzero(zero)]
+        return MSSAPanel(
+            values=panel.values[:, keep],
+            channels=tuple(panel.channels[i] for i in keep),
+            index=panel.index, dropped=panel.dropped + tuple(gone),
+            warnings=panel.warnings + tuple(
+                f"{c}: zero variance in the analysis window, dropped"
+                for c in gone))
+
     def analyze_panel(self, panel: MSSAPanel, params: ParamsLike = None,
                       break_params: BreakLike = None) -> MSSAResult:
+        p = coerce_params(params)
+        panel = self.prepare_panel(panel, p)
         if len(panel.channels) == 0:
             raise MSSAInputError("no channel survived the panel checks")
-        return analyze(panel.values, coerce_params(params), panel.channels,
+        return analyze(panel.values, p, panel.channels,
                        coerce_break_params(break_params),
                        index=panel.index.asi8)
 
@@ -156,6 +182,7 @@ class MSSAService:
             if panel is None:
                 panel = self.load_daily_panel(symbols, lookback_days,
                                               as_of_date, p.transform)
+            panel = self.prepare_panel(panel, p)
             res = self.analyze_panel(panel, p, bp)
         except (MSSAError, ValueError) as exc:
             logger.debug("[mssa] degraded: %s", exc)

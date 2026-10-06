@@ -57,7 +57,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 from models.rough_volatility.regimes import arl0_estimate, detect_regimes
 
 from .embedding import check_budget, trajectory_stack
-from .preprocessing import standard_stats
+from .preprocessing import standard_stats, zero_variance_channels
 from .spectrum import fit_null, simulate_null
 from .types import (BreakSeries, FloatArray, IntArray, MSSABreakParams,
                     MSSABreakReference, MSSAInputError, MSSAParams)
@@ -98,12 +98,13 @@ def _stats_chunk(y: np.ndarray, ts: np.ndarray, L: int,
     yb = sliding_window_view(y, NB, axis=0)[base_start].transpose(0, 2, 1)
     yt = sliding_window_view(y, NT, axis=0)[test_start].transpose(0, 2, 1)
     mu, s = standard_stats(yb, params.standardize)          # (n, M)
-    base_ok = np.all(np.isfinite(s) & (s > 0), axis=1)
-    s = np.where(np.isfinite(s) & (s > 0), s, 1.0)
+    zero = zero_variance_channels(yb, s, params.standardize)
+    base_ok = ~np.any(zero, axis=1)
+    s = np.where(zero, 1.0, s)
     xb = (yb - mu[:, None, :]) / s[:, None, :]
     xt = (yt - mu[:, None, :]) / s[:, None, :]
     TB = trajectory_stack(xb, L)                            # (n, ML, KB)
-    TT = trajectory_stack(xt, L)                            # (n, ML, KT)
+    TT = trajectory_stack(xt, L, min_K=1)                   # (n, ML, KT)
     n, ML, KB = TB.shape
     KT = TT.shape[2]
     eB = np.einsum("nij,nij->n", TB, TB)
@@ -147,9 +148,14 @@ def _stats_chunk(y: np.ndarray, ts: np.ndarray, L: int,
                           R.reshape(n, -1, L, KT))
         tot = res_m.sum(axis=1, keepdims=True)
         contrib = np.where(tot > 0, res_m / tot, np.nan)
+    # a zero-variance channel in the base window makes the standardization
+    # undefined: every statistic of that instant is not identifiable
+    bad = ~base_ok
+    e_in[bad], e_out[bad], ratio[bad] = np.nan, np.nan, np.nan
+    contrib[bad] = np.nan
     return {"S": S, "e_in": e_in, "e_out": e_out, "ratio": ratio,
             "contrib": contrib, "ident": ident, "Ur": Ur,
-            "fallback": ts[fallback]}
+            "base_ok": base_ok, "fallback": ts[fallback]}
 
 
 def projection_distance(Ua: np.ndarray, Ub: np.ndarray) -> float:
@@ -237,15 +243,18 @@ def break_series(y: np.ndarray, params: MSSAParams, bp: MSSABreakParams,
                                              st["ident"])
         fallback.extend(int(t) for t in st["fallback"])
         for j, t in enumerate(ts):
+            if not st["base_ok"][j]:
+                continue
             prev = keep.get(int(t) - h)
             if prev is None:
                 pos = np.searchsorted(ts, t - h)
-                if pos < j and ts[pos] == t - h:
+                if pos < j and ts[pos] == t - h and st["base_ok"][pos]:
                     prev = st["Ur"][pos]
             if prev is not None:
                 dist[a + j] = projection_distance(prev, st["Ur"][j])
         lo = (int(idx[a + step]) if a + step < n else N) - h
-        keep.update({int(t): st["Ur"][j].copy() for j, t in enumerate(ts)})
+        keep.update({int(t): st["Ur"][j].copy() for j, t in enumerate(ts)
+                     if st["base_ok"][j]})
         keep = {t: u for t, u in keep.items() if t >= lo}
     pos = np.searchsorted(idx, idx - h)
     has_prev = (pos < n) & (idx[np.minimum(pos, n - 1)] == idx - h)

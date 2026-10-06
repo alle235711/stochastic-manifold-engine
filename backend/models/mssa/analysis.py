@@ -26,7 +26,7 @@ from .spectrum import (CAVEAT_H60, CAVEAT_HEURISTIC, CAVEATS_MC, classify,
                        detect_pairs, dominant_frequencies, energy_split,
                        monte_carlo_ssa)
 from .types import (COVARIANCE_ESTIMATOR, MSSA_VERSION, ComponentSpectrum,
-                    MSSABreakParams, MSSAInputError, MSSAParams,
+                    MSSABreakParams, MSSAError, MSSAInputError, MSSAParams,
                     MSSAReconstruction, MSSAResult, coerce_break_params,
                     coerce_params)
 
@@ -132,11 +132,16 @@ def analyze(values: np.ndarray,
     del rc
 
     breaks = None
+    breaks_error: Optional[str] = None
     if bp is not None:
         from .breaks import break_series
         y_full = transform_panel(vals, p.transform)
-        breaks = break_series(y_full, p, bp)
-        if breaks.svd_fallback_idx.size:
+        try:
+            breaks = break_series(y_full, p, bp)
+        except MSSAError as exc:
+            breaks_error = str(exc)
+            warnings.append(f"break series unavailable: {exc}")
+        if breaks is not None and breaks.svd_fallback_idx.size:
             warnings.append(f"{breaks.svd_fallback_idx.size} break "
                             "evaluations used the SVD fallback "
                             "(ill-conditioned base Gram)")
@@ -158,6 +163,7 @@ def analyze(values: np.ndarray,
         "N_raw": int(vals.shape[0]), "N": int(N), "M": int(M), "L": int(L),
         "K": int(K), "n_classified": int(n_cls), "k_star": int(k_star),
         "calibration_status": "uncalibrated",
+        "breaks_error": breaks_error,
     }
     return MSSAResult(
         params=p, break_params=bp, channels=chans, preprocessed=pre,

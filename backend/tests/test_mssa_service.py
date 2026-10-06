@@ -234,3 +234,50 @@ def test_adapter_not_wired_into_epoch_v2():
                          capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip().splitlines()[-1] == "False"
+
+
+def test_route_cache_key_includes_ticker(client):
+    c, _ = client
+    q = {"symbols": SYM_Q, "lookback_days": 504, "L": 30,
+         "analysis_length": 200, "n_surrogates": 99}
+    a = c.get("/api/mssa/analysis", params={**q, "ticker": "SPY"}).json()
+    b = c.get("/api/mssa/analysis", params={**q, "ticker": "AAA"}).json()
+    assert a["ticker"] == "SPY" and b["ticker"] == "AAA"
+    assert c.get("/api/mssa/analysis",
+                 params={**q, "L": 85}).status_code == 422
+
+
+def test_service_drops_channel_flat_in_the_analysis_window_only():
+    df = _CLOSES.iloc[-504:, :5].copy()
+    df.iloc[-200:, 2] = 77.0                # suspended recently
+    svc = MSSAService(fetcher=_fake_fetcher({"n": 0}))
+    panel = MSSAPanel.from_frame(df)
+    assert _SYMS[2] in panel.channels       # varies over the whole history
+    out = svc.run_for_symbols(_SYMS[:5], 504, params=MSSAParams(
+        window_length=25, analysis_length=150, n_surrogates=99),
+        panel=panel)
+    assert out["status"] == "ok", out.get("reason")
+    assert _SYMS[2] in out["meta"]["dropped"]
+    assert _SYMS[2] not in out["channels"]
+    assert any("analysis window" in w for w in out["warnings"])
+
+
+def test_pulse_alarm_uses_break_stride():
+    from models.mssa import eod_reference, pulse_snapshot
+    panel = _h60_panel(N=460, seed=72)
+    p = MSSAParams(window_length=14, analysis_length=140, n_surrogates=99,
+                   mc_components=8)
+    bp = MSSABreakParams(base_length=56, test_length=28, break_rank=2,
+                         break_stride=2, z_window=60, z_min_obs=20, m=3)
+    _res, ref = eod_reference(panel.values, p, bp, panel.channels)
+    snap = pulse_snapshot(panel.values, p, bp, ref, panel.channels)
+    from models.mssa.breaks import break_series
+    from models.mssa.preprocessing import transform_panel
+    y = transform_panel(panel.values, "log_price")
+    N = y.shape[0]
+    last = [N - 5, N - 3, N - 1]
+    bs = break_series(y, p, bp, eval_idx=last)
+    z = z_from_reference(bs.S, ref)
+    expect = float(np.all(np.isfinite(z)) and np.all(z >= bp.z_in))
+    assert snap.feature_vector.get("mssa_break_alarm") == expect
+    assert np.isclose(snap.feature_vector.get("mssa_break_z"), z[-1])

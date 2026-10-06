@@ -630,3 +630,95 @@ def test_10_reference_and_calibration():
     cal = calibrate_break_alarm(y, p, bp, n_series=3, series_len=250,
                                 seed=1)
     assert cal["arl0_days"] > 0 and cal["n_series"] == 3
+
+
+# ----------------------------------------------------------------- 11 ------
+
+from models.allocation.features import OK  # noqa: E402
+from models.mssa.features import (MSSA_GLOBAL_SCHEMA,  # noqa: E402
+                                  feature_vector_from_result)
+
+
+def _panel(N=420, M=5, seed=61):
+    r = rng(seed)
+    f = r.standard_normal((N, 2)) * 0.01
+    load = r.uniform(0.3, 1.0, (2, M))
+    ret = f @ load + 0.006 * r.standard_normal((N, M))
+    n = np.arange(N)[:, None]
+    ret += 0.004 * np.cos(2 * np.pi * n / 21 + r.uniform(0, 6, M))
+    return 100 * np.exp(np.cumsum(ret, axis=0))
+
+
+def _small_breaks():
+    return MSSABreakParams(base_length=60, test_length=30, gap=0,
+                           break_rank=2, z_window=80, z_min_obs=20)
+
+
+def test_11_shares_and_feature_vector():
+    P = _panel()
+    p = MSSAParams(window_length=25, analysis_length=200, n_surrogates=99,
+                   mc_components=10)
+    res = analyze(P, p, [f"T{i}" for i in range(5)], _small_breaks())
+    e = res.energy
+    assert np.isclose(e["eta_signal"] + e["eta_noise"], 1.0, atol=1e-12)
+    for k in ("eta_trend", "eta_osc", "eta_other", "eta_signal"):
+        assert 0.0 <= e[k] <= 1.0
+    assert np.all((res.channel_signal_share >= 0)
+                  & (res.channel_signal_share <= 1))
+    assert np.isclose(np.mean(res.mode1_loading_rel), 1.0, rtol=1e-12)
+    fv = feature_vector_from_result(res)
+    arr, mask = fv.to_array()
+    assert arr.shape == (len(MSSA_GLOBAL_SCHEMA),)
+    for i, (v, s) in enumerate(zip(fv.values, fv.statuses)):
+        assert (v is None) == np.isnan(arr[i]) == (not mask[i])
+        assert (v is None) == (s != OK)
+    assert fv.get("mssa_n_signal") == len(res.signal_set)
+    feats = fv.to_features()
+    assert [f.name for f in feats] == list(MSSA_GLOBAL_SCHEMA)
+    assert all(f.tag == "mssa_risk_context" for f in feats)
+    assert all((f.value is None) == (f.status != OK) for f in feats)
+    contrib = fv.asset_matrix()[:, 2]
+    assert np.isclose(np.nansum(contrib), 1.0, atol=1e-12)
+    h = fv.content_hash()
+    assert h == feature_vector_from_result(res).content_hash()
+    res2 = analyze(P, MSSAParams(window_length=26, analysis_length=200,
+                                 n_surrogates=99, mc_components=10),
+                   [f"T{i}" for i in range(5)], _small_breaks())
+    assert feature_vector_from_result(res2).content_hash() != h
+    d = res.to_dict(max_components=10, max_breaks=30)
+    import json
+    json.dumps(d, allow_nan=False)
+    assert len(d["spectrum"]["eigenvalues"]) == 10
+    assert len(d["breaks"]["S"]) == 30
+
+
+# ----------------------------------------------------------------- 12 ------
+
+def test_12_degenerate_inputs_raise_typed_errors():
+    P = _panel(N=120, M=3)
+    with pytest.raises(MSSAInputError):                    # N < L + 1
+        analyze(P, MSSAParams(window_length=150, n_surrogates=99))
+    with pytest.raises(MSSAParamError):                    # L < 2
+        MSSAParams(window_length=1)
+    bad = P.copy()
+    bad[5, 1] = np.nan
+    with pytest.raises(MSSAInputError):
+        analyze(bad, MSSAParams(window_length=20, n_surrogates=99))
+    bad = P.copy()
+    bad[7, 0] = -1.0
+    with pytest.raises(MSSAInputError):
+        analyze(bad, MSSAParams(window_length=20, n_surrogates=99))
+    idx = np.arange(120)
+    idx[50] = idx[49]
+    with pytest.raises(MSSAInputError):
+        analyze(P, MSSAParams(window_length=20, n_surrogates=99),
+                index=idx)
+    const = P.copy()
+    const[:, 2] = 50.0
+    with pytest.raises(MSSAInputError, match="zero-variance"):
+        analyze(const, MSSAParams(window_length=20, n_surrogates=99),
+                ["A", "B", "C"])
+    with pytest.raises(MSSAParamError):                    # N_T < L
+        MSSABreakParams(test_length=10).validate_against(20)
+    res = analyze(P[:, :1], MSSAParams(window_length=20, n_surrogates=99))
+    assert res.decomposition.M == 1 and res.decomposition.d == 20

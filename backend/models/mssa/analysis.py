@@ -156,7 +156,7 @@ def analyze(values: np.ndarray,
         "covariance_estimator": COVARIANCE_ESTIMATOR,
         "svd_driver": dec.svd_driver, "noise_method": method,
         "N_raw": int(vals.shape[0]), "N": int(N), "M": int(M), "L": int(L),
-        "K": int(K), "n_classified": int(n_cls),
+        "K": int(K), "n_classified": int(n_cls), "k_star": int(k_star),
         "calibration_status": "uncalibrated",
     }
     return MSSAResult(

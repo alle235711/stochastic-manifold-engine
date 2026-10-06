@@ -467,3 +467,166 @@ def test_09_null_false_positive_rate_random_walk():
         hits += int(analyze(P, p).monte_carlo.k_signal >= 1)
     se = np.sqrt(alpha * (1 - alpha) / reps)
     assert hits / reps <= alpha + 3 * se
+
+
+# ----------------------------------------------------------------- 10 ------
+
+from models.mssa.breaks import (break_reference, break_series,  # noqa: E402
+                                calibrate_break_alarm, projection_distance,
+                                robust_z, z_from_reference)
+from models.mssa.types import MSSABreakParams  # noqa: E402
+
+BP_SMALL = dict(base_length=48, test_length=24, gap=0, break_rank=2,
+                z_window=60, z_min_obs=20, z_in=2.0, z_out=1.0, m=3)
+
+
+def _cycle_series(N, M=3, P=12, switch=None, P2=30, noise=0.3, seed=51):
+    r = rng(seed)
+    n = np.arange(N)
+    ph = r.uniform(0, 2 * np.pi, M)
+    per = np.full(N, float(P))
+    if switch is not None:
+        per[switch:] = P2
+    # phase-continuous frequency switch
+    phase = np.cumsum(2 * np.pi / per)
+    y = np.cos(phase[:, None] + ph) + noise * r.standard_normal((N, M))
+    return y, n
+
+
+def _bp(**kw):
+    d = dict(BP_SMALL)
+    d.update(kw)
+    return MSSABreakParams(**d)
+
+
+def test_10_homogeneous_statistic_near_one():
+    y, _ = _cycle_series(400)
+    p = MSSAParams(window_length=12, transform="level",
+                   noise_method="cumulative_energy")
+    bs = break_series(y, p, _bp())
+    assert 0.8 <= np.nanmedian(bs.S) <= 1.5
+    np.testing.assert_allclose(np.nansum(bs.channel_contrib, axis=1), 1.0,
+                               atol=1e-12)
+    assert np.all(bs.identifiable)
+    np.testing.assert_allclose(bs.delta_explained, bs.e_in - bs.e_out)
+
+
+def test_10_frequency_switch_detected_and_causal():
+    t_star = 300
+    y, _ = _cycle_series(420, switch=t_star)
+    p = MSSAParams(window_length=12, transform="level",
+                   noise_method="cumulative_energy")
+    bp = _bp()
+    bs = break_series(y, p, bp)
+    idx = bs.eval_idx
+    after = (idx >= t_star) & (idx <= t_star + bp.test_length)
+    assert np.nanmax(bs.z[after]) >= bp.z_in
+    # causality: perturbing y[t*:] leaves every t < t* bit-identical
+    y2 = y.copy()
+    y2[t_star:] += rng(99).standard_normal(y2[t_star:].shape) * 5.0
+    bs2 = break_series(y2, p, bp)
+    before = idx < t_star
+    for name in ("S", "e_in", "e_out", "energy_ratio", "subspace_dist",
+                 "delta_eta", "z", "channel_contrib"):
+        a = getattr(bs, name)[before]
+        b = getattr(bs2, name)[before]
+        assert np.array_equal(a, b, equal_nan=True), name
+    assert np.array_equal(bs.alarm_state[before], bs2.alarm_state[before])
+
+
+def test_10_scale_invariance_of_S_and_scale_ratio():
+    y, _ = _cycle_series(200, seed=52)
+    p = MSSAParams(window_length=12, transform="level", standardize="scale",
+                   noise_method="cumulative_energy")
+    bp = _bp()
+    t = y.shape[0] - 1
+    c = 3.7
+    y2 = y.copy()
+    y2[t - bp.test_length + 1:] *= c
+    a = break_series(y, p, bp, eval_idx=[t])
+    b = break_series(y2, p, bp, eval_idx=[t])
+    np.testing.assert_allclose(b.S, a.S, rtol=1e-10)
+    np.testing.assert_allclose(b.energy_ratio, c ** 2 * a.energy_ratio,
+                               rtol=1e-10)
+
+
+def test_10_projection_distance_extremes():
+    Q, _ = np.linalg.qr(rng(53).standard_normal((20, 6)))
+    A, B = Q[:, :3], Q[:, 3:]
+    assert projection_distance(A, A) <= 1e-7
+    assert abs(projection_distance(A, B) - 1.0) <= 1e-12
+    R, _ = np.linalg.qr(rng(54).standard_normal((3, 3)))
+    assert projection_distance(A, A @ R) <= 1e-7          # same span
+
+
+@pytest.mark.parametrize("M,L", [(3, 12), (12, 12)])     # ML <= K_B, > K_B
+def test_10_gram_path_matches_svd_path(M, L):
+    y, _ = _cycle_series(260, M=M, seed=55)
+    p = MSSAParams(window_length=L, transform="level",
+                   noise_method="cumulative_energy")
+    bp = _bp()
+    bs = break_series(y, p, bp)
+    NB, NT, r = bp.base_length, bp.test_length, bp.break_rank
+    for t in bs.eval_idx[::37]:
+        yb = y[t - NT - NB + 1:t - NT + 1]
+        yt = y[t - NT + 1:t + 1]
+        mu, s = yb.mean(0), yb.std(0, ddof=1)
+        TB = trajectory_matrix((yb - mu) / s, L)
+        TT = trajectory_matrix((yt - mu) / s, L)
+        U, sv, _ = np.linalg.svd(TB, full_matrices=False)
+        e_in = np.sum(sv[:r] ** 2) / np.sum(sv ** 2)
+        A = U[:, :r].T @ TT
+        e_out = np.sum(A * A) / np.sum(TT * TT)
+        S = (1 - e_out) / (1 - e_in)
+        i = int(np.flatnonzero(bs.eval_idx == t)[0])
+        assert np.isclose(bs.e_in[i], e_in, rtol=1e-9)
+        assert np.isclose(bs.e_out[i], e_out, rtol=1e-9)
+        assert np.isclose(bs.S[i], S, rtol=1e-9)
+
+
+def test_10_chunking_invariance():
+    y, _ = _cycle_series(300, M=4, seed=56)
+    big = MSSAParams(window_length=12, transform="level",
+                     noise_method="cumulative_energy")
+    small = MSSAParams(window_length=12, transform="level",
+                       noise_method="cumulative_energy", max_bytes=2 ** 20)
+    a = break_series(y, big, _bp())
+    b = break_series(y, small, _bp())
+    for name in ("S", "e_in", "e_out", "subspace_dist", "z",
+                 "channel_contrib"):
+        assert np.array_equal(getattr(a, name), getattr(b, name),
+                              equal_nan=True), name
+
+
+def test_10_robust_z_is_strictly_causal():
+    S = rng(57).standard_normal(100)
+    z = robust_z(S, window=30, min_obs=10)
+    assert np.all(np.isnan(z[:10])) and np.isfinite(z[10])
+    i = 50
+    past = S[i - 30:i]
+    med = np.median(past)
+    mad = np.median(np.abs(past - med))
+    assert np.isclose(z[i], (S[i] - med) / (1.4826 * mad), rtol=1e-12)
+    S2 = S.copy()
+    S2[i] = 1e6                                   # the current value only
+    assert np.array_equal(robust_z(S2, 30, 10)[:i], z[:i], equal_nan=True)
+
+
+def test_10_reference_and_calibration():
+    y, _ = _cycle_series(300, seed=58)
+    p = MSSAParams(window_length=12, transform="level",
+                   noise_method="cumulative_energy")
+    bp = _bp()
+    bs = break_series(y, p, bp)
+    ref = break_reference(bs, p, bp, k_signal=2, pairs=[(0, 1)])
+    assert ref.n_obs >= bp.z_min_obs and ref.mad > 0
+    z = z_from_reference(bs.S[-1:], ref)
+    tail = bs.S[-bp.z_window:]
+    tail = tail[np.isfinite(tail)]
+    med = np.median(tail)
+    mad = np.median(np.abs(tail - med))
+    assert np.isclose(z[0], (bs.S[-1] - med) / (1.4826 * mad))
+    assert len(ref.reference_hash()) == 64
+    cal = calibrate_break_alarm(y, p, bp, n_series=3, series_len=250,
+                                seed=1)
+    assert cal["arl0_days"] > 0 and cal["n_series"] == 3

@@ -281,3 +281,81 @@ def test_pulse_alarm_uses_break_stride():
     expect = float(np.all(np.isfinite(z)) and np.all(z >= bp.z_in))
     assert snap.feature_vector.get("mssa_break_alarm") == expect
     assert np.isclose(snap.feature_vector.get("mssa_break_z"), z[-1])
+
+
+# ------------------------------------------- dates and reconstruction --
+
+def _run_with_reconstruction(transform, include=True):
+    svc = MSSAService(fetcher=_fake_fetcher({"n": 0}))
+    panel = svc.load_daily_panel(_SYMS[:6], 400)
+    p = MSSAParams(window_length=25, analysis_length=200, n_surrogates=99,
+                   mc_components=10, transform=transform)
+    bp = MSSABreakParams(base_length=60, test_length=30, break_rank=2,
+                         z_window=80, z_min_obs=20)
+    out = svc.run_for_symbols(_SYMS[:6], 400, params=p, break_params=bp,
+                              panel=panel, include_reconstruction=include)
+    return svc, panel, p, bp, out
+
+
+@pytest.mark.parametrize("transform,offset", [("log_price", 0),
+                                              ("log_return", 1)])
+def test_meta_dates_index_the_full_transformed_series(transform, offset):
+    _svc, panel, _p, _bp, out = _run_with_reconstruction(transform)
+    assert out["status"] == "ok", out.get("reason")
+    dates = out["meta"]["dates"]
+    assert len(dates) == panel.n_obs - offset
+    assert dates == [str(d.date()) for d in panel.index[offset:]]
+    assert all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) for d in dates)
+    assert dates[-1] == out["meta"]["last_date"]
+    eval_idx = out["breaks"]["eval_idx"]
+    assert eval_idx and max(eval_idx) < len(dates)
+    assert eval_idx[-1] == len(dates) - 1          # last closed bar
+    assert out["dimensions"]["N"] <= len(dates)
+
+
+@pytest.mark.parametrize("transform", ["log_price", "log_return"])
+def test_reconstruction_noise_is_y_minus_signal(transform):
+    svc, panel, p, bp, out = _run_with_reconstruction(transform)
+    rec = out["reconstruction"]
+    M, N = out["dimensions"]["M"], out["dimensions"]["N"]
+    assert rec["units"] == transform
+    assert rec["channels"] == out["channels"]
+    assert "noise" not in rec
+    for key in ("y", "trend", "oscillatory", "signal"):
+        arr = np.asarray(rec[key], dtype=float)
+        assert arr.shape == (M, N), key
+        assert np.all(np.isfinite(arr)), key
+    res = svc.analyze_panel(panel, p, bp)
+    s = res.preprocessed.scale[:, None]
+    lhs = np.asarray(rec["y"]) - np.asarray(rec["signal"])
+    assert np.allclose(lhs, s * res.reconstruction.noise, rtol=0,
+                       atol=1e-10)
+    np.testing.assert_allclose(np.asarray(rec["y"]), res.preprocessed.y.T,
+                               rtol=0, atol=0)
+
+
+def test_reconstruction_absent_by_default():
+    _svc, _panel, _p, _bp, out = _run_with_reconstruction(
+        "log_price", include=False)
+    assert out["status"] == "ok"
+    assert "reconstruction" not in out
+    assert "dates" in out["meta"]
+
+
+def test_route_include_reconstruction_size_and_cache_key(client):
+    c, counter = client
+    q = {"ticker": "SPY", "symbols": SYM_Q, "lookback_days": 504, "L": 30,
+         "analysis_length": 200, "n_surrogates": 99}
+    plain = c.get("/api/mssa/analysis", params=q).json()["result"]
+    assert "reconstruction" not in plain
+    full = c.get("/api/mssa/analysis",
+                 params={**q, "include_reconstruction": "true"}).json()
+    res = full["result"]
+    assert res["status"] == "ok", res.get("reason")
+    assert counter["n"] == 1                       # same data, new result
+    rec = res["reconstruction"]
+    assert len(rec["channels"]) == 6
+    assert np.asarray(rec["y"]).shape == (6, 200)
+    assert len(res["meta"]["dates"]) == 504
+    text = json.dumps(full, allow_nan=False)
+    assert len(text.encode("utf-8")) < 1_000_000

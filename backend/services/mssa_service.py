@@ -31,7 +31,7 @@ from models.mssa import (MSSA_SCHEMA_VERSION, MSSABreakParams,
 from models.mssa.preprocessing import (standard_stats, transform_panel,
                                        zero_variance_channels)
 from models.mssa.types import (FloatArray, coerce_break_params,
-                               coerce_params)
+                               coerce_params, json_safe)
 from utils.align import align_closes
 from utils.market_fetch import fetch_aligned_closes
 
@@ -40,6 +40,25 @@ logger = logging.getLogger("quant.mssa")
 ParamsLike = Union[MSSAParams, Mapping[str, Any], None]
 BreakLike = Union[MSSABreakParams, Mapping[str, Any], None]
 Fetcher = Callable[..., Tuple[pd.DataFrame, List[str], int]]
+
+
+def _transformed_dates(index: pd.DatetimeIndex, transform: str
+                       ) -> List[str]:
+    """ISO dates of the FULL transformed series (log_return drops the
+    first bar); ``breaks.eval_idx`` indexes this list."""
+    idx = index[1:] if transform == "log_return" else index
+    return [str(d) for d in idx.strftime("%Y-%m-%d")]
+
+
+def _reconstruction_payload(res: MSSAResult) -> Dict[str, Any]:
+    """Grouped reconstructions on the analysis window, (M, N) each, in
+    transformed units. The noise is omitted: it is y - signal by
+    construction (completeness of the decomposition)."""
+    tu = res.reconstruction.to_transform_units()
+    return json_safe({
+        "units": res.params.transform, "channels": list(res.channels),
+        "y": res.preprocessed.y.T, "trend": tu["trend"],
+        "oscillatory": tu["oscillatory"], "signal": tu["signal"]})
 
 
 def _degraded(reason: str) -> Dict[str, Any]:
@@ -173,9 +192,16 @@ class MSSAService:
                         break_params: BreakLike = None,
                         max_components: int = 50,
                         max_breaks: int = 252,
-                        panel: Optional[MSSAPanel] = None
+                        panel: Optional[MSSAPanel] = None,
+                        include_reconstruction: bool = False
                         ) -> Dict[str, Any]:
-        """Full payload (analysis + feature vector) or a degraded one."""
+        """Full payload (analysis + feature vector) or a degraded one.
+
+        ``meta.dates`` lists the dates of the full transformed series
+        (``breaks.eval_idx`` indexes it; the analysis window is its last
+        ``dimensions.N`` entries). ``include_reconstruction`` adds the
+        trend / oscillatory / signal reconstructions and the observed y
+        on the analysis window, in transformed units."""
         try:
             p = coerce_params(params)
             bp = coerce_break_params(break_params)
@@ -194,6 +220,9 @@ class MSSAService:
         out["meta"]["as_of_date"] = as_of_date
         out["meta"]["first_date"] = str(panel.index[0].date())
         out["meta"]["last_date"] = str(panel.index[-1].date())
+        out["meta"]["dates"] = _transformed_dates(panel.index, p.transform)
+        if include_reconstruction:
+            out["reconstruction"] = _reconstruction_payload(res)
         out["warnings"] = list(panel.warnings) + out["warnings"]
         return out
 

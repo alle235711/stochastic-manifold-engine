@@ -5,7 +5,10 @@ GET /api/mssa/analysis: Multichannel SSA of a peer basket (or explicit
 symbols): eigen-spectrum, Monte Carlo signal rank, trend / oscillation /
 noise energy, w-correlation, channel shares, the causal structural-break
 series and the mssa.v1 feature vector. Descriptive / advisory only, not a
-trading signal (see the payload's ``caveats``).
+trading signal (see the payload's ``caveats``). ``meta.dates`` always
+carries the dates of the transformed series; ``include_reconstruction``
+adds the per-channel y / trend / oscillatory / signal on the analysis
+window (transformed units).
 
 Two caches, as in routes/spectral.py: data 900 s keyed by (sorted symbols,
 lookback_days, as_of_date) so changing a computation parameter never
@@ -48,6 +51,7 @@ async def mssa_analysis(
     n_surrogates: int = Query(199, ge=0, le=999),
     alpha: float = Query(0.05, gt=0.0, le=0.2),
     break_rank: int = Query(3, ge=1, le=10),
+    include_reconstruction: bool = Query(False),
 ):
     """M-SSA spectrum, signal rank, energies, breaks and feature vector."""
     sym = normalize_symbol(ticker)
@@ -72,7 +76,8 @@ async def mssa_analysis(
 
     data_key = (tuple(sorted(basket)), int(lookback_days), as_of_date,
                 transform)
-    result_key = (sym, data_key, params.params_hash(), bp.params_hash())
+    result_key = (sym, data_key, params.params_hash(), bp.params_hash(),
+                  bool(include_reconstruction))
     cached = _RESULT_CACHE.get(result_key)
     if cached is not None:
         return cached
@@ -91,7 +96,8 @@ async def mssa_analysis(
         try:
             result = await asyncio.to_thread(
                 _SERVICE.run_for_symbols, basket, int(lookback_days),
-                as_of_date, params, bp, panel=panel)
+                as_of_date, params, bp, panel=panel,
+                include_reconstruction=bool(include_reconstruction))
         except Exception as exc:                            # pragma: no cover
             raise HTTPException(status_code=500,
                                 detail=f"mssa error: {exc}") from exc

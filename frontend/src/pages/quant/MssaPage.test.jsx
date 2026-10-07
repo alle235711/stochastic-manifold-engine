@@ -123,6 +123,16 @@ describe("MssaPage", () => {
         await change("mssa-channel-select", "MSFT");
         expect(q("mssa-recon-channel").textContent).toBe("MSFT");
         expect(fetchMssaAnalysis).toHaveBeenCalledTimes(1);
+        expect(q("mssa-empty-signal")).toBeNull();
+    });
+
+    it("flags an empty signal set in the reconstruction panel", async () => {
+        const res = mssaResult();
+        res.k_signal = 0;
+        res.signal_set = [];
+        await mount(res);
+        expect(q("mssa-empty-signal").textContent).toContain("k* = 0");
+        expectClean();
     });
 
     it("degraded payload: banner with the reason and no chart", async () => {

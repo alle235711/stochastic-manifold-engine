@@ -262,7 +262,9 @@ const EnergyPanel = memo(function EnergyPanel({ energy, rows, threshold }) {
                                 <ReferenceLine y={threshold} stroke={PALETTE.warn} strokeDasharray="4 3"
                                     label={{ value: `soglia euristica ${pct(threshold, 0)}`, fill: PALETTE.warn, fontSize: 9, position: "insideBottomRight" }} />
                             )}
-                            <Bar dataKey="share" name="quota η_k" fill={PALETTE.borderStrong} isAnimationActive={false} />
+                            <Bar dataKey="share" name="quota η_k (colore = tipo)" fill={PALETTE.muted} isAnimationActive={false}>
+                                {rows.map((r) => <Cell key={r.k} fill={(KIND_META[r.kind] || KIND_META.noise).color} />)}
+                            </Bar>
                             <Line dataKey="cumShare" name="quota cumulata" stroke={PALETTE.accent} strokeWidth={2} dot={false}
                                 connectNulls={false} isAnimationActive={false} />
                         </ComposedChart>
@@ -308,6 +310,11 @@ const ReconstructionPanel = memo(function ReconstructionPanel({ res }) {
             <div className="mb-2 text-[10px] font-mono text-slate-500">
                 canale: <strong data-testid="mssa-recon-channel" className="text-slate-200">{txt(active)}</strong>
                 {" · "}rumore = y − segnale (complemento esatto della decomposizione)
+                {res?.k_signal === 0 && (
+                    <span data-testid="mssa-empty-signal" className="text-[#FFB020]/80">
+                        {" · "}S vuoto (k* = 0): segnale e trend coincidono con il livello μ del canale
+                    </span>
+                )}
             </div>
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 <SafeChart minHeight={260}>
@@ -424,7 +431,7 @@ const BreakPanel = memo(function BreakPanel({ rows, segs, zIn, zOut, rank, unava
                             <LineChart data={rows} margin={chartMargin}>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
                                 <XAxis dataKey="date" {...axisCommon} minTickGap={36} />
-                                <YAxis {...axisCommon} width={48} tickFormatter={(v) => fmt(v, 2)} />
+                                <YAxis {...axisCommon} width={48} domain={["auto", "auto"]} tickFormatter={(v) => fmt(v, 2)} />
                                 <Tooltip contentStyle={tooltipStyle} formatter={(v) => fmt(v, 4)} />
                                 <ReferenceLine y={1} stroke={PALETTE.borderStrong} strokeDasharray="4 3" ifOverflow="extendDomain" />
                                 <Line dataKey="S" name="S_t" stroke={PALETTE.blue} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />

@@ -362,6 +362,30 @@ export async function fetchQuantumDynamics(
     return data;
 }
 
+/**
+ * Multichannel SSA of the ticker's peer basket (or explicit `symbols`):
+ * spectrum, Monte Carlo signal rank, energies, w-correlation, causal
+ * structural break, mssa.v1 vector and (by default) the per-channel
+ * reconstructions on the analysis window.
+ */
+export async function fetchMssaAnalysis(
+    ticker,
+    {
+        symbols, nPeers, lookbackDays, asOfDate, L, analysisLength, transform, standardize,
+        nSurrogates, alpha, breakRank, includeReconstruction = true,
+    } = {},
+) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        n_peers: nPeers, lookback_days: lookbackDays, as_of_date: asOfDate, L,
+        analysis_length: analysisLength, transform, standardize, n_surrogates: nSurrogates,
+        alpha, break_rank: breakRank, include_reconstruction: includeReconstruction,
+    });
+    const { data } = await axios.get(`${API}/mssa/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
 /** Fokker–Planck density surface u(X, T) for T = 1 … nDays trading days. */
 export async function fetchPdeSurface(ticker, { horizon, days, nDays, sentimentIndex } = {}) {
     const params = definedParams({

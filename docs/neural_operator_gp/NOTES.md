@@ -1,168 +1,127 @@
 # HG-GFNO + non-stationary GP (`nogp.v1`) — notes
 
-Branch `feature/neural-operator-gp` from `origin/claude/elfo-dss-v2` (4a7403a).
+- **Branch:** `feature/neural-operator-gp`, from `origin/claude/elfo-dss-v2` (4a7403a).
+- **Code:** `backend/models/neural_operator_gp/`, `services/neural_operator_gp_service.py`, `routes/neural_operator_gp.py`.
 
-**Status: Phase 0 stopped on two hard rules of the master prompt.** No model code exists yet.
+**Status: descriptive / advisory.** Outputs describe the covariance structure of the universe under the physical measure P. They are not a trading signal. In this repository eleven backtests of other signal families (SDE, Fokker–Planck, HJB, TDA, holomorphic) came out as noise or without alpha.
 
-1. **§0.3.** The PyTorch CPU index `download.pytorch.org` is not reachable from this sandbox.
-   - `curl` and `pip` both get `CONNECT tunnel failed, response 403` from the egress proxy.
-   - PyPI is reachable, but its Linux `torch` wheel pulls the multi-GB CUDA stack, which the prompt forbids.
-2. **§0.5.** The intraday snapshot formula of §3.11 is inconsistent; see §2 below for the numerical counterexample.
-
-A third obstacle does not stop Phase 0 but blocks Phase 6: there is **no real price data**.
-- `query1.finance.yahoo.com` is rejected by the same proxy (403).
-- No `backend/data/market_cache.db` exists in the checkout.
-
-Every output of this module is meant to be **descriptive / advisory**, not a trading signal.
+The portfolio / Fast-Pulse integration is an **opt-in adapter that is not wired into the Elfo v2 cycle**. The epoch is frozen under protocol v3; wiring it requires protocol v4 and a new epoch.
 
 ## 1. Orca (Großmann, Selby, Vollmer 2026, arXiv:2607.27867)
 
-### Access
-- `arxiv.org` is blocked by the egress proxy.
-- The paper was read from the PDF committed in the official repository: `https://github.com/gerritgr/orca`, file `2026.Grossmann.OrcaNeuralOperatorsForCausalReasoningInContinuousTime.pdf`, fetched through `raw.githubusercontent.com`.
-- The README and the notebooks `running_example.ipynb` and `exp2_tumor_growth.ipynb` were read the same way.
-- `exp1_data_efficiency.ipynb` and the paper's appendix were **not** read.
-- Authors: Gerrit Großmann, David A. Selby, Sebastian Vollmer (DFKI, Kaiserslautern).
+**Sources.**
+- arXiv:2607.27867 v1, submitted 30 Jul 2026, cs.AI. Read from `export.arxiv.org` once the domain was allowed.
+- The full PDF, 10 pages including appendices A and B; it is identical to the PDF committed in the official repository.
+- The official code, `https://github.com/gerritgr/orca`: README, `pyproject.toml`, and the notebooks `running_example.ipynb` and `exp2_tumor_growth.ipynb`.
+- `exp1_data_efficiency.ipynb` was not read; appendix A describes it.
 
-### Model class
-A cyclic continuous-time causal model on $[0,T]$ is a tuple $(G, F_v, N_v)$.
-- **Graph.** $G$ has nodes $V=\{1,\dots,n\}$ and directed edges. Cycles are allowed. $\mathrm{pa}(v)$ is the set of incoming edges, with an implicit self-loop $v\in\mathrm{pa}(v)$.
-- **Noise.** Each node has an exogenous noise input $N_v$, a stochastic process on $[0,T]$ sampled independently (Brownian motion "or similar").
-- **Node values.**
+**Authors:** Gerrit Großmann, David A. Selby, Sebastian J. Vollmer (DFKI, Kaiserslautern).
+
+### 1.1 Model class (paper, "Our Method: Orca")
+A cyclic continuous-time causal model on $[0,T]$ is a tuple $(G,F_v,N_v)$.
+
+- **Graph.** $G$ has nodes $V=\{1,\dots,n\}$ and directed edges. **Cycles are allowed.** $\mathrm{pa}(v)$ is given by the incoming edges and includes an implicit self-loop $v\in\mathrm{pa}(v)$.
+- **Noise.** Each node has an exogenous noise input $N_v$. It is a stochastic process on $[0,T]$, sampled independently (Brownian motion "or similar stochastic processes"; random initial values can be added).
+- **Mechanism.** Each node's value is a real function $x_v:[0,T]\to\mathbb R$ produced by a forward operator:
 
 $$x_v(t)=F_v\big(H_v(t),N_v(t),t\big),\qquad H_v(t)=\{(u,t',x_u(t'))\mid u\in\mathrm{pa}(v),\ t'<t\}.$$
 
-Parents are read **strictly before** $t$: this is the temporal priority principle, the "arrow of time". The self-loop lets a node depend on its own past without instantaneous circularity.
-- **Additive-noise special case:** $x_v(t)=F_v(H_v(t),t)+N_v(t)$ (eq. 4). The paper assumes it for the main method, because the noise can then be recovered as a residual.
+  - Parents are read **strictly before** $t$. This is the *temporal priority principle*, the "arrow of time".
+  - The noise enters through its current value $N_v(t)$.
+  - With an empty history, $F_v$ maps the noise alone, which defines the initial distribution.
+- **Additive-noise special case.** $x_v(t)=F_v(H_v(t),t)+N_v(t)$ (eq. 4). The main method assumes it, because the noise can then be recovered as a residual.
 
-### Simulation and semantics
-- **Forward sweep.** On a time grid, sample the noise first, then sweep forward. Unrolled in time, the dependencies form a DAG even when $G$ has cycles.
-- **Trajectories.** Each sweep gives piecewise-constant, right-continuous trajectories. The semantics is the weak limit as the grid is refined.
-- **Regularity.** The paper notes that regularity assumptions on mechanisms and noise remain the modeller's responsibility.
+### 1.2 Simulation and semantics
+- **Forward sweep.** On a grid $0=t_0<\dots<t_J<T$, the noise is sampled first and then the grid is swept forward: $x_v(t_j)=F_v(H_v(t_j),N_v(t_j),t_j)$.
+- **Cycles.** The sweep is well defined even when $G$ contains cycles, because unrolled in time the dependencies form a DAG.
+- **Trajectories.** Each sweep gives piecewise-constant, right-continuous trajectories. The semantics is the weak limit of the grid-based distributions as the grid is refined.
+- **Regularity.** Regularity assumptions on the mechanisms and the noise remain the modeller's responsibility.
 
-### Data, architecture, training
-- **Data.** Irregular measurements of all nodes for a population of subjects (for simplicity, measured at the same time points).
-- **The graph $G$ is assumed known**, not learned.
-- **Mechanism.** Each mechanism is a deep-set operator:
+### 1.3 Data, architecture, training
+- **Data.** Irregular measurements of all nodes for a population of subjects; for simplicity, all nodes are measured at the same time points.
+- **The causal graph $G$ is known and given as input. It is not learned.**
+- **Architecture.** Each mechanism is a deep-set operator:
 
-$$\hat x_{i,v}(t)=\rho_{\theta_2}\Big(t,\sum_{(i,u,t',x)\in S^i_v(t)} w_{t'}\,\phi_{\theta_1}(u,t',x)\Big),$$
+$$\hat x_{i,v}(t)=\rho_{\theta_2}\Big(t,\sum_{(i,u,t',x_{i,u}(t'))\in S^i_v(t)}w_{t'}\,\phi_{\theta_1}(u,t',x_{i,u}(t'))\Big)$$
 
-  - $S^i_v(t)$ holds the parents' measurements strictly before $t$.
-  - $w_{t'_k}=\tfrac12(t'_{k+1}-t'_{k-1})$ are quadrature weights, so the sum approximates $\int_0^t\phi(u,s,x_u(s))\,ds$ and the result does not depend on how densely the data are sampled.
-  - The design is motivated by the DeepSets representation theorem and by MIONet.
+  - $S^i_v(t)$ is the set of parent measurements taken strictly before $t$.
+  - $w_{t'_k}=\tfrac12(t'_{k+1}-t'_{k-1})$ are quadrature weights, so the sum approximates $\int_0^t\phi(u,s,x_u(s))\,ds$.
+  - This approximation makes the operator resolution-consistent.
+  - The motivation is the DeepSets representation theorem and MIONet.
 - **Loss.** Subject-normalised MSE (eq. 5).
-- **Running-example variant.** A "kernel operator" $I_i(t)=\int_0^t K_{\theta_1}(t-s)E_i(s)\,ds$ plus a head $\rho_{\theta_2}(A_i(t),t)$ (eq. 3).
+- **Running example.** It also uses a fixed-kernel variant, $I_i(t)=\int_0^tK_{\theta_1}(t-s)E_i(s)\,ds$, $\hat H_i(t)=H_i(0)+I_i(t)+\rho_{\theta_2}(A_i(t),t)$ (eq. 3).
 
-### Interventions and counterfactuals
-- **Interventions.** $\mathrm{do}(x_v(t)=e,\ t\in[t_1,t_2])$ replaces node $v$'s mechanism on that interval. The noise distribution is then pushed through the intervened model by forward sweeps, which gives dose–response curves, ATE and CATE.
-- **Counterfactuals with additive noise.** The noise is the residual between observation and prediction; it is held fixed while re-simulating under the intervention.
-- **Non-additive noise.** This case is only "sketched", under two assumptions:
-  - a known noise model;
-  - a score of compatibility between a noise trajectory and an observed trajectory, for example **monotonicity**, which turns the noise into a time-varying rank.
-- **The coupling algorithm:**
+### 1.4 Interventions and counterfactuals
+- **Intervention.** $\mathrm{do}(x_v(t)=e,\ t\in[t_1,t_2])$ replaces $v$'s mechanism on the interval and cuts its dependence on its parents.
+- **Interventional distribution.** It is obtained by pushing the noise distribution through the intervened model with forward sweeps. This yields dose–response curves, the ATE, and the CATE (conditioning on covariates).
+- **Counterfactuals under additive noise.** The noise is abducted as the residual between observation and prediction, then held fixed while re-simulating under the intervention.
+- **Non-additive noise ("Learning Distributions over Functions"; appendix B).** This is only sketched. It assumes:
+  - (i) a known noise model;
+  - (ii) a compatibility score between a noise trajectory and an observed trajectory, for example **monotonicity**, which turns the noise into a time-varying rank (as in Matzkin 2003).
+- **Algorithm for the non-additive case:**
   1. sample $K\ge M$ noise trajectories;
-  2. fit the mechanism ignoring the latent noise, and use the residual trajectories as proxies;
-  3. couple residuals and noise samples by optimal transport (the code uses Sinkhorn on rank trajectories, with `SINK_REG=0.02` and 400 iterations, then a hard one-to-one assignment), rejecting the unused samples;
-  4. refit the mechanism with the coupled noise as an extra input.
+  2. fit while ignoring the noise, and keep the residual trajectories as proxies (not as noise);
+  3. couple residuals and noise by optimal transport. The code ranks both at 13 time points, takes as cost the squared distance between rank trajectories, runs Sinkhorn (`SINK_REG = 0.02`, 400 iterations), and extracts a hard one-to-one assignment; the $K-M$ unused samples are rejected;
+  4. refit the operator with the assigned noise as an input.
 
-  Counterfactuals then re-integrate the learned mechanism with the coupled noise held fixed. In `exp2_tumor_growth` this is a Gompertz model with a multiplicative sensitivity `softplus(b + w ε)`.
+  A counterfactual then re-integrates the learned mechanism with the assigned noise held fixed. In experiment 2 this is a Gompertz ODE with `softplus(b + w ε)` sensitivity.
 
-### Assumptions stated by the authors
-For a causal interpretation:
-- a correct and **causally sufficient** graph;
-- mechanisms that stay invariant under the interventions;
-- enough support for the parent histories and the intervention levels.
+### 1.5 Stated assumptions and limitations
+- **Causal reading.** It requires:
+  - a correct and causally sufficient graph;
+  - mechanisms that stay invariant under the interventions;
+  - enough support for the parent histories and the intervention levels.
+- **Individual counterfactuals.** They also need a correctly specified noise model and an identifying assumption (additivity or monotonicity).
+- **Limitations listed by the authors:**
+  - the graph is given, not learned;
+  - causal sufficiency is assumed;
+  - "predictive fit does not certify a causal decomposition";
+  - the non-additive coupling is only sketched;
+  - the data model is idealised (noise-free, synchronous);
+  - validation is synthetic only;
+  - convergence is asymptotic.
+- **Experiments.** All three are synthetic:
+  - the running example (age, exercise, health, with feedback H → E at delay Δ = 1);
+  - glucose–insulin under resolution refinement;
+  - tumour growth with non-additive noise.
+- **Authors' framing.** Individual counterfactuals are "a diagnostic for the model class, not claims about any real trajectory".
 
-Individual counterfactuals also need a correctly specified noise model and an identifying assumption such as additivity or monotonicity.
+### 1.6 Code
+- `pyproject.toml`: `causal-neural-operators` 0.1.0, `torch>=2.2`, CPU only; three notebooks with fixed seeds.
+- In the running example the exercise mechanism is known, and health is learned with three operators: "blind", "kernel" and "universal" (deep set).
+- Interventional curves use fresh noise draws (common random numbers); that notebook does no abduction.
 
-### Experiments
-All experiments are synthetic:
-- the running example (age, exercise and health, with feedback H → E at delay Δ = 1);
-- glucose–insulin convergence under resolution refinement;
-- tumour growth with non-additive noise.
+### 1.7 Mapping of the exported graph onto Orca (§3.10 c)
+Completed in §6 after Phase 4.
 
-The authors call the individual counterfactuals "a diagnostic for the model class, not claims about any real trajectory".
+## 2. Specification decisions (user-approved, 2026-10-08)
 
-### Limitations stated by the authors
-- The graph is given, not learned.
-- Causal sufficiency is assumed.
-- Predictive fit does not certify a causal decomposition.
-- The non-additive coupling is only sketched.
-- The data model is idealised: noise-free and synchronous.
-- Convergence is asymptotic.
+### 2.1 Test 17: bounded network output for Σ(z)
+- **Bounding.** The raw outputs of the MLP $g$ that parametrise $L_\Sigma$ pass through $c\tanh(\cdot/c)$, with $c=10$, before the diagonal `softplus`. Hence:
+  - diagonal entries lie in $(\mathrm{softplus}(-10),\mathrm{softplus}(10))$;
+  - off-diagonal entries lie in $[-10,10]$;
+  - $\|\Sigma\|_2\le\|L_\Sigma\|_F^2+\epsilon_\Sigma$ stays bounded.
+- **Check.** Test 17 verifies $\lambda_{\min}(\Sigma)\ge\epsilon_\Sigma-8\,d\,u\,\|\Sigma\|_2$, where $u=2^{-53}$. It also requires the Cholesky factorisation of $\Sigma-\tfrac{\epsilon_\Sigma}{2}I$ to succeed on every test input, including extreme ones.
 
-### Code
-- `pyproject.toml`: `causal-neural-operators` 0.1.0, `torch>=2.2`, CPU only.
-- Three self-contained notebooks with fixed seeds.
-- In the running example the exercise mechanism is known; health is learned by "blind", "kernel" and "universal" (deep-set) operators.
-- Interventional curves use fresh noise draws (common random numbers). No abduction is used there.
+### 2.2 §3.11: overnight, per asset, referred to the previous close
+The original §3.11 measured the return from the open, with a $V_k$ that excludes the overnight. That is inconsistent with the close-to-close $\Sigma^{raw}$; the Monte Carlo counterexample is in PROGRESS, Phase 0, first attempt. The approved model is:
 
-### Preliminary mapping to this task (§3.10 c, to be completed in Phase 4)
-- **What carries over.** The exported list `{source, target, lag ≥ 1, q_value, effect_size, attribution}` is a time-ordered *hypothetical* parent set. It is compatible with Orca's $\mathrm{pa}(v)$: cycles are allowed, and parents are read strictly in the past.
-- **What is missing for an SCM:**
-  - per-node mechanisms $F_v$ trained on parent histories;
-  - a noise model $N_v$ and its inference (residual or OT coupling);
-  - intervention semantics;
-  - the assumptions of causal sufficiency and mechanism invariance.
+$$r_{t,k}=\ln\!\big(C_{\text{bar }k}/C_{t-1}\big),\qquad \operatorname{Var}(r_{t,k})=D_k^{1/2}\,\Sigma^{raw}_t\,D_k^{1/2},$$
 
-  A Granger direction controlled only by a market factor provides none of these.
+$$D_k=\mathrm{diag}\big(\hat\omega_i+(1-\hat\omega_i)\,V^{intra}_k\big).$$
 
-## 2. Spec issue: §3.11 intraday Mahalanobis (stop rule §0.5)
+- **Intraday profile.** $V^{intra}_k$ is the cumulative intraday profile with the overnight excluded. It is computed with `models.pulse.profile.bar_returns` anchored at the session open, then `estimate_profile` and `cumulative_profile`, so $V^{intra}_K=1$.
+- **Overnight share.** $\hat\omega_i$ is the per-asset overnight share of the close-to-close variance. It is estimated **only** on past calibration sessions.
+- **Consequence at the close.** At $k=K$, $D_K=I$, so $d^2_K$ is exactly the daily Mahalanobis distance.
+- **Caveat.** For $k<K$, the correlation of the partial return is assumed equal to the close-to-close correlation.
 
-### What §3.11 says
-- $r_{t,k}$ is the return **from the session open** to the close of bar $k$.
-- $V_k$ is the cumulative intraday variance fraction from `models.pulse.profile`, **overnight excluded**, so $V_K=1$.
-- Model: $r_{t,k}\sim\mathcal N(0,V_k\Sigma^{raw}_t)$.
+## 3. Environment
 
-### Why this is inconsistent
-$\Sigma^{raw}_t=S(\bar K+\bar D)S$ is the covariance of the **close-to-close** return $r_{t+1}=\ln(P_{t+1}/P_t)$, because $y_{t+1}=r_{t+1}/\hat\sigma_t$.
+**Requirements.** `backend/requirements-ml.txt` pins `torch==2.14.1+cpu` and `gpytorch==1.15.2`; `linear_operator==0.6.1` comes in as a dependency. `requirements.txt` is unchanged.
 
-Let the overnight share of the close-to-close variance be $\omega$. Then the open-to-close-of-bar-$k$ return has covariance $(1-\omega)V_k\Sigma^{raw}$, not $V_k\Sigma^{raw}$. Consequently $d^2_k\sim(1-\omega)\chi^2_N$, not $\chi^2_N$.
+**How torch was installed in this sandbox.**
+- The PyPI index `download.pytorch.org/whl/cpu` links every wheel to `download-r2.pytorch.org`, which the egress proxy rejects with a 403.
+- The same file is served directly by `download.pytorch.org/whl/cpu/<wheel>`. It was downloaded from there, checked against the index's sha256 (`331fa474…5662`), and installed from the local file.
+- gpytorch was then installed with a `torch==2.14.1+cpu` constraint.
 
-The repository's own Fast-Pulse is consistent:
-- `models/pulse/profile.py`: bar 1 includes the overnight gap from $C_{t-1}$, so $V_k$ is a fraction of the close-to-close variance;
-- `models/pulse/detectors.cumulative_z`: measures from $C_{t-1}$.
-
-### Numerical counterexample
-Reproduced by the script below; Monte Carlo with a random SPD $\Sigma$; the "exact" column is the closed form $P(\chi^2_N>q_{0.95}/(1-\omega))$.
-
-| N | ω | k | spec $P(p\le 0.05)$ (exact) | spec mean p | KS p (spec) | consistent $V_k$: $P(p\le0.05)$, KS p |
-|---|---|---|---|---|---|---|
-| 1 | 0.15 | 7 | 0.0340 (3.35e-2) | 0.527 | 3e-295 | 0.0504, 0.07 |
-| 1 | 0.25 | 7 | 0.0235 (2.36e-2) | 0.546 | 0 | 0.0500, 0.98 |
-| 107 | 0.15 | 7 | 0.0014 (1.55e-3) | 0.797 | 0 | 0.0521, 0.10 |
-| 107 | 0.25 | 7 | 0.0000 (2.89e-5) | 0.930 | 0 | 0.0500, 0.63 |
-| 107 | 0.35 | 7 | 0.0000 (5.84e-8) | 0.986 | 0 | 0.0499, 0.34 |
-
-With the universe of 107 assets and an overnight share of 25 %, the nominal 5 % test fires with probability 3·10⁻⁵, and p-values concentrate near 1. Test 28 (uniformity *under the model*) would still pass, because it never confronts the overnight gap.
-
-```python
-import numpy as np
-from scipy import stats
-rng = np.random.default_rng(20261007)
-u = np.array([1.0, 1, 1, 1, 1, 1, 0.5]); U = np.cumsum(u / u.sum())   # V_k of the spec, V_K = 1
-N, w, k = 107, 0.25, 7
-A = rng.standard_normal((N, 3)); Sig = A @ A.T + np.diag(rng.uniform(0.5, 1.5, N))
-r = (np.linalg.cholesky(Sig) @ rng.standard_normal((N, 20000))).T * np.sqrt((1 - w) * U[k - 1])
-d2 = np.einsum("ij,ij->i", r @ np.linalg.inv(U[k - 1] * Sig), r)
-print(np.mean(stats.chi2.sf(d2, N) <= 0.05), stats.chi2.sf(stats.chi2.isf(0.05, N) / (1 - w), N))
-```
-
-### Consistent alternatives (decision needed)
-- **(A) Keep the open anchor.** Estimate the profile with `models.pulse.profile.estimate_profile` on $K+1$ segments: [overnight $C_{t-1}\to O_t$, $O_t\to P_1$, $P_1\to P_2$, …]. Use $V_k=\sum_{j=1}^{k}v_j$, which excludes the overnight share $v_0$, so $V_K=1-v_0$.
-- **(B) Align with the existing Fast-Pulse.** Measure $r_{t,k}$ from $C_{t-1}$ and use `cumulative_profile` as it is, so $V_K=1$ and the same references, profile and bar conventions as the frozen pulse layer apply.
-
-## 3. Plan (Phases 1–6, once unblocked)
-
-1. **Phase 1.** `types.py`, `graph.py` (static kNN∪MST graph, `HybridGraphLaplacian`), `spectral.py` (Chebyshev path and the eigh/GFT analysis path). Tests 1–7, 9–13.
-2. **Phase 2.** `kernels.py` (Paciorek–Schervish kernel, chunked by `max_bytes`) and `gp.py` (exact batched GP via gpytorch with forced Cholesky; heteroscedastic Titsias bound via Woodbury). Tests 14–20.
-3. **Phase 3.** `layers.py` (HG-GFNO), `training.py` (60/20/20 split with embargo P, Adam, early stopping, 5-seed ensemble, determinism). Tests 21–23, then 8 and 24 (slow).
-4. **Phase 4.** `evaluation.py` (out-of-sample log-likelihood, GMV, Ledoit–Wolf constant-correlation, MP, identity, Newey–West) and `directions.py` (batched latent Granger with BH; `jacrev` attribution). Tests 25–27.
-5. **Phase 5.** `features.py` (EOD reference, intraday snapshot per the decision on §2), service, CLI, route, `server.py`. Tests 28–32.
-6. **Phase 6.** `EVAL_PROTOCOL.json` commit → real training (requires price data) → one-shot out-of-sample evaluation → benchmark → docs → draft PR.
-
-### Implementation choices already fixed (spec under-determined)
-- **Causal standardisation of $\ln\hat\sigma$.** Expanding mean and standard deviation up to $t$ (inclusive), applied to the whole window.
-- **$\hat\sigma$.** It comes from the EWMA recursion of `ewma_standardize`, which returns only $y$. The module re-derives $\hat\sigma$ with the same recursion and tests that $y$ matches `ewma_standardize` bit for bit.
-- **2-D field in test 18.** $\ell^*(x)=0.05+0.45\,\mathrm{sigmoid}(8x_1)$, isotropic.
-- **Granger latent.** Taken from the first ensemble seed, because latents are not identifiable across seeds.
+**Incident, fixed.** On the first attempt the CPU wheel failed, and the following `pip install gpytorch` resolved torch from PyPI, pulling torch 2.14.1+cu130 with the nvidia-* / CUDA stack. That stack was uninstalled immediately, together with gpytorch and linear_operator, and the pip cache was purged. The final environment has no `nvidia-*`, `cuda-*` or `triton` package (verified with `pip freeze`).

@@ -1,0 +1,15 @@
+# Optional ML extra for models/neural_operator_gp (nogp.v1).
+# The app imports and starts WITHOUT it: torch is imported lazily and
+# GET /api/neural-operator-gp/analysis returns a degraded payload.
+#
+# CPU-only torch. From the repository root:
+#   venv/bin/pip install torch==2.14.1+cpu --index-url https://download.pytorch.org/whl/cpu
+#   venv/bin/pip install -r backend/requirements-ml.txt
+# Never let pip resolve torch from PyPI on Linux: that wheel pulls the
+# multi-GB CUDA stack (nvidia-*). The extra index below makes the "+cpu"
+# pin resolvable; PyPI has no "+cpu" build.
+# Resolved in the reference environment (Python 3.13): linear_operator==0.6.1
+# (pulled in by gpytorch).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu
+gpytorch==1.15.2

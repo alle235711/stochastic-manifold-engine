@@ -1,15 +1,19 @@
 # HG-GFNO + non-stationary GP — progress log
 
-Branch `feature/neural-operator-gp` from `origin/claude/elfo-dss-v2` (4a7403a). One dated line per phase; resume from the first phase not marked done.
+- **Branch:** `feature/neural-operator-gp`, from `origin/claude/elfo-dss-v2` (4a7403a).
+- One dated line per phase; work resumes from the first phase not marked done.
+- Decisions taken autonomously are marked **[decision]**, with their rationale.
 
-- 2026-10-07 Phase 0 — **STOPPED (not done)**.
-  - **Done:**
-    - required reading;
-    - venv synced with `backend/requirements.txt`;
-    - baseline `test_metric_graph_build test_rough_proxies test_agent_v2_pulse test_server_env_order`: 35 passed;
-    - Orca read from the official repository's PDF and notebooks (`arxiv.org` blocked), summary in NOTES §1.
-  - **Blocked:**
-    - (a) §0.3 — `download.pytorch.org` is unreachable (proxy 403 from both curl and pip), so torch/gpytorch are not installed, and the PyPI CUDA wheel is forbidden;
-    - (b) §0.5 — §3.11's $r_{t,k}$ from the open with an overnight-excluded $V_k$ is inconsistent with the close-to-close $\Sigma^{raw}$; counterexample and two consistent alternatives in NOTES §2;
-    - (c) Phase 6 has no real data: Yahoo is unreachable (403) and there is no market cache.
-  - **Resume:** Phase 0 from the torch/gpytorch installation step, once the index is reachable and the decision on §3.11 is taken.
+- 2026-10-07 Phase 0, first attempt: **stopped**.
+  - `download.pytorch.org` was unreachable (proxy 403).
+  - The spec's §3.11 intraday formula was inconsistent. Monte Carlo counterexample with N = 107 and overnight share ω = 0.25: the nominal 5 % test fired with probability 2.9·10⁻⁵ and the mean p-value was 0.93; the consistent version gave uniform p-values.
+  - Baseline: 35 passed.
+- 2026-10-08 Phase 0: **done**.
+  - **Domains.** The user allowed `download.pytorch.org` and arXiv (first reachability check passed); Yahoo is still blocked.
+  - **torch.** `torch==2.14.1+cpu` was downloaded from `download.pytorch.org` (the index points to `download-r2.pytorch.org`, which is blocked), checked against its sha256 and installed locally. Then `gpytorch==1.15.2`, constrained to the CPU torch (it brings `linear_operator==0.6.1`).
+  - **Incident (fixed).** A first `pip install gpytorch` pulled torch+cu130 and the CUDA stack from PyPI. It was uninstalled at once and the pip cache purged; no `nvidia-*`, `cuda-*` or `triton` package remains.
+  - **`requirements-ml.txt`** added; `requirements.txt` unchanged.
+  - **Orca.** Confirmed on arXiv (v1, 30 Jul 2026); appendices A and B read; summary in NOTES §1.
+  - **User decisions recorded** in NOTES §2: test 17 with the c·tanh bound; §3.11 with a per-asset ω and the previous close as reference.
+  - **Baseline** (with torch installed): 35 passed. Importing `agent.daemon`, `agent.cycle_v2` and `agent.pulse` does not load torch.
+  - **[decision] Phase 6.** Real training cannot download prices: Yahoo endpoints return 403 and there is no `market_cache.db`. No substitute data will be passed off as real. `EVAL_PROTOCOL.json` will be committed as a pre-registration, and the one-shot evaluation stays pending until real data is available. The CLI will accept an optional local closes file, and the pipeline and benchmark will be run on a synthetic universe of the same size, clearly labelled.

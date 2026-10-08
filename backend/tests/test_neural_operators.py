@@ -883,3 +883,269 @@ def test_08_regime_change_moves_lambda2():
           f" gamma={float(fit.models[0].encoder.laplacian.gamma):.4f} "
           f"epochs={fit.histories[0].epochs_run}")
     assert abs(coef) > 4 * se
+
+
+# ------------------------------------------ evaluation and directions 25-27 --
+
+from models.neural_operator_gp.directions import (  # noqa: E402
+    benjamini_hochberg, export_edges, granger_latent, operator_attribution)
+from models.neural_operator_gp.evaluation import (  # noqa: E402
+    baseline_correlations, gaussian_loglik, gmv_weights,
+    ledoit_wolf_constant_correlation, newey_west_se)
+
+
+def lw_reference(X):
+    """Ledoit-Wolf (2004) constant-correlation shrinkage, explicit loops."""
+    T, N = X.shape
+    m = X.mean(0)
+    Xc = X - m
+    S = Xc.T @ Xc / T
+    sd = np.sqrt(np.diag(S))
+    rbar = 0.0
+    for i in range(N):
+        for j in range(N):
+            if i != j:
+                rbar += S[i, j] / (sd[i] * sd[j])
+    rbar /= N * (N - 1)
+    F = np.empty((N, N))
+    for i in range(N):
+        for j in range(N):
+            F[i, j] = S[i, i] if i == j else rbar * sd[i] * sd[j]
+    pi = np.zeros((N, N))
+    for i in range(N):
+        for j in range(N):
+            pi[i, j] = np.mean((Xc[:, i] * Xc[:, j] - S[i, j]) ** 2)
+    rho = np.trace(pi)
+    for i in range(N):
+        for j in range(N):
+            if i == j:
+                continue
+            th_ii = np.mean((Xc[:, i] ** 2 - S[i, i])
+                            * (Xc[:, i] * Xc[:, j] - S[i, j]))
+            th_jj = np.mean((Xc[:, j] ** 2 - S[j, j])
+                            * (Xc[:, i] * Xc[:, j] - S[i, j]))
+            rho += rbar / 2 * (np.sqrt(S[j, j] / S[i, i]) * th_ii
+                               + np.sqrt(S[i, i] / S[j, j]) * th_jj)
+    gamma = np.sum((F - S) ** 2)
+    delta = max(0.0, min(1.0, (pi.sum() - rho) / gamma / T))
+    return delta * F + (1 - delta) * S, delta
+
+
+def test_25_ledoit_wolf_constant_correlation():
+    rng = np.random.default_rng(25)
+    deltas = []
+    for T, N in ((40, 6), (100, 8), (252, 12), (30, 25)):
+        B = rng.uniform(0.2, 1.0, (2, N))
+        X = rng.standard_normal((T, 2)) @ B + rng.standard_normal((T, N))
+        X = X * rng.uniform(0.5, 3.0, N)
+        sh, dl = ledoit_wolf_constant_correlation(X)
+        ref, dref = lw_reference(X)
+        assert 0.0 <= dl <= 1.0
+        assert dl == pytest.approx(dref, abs=1e-12)
+        assert np.allclose(sh, ref, rtol=0, atol=1e-12 * np.abs(ref).max())
+        assert np.linalg.eigvalsh(sh).min() >= -1e-12
+        deltas.append(float(dl))
+    # batched over dates == one at a time
+    Xb = rng.standard_normal((3, 60, 5))
+    shb, dlb = ledoit_wolf_constant_correlation(Xb)
+    for k in range(3):
+        s1, d1 = ledoit_wolf_constant_correlation(Xb[k])
+        assert np.allclose(shb[k], s1, rtol=0, atol=1e-14)
+        assert dlb[k] == pytest.approx(d1, abs=1e-15)
+    # baselines are correlations (unit diagonal), PSD
+    y = rng.standard_normal((300, 7))
+    b = baseline_correlations(y, np.array([260, 299]), window=252)
+    for name in ("ledoit_wolf", "marchenko_pastur", "identity"):
+        assert np.allclose(np.diagonal(b[name], axis1=1, axis2=2), 1.0)
+        assert np.linalg.eigvalsh(b[name]).min() >= -1e-12
+    assert any(0 < d < 1 for d in deltas)
+
+
+def _granger_data(N, T, parents, beta, seed, d=2, p=2):
+    r"""Latent panel whose pairwise Granger nulls are known exactly.
+
+    $z_{\cdot}(t)\in\mathbb R^{N\times d}$ i.i.d. N(0, I) over dates, and
+    $y_{i,t+1}=\beta z_{par(i),1}(t)+0.5m_{t+1}+\varepsilon_{i,t+1}$ with a
+    common shock $m$. The market regressor is the cross-sectional mean of
+    $y_{\cdot,t}$, independent of $z(t)$; nothing feeds back into $z$, so
+    there are no indirect paths and the null "z_j has no predictive
+    content for y_i given own lags and the market" is false exactly for
+    the pairs (i, par(i)). It is a VAR(1) on the stacked process
+    $(z(t), y_{\cdot,t})$ with the known edges $z_{par(i)}\to y_i$ (a VAR
+    directly on $y$ with $z=y$ is not used: chains $j\to k\to i$ and a
+    market factor that contains $1/N$ of the parent make the pairwise null
+    false for pairs without a direct edge, NOTES §8).
+    """
+    r = np.random.default_rng(seed)
+    z = r.standard_normal((T + p - 1, N, d))
+    y_full = 0.5 * r.standard_normal((T + 1, 1)) \
+        + r.standard_normal((T + 1, N))
+    for i, j in parents:
+        y_full[1:, i] += beta * z[p - 1:, j, 0]
+    return y_full[1:], z, y_full[:-1].mean(1)
+
+
+def test_26_granger_fdr_power_and_null():
+    N, T, R = 8, 600, 40
+    strong = [(1, 0), (2, 1), (5, 3), (7, 6)]          # (target, source)
+    truth = np.zeros((N, N), dtype=bool)
+    for i, j in strong:
+        truth[i, j] = True
+    fdp, power, null_any = [], [], []
+    for rep in range(R):
+        y, z, mk = _granger_data(N, T, strong, 0.25, seed=2600 + rep)
+        g = granger_latent(y, z, mk, lags=2, hac_lag=5, q=0.10)
+        rej = g["reject"]
+        assert g["df"] == 4
+        n_disc = int(rej.sum())
+        false = int((rej & ~truth).sum())
+        fdp.append(false / max(n_disc, 1))
+        power.append(np.mean([rej[i, j] for i, j in strong]))
+        y0, z0, m0 = _granger_data(N, T, [], 0.0, seed=9000 + rep)
+        g0 = granger_latent(y0, z0, m0, lags=2, hac_lag=5, q=0.10)
+        null_any.append(float(g0["n_discoveries"] > 0))
+    fdr, se = np.mean(fdp), np.std(fdp, ddof=1) / np.sqrt(R)
+    any_rate = np.mean(null_any)
+    se_any = np.sqrt(max(any_rate * (1 - any_rate), 0.1 * 0.9) / R)
+    print(f"\n[test 26] FDR={fdr:.3f} (se {se:.3f}) power={np.mean(power):.3f}"
+          f" null P(any discovery)={any_rate:.3f}")
+    assert fdr <= 0.10 + 3 * se
+    assert np.mean(power) > 0.8
+    assert any_rate <= 0.10 + 3 * se_any
+    edges = export_edges(g, None, [f"A{i}" for i in range(N)])
+    assert all(e["kind"] == "granger_predictive_direction" for e in edges)
+    assert {(e["target"], e["source"]) for e in edges} == \
+        {(f"A{i}", f"A{j}") for i, j in zip(*np.nonzero(g["reject"]))}
+
+
+def test_26_bootstrap_null_calibration_realistic_block():
+    """Size of the latent Granger test in the real test-block geometry.
+
+    T = 190 dates, d_z = 4, p = 2 (18 regressors, 8 restrictions): the
+    wild-bootstrap p-values have the nominal size within 3 SE (replicate
+    level), while the asymptotic chi^2 reference over-rejects.
+    """
+    N, T, R = 8, 190, 60
+    r05, r01, a05 = [], [], []
+    off = ~np.eye(N, dtype=bool)
+    for rep in range(R):
+        y0, z0, m0 = _granger_data(N, T, [], 0.0, seed=12000 + rep, d=4)
+        g = granger_latent(y0, z0, m0, lags=2, hac_lag=5, q=0.10,
+                           seed=rep)
+        assert g["df"] == 8 and g["n_boot"] == 20
+        p, pa = g["p_value"][off], g["p_value_asymptotic"][off]
+        r05.append(np.mean(p < 0.05))
+        r01.append(np.mean(p < 0.01))
+        a05.append(np.mean(pa < 0.05))
+    m05, s05 = np.mean(r05), np.std(r05, ddof=1) / np.sqrt(R)
+    m01, s01 = np.mean(r01), np.std(r01, ddof=1) / np.sqrt(R)
+    print(f"\n[test 26 size] bootstrap P(p<.05)={m05:.4f} (se {s05:.4f}) "
+          f"P(p<.01)={m01:.4f} (se {s01:.4f}); chi2 P(p<.05)="
+          f"{np.mean(a05):.4f}")
+    assert abs(m05 - 0.05) <= 3 * s05
+    assert m01 <= 0.01 + 3 * s01
+    assert np.mean(a05) > 0.10
+
+
+def test_bh_matches_definition():
+    p = np.array([0.001, 0.2, 0.012, 0.04, 0.03, 0.5, 0.0101])
+    out = benjamini_hochberg(p, 0.05)
+    m = p.size
+    srt = np.sort(p)
+    k = max(i + 1 for i in range(m) if srt[i] <= 0.05 * (i + 1) / m)
+    assert out["reject"].sum() == k
+    assert np.all(out["q_value"][out["reject"]] <= 0.05)
+
+
+def test_27_attribution_equals_finite_differences():
+    P = NOGPParams(**SMALL)
+    ds = build_dataset(synthetic_closes(120, 6, 27), P)   # N > knn_k
+    A = torch.tensor(np.array(graph_for(ds, P).adjacency))
+    with deterministic(27):
+        model = NOGPModel(P).eval()
+    X = torch.tensor(np.array(ds.X[:2]))
+    I_jac = operator_attribution(model, X, A)
+    h = 1e-6
+    n, N = X.shape[0], X.shape[1]
+    I_fd = np.zeros((N, N))
+    with torch.no_grad():
+        for b in range(n):
+            J = np.zeros((N, P.latent_dim, N, 2, P.window))
+            for j in range(N):
+                for c in range(2):
+                    for t in range(P.window):
+                        Xp, Xm = X[b:b + 1].clone(), X[b:b + 1].clone()
+                        Xp[0, j, c, t] += h
+                        Xm[0, j, c, t] -= h
+                        J[:, :, j, c, t] = ((model.latent(Xp, A)
+                                             - model.latent(Xm, A))[0]
+                                            / (2 * h)).numpy()
+            I_fd += np.sqrt((J ** 2).sum(axis=(1, 3, 4))) / n
+    assert np.allclose(I_jac, I_fd, rtol=0, atol=1e-6)
+    assert np.all(I_jac >= 0)
+
+
+def test_hac_se_and_gmv_weights():
+    rng = np.random.default_rng(5)
+    d = rng.standard_normal(500)
+    se0 = newey_west_se(d, 0)
+    assert se0 == pytest.approx(d.std() / np.sqrt(500), rel=1e-12)
+    C = np.cov(rng.standard_normal((50, 6)).T)
+    w = gmv_weights(C)
+    assert w.sum() == pytest.approx(1.0)
+    g = np.linalg.solve(C, np.ones(6))
+    assert np.allclose(w, g / g.sum())
+    y = rng.standard_normal((4, 6))
+    from scipy.stats import multivariate_normal
+    ref = [multivariate_normal(np.zeros(6), C).logpdf(v) for v in y]
+    assert np.allclose(gaussian_loglik(y, np.broadcast_to(C, (4, 6, 6))),
+                       ref, rtol=1e-12)
+
+
+# --------------------------------------------- slow: positive control, 24 --
+
+def ps_gp_closes(T, N, seed):
+    """Prices whose standardised returns follow a Paciorek-Schervish GP on
+    a latent built from the last 3 standardised returns (known law)."""
+    r = np.random.default_rng(seed)
+    lam, b = 0.94, 20
+    ret = np.zeros((T, N))
+    ret[:b] = 0.01 * r.standard_normal((b, N))
+    var = np.mean(ret[:b] ** 2, axis=0)
+    ys = np.zeros((T, N))
+    for t in range(b, T):
+        zt = ys[max(t - 3, 0):t].mean(0) if t > b else np.zeros(N)
+        ell = 0.25 + 0.5 / (1.0 + np.exp(-3.0 * zt))
+        S = 0.5 * (ell[:, None] ** 2 + ell[None, :] ** 2) * 2
+        dz = zt[:, None] - zt[None, :]
+        K = 0.85 * np.sqrt(np.outer(2 * ell ** 2, 2 * ell ** 2) ** 0.5
+                           / S) * np.exp(-dz ** 2 / S)
+        C = K + 0.15 * np.eye(N)
+        yt = np.linalg.cholesky(C) @ r.standard_normal(N)
+        ys[t] = yt
+        ret[t] = yt * np.sqrt(var)
+        var = lam * var + (1 - lam) * ret[t] ** 2
+    # leading price row so that the pipeline's returns are exactly `ret`
+    return 100 * np.exp(np.vstack([np.zeros((1, N)),
+                                   np.cumsum(ret, axis=0)]))
+
+
+@pytest.mark.slow
+def test_24_positive_control_beats_ledoit_wolf():
+    P = NOGPParams(n_seeds=1)                    # §3.8 training budget
+    closes = ps_gp_closes(900, 12, seed=24)
+    ds = build_dataset(closes, P)
+    fit = fit_ensemble(ds, P)
+    X, _ = dataset_tensors(ds)
+    te = fit.split.test
+    out = predict(fit.models, X[torch.as_tensor(te)], fit.A_static)
+    C = out["K"] + np.eye(ds.n_assets)[None] * out["psi"][:, None, :]
+    ll_model = gaussian_loglik(ds.target[te], C)
+    base = baseline_correlations(ds.y, ds.sample_index[te], window=252)
+    ll_lw = gaussian_loglik(ds.target[te], base["ledoit_wolf"])
+    d = ll_model - ll_lw
+    print(f"\n[test 24] mean LL model={ll_model.mean():.4f} "
+          f"LW={ll_lw.mean():.4f} diff={d.mean():.4f} HAC se="
+          f"{newey_west_se(d, 5):.4f} (n={te.size}, epochs="
+          f"{fit.histories[0].epochs_run})")
+    assert ll_model.mean() > ll_lw.mean()

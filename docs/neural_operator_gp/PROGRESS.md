@@ -51,3 +51,26 @@
     - `balanced_gamma(A_s)` sets γ₀ = mean static degree / ((N−1) ln 2), so the adaptive part starts with as much degree as the static graph. γ₀ is recorded in `EnsembleFit.gamma_init`.
   - **[decision] Test 8 settings.** It uses the §3.8 training budget and graph window (only n_seeds = 1, for time), not the shortened settings of the first run.
   - **Test 24 moved to Phase 4**, because it needs Ledoit–Wolf from `evaluation.py`: an ordering deviation.
+- 2026-10-08 Phase 4: **done**.
+  - **Modules.** `evaluation.py`, in numpy:
+    - Gaussian LL; GMV and its realised squared return;
+    - batched Ledoit–Wolf constant-correlation shrinkage;
+    - MP / LW / identity baselines;
+    - Newey–West lag 5 with a one-sided normal p;
+    - best baseline selected on VALIDATION.
+
+    `directions.py`: batched latent Granger with HAC Wald + BH at q = 0.10; `vmap(jacrev)` attribution; export of the hypothetical parent graph.
+  - **Tests 25, 26, 27, BH, HAC/GMV and slow test 24: passed.**
+    - Test 26: FDR = 0.044 (SE 0.016), power 0.975, null P(any discovery) = 0.100.
+    - Test 24: LL model −11.33 vs LW −13.23, Δ = 1.90 with HAC SE 0.34.
+  - **[decision] Null calibration of the Granger p-values: pooled wild bootstrap** (Rademacher multipliers on restricted residuals, fixed design, B = 20 × N(N−1) draws). The spec only asks for a "Wald test with HAC covariance": the statistic is unchanged and the asymptotic χ² p-value is reported as well.
+    - In the real test-block geometry (T ≈ 190, d_z = 4, p = 2: 18 regressors, 8 restrictions), the χ² reference rejects 23.6 % of true nulls at 5 % and 4.1 % at 0.1 %. The F version with T/(T−k) still gives 16 % and 2 %.
+    - Even at T = 600 with HAC lag 0, the extreme tail over-rejects about 1.7×.
+    - The bootstrap gives a size of 0.0527 (SE 0.0044) at 5 % and 0.0095 at 1 %, against 0.242 for χ². This is a new test, `test_26_bootstrap_null_calibration_realistic_block`.
+  - **[decision] Test 26 data generator.** It is a VAR(1) on (z, y) with known edges z_par(i) → y_i and i.i.d. latents, so the pairwise Granger null is false exactly on the true edges.
+    - The first generator (a VAR on y with z = y) had a chain 0→1→2 and a market factor carrying 1/N of each parent. That makes the pairwise null false for pairs with no direct edge: FDR 0.59 was a mislabelled truth, not a BH failure.
+    - The artefact (1/N, small at N = 107) is a caveat in NOTES §8.
+  - **Fixes found by the tests:**
+    - NumPy ≥ 2 `solve` with a 2-D right-hand side treats it as a matrix, so the restricted fits now use `[..., None]`;
+    - test 27 used N = 5 < k + 1 with k = 5.
+  - **[decision] Test 24 settings.** §3.8 budget and graph window, with n_seeds = 1.

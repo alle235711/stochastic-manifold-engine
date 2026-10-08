@@ -185,6 +185,45 @@ The full log, with numbers, is in PROGRESS.md (lines **[decision]**). The main o
 - *Invariance.* Orca needs mechanisms that stay invariant under intervention; market mechanisms are non-stationary (that is precisely what Σ(z) models).
 - *Graph validity.* Orca's guarantees assume a correct graph; ours is the output of a multiple-testing procedure with FDR 10 %.
 
+## 7. Results and measurements
+
+**7.1 Key tests** (numbers from the verification run; thresholds never relaxed).
+
+| Test | Property | Result |
+|---|---|---|
+| 1–7, 9–13 | Laplacian, filter, GFT, gradcheck (also w.r.t. $L$ on a degenerate spectrum) | reached |
+| 8 (slow) | regime change moves $\bar\lambda_2$ by > 4 HAC SE (lag $P-1=20$) | **not reached**: Δ = 0.0363, SE 0.0130, t = 2.78. The untrained model at the same seed gives t = 8.52 |
+| 14–17, 19 | kernel = σ²·RBF, PSD, numpy reference, SPD Σ for extreme inputs, exact LL | reached |
+| 18 | non-linear Σ(x) | (a), (c) reached in 1-D and 2-D; (b) 4/5 in 1-D (**not reached**), 5/5 in 2-D; (d) negative control **not reached** (CV 0.06–0.43; 2-D LPD 12–35 % below RBF) |
+| 20 | SGPR bound ≤ exact, equality at inducing = inputs, monotone | reached; the SGPR path is also exercised in training |
+| 21–23 | no look-ahead (bit for bit), embargo and test block untouched (indices and data read), determinism | reached |
+| 24 (slow) | out-of-sample LL beats Ledoit–Wolf on a known PS-GP | reached: Δ = 1.90 per date, 5.6 HAC SE |
+| 25–27 | LW analytic, Granger FDR/power/null, attribution = finite differences | reached: FDR 0.044 (SE 0.016), power 0.975, null P(any) = 0.100; size 0.053 in the real geometry (χ²: 0.242) |
+| 28–32 | intraday p-values, LLM payload, degraded route/no torch, isolation, forbidden paths | reached |
+
+**7.2 Synthetic dry-run** of the full CLI. These are not real data: 107 SYN### assets from a 3-factor + 11-sector GARCH(1,1) model with $t_5$ innovations, 1265 days, `as_of` 2026-09-30. A copy of the protocol with the same params hash was used; the checkpoint lives in the scratchpad and is not committed.
+
+- **Training.** 15 fits in 2323 s on 2 threads. The 5 main seeds took 653 s and stopped early at epochs 28–39. There are 23,641 parameters, i.e. 0.39 per observation ($T\cdot N$).
+- **Test block** (2026-01-08 – 09-29, 189 dates; best baseline on validation: Marchenko–Pastur for both metrics):
+
+| | mean LL / date | GMV realised variance |
+|---|---|---|
+| model | −141.83 | 2.12e−5 |
+| RBF head | −142.04 | 2.28e−5 |
+| linear latent | −142.86 | 1.99e−5 |
+| Ledoit–Wolf | −146.46 | 2.24e−5 |
+| Marchenko–Pastur | −142.56 | 1.89e−5 |
+| identity | −156.73 | 2.91e−5 |
+
+- **Model vs MP.** LL: t = 2.57, p = 0.005. GMV: t = −2.11, p = 0.98, so the model is *worse* than MP.
+- **Granger directions.** 0 BH discoveries with the bootstrap, against **1338 / 11,342 with $\chi^2$**. The DGP has no lead–lag, so all the $\chi^2$ discoveries are false; this is the empirical case for §5.2.
+- **Status.** The pipeline runs end to end. These numbers say nothing about real markets.
+
+**7.3 Real data.** Pending: the build environment's network policy denies `query1.finance.yahoo.com` / `query2.finance.yahoo.com`. The protocol is committed (sha256 `ae0c1362…f3452c`, PROGRESS). The run is
+`train --symbols-file agent/universe_v2.csv --as-of 2026-09-30` → `evaluate` (it checks the protocol) → `analyze`.
+
+**7.4 Benchmarks** (SYNTHETIC 107 assets; 4-vCPU Xeon @ 2.8 GHz, not the spec's i7-1360P; 2 threads under the CLI policy): before the second review round: training of one seed in the production geometry (1260 days, 567 training dates) 160 s with peak RSS 826 MB (subprocess, `getrusage`); analysis from a 5-seed checkpoint 0.59–0.73 s; intraday snapshot ≤ 0.050 s. The final figures, after the kernel recomputation (+29 % per training step at N = 107), are in the verification run below.
+
 ## 8. Caveats (also in the API payload)
 
 1. **Overfitting.** The parameter count is large relative to the data; the ratio of parameters to observations (T·N) is reported by training and by the API.
@@ -196,6 +235,7 @@ The full log, with numbers, is in PROGRESS.md (lines **[decision]**). The main o
 7. **Intraday.** For bars before the close, the correlation of the partial return is assumed equal to the close-to-close correlation. With $\hat\omega$ and $V_k$ estimated on 600 past sessions, KS with $n=3000$ detects the plug-in error at bars $k<K$ in 15 % of seeds (0 % at $k=K$). A scalar ω and per-asset ω give indistinguishable global p-values, because the mean of $d^2$ is preserved.
 8. **Granger in small samples.** The HAC Wald is calibrated by bootstrap, not by $\chi^2$. The bootstrap reproduces heteroskedasticity, but not serial dependence of the errors under the null.
 9. **Negative control of Σ(x).** On stationary data the learned lengthscale field is not constant (CV 0.06–0.43) and in 2-D it loses predictive density against RBF (test 18, "non raggiunto"). A non-constant Σ(z) on real data is therefore not, by itself, evidence of non-stationarity.
+10. **Spectral gap and regimes.** The trained operator's $\lambda_2(t)$ moves at a regime change by less than 4 HAC SE (t = 2.78, test 8 "non raggiunto"), less than at initialisation (t = 8.52): training does not sharpen the graph's response to a structural break, so $\lambda_2(t)$ should not be read as a break detector.
 
 ## 10. References
 Paciorek & Schervish (2006), Environmetrics 17; Gibbs (1997), PhD thesis; Titsias (2009), AISTATS; Bauer, van der Wilk & Rasmussen (2016), NeurIPS; Defferrard, Bresson & Vandergheynst (2016), NeurIPS; Hammond, Vandergheynst & Gribonval (2011), ACHA; Li et al. (2021), ICLR; Chung (1997), *Spectral Graph Theory*; Ledoit & Wolf (2004), J. Portfolio Manag.; Benjamini & Hochberg (1995), JRSS-B; Newey & West (1987), Econometrica; Engle & Colacito (2006), JBES; Gardner et al. (2018), NeurIPS; Davidson & Flachaire (2008), J. Econometrics (wild bootstrap); Großmann, Selby & Vollmer (2026), arXiv:2607.27867.

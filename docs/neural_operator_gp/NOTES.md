@@ -222,7 +222,22 @@ The full log, with numbers, is in PROGRESS.md (lines **[decision]**). The main o
 **7.3 Real data.** Pending: the build environment's network policy denies `query1.finance.yahoo.com` / `query2.finance.yahoo.com`. The protocol is committed (sha256 `ae0c1362…f3452c`, PROGRESS). The run is
 `train --symbols-file agent/universe_v2.csv --as-of 2026-09-30` → `evaluate` (it checks the protocol) → `analyze`.
 
-**7.4 Benchmarks** (SYNTHETIC 107 assets; 4-vCPU Xeon @ 2.8 GHz, not the spec's i7-1360P; 2 threads under the CLI policy): before the second review round: training of one seed in the production geometry (1260 days, 567 training dates) 160 s with peak RSS 826 MB (subprocess, `getrusage`); analysis from a 5-seed checkpoint 0.59–0.73 s; intraday snapshot ≤ 0.050 s. The final figures, after the kernel recomputation (+29 % per training step at N = 107), are in the verification run below.
+**7.4 Benchmarks.** SYNTHETIC universe of 107 assets; 4-vCPU Xeon @ 2.8 GHz (not the spec's i7-1360P); 2 threads under the CLI policy. Final verification run:
+
+| Case | Measured | Target |
+|---|---|---|
+| Training, 1 seed (1260 days, 567 training dates ≥ 500; §3.8 budget, early stop at epoch 41) | 202 s | ≤ 15 min |
+| Peak RSS in training (subprocess, `getrusage`) | 783 MB | ≤ 3 GB |
+| Analysis from a 5-seed checkpoint | 0.61–0.65 s | ≤ 5 s |
+| Intraday snapshot (N = 107) | ≤ 0.038 s (median 0.028 s) | ≤ 0.2 s |
+
+Before the kernel recomputation of the second review round, the same training took 160 s with 826 MB.
+
+**7.5 Verification run.** `RUN_SLOW=1 pytest tests/test_neural_operators.py tests/test_neural_operator_gp_service.py tests/test_neural_operator_gp_benchmark.py -v -rs`:
+- 73 tests: 70 passed, **0 skipped**;
+- 3 failed, exactly the thresholds recorded as "non raggiunto": test 8, and test 18 for d = 1 and d = 2.
+
+The full suite (`tests/`, the nogp files excluded) has 865 passed. Its only failures are the pre-existing ones (4 in `test_dislocation_hunter`, 1 in `test_markov_backtest`, the `test_quant_api` collection error).
 
 ## 8. Caveats (also in the API payload)
 

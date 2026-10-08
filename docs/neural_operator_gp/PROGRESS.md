@@ -157,3 +157,9 @@
   - **Data:** as_of 2026-09-30, 1260 trading days, universe `agent/universe_v2.csv` (symbols_sha256 `7e2244e8…`).
   - **Primary endpoints:** P1 (LL) and P2 (GMV) against the best baseline on validation; NW lag 5, one-sided, α = 0.05, Holm over P1 and P2.
   - **Real training and evaluation: pending.** The network policy denies `query1/query2.finance.yahoo.com` (proxy 403). The CLI is ready: `train --as-of 2026-09-30` → `evaluate` (it verifies this protocol) → `analyze`.
+- 2026-10-08 Phase 6: **done, except the real-data run** (pending on network access).
+  - **Test 18 rerun** with the global seed: same verdict. d = 1: Spearman [0.811, 0.977, 0.821, 0.900, 0.845], wins 4/5, CV as before. d = 2: Spearman [0.902, 0.938, 0.969, 0.925, 0.992], wins 5/5, CV and LPD as before.
+  - **Verification run** (`RUN_SLOW=1`, the three nogp files, `-v -rs`): 73 tests, 70 passed, **0 skipped**. The 3 failures are tests 8, 18[1] and 18[2] ("non raggiunto").
+  - **Final benchmarks** (synthetic, 2 threads): training of one seed 202 s, peak RSS 783 MB; analysis 0.61–0.65 s; snapshot ≤ 0.038 s.
+  - **Full suite** (nogp excluded): 865 passed; only the pre-existing failures (4 dislocation_hunter, 1 markov_backtest, test_quant_api collection).
+  - **Checks.** Forbidden-paths diff against the merge-base with `origin/claude/elfo-dss-v2`: empty. `requirements.txt` unchanged.

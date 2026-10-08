@@ -19,12 +19,13 @@ $P\in\mathbb R_{>0}^{T_{raw}\times N}$:
   reference (``scipy.signal.lfilter`` is not used: it contracts the update
   into a fused multiply-add and differs by one ulp). A test checks $y$
   bit for bit against ``ewma_standardize``;
-* the causally standardised log-scale
-  $\ell_{i,t}=(\ln\hat\sigma_{i,t}-m_{i,t})/s_{i,t}$ is not used directly:
-  the window of date $t$ is standardised with the expanding mean $m_{i,t}$
-  and standard deviation $s_{i,t}$ (ddof 1) of
-  $\ln\hat\sigma_{i,b-1},\dots,\ln\hat\sigma_{i,t}$, i.e. statistics known
-  at $t$, applied to every lag of the window;
+* the causally standardised log-scale: the window of date $t$ is
+  standardised with the rolling mean $m_{i,t}$ and standard deviation
+  $s_{i,t}$ (ddof 1) of $\ln\hat\sigma_{i,t-W_\ell+1},\dots,
+  \ln\hat\sigma_{i,t}$ ($W_\ell=252$), i.e. statistics known at $t$,
+  applied to every lag of the window. A rolling (not expanding) window
+  makes the features of a date independent of where the downloaded
+  history starts (up to the geometrically vanishing EWMA seed);
 * the node input $X_{i,t}\in\mathbb R^{c_0\times P}$, $c_0=2$, $P=21$:
   channel 0 is $y_{i,t-P+1},\dots,y_{i,t}$ and channel 1 is
   $(\ln\hat\sigma_{i,t-\ell}-m_{i,t})/s_{i,t}$ in the same chronological
@@ -89,32 +90,36 @@ def ewma_scale(r: np.ndarray, lam: float = 0.94, burn_in: int = 20
     return y, sigma
 
 
-def expanding_standardize(x: np.ndarray, start: int
-                          ) -> Tuple[np.ndarray, np.ndarray]:
-    r"""Expanding mean and sd (ddof 1) of ``x[start..t]`` for every $t$.
+def rolling_standardize(x: np.ndarray, window: int, start: int
+                        ) -> Tuple[np.ndarray, np.ndarray]:
+    r"""Causal rolling mean and sd (ddof 1) of ``x[t-window+1..t]``.
 
-    Rows before ``start + 1`` are NaN (fewer than two observations). The
-    sums are taken around ``x[start]`` to limit cancellation.
+    Rows with fewer than ``window`` values since ``start`` are NaN. The
+    sums are taken around the column means of the **first** window
+    ``x[start:start+window]`` to limit cancellation — every output row
+    $t\ge$ ``start + window - 1`` depends on rows $\le t$ only, bit for
+    bit (a full-sample centring would leak future values through
+    rounding); differences of cumulative sums give every window at once
+    (no loop over dates).
     """
     x = np.asarray(x, dtype=np.float64)
     T = x.shape[0]
     mean = np.full_like(x, np.nan)
     sd = np.full_like(x, np.nan)
-    if T - start < 2:
+    if window < 2 or T - start < window:
         return mean, sd
-    ref = x[start]
+    ref = x[start:start + window].mean(axis=0)
     c = x[start:] - ref
-    n = np.arange(1, T - start + 1, dtype=np.float64)[:, None]
-    s1 = np.cumsum(c, axis=0)
-    s2 = np.cumsum(c * c, axis=0)
-    m = s1 / n
-    with np.errstate(divide="ignore", invalid="ignore"):
-        var = (s2 - s1 * m) / (n - 1.0)
-    var = np.maximum(var, 0.0)
-    mean[start:] = ref + m
-    sd[start:] = np.sqrt(var)
-    mean[start] = np.nan
-    sd[start] = np.nan
+    z = np.zeros((1,) + c.shape[1:])
+    s1 = np.concatenate([z, np.cumsum(c, axis=0)])
+    s2 = np.concatenate([z, np.cumsum(c * c, axis=0)])
+    w1 = s1[window:] - s1[:-window]
+    w2 = s2[window:] - s2[:-window]
+    m = w1 / window
+    var = np.maximum((w2 - w1 * m) / (window - 1.0), 0.0)
+    first = start + window - 1
+    mean[first:] = ref + m
+    sd[first:] = np.sqrt(var)
     return mean, sd
 
 
@@ -168,14 +173,16 @@ class NOGPDataset:
 
 
 def window_features(y: np.ndarray, sigma: np.ndarray, window: int,
-                    sample_index: np.ndarray, burn_in: int) -> np.ndarray:
+                    sample_index: np.ndarray, burn_in: int,
+                    logvol_window: int = 252) -> np.ndarray:
     r"""$X_{i,t}$ for every requested $t$: (n, N, 2, P), causal."""
     T, N = y.shape
     idx = np.asarray(sample_index, dtype=np.int64)
-    if idx.size and (idx.min() < burn_in + window - 1 or idx.max() >= T):
+    lo = burn_in - 1 + max(window, logvol_window) - 1
+    if idx.size and (idx.min() < lo or idx.max() >= T):
         raise NOGPInputError("sample dates outside the feature range")
     ls = np.log(sigma)
-    m, s = expanding_standardize(ls, burn_in - 1)
+    m, s = rolling_standardize(ls, logvol_window, burn_in - 1)
     yw = sliding_window_view(y, window, axis=0)        # (T-P+1, N, P)
     lw = sliding_window_view(ls, window, axis=0)
     first = idx - (window - 1)
@@ -209,7 +216,7 @@ def build_dataset(closes: np.ndarray, params: NOGPParams,
             raise NOGPInputError("dates do not match the price rows")
         rdates = tuple(str(d) for d in dates[1:])
     b, P, W = params.ewma_burn_in, params.window, params.graph_window
-    t_first = b + W
+    t_first = b + max(W, params.logvol_window)
     if t_first > T - 1:
         raise NOGPInputError(
             f"need more than {t_first + 1} returns (burn-in {b} + graph "
@@ -222,7 +229,7 @@ def build_dataset(closes: np.ndarray, params: NOGPParams,
     if not np.all(np.isfinite(y[b:])):
         raise NOGPInputError("non-finite standardised returns")
     idx = np.arange(t_first, T, dtype=np.int64)
-    X = window_features(y, sigma, P, idx, b)
+    X = window_features(y, sigma, P, idx, b, params.logvol_window)
     if not np.all(np.isfinite(X)):
         raise NOGPInputError("non-finite window features")
     target = np.full((idx.size, N), np.nan)

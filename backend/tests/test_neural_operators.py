@@ -81,7 +81,8 @@ def test_ewma_matches_ewma_standardize_bit_for_bit():
 
 
 def test_dataset_windows_targets_and_scale():
-    P = NOGPParams(window=5, graph_window=30, ewma_burn_in=10)
+    P = NOGPParams(window=5, graph_window=30, ewma_burn_in=10,
+                   logvol_window=20)
     rng = np.random.default_rng(2)
     closes = 100 * np.exp(np.cumsum(0.01 * rng.standard_normal((80, 4)),
                                     axis=0))
@@ -90,7 +91,7 @@ def test_dataset_windows_targets_and_scale():
     assert ds.sample_index[0] == 10 + 30
     t = int(ds.sample_index[3])
     assert np.array_equal(ds.X[3, :, 0, :], ds.y[t - 4:t + 1].T)
-    ls = np.log(ds.sigma[9:t + 1])
+    ls = np.log(ds.sigma[t - 19:t + 1])          # rolling 20-day window
     z = (np.log(ds.sigma[t - 4:t + 1]) - ls.mean(0)) / ls.std(0, ddof=1)
     assert np.allclose(ds.X[3, :, 1, :], z.T, rtol=1e-12, atol=1e-12)
     assert np.array_equal(ds.target[3], ds.y[t + 1])
@@ -345,3 +346,377 @@ def test_13_gradcheck_filter_and_hybrid_laplacian():
     assert torch.autograd.gradcheck(
         lambda x_, t_: chebyshev_apply(m(x_, A_s)[0], X.detach(), t_),
         (x, th))
+
+
+# ----------------------------------------------------------- kernel 14 - 17 --
+
+from gpytorch.kernels import RBFKernel  # noqa: E402
+
+from models.neural_operator_gp.gp import (  # noqa: E402
+    LatentGP, exact_log_likelihood, sgpr_bound)
+from models.neural_operator_gp.kernels import (  # noqa: E402
+    NonStationaryPaciorekKernel, SigmaField, paciorek_matrix, small_cholesky)
+
+U_ROUND = 2.0 ** -53
+
+
+class ConstantField(torch.nn.Module):
+    """Sigma(z) = Sig0, sigma(z) = s0 for every z (test 14)."""
+
+    def __init__(self, Sig0, s0):
+        super().__init__()
+        self.Sig0, self.s0 = Sig0, s0
+
+    def forward(self, z):
+        shape = z.shape[:-1]
+        return (self.Sig0.expand(shape + self.Sig0.shape),
+                torch.full(shape, self.s0, dtype=z.dtype))
+
+
+def randomize(module, seed, scale=1.0):
+    g = torch.Generator().manual_seed(seed)
+    with torch.no_grad():
+        for p in module.parameters():
+            p.copy_(scale * torch.randn(p.shape, generator=g, dtype=p.dtype))
+    return module
+
+
+def numpy_paciorek(z1, z2, Sig1, Sig2, s1, s2):
+    """Independent reference: explicit det / inv per pair."""
+    K = np.empty((z1.shape[0], z2.shape[0]))
+    for a in range(z1.shape[0]):
+        for b in range(z2.shape[0]):
+            S = 0.5 * (Sig1[a] + Sig2[b])
+            r = z1[a] - z2[b]
+            K[a, b] = (s1[a] * s2[b] * np.linalg.det(Sig1[a]) ** 0.25
+                       * np.linalg.det(Sig2[b]) ** 0.25
+                       / np.sqrt(np.linalg.det(S))
+                       * np.exp(-r @ np.linalg.inv(S) @ r))
+    return K
+
+
+def test_14_reduces_to_scaled_rbf():
+    ell, s0 = 0.37, 1.7
+    for d in (1, 2, 4):
+        Sig0 = 2 * ell ** 2 * torch.eye(d, dtype=DT)
+        k = NonStationaryPaciorekKernel(d, field=ConstantField(Sig0, s0))
+        z1 = torch.randn(30, d, dtype=DT)
+        z2 = torch.randn(25, d, dtype=DT)
+        rbf = RBFKernel().to(DT)
+        rbf.lengthscale = torch.tensor(ell, dtype=DT)
+        assert rbf.lengthscale.item() == ell
+        with torch.no_grad():
+            K = k.forward(z1, z2)
+            R = s0 ** 2 * rbf(z1, z2).to_dense()
+        assert torch.allclose(K, R, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("d", [1, 2, 4])
+def test_15_symmetric_exact_diagonal_and_psd(d):
+    worst = []
+    for seed in range(20):
+        field = randomize(SigmaField(d), seed)
+        k = NonStationaryPaciorekKernel(d, field=field)
+        z = torch.randn(200, d, generator=torch.Generator().manual_seed(seed),
+                        dtype=DT)
+        with torch.no_grad():
+            K = k.matrix(z)
+            _, s = field(z)
+            assert torch.equal(K, K.T)
+            assert torch.equal(torch.diagonal(K), s * s)
+            assert torch.equal(k.forward(z, z, diag=True), s * s)
+            ev = torch.linalg.eigvalsh(K)
+        worst.append(float(ev.min() / torch.trace(K)))
+        assert ev.min() >= -1e-10 * torch.trace(K)
+    assert min(worst) >= -1e-10
+
+
+def test_16_matches_independent_numpy_implementation():
+    for d in (1, 2, 3):
+        field = randomize(SigmaField(d), 100 + d, scale=0.5)
+        z1 = torch.randn(12, d, dtype=DT)
+        z2 = torch.randn(9, d, dtype=DT)
+        with torch.no_grad():
+            S1, s1 = field(z1)
+            S2, s2 = field(z2)
+            K = paciorek_matrix(z1, z2, S1, S2, s1, s2)
+        ref = numpy_paciorek(z1.numpy(), z2.numpy(), S1.numpy(),
+                             S2.numpy(), s1.numpy(), s2.numpy())
+        assert np.allclose(K.numpy(), ref, rtol=0, atol=1e-12)
+    # row chunking (tiny max_bytes) gives the same matrix bit for bit
+    z = torch.randn(40, 2, dtype=DT)
+    f = randomize(SigmaField(2), 7)
+    with torch.no_grad():
+        S, s = f(z)
+        assert torch.equal(paciorek_matrix(z, z, S, S, s, s, 2 ** 20),
+                           paciorek_matrix(z, z, S, S, s, s, 1))
+
+
+@pytest.mark.parametrize("d", [1, 2, 4])
+def test_17_sigma_is_spd_even_for_extreme_inputs(d):
+    eps = 1e-6
+    for seed in range(10):
+        field = randomize(SigmaField(d, eps_sigma=eps), 200 + seed,
+                          scale=1.0 + 30.0 * (seed % 3))
+        g = torch.Generator().manual_seed(seed)
+        base = torch.randn(64, d, generator=g, dtype=DT)
+        for mag in (1.0, 1e3, 1e8, 1e15, 1e100):
+            z = base * mag
+            with torch.no_grad():
+                Sig, sig = field(z)
+            assert torch.isfinite(Sig).all() and torch.isfinite(sig).all()
+            assert torch.equal(Sig, Sig.transpose(-1, -2))
+            assert torch.all(sig > 0)
+            ev = torch.linalg.eigvalsh(Sig)
+            norm2 = ev[..., -1]
+            assert torch.all(ev[..., 0] >= eps - 8 * d * U_ROUND * norm2)
+            _, info = torch.linalg.cholesky_ex(
+                Sig - 0.5 * eps * torch.eye(d, dtype=DT))
+            assert int(info.abs().sum()) == 0
+
+
+def test_13_gradcheck_kernel_and_small_cholesky():
+    field = randomize(SigmaField(2), 31, scale=0.5)
+    k = NonStationaryPaciorekKernel(2, field=field)
+    z1 = torch.randn(5, 2, dtype=DT, requires_grad=True)
+    z2 = torch.randn(4, 2, dtype=DT, requires_grad=True)
+    assert torch.autograd.gradcheck(lambda a, b: k.forward(a, b), (z1, z2))
+    assert torch.autograd.gradcheck(lambda a: k.matrix(a), (z1,))
+    A = torch.randn(50, 4, 4, dtype=DT)
+    S = A @ A.transpose(-1, -2) + 0.1 * torch.eye(4, dtype=DT)
+    Lf = small_cholesky(lambda i, j: S[..., i, j], 4)
+    L = torch.zeros_like(S)
+    for i in range(4):
+        for j in range(i + 1):
+            L[..., i, j] = Lf[i][j]
+    assert torch.allclose(L, torch.linalg.cholesky(S), rtol=0, atol=1e-12)
+
+
+# --------------------------------------------- non-linear Sigma(x), test 18 --
+
+def _gp_logpdf(Ktt, Kts, kss, y, noise, y_test):
+    C = Ktt + noise * torch.eye(Ktt.shape[0], dtype=DT)
+    Lc = torch.linalg.cholesky(C)
+    alpha = torch.cholesky_solve(y.unsqueeze(-1), Lc).squeeze(-1)
+    mean = Kts.T @ alpha
+    V = torch.linalg.solve_triangular(Lc, Kts, upper=False)
+    var = kss - (V * V).sum(0) + noise
+    return (-0.5 * (np.log(2 * np.pi) + torch.log(var)
+                    + (y_test - mean) ** 2 / var)).mean()
+
+
+class RBFModel(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.k = gpytorch.kernels.ScaleKernel(RBFKernel()).to(DT)
+        self.k.base_kernel.lengthscale = torch.tensor(0.3, dtype=DT)
+        self.log_noise = torch.nn.Parameter(torch.tensor(np.log(0.05),
+                                                         dtype=DT))
+
+    def K(self, a, b):
+        return self.k(a, b).to_dense()
+
+    def kdiag(self, a):
+        return self.k(a, a, diag=True)
+
+
+class NNPModel(torch.nn.Module):
+    def __init__(self, d):
+        super().__init__()
+        self.k = NonStationaryPaciorekKernel(d, init_lengthscale=0.3)
+        self.log_noise = torch.nn.Parameter(torch.tensor(np.log(0.05),
+                                                         dtype=DT))
+
+    def K(self, a, b):
+        return self.k.forward(a, b)
+
+    def kdiag(self, a):
+        return self.k.forward(a, a, diag=True)
+
+
+def _fit(model, x, y, xv, yv, seed=0, lr=1e-3, weight_decay=1e-4,
+         max_steps=4000, check_every=10, patience=20):
+    """Exact marginal likelihood with the settings of §3.8 (Adam, lr 1e-3,
+    weight decay 1e-4) and early stopping on the validation predictive
+    density, patience 20 checks (the test points are never used); the best
+    state is restored."""
+    import copy
+    torch.manual_seed(seed)
+    opt = torch.optim.Adam(model.parameters(), lr=lr,
+                           weight_decay=weight_decay)
+    best, best_state, bad = -np.inf, copy.deepcopy(model.state_dict()), 0
+    for step in range(max_steps):
+        opt.zero_grad()
+        noise = torch.exp(model.log_noise).expand(y.shape)
+        loss = -exact_log_likelihood(y, model.K(x, x), noise) / y.shape[0]
+        loss.backward()
+        opt.step()
+        if (step + 1) % check_every == 0:
+            v = _lpd(model, x, y, xv, yv)
+            if v > best + 1e-9:
+                best, best_state, bad = v, copy.deepcopy(model.state_dict()), 0
+            else:
+                bad += 1
+                if bad >= patience:
+                    break
+    model.load_state_dict(best_state)
+    return model
+
+
+def _lpd(model, x, y, xt, yt):
+    with torch.no_grad():
+        return float(_gp_logpdf(model.K(x, x), model.K(x, xt),
+                                model.kdiag(xt), y,
+                                torch.exp(model.log_noise), yt))
+
+
+def ell_star(x):
+    return 0.05 + 0.45 * torch.sigmoid(8.0 * x[..., 0])
+
+
+def _sample_gp(d, seed, stationary=False, n=400, n_val=100, n_test=200,
+               noise=0.01):
+    """One joint GP draw split into train (n = 400), validation, test."""
+    g = torch.Generator().manual_seed(seed)
+    tot = n + n_val + n_test
+    x = 2 * torch.rand(tot, d, generator=g, dtype=DT) - 1
+    ell = torch.full((tot,), 0.2, dtype=DT) if stationary else ell_star(x)
+    Sig = 2 * ell[:, None, None] ** 2 * torch.eye(d, dtype=DT)
+    one = torch.ones(tot, dtype=DT)
+    K = paciorek_matrix(x, x, Sig, Sig, one, one)
+    C = K + 1e-9 * torch.eye(tot, dtype=DT)
+    f = torch.linalg.cholesky(C) @ torch.randn(tot, generator=g, dtype=DT)
+    y = f + noise ** 0.5 * torch.randn(tot, generator=g, dtype=DT)
+    a, b = n, n + n_val
+    return x[:a], y[:a], x[a:b], y[a:b], x[b:], y[b:]
+
+
+def _grid(d, m=None):
+    if d == 1:
+        return torch.linspace(-1, 1, m or 201, dtype=DT)[:, None]
+    t = torch.linspace(-1, 1, m or 41, dtype=DT)
+    return torch.cartesian_prod(t, t)
+
+
+def _spearman(a, b):
+    from scipy.stats import spearmanr
+    return float(spearmanr(np.asarray(a), np.asarray(b)).correlation)
+
+
+TEST18 = {}
+
+
+@pytest.mark.parametrize("d", [1, 2])
+def test_18_learned_sigma_field_is_nonlinear(d):
+    """(a) Spearman >= 0.8, (b) LPD NNP > RBF on 5/5 seeds, (c) non-affine,
+    (d) negative control on stationary data (CV < 0.15, LPD within 1 %)."""
+    lpd_wins, spear, curv = [], [], []
+    for seed in range(5):
+        x, y, xv, yv, xt, yt = _sample_gp(d, seed)
+        nnp = _fit(NNPModel(d), x, y, xv, yv, seed=seed)
+        rbf = _fit(RBFModel(), x, y, xv, yv, seed=seed)
+        lpd_n, lpd_r = _lpd(nnp, x, y, xt, yt), _lpd(rbf, x, y, xt, yt)
+        lpd_wins.append(lpd_n > lpd_r)
+        grid = _grid(d)
+        with torch.no_grad():
+            ell = nnp.k.field.lengthscale(grid)
+            spear.append(_spearman(ell, ell_star(grid)))
+            h = 0.05
+            worst = 0.0
+            for e in torch.eye(d, dtype=DT):
+                Sp, _ = nnp.k.field(grid + h * e)
+                S0, _ = nnp.k.field(grid)
+                Sm, _ = nnp.k.field(grid - h * e)
+                sec = torch.linalg.matrix_norm(Sp - 2 * S0 + Sm) / h ** 2
+                worst = max(worst, float(sec.max()
+                                         / torch.linalg.matrix_norm(S0)
+                                         .max()))
+            curv.append(worst)
+        TEST18[(d, seed)] = dict(lpd_nnp=lpd_n, lpd_rbf=lpd_r,
+                                 spearman=spear[-1], curvature=worst)
+    neg = []
+    for seed in range(5):
+        x, y, xv, yv, xt, yt = _sample_gp(d, 50 + seed, stationary=True)
+        nnp = _fit(NNPModel(d), x, y, xv, yv, seed=seed)
+        rbf = _fit(RBFModel(), x, y, xv, yv, seed=seed)
+        with torch.no_grad():
+            ell = nnp.k.field.lengthscale(_grid(d))
+        cv = float(ell.std() / ell.mean())
+        lpd_n, lpd_r = _lpd(nnp, x, y, xt, yt), _lpd(rbf, x, y, xt, yt)
+        neg.append((cv, lpd_n, lpd_r))
+        TEST18[(d, "neg", seed)] = dict(cv=cv, lpd_nnp=lpd_n, lpd_rbf=lpd_r)
+    print(f"\n[test 18, d={d}] spearman={np.round(spear, 3).tolist()} "
+          f"wins={lpd_wins} curvature={np.round(curv, 4).tolist()} "
+          f"negative(cv, lpd_nnp, lpd_rbf)="
+          f"{[tuple(np.round(v, 4)) for v in neg]}")
+    assert min(spear) >= 0.8
+    assert all(lpd_wins)
+    assert min(curv) > 1e-3
+    for cv, lpd_n, lpd_r in neg:
+        assert cv < 0.15
+        assert lpd_n >= lpd_r - 0.01 * abs(lpd_r)
+
+
+# ----------------------------------------------------------------- GP 19-20 --
+
+def _latent_gp(seed=0, d=3):
+    torch.manual_seed(seed)
+    P = NOGPParams(latent_dim=d)
+    gp = LatentGP(P)
+    randomize(gp.kernel.field, seed, scale=0.4)
+    return gp
+
+
+def test_19_exact_loglik_equals_manual_cholesky():
+    gp = _latent_gp(19)
+    z = torch.randn(4, 30, 3, dtype=DT)
+    y = torch.randn(4, 30, dtype=DT)
+    with torch.no_grad():
+        K, psi = gp.covariance(z)
+        ll = gp.log_likelihood(z, y)
+        assert torch.equal(ll, exact_log_likelihood(y, K, psi))
+    C = (K + torch.diag_embed(psi)).numpy()
+    for b in range(4):
+        Lc = np.linalg.cholesky(C[b])
+        a = np.linalg.solve(Lc, y[b].numpy())
+        ref = -0.5 * (a @ a) - np.log(np.diag(Lc)).sum() \
+            - 0.5 * 30 * np.log(2 * np.pi)
+        assert ll[b].item() == pytest.approx(ref, abs=1e-10)
+
+
+def test_20_sgpr_bound_properties():
+    gp = _latent_gp(20)
+    z = torch.randn(3, 25, 3, dtype=DT)
+    y = torch.randn(3, 25, dtype=DT)
+    with torch.no_grad():
+        K, psi = gp.covariance(z)
+        exact = exact_log_likelihood(y, K, psi)
+        kdiag = torch.diagonal(K, dim1=-2, dim2=-1)
+        kern = gp.kernel
+        # inducing = inputs: equality
+        for b in range(3):
+            zb = z[b]
+            Kuu = kern.forward(zb, zb)
+            bound = sgpr_bound(y[b:b + 1], Kuu, Kuu.unsqueeze(0),
+                               kdiag[b:b + 1], psi[b:b + 1])
+            assert bound.item() == pytest.approx(exact[b].item(), abs=1e-8)
+        # nested inducing sets: bound non-decreasing and <= exact
+        pool = torch.randn(40, 3, dtype=DT)
+        prev = -np.inf
+        for M in (1, 3, 8, 16, 30, 40):
+            u = pool[:M]
+            Kuu = kern.forward(u, u)
+            Kun = kern.forward(u.expand(3, M, 3), z)
+            bnd = sgpr_bound(y, Kuu, Kun, kdiag, psi)
+            assert torch.all(bnd <= exact + 1e-10)
+            assert torch.all(bnd >= prev - 1e-10)
+            prev = bnd
+        # the LatentGP SGPR path uses the same bound
+        gp.force_sgpr = True
+        gp.init_inducing(z, generator=torch.Generator().manual_seed(0))
+        u = gp.inducing
+        Kuu = kern.forward(u, u)
+        Kun = kern.forward(u.expand(3, *u.shape), z)
+        assert torch.allclose(gp.log_likelihood(z, y),
+                              sgpr_bound(y, Kuu, Kun, kdiag, psi),
+                              rtol=0, atol=1e-12)

@@ -22,4 +22,21 @@
   - **Tests:** 20 passed. They cover 1–7, 9, 10 and 12, plus the filter/Laplacian parts of 11 and 13 (the HG-GFNO layer and the kernel are added in their phases), EWMA bit for bit, windows/targets, and kNN∪MST. flake8 clean.
   - **[decision] EWMA.** The EWMA is a recursion over dates, vectorised over assets, with exactly the operations of `ewma_standardize`. `scipy.signal.lfilter` uses FMA and differs by one ulp, and an axis-0 `np.mean` changes the summation order of the seed. Bit-for-bit equality is tested.
   - **[decision] γ.** γ is initialised to 0.01: the adaptive term then starts at about one static-edge weight per node for N ≈ 100.
-  - **[decision] Causal standardisation of ln σ̂.** Expanding mean/sd from the first defined σ̂ up to t, applied to the whole window of t.
+  - **[decision] Causal standardisation of ln σ̂.** Expanding mean/sd from the first defined σ̂ up to t, applied to the whole window of t. *Superseded in Phase 2, see below.*
+- 2026-10-08 Phase 2: **done, with test 18 "non raggiunto"**.
+  - **Modules.** `kernels.py`: batched small Cholesky unrolled over d; Paciorek–Schervish matrix chunked by `max_bytes`, diagonal exactly σ²; `SigmaField` with raw output c·tanh(·/c), c = 10; `NonStationaryPaciorekKernel(gpytorch.kernels.Kernel)`. `gp.py`: exact likelihood via gpytorch `MultivariateNormal` with Cholesky only; Titsias SGPR bound via Woodbury; `PsiNet`; `LatentGP`, exact for N ≤ 512 and SGPR beyond.
+  - **Tests 13 (kernel part), 14, 15, 16, 17, 19, 20: passed.**
+  - **Test 18: non raggiunto** (§3.8 settings: Adam lr 1e-3, wd 1e-4, early stopping on validation LPD with patience 20 checks; thresholds not relaxed).
+    - **d = 1:**
+      - (a) Spearman reached, [0.811, 0.977, 0.821, 0.900, 0.845];
+      - (b) NNP > RBF on 4 out of 5 seeds: **not reached**;
+      - (c) curvature reached, 8.6–16.6;
+      - (d) negative-control CV of ℓ(x) = [0.341, 0.265, 0.431, 0.325, 0.059]: **not reached**, threshold < 0.15. LPD NNP vs RBF = (0.867 vs 0.864), (0.844 vs 0.859, −1.8 %: **not reached**), (0.898 vs 0.903), (0.916 vs 0.917), (0.869 vs 0.872).
+    - **d = 2:**
+      - (a) Spearman reached, [0.949, 0.938, 0.969, 0.925, 0.992];
+      - (b) 5 out of 5 reached;
+      - (c) curvature reached, 1.5–9.1;
+      - (d) CV = [0.255, 0.118, 0.110, 0.157, 0.288]: **not reached** on 3 out of 5. LPD NNP vs RBF = 0.52/0.64, 0.40/0.62, 0.45/0.61, 0.49/0.64, 0.56/0.65: **not reached**, NNP worse by 12–35 %.
+    - **Reading.** The kernel does learn a non-linear ℓ(x) when one exists (a, c). On stationary data the MLP field is not regularised enough: it overfits the lengthscale and loses predictive density. An earlier attempt with lr 1e-2 gave the same failure pattern.
+  - **[decision] Rolling ln σ̂ standardisation** (`logvol_window = 252`, a new parameter). It replaces the expanding one, which made features depend on the download start. Its sums are centred on the **first** window: a full-sample centring leaked future values through rounding (4·10⁻¹³, caught by test 21).
+  - **[decision] Lazy torch in `graph.py`** (PEP 562): the numpy-only adapter `features.py` never loads torch.

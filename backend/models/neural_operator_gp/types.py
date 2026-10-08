@@ -144,6 +144,7 @@ class NOGPParams:
     window: int = 21
     ewma_lambda: float = 0.94
     ewma_burn_in: int = 20
+    logvol_window: int = 252
     # 3.2 static graph
     graph_window: int = 252
     knn_k: int = 5
@@ -185,6 +186,7 @@ class NOGPParams:
     hac_lag: int = 5
     granger_lags: int = 2
     granger_q: float = 0.10
+    granger_boot: int = 20
     # resources
     max_bytes: int = 256 * MIB
 
@@ -193,6 +195,7 @@ class NOGPParams:
         _check_float("ewma_lambda", self.ewma_lambda, 0.0, 1.0,
                      lo_open=True, hi_open=True)
         _check_int("ewma_burn_in", self.ewma_burn_in, lo=1)
+        _check_int("logvol_window", self.logvol_window, lo=2)
         _check_int("graph_window", self.graph_window, lo=10)
         _check_int("knn_k", self.knn_k, lo=1)
         _check_int("embed_dim", self.embed_dim, lo=1)
@@ -232,6 +235,7 @@ class NOGPParams:
         _check_int("baseline_window", self.baseline_window, lo=10)
         _check_int("hac_lag", self.hac_lag, lo=0)
         _check_int("granger_lags", self.granger_lags, lo=1)
+        _check_int("granger_boot", self.granger_boot, lo=0)
         _check_float("granger_q", self.granger_q, 0.0, 1.0, lo_open=True,
                      hi_open=True)
         _check_int("max_bytes", self.max_bytes, lo=MIB)

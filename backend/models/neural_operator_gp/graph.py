@@ -51,15 +51,6 @@ from models.metric_graph.graph import (clip_correlation_mp,
 from .types import (NOGPInputError, NOGPNumericalError, NOGPParamError,
                     StaticGraph)
 
-try:                    # torch is optional: the static graph works without it
-    import torch
-    from torch import nn
-    from torch.nn import functional as F
-except ImportError:     # pragma: no cover - covered by the no-torch subprocess
-    torch = None
-    nn = None
-    F = None
-
 
 # ------------------------------------------------------------ static graph --
 
@@ -147,11 +138,16 @@ def normalized_laplacian_np(adjacency: np.ndarray) -> np.ndarray:
 
 
 # --------------------------------------------------------- torch operators --
+# torch is imported lazily: importing this module (static graph, numpy
+# Laplacian) never loads torch.
 
-def _require_torch() -> None:
-    if torch is None:                              # pragma: no cover
+def _require_torch() -> Any:
+    try:
+        import torch
+    except ImportError as exc:                     # pragma: no cover
         from .types import ML_MISSING_REASON, NOGPDependencyError
-        raise NOGPDependencyError(ML_MISSING_REASON)
+        raise NOGPDependencyError(ML_MISSING_REASON) from exc
+    return torch
 
 
 def normalized_laplacian(adjacency: Any) -> Any:
@@ -161,7 +157,7 @@ def normalized_laplacian(adjacency: Any) -> Any:
     product of $D^{-1/2}\mathbf 1$, so $L$ is exactly symmetric whenever
     $A$ is.
     """
-    _require_torch()
+    torch = _require_torch()
     d = adjacency.sum(dim=-1)
     dinv = torch.rsqrt(d)
     outer = dinv.unsqueeze(-1) * dinv.unsqueeze(-2)
@@ -177,7 +173,10 @@ def inverse_softplus(x: float) -> float:
     return float(x + math.log(-math.expm1(-x)))
 
 
-if torch is not None:
+def _make_hybrid_class() -> Any:
+    torch = _require_torch()
+    from torch import nn
+    from torch.nn import functional as F
 
     class HybridGraphLaplacian(nn.Module):
         r"""$L(t)=I-D^{-1/2}(A_s+\gamma\tilde A(t))D^{-1/2}$ (§3.3).
@@ -222,10 +221,18 @@ if torch is not None:
             A = self.adjacency(x_flat, A_static)
             return normalized_laplacian(A), A
 
-else:                                              # pragma: no cover
+    HybridGraphLaplacian.__module__ = __name__
+    HybridGraphLaplacian.__qualname__ = "HybridGraphLaplacian"
+    return HybridGraphLaplacian
 
-    class HybridGraphLaplacian:                    # type: ignore[no-redef]
-        """Placeholder: raises NOGPDependencyError when instantiated."""
 
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
-            _require_torch()
+_LAZY_CLASSES: dict = {}
+
+
+def __getattr__(name: str) -> Any:
+    """PEP 562: build ``HybridGraphLaplacian`` (torch) on first access."""
+    if name == "HybridGraphLaplacian":
+        if name not in _LAZY_CLASSES:
+            _LAZY_CLASSES[name] = _make_hybrid_class()
+        return _LAZY_CLASSES[name]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -152,3 +152,8 @@
       - LL: model −141.83, MP −142.56, LW −146.46, identity −156.73, RBF head −142.04, linear −142.86. Model vs MP: t = 2.57, p = 0.005.
       - GMV: model 2.12e-5 vs MP 1.89e-5, so the model is worse (t = −2.11, p = 0.98).
     - **Granger.** 0 BH discoveries with the bootstrap, against **1338 with χ²** out of 11,342. The DGP has no lead-lag, so every null is true: the χ² discoveries are all false.
+- 2026-10-08 Phase 6, **pre-registration**: `docs/neural_operator_gp/EVAL_PROTOCOL.json` committed before any real training or evaluation.
+  - **sha256** `ae0c13623c27459c4414b3cca9f147eed8c0ce526c4c20b08ae524cdccf3452c`; params_hash `df705306…ee1ce8a`.
+  - **Data:** as_of 2026-09-30, 1260 trading days, universe `agent/universe_v2.csv` (symbols_sha256 `7e2244e8…`).
+  - **Primary endpoints:** P1 (LL) and P2 (GMV) against the best baseline on validation; NW lag 5, one-sided, α = 0.05, Holm over P1 and P2.
+  - **Real training and evaluation: pending.** The network policy denies `query1/query2.finance.yahoo.com` (proxy 403). The CLI is ready: `train --as-of 2026-09-30` → `evaluate` (it verifies this protocol) → `analyze`.

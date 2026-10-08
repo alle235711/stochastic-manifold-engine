@@ -74,3 +74,22 @@
     - NumPy ≥ 2 `solve` with a 2-D right-hand side treats it as a matrix, so the restricted fits now use `[..., None]`;
     - test 27 used N = 5 < k + 1 with k = 5.
   - **[decision] Test 24 settings.** §3.8 budget and graph window, with n_seeds = 1.
+- 2026-10-08 Phase 5: **done**.
+  - **`features.py`** (numpy, opt-in, not wired):
+    - nogp.v1 schema, 6 global + 4 per-asset fields; `Feature` contract with tag `nogp_risk_context`; anonymous LLM payload `A[0-9]{3}` (fullmatch), chunks of 20, strict JSON; `content_hash`;
+    - frozen EOD reference; intraday snapshot (user decision 2): D_k = 1 − (1 − V_k)(1 − ω̂), so V_K = 1 gives D = 1 exactly; V_K is set to exactly 1.0;
+    - Granger status explicit: unavailable / not_significant / ok.
+  - **Service and CLI** `services/neural_operator_gp_service.py`:
+    - one `fetch_ohlcv` per symbol, then `align_closes(0.90)` before any dropna (`fetch_aligned_closes` drops NaN first, against the CLAUDE.md rule);
+    - checkpoint keyed by (version, sorted *requested* symbols, params hash), storing the frozen training panel; `evaluate` reads that panel, because Yahoo re-adjusts past closes;
+    - one-shot guard: retraining over an evaluated checkpoint is refused;
+    - CLI: train / evaluate / analyze.
+  - **Route.** `GET /api/neural-operator-gp/analysis`: checkpoint looked up before any download; data cache 900 s, result cache 60 s; degraded (HTTP 200) without torch or without a checkpoint. Wired into `server.py` with 2 lines. `backend/data/neural_operator_gp/` added to `.gitignore`.
+  - **Tests 28–32 + service/CLI round trip: 12 passed**; `test_server_env_order` and `test_nonstationary_api` are green.
+  - **[decision] ω̂ estimator.** Each (asset, component) is winsorised at its own q-quantile; under Gaussianity the shrink factor κ(q) is then common and cancels.
+    - The pooled cap first used gave ω̂ = 0.319 for ω = 0.35, and the KS test rejected uniformity at the first bar (p = 3·10⁻⁴).
+    - After the fix, ω̂ = (0.052, 0.153, 0.342) for (0.05, 0.15, 0.35).
+  - **[decision] Test 28 split** into the model claim (true ω, V: KS p > 0.01 at k = 1, 3, K) and the plug-in on 600 past sessions (KS p > 0.01 at the a-priori seed 20261008).
+    - Over 20 seeds the plug-in rejects at 1 % in 15 % of the seeds at k < K: KS with n = 3000 detects 2–4 % errors in D. It rejects in 0 % at k = K, and in 5 % with the true parameters.
+    - Scalar ω vs per-asset ω cannot be told apart through the global χ² p-value (the mean of d² is preserved: KS p 0.03–0.69), so no assertion is made on it.
+  - **[decision] Test 30 without torch.** An import hook raises ModuleNotFoundError on torch/gpytorch, which is the state of an install without the extra. The literal `sys.modules['torch'] = None` breaks `from scipy.stats import chi2` (scipy 1.18.1, array-API helpers) and hence `import server` (via `ripser`), before any nogp code.

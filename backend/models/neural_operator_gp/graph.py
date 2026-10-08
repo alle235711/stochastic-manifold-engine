@@ -166,6 +166,23 @@ def normalized_laplacian(adjacency: Any) -> Any:
     return eye - adjacency * outer
 
 
+def balanced_gamma(adjacency: np.ndarray) -> float:
+    r"""Initial $\gamma$ that balances the static and adaptive degrees.
+
+    With a zero Gram entry $\tilde A_{ij}=\mathrm{softplus}(0)=\ln 2$, so
+    $\gamma_0=\overline{\deg}(A_s)/((N-1)\ln 2)$ makes the adaptive part
+    contribute, at initialisation, as much degree as the static graph on
+    average. A small fixed value (e.g. 0.01) sits where
+    $d\gamma/d\gamma_{raw}=\mathrm{sigmoid}(\gamma_{raw})\approx\gamma$ is
+    tiny, so $\gamma$ cannot move and the operator stays static.
+    """
+    A = np.asarray(adjacency, dtype=np.float64)
+    n = A.shape[0]
+    if n < 2:
+        raise NOGPParamError("need at least two nodes")
+    return float(A.sum(1).mean() / ((n - 1) * math.log(2.0)))
+
+
 def inverse_softplus(x: float) -> float:
     """$\\mathrm{softplus}^{-1}(x)=\\ln(e^x-1)$, stable for large x."""
     if x <= 0.0:

@@ -720,3 +720,166 @@ def test_20_sgpr_bound_properties():
         assert torch.allclose(gp.log_likelihood(z, y),
                               sgpr_bound(y, Kuu, Kun, kdiag, psi),
                               rtol=0, atol=1e-12)
+
+
+# ----------------------------------------------- encoder, training 21 - 23 --
+
+from models.neural_operator_gp.layers import (  # noqa: E402
+    HGGFNO_Layer, HGGFNOEncoder)
+from models.neural_operator_gp.training import (  # noqa: E402
+    NOGPModel, dataset_tensors, deterministic, fit_ensemble, graph_for,
+    predict, temporal_split)
+
+SMALL = dict(window=5, graph_window=40, ewma_burn_in=10, logvol_window=40,
+             latent_dim=3,
+             channels=8, n_layers=2, cheb_order=3, embed_dim=4,
+             embed_hidden=8, lift_hidden=8, kernel_hidden=8, psi_hidden=8,
+             n_seeds=1, batch_dates=16)
+
+
+def synthetic_closes(T, N, seed, n_factors=2):
+    r = np.random.default_rng(seed)
+    f = r.standard_normal((T, n_factors)) * 0.01
+    B = r.uniform(0.3, 1.0, (n_factors, N))
+    ret = f @ B + 0.008 * r.standard_normal((T, N))
+    return 100 * np.exp(np.cumsum(ret, axis=0))
+
+
+def test_11_encoder_is_permutation_equivariant():
+    P = NOGPParams(**SMALL)
+    ds = build_dataset(synthetic_closes(120, 9, 111), P)
+    A = torch.tensor(np.array(graph_for(ds, P).adjacency))
+    X = torch.tensor(np.array(ds.X[:4]))
+    with deterministic(0):
+        enc = HGGFNOEncoder(P)
+    perm = torch.as_tensor(np.random.default_rng(1).permutation(9))
+    with torch.no_grad():
+        z = enc(X, A)
+        zp = enc(X[:, perm], A[perm][:, perm])
+    assert torch.allclose(zp, z[:, perm], rtol=0, atol=1e-12)
+
+
+def test_13_gradcheck_hggfno_layer():
+    n, c = 7, 3
+    Lc = torch.tensor(
+        normalized_laplacian_np(random_connected_adjacency(n, 5)))
+    with deterministic(13):
+        layer = HGGFNO_Layer(c, order=3)
+    X = torch.randn(n, c, dtype=DT, requires_grad=True)
+    assert torch.autograd.gradcheck(lambda x_: layer(Lc, x_), (X,))
+
+
+def test_21_no_lookahead_bit_for_bit():
+    P = NOGPParams(**SMALL)
+    closes = synthetic_closes(160, 8, 21)
+    ds = build_dataset(closes, P)
+    s = 40
+    t = int(ds.sample_index[s])               # return index of the date
+    closes2 = closes.copy()
+    rng = np.random.default_rng(0)
+    closes2[t + 2:] *= np.exp(np.cumsum(
+        0.05 * rng.standard_normal(closes2[t + 2:].shape), axis=0))
+    ds2 = build_dataset(closes2, P)
+    assert np.array_equal(ds.X[:s + 1], ds2.X[:s + 1])
+    assert np.array_equal(ds.scale[:s + 1], ds2.scale[:s + 1])
+    assert not np.array_equal(ds.target[s], ds2.target[s])  # y_{t+1} moved
+    g1, g2 = graph_for(ds, P), graph_for(ds2, P)
+    assert np.array_equal(g1.adjacency, g2.adjacency)
+    with deterministic(3):
+        model = NOGPModel(P).eval()
+    A = torch.tensor(np.array(g1.adjacency))
+    with torch.no_grad():
+        X1 = torch.tensor(np.array(ds.X[:s + 1]))
+        X2 = torch.tensor(np.array(ds2.X[:s + 1]))
+        z1, z2 = model.latent(X1, A), model.latent(X2, A)
+        assert torch.equal(z1, z2)
+        K1, p1 = model.covariance_from_latent(z1)
+        K2, p2 = model.covariance_from_latent(z2)
+        assert torch.equal(K1, K2) and torch.equal(p1, p2)
+
+
+def test_22_embargo_and_untouched_test_block():
+    P = NOGPParams(**SMALL)
+    ds = build_dataset(synthetic_closes(220, 6, 22), P)
+    fit = fit_ensemble(ds, P, max_epochs=3)
+    sp = fit.split
+    E = P.embargo_days
+    assert E == P.window
+    assert sp.train[-1] + E < sp.val[0] and sp.val[-1] + E < sp.test[0]
+    assert sp.val[0] - sp.train[-1] - 1 == E
+    assert sp.test[0] - sp.val[-1] - 1 == E
+    h = fit.histories[0]
+    tr, va, te = set(sp.train), set(sp.val), set(sp.test)
+    assert set(h.touched_train) == tr and set(h.touched_val) == va
+    assert not (set(h.touched_train) | set(h.touched_val)) & te
+    assert max(h.touched_val) + E < min(te)
+    n = int(ds.has_target().sum())
+    assert sp.test[-1] == n - 1
+    split2 = temporal_split(n, P)
+    assert np.array_equal(split2.test, sp.test)
+
+
+def test_23_same_seed_same_weights_bit_for_bit():
+    P = NOGPParams(**SMALL)
+    ds = build_dataset(synthetic_closes(200, 6, 23), P)
+    f1 = fit_ensemble(ds, P, max_epochs=2, seeds=[77])
+    f2 = fit_ensemble(ds, P, max_epochs=2, seeds=[77])
+    s1, s2 = f1.models[0].state_dict(), f2.models[0].state_dict()
+    assert s1.keys() == s2.keys()
+    assert all(torch.equal(s1[k], s2[k]) for k in s1)
+    assert f1.histories[0].val_ll == f2.histories[0].val_ll
+    f3 = fit_ensemble(ds, P, max_epochs=2, seeds=[78])
+    assert not all(torch.equal(s1[k], f3.models[0].state_dict()[k])
+                   for k in s1)
+
+
+# ------------------------------------------------ slow: regime change, 8 --
+
+def _hac_mean_diff(x, d, lag=5):
+    """OLS of x on [1, d] with Newey-West SE; returns (coef_d, se_d)."""
+    Z = np.column_stack([np.ones_like(d), d])
+    beta, *_ = np.linalg.lstsq(Z, x, rcond=None)
+    e = x - Z @ beta
+    g = Z * e[:, None]
+    S = g.T @ g
+    for k in range(1, lag + 1):
+        w = 1 - k / (lag + 1)
+        G = g[k:].T @ g[:-k]
+        S += w * (G + G.T)
+    ZZi = np.linalg.inv(Z.T @ Z)
+    V = ZZi @ S @ ZZi
+    return beta[1], float(np.sqrt(V[1, 1]))
+
+
+def regime_closes(T, N, t_star, seed):
+    """Two-block structure up to t_star, one common factor afterwards."""
+    r = np.random.default_rng(seed)
+    blk = np.repeat([0, 1], N // 2)
+    ret = np.empty((T, N))
+    f2 = r.standard_normal((t_star, 2)) * 0.012
+    ret[:t_star] = f2[:, blk] + 0.006 * r.standard_normal((t_star, N))
+    f1 = r.standard_normal(T - t_star) * 0.012
+    ret[t_star:] = f1[:, None] + 0.006 * r.standard_normal((T - t_star, N))
+    return 100 * np.exp(np.cumsum(ret, axis=0))
+
+
+@pytest.mark.slow
+def test_08_regime_change_moves_lambda2():
+    P = NOGPParams(n_seeds=1)                    # §3.8 training budget
+    T, N = 700, 20
+    t_star = 450
+    closes = regime_closes(T, N, t_star, seed=8)
+    ds = build_dataset(closes, P)
+    fit = fit_ensemble(ds, P)
+    X, _ = dataset_tensors(ds)
+    out = predict(fit.models, X, fit.A_static, with_graph=True)
+    from models.neural_operator_gp.graph import normalized_laplacian_np
+    lam2 = np.linalg.eigvalsh(normalized_laplacian_np(out["A"]))[:, 1]
+    after = (ds.sample_index + 1 >= t_star).astype(float)   # return index
+    coef, se = _hac_mean_diff(lam2, after, lag=5)
+    print(f"\n[test 8] mean lambda2 before={lam2[after == 0].mean():.5f} "
+          f"after={lam2[after == 1].mean():.5f} diff={coef:.5f} "
+          f"HAC se={se:.5f} t={coef / se:.2f} gamma0={fit.gamma_init:.4f}"
+          f" gamma={float(fit.models[0].encoder.laplacian.gamma):.4f} "
+          f"epochs={fit.histories[0].epochs_run}")
+    assert abs(coef) > 4 * se

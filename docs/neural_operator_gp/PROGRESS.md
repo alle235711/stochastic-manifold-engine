@@ -40,3 +40,14 @@
     - **Reading.** The kernel does learn a non-linear ℓ(x) when one exists (a, c). On stationary data the MLP field is not regularised enough: it overfits the lengthscale and loses predictive density. An earlier attempt with lr 1e-2 gave the same failure pattern.
   - **[decision] Rolling ln σ̂ standardisation** (`logvol_window = 252`, a new parameter). It replaces the expanding one, which made features depend on the download start. Its sums are centred on the **first** window: a full-sample centring leaked future values through rounding (4·10⁻¹³, caught by test 21).
   - **[decision] Lazy torch in `graph.py`** (PEP 562): the numpy-only adapter `features.py` never loads torch.
+- 2026-10-08 Phase 3: **done**.
+  - **Modules.** `layers.py`: `HGGFNO_Layer` = GELU(X W_loc + K_L(X) + b); `HGGFNOEncoder` = lift → 2 layers on the same L(t) → z ∈ R⁴; `LinearEncoder` for the ablation. `training.py`: 60/20/20 split with embargo P; Adam (lr 1e-3, wd 1e-4); ≤ 200 epochs with patience 20 on validation LL; 5-seed ensemble with mean K̄ and ψ̄; deterministic context; audit of touched indices; RBF head ablation; `predict`.
+  - **Tests 11 (encoder), 13 (layer), 21, 22, 23: passed.**
+  - **Test 8 (slow): passed**, t = 4.29 > 4, after the γ₀ decision below.
+    - First run, with γ₀ = 0.01 and my shortcut settings (126-day graph window, 60 epochs): Δλ₂ = 0.0094, HAC t = 1.67, γ stayed at 0.0100.
+    - Final run, with the §3.8 defaults and one seed: λ₂ moves from 0.569 to 0.605, Δ = 0.0363, HAC SE 0.0085, γ 0.196 → 0.208, early stop at epoch 34. The margin is thin.
+  - **[decision] γ initialisation**, made after test 8 failed with γ₀ = 0.01. The spec does not fix γ₀.
+    - With γ_raw = softplus⁻¹(0.01) ≈ −4.6, dγ/dγ_raw = sigmoid(γ_raw) ≈ 0.01: γ is frozen and the operator stays static. This is an optimisation pathology, not a modelling choice.
+    - `balanced_gamma(A_s)` sets γ₀ = mean static degree / ((N−1) ln 2), so the adaptive part starts with as much degree as the static graph. γ₀ is recorded in `EnsembleFit.gamma_init`.
+  - **[decision] Test 8 settings.** It uses the §3.8 training budget and graph window (only n_seeds = 1, for time), not the shortened settings of the first run.
+  - **Test 24 moved to Phase 4**, because it needs Ledoit–Wolf from `evaluation.py`: an ordering deviation.

@@ -167,6 +167,9 @@ The full log, with numbers, is in PROGRESS.md (lines **[decision]**). The main o
 6. **Checkpoint** — keyed by the sorted *requested* symbols and the params hash; stores the frozen training panel, which `evaluate` reads (Yahoo re-adjusts past closes after dividends).
 7. **Test 26** — generator with exactly known pairwise nulls (VAR(1) on $(z,y)$); test 28 split into model claim and plug-in; test 30 with an import hook instead of `sys.modules['torch']=None` (with scipy 1.18.1 the latter breaks `from scipy.stats import chi2`, so no backend module importing scipy.stats can load); tests 8 and 24 with the §3.8 budget.
 8. **Ordering** — test 24 implemented in Phase 4 (it needs Ledoit–Wolf).
+9. **Point in time** — every panel is cut at `as_of`, loses an unclosed session (a row dated today counts as closed only after 16:15 New York), keeps its last `lookback` rows and only then passes the coverage rule; an analysis date inside the training panel is flagged `in_sample` and its Granger directions are withheld.
+10. **One-shot guard** — `evaluate` needs the protocol (params hash and as_of must match) and records (data_sha256, model_hash) in `evaluations.jsonl`; `model_hash` ignores evaluation-only fields, so they cannot reopen a test block.
+11. **SGPR in training** — the inducing points are a seeded subset of the initial latents of the training dates; `force_sgpr` forces the path. `static_graph` accepts $W\le N$ (MP clipping keeps the matrix positive definite), so universes above 252 assets reach the GP.
 
 ## 6. The exported graph and Orca
 

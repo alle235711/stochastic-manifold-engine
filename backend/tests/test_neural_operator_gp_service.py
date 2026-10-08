@@ -482,11 +482,13 @@ def trained(tmp_path_factory):
                                           params=TINY)
     syms = list(frame.columns)
     proto = root / "protocol.json"
-    proto.write_text('{"protocol": "test"}\n')
-    out = svc.train(syms, str(frame.index[-1].date()), lookback_days=420,
-                    max_epochs=3)
+    as_of = str(frame.index[-21].date())      # the last 20 days stay unseen
+    proto.write_text(json.dumps({
+        "protocol": "test", "data": {"as_of": as_of},
+        "params_hash": svc.params.params_hash()}) + "\n")
+    out = svc.train(syms, as_of, lookback_days=420, max_epochs=3)
     return {"svc": svc, "syms": syms, "frame": frame, "fetch": fetch,
-            "train": out, "proto": proto}
+            "train": out, "proto": proto, "as_of": as_of}
 
 
 def test_service_train_writes_checkpoint(trained):
@@ -510,8 +512,21 @@ def test_service_train_writes_checkpoint(trained):
     assert gw[1] < out["split_dates"]["train"][0]
 
 
-def test_service_evaluate_is_one_shot(trained):
+def test_service_evaluate_is_one_shot(trained, tmp_path):
     svc = trained["svc"]
+    with pytest.raises(NOGPError, match="pre-registered"):
+        svc.evaluate(trained["syms"], protocol_path=tmp_path / "none.json")
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"params_hash": "0" * 64}))
+    with pytest.raises(NOGPError, match="params_hash"):
+        svc.evaluate(trained["syms"], protocol_path=bad)
+    late = tmp_path / "late.json"
+    late.write_text(json.dumps({"params_hash": svc.params.params_hash(),
+                                "data": {"as_of": "2099-01-01"}}))
+    with pytest.raises(NOGPError, match="as_of"):
+        svc.evaluate(trained["syms"], protocol_path=late)
+    assert not (Path(trained["train"]["checkpoint"])
+                / "eval_report.json").exists()
     rep = svc.evaluate(trained["syms"], protocol_path=trained["proto"])
     assert rep["version"] == "nogp.v1"
     assert rep["protocol_sha256"] is not None
@@ -529,19 +544,43 @@ def test_service_evaluate_is_one_shot(trained):
     for e in d["edges"]:
         assert e["kind"] == "granger_predictive_direction"
         assert e["q_value"] <= 0.10
+    assert d["null_calibration"] == "wild_bootstrap_pooled"
     json.dumps(rep, allow_nan=False)
     with pytest.raises(NOGPError):
         svc.evaluate(trained["syms"], protocol_path=trained["proto"])
     with pytest.raises(NOGPError):
         svc.train(trained["syms"], None, closes=trained["frame"],
                   max_epochs=1)
+    # changing an evaluation-only field gives a new checkpoint key but the
+    # same model on the same panel: the registry refuses a second look
+    alt = svc_mod.NeuralOperatorGPService(
+        fetcher=trained["fetch"], root=svc.root, params={**TINY, "hac_lag": 6})
+    assert alt.checkpoint_dir(trained["syms"], alt.params) != \
+        svc.checkpoint_dir(trained["syms"], svc.params)
+    out = alt.train(trained["syms"], trained["as_of"], lookback_days=420,
+                    max_epochs=1)
+    assert out["model_hash"] == trained["train"]["model_hash"]
+    assert out["data_sha256"] == trained["train"]["data_sha256"]
+    proto2 = tmp_path / "proto2.json"
+    proto2.write_text(json.dumps({"params_hash": alt.params.params_hash(),
+                                  "data": {"as_of": trained["as_of"]}}))
+    with pytest.raises(NOGPError, match="already evaluated"):
+        alt.evaluate(trained["syms"], protocol_path=proto2)
 
 
 def test_service_analyze_and_route_ok(trained, monkeypatch):
     svc = trained["svc"]
     syms = trained["syms"]
+    # in-sample: a date inside the training panel withholds the directions
+    ins = svc.analyze(syms, as_of=trained["as_of"], lookback_days=300)
+    assert ins["status"] == "ok" and ins["meta"]["in_sample"] is True
+    assert ins["directions"] is None
+    assert any("in-sample" in w for w in ins["warnings"])
+    gs = ins["features"]["granger_status"]
+    assert gs == "unavailable"
     res = svc.analyze(syms, lookback_days=300, focus="S3")
     assert res["status"] == "ok", res.get("reason")
+    assert res["meta"]["in_sample"] is False
     json.dumps(res, allow_nan=False)
     assert res["tickers"] == syms
     assert res["focus_asset"]["ticker"] == "S3"
@@ -595,3 +634,92 @@ def test_cli_analyze_and_errors(trained, tmp_path, capsys, monkeypatch):
         svc_mod._cli(["train", "--symbols-file", str(syms_file)])
     assert svc_mod.cli_threads() == 1
     assert svc_mod.read_symbols_file(syms_file) == list(frame.columns)
+
+
+# ------------------------------------------- point-in-time data handling --
+
+def test_prepare_is_point_in_time(tmp_path):
+    """No row after as_of decides the symbols or dates of the panel."""
+    frame = synthetic_frame(T=700, N=8, seed=33)
+    as_of = frame.index[599]
+    raw = frame.copy()
+    raw.loc[:frame.index[159], "S5"] = np.nan       # lists at row 160
+    svc = svc_mod.NeuralOperatorGPService(root=tmp_path)
+    base = svc.prepare(raw.loc[:as_of], str(as_of.date()), 500)
+    future = raw.copy()
+    future.loc[frame.index[600]:, "S3"] = np.nan    # dies after as_of
+    future.loc[frame.index[600]:, "S1"] *= 3.0
+    future["S9"] = np.nan
+    future.loc[frame.index[650]:, "S9"] = 50.0      # lists after as_of
+    got = svc.prepare(future, str(as_of.date()), 500)
+    pd.testing.assert_frame_equal(got, base)
+    assert got.index[-1] == as_of and "S5" not in got.columns
+    assert "S3" in got.columns and "S9" not in got.columns
+    csv = tmp_path / "c.csv"
+    future.to_csv(csv)
+    raw_csv = svc.load_closes_csv(csv)               # not cleaned yet
+    assert raw_csv.isna().any().any()
+    pd.testing.assert_frame_equal(
+        svc.prepare(raw_csv, str(as_of.date()), 500), base, check_freq=False)
+
+
+def test_unclosed_session_is_dropped():
+    from datetime import datetime
+    idx = pd.bdate_range(end="2026-10-08", periods=5)
+    df = pd.DataFrame({"A": np.arange(5.0) + 1}, index=idx)
+    ny = svc_mod.NY
+    during = datetime(2026, 10, 8, 11, 0, tzinfo=ny)
+    after = datetime(2026, 10, 8, 16, 30, tzinfo=ny)
+    before_open_next = datetime(2026, 10, 9, 8, 0, tzinfo=ny)
+    assert svc_mod.drop_unclosed_session(df, during).index[-1] == idx[-2]
+    assert svc_mod.drop_unclosed_session(df, after).index[-1] == idx[-1]
+    assert svc_mod.drop_unclosed_session(df, before_open_next
+                                         ).index[-1] == idx[-1]
+    future = df.copy()
+    future.loc[pd.Timestamp("2026-10-09")] = 9.0
+    assert svc_mod.drop_unclosed_session(future, after).index[-1] == idx[-1]
+    frame = synthetic_frame(T=40, N=8, seed=34)
+    frame.index = pd.bdate_range(end="2026-10-08", periods=40)
+    svc = svc_mod.NeuralOperatorGPService(clock=lambda: during)
+    assert svc.prepare(frame, None, 30).index[-1] == frame.index[-2]
+
+
+def test_minimum_universe_is_knn_plus_one(monkeypatch, tmp_path):
+    frame = synthetic_frame(T=300, N=5, seed=35)
+    svc = svc_mod.NeuralOperatorGPService(root=tmp_path)
+    with pytest.raises(NOGPInputError, match="knn_k"):
+        svc.prepare(frame, None, 300)
+    assert svc_mod.MIN_SYMBOLS == 6
+    client = route_client(monkeypatch, svc)
+    q = ",".join(frame.columns)
+    assert client.get(f"/api/neural-operator-gp/analysis?symbols={q}"
+                      ).status_code == 422
+
+
+def test_calibration_guard_uses_calendar_days():
+    from datetime import date
+    for snap in ("2026-10-08 10:33", pd.Timestamp("2026-10-08 10:33"),
+                 "2026-10-08T10:33:00"):
+        for sess in ("2026-10-08", date(2026, 10, 8),
+                     np.datetime64("2026-10-08")):
+            with pytest.raises(NOGPInputError):
+                check_calibration_window([sess], snap)
+    check_calibration_window(["2026-10-07", date(2026, 10, 6)],
+                             "2026-10-08 10:33")
+    R, omega, sigma = block_model()
+    N = R.shape[0]
+    ref = eod_reference(R - 0.3 * np.eye(N), np.full(N, 0.3), sigma,
+                        ring_adjacency(N), np.ones(N),
+                        [f"T{i}" for i in range(N)], as_of="2026-10-07")
+    prev = np.full(N, 100.0)
+    bar = prev * 1.001
+    snap = intraday_snapshot(ref, bar, prev, 0.5, omega,
+                             snapshot_time="2026-10-08 10:33")
+    assert 0 <= snap.p_value <= 1
+    with pytest.raises(NOGPInputError, match="frozen before"):
+        intraday_snapshot(ref, bar, prev, 0.5, omega,
+                          snapshot_time="2026-10-07 15:33")
+    no_date = reference_for(R, sigma)
+    with pytest.raises(NOGPInputError, match="as_of"):
+        intraday_snapshot(no_date, bar, prev, 0.5, omega,
+                          snapshot_time="2026-10-08 10:33")

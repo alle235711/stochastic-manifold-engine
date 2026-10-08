@@ -94,8 +94,12 @@ def static_graph(y_window: np.ndarray, knn_k: int = 5,
     if y.ndim != 2:
         raise NOGPInputError(f"expected (W, N) returns, got {y.shape}")
     W, N = y.shape
-    if N < 3 or W < N + 1:
-        raise NOGPInputError(f"need N >= 3 and W > N, got W={W}, N={N}")
+    if N < knn_k + 1 or W < 10:
+        raise NOGPInputError(f"need N >= knn_k + 1 = {knn_k + 1} assets and "
+                             f"W >= 10 days, got W={W}, N={N}")
+    # W <= N is allowed: the rank-deficient sample correlation has its
+    # zero eigenvalues in the MP bulk, which the clipping replaces by the
+    # bulk mean (q = N/W > 1), so the cleaned matrix is positive definite
     if not np.all(np.isfinite(y)):
         raise NOGPInputError("non-finite returns in the graph window")
     if np.any(np.std(y, axis=0) <= 0.0):

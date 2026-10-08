@@ -126,6 +126,11 @@ def _check_float(name: str, v: Any, lo: float, hi: float,
 
 # -------------------------------------------------------------- parameters --
 
+EVAL_ONLY_FIELDS = frozenset({"hac_lag", "granger_lags", "granger_q",
+                              "granger_boot", "baseline_window",
+                              "max_bytes"})
+
+
 @dataclass(frozen=True, slots=True)
 class NOGPParams:
     r"""All hyper-parameters of the model (master prompt §3).
@@ -170,6 +175,7 @@ class NOGPParams:
     psi_hidden: int = 32
     exact_max_n: int = 512
     n_inducing: int = 64
+    force_sgpr: bool = False
     # 3.8 training
     split_train: float = 0.6
     split_val: float = 0.2
@@ -266,6 +272,15 @@ class NOGPParams:
     def params_hash(self) -> str:
         """SHA-256 of the canonical JSON of every field."""
         return sha256_hex(canonical_json(self.to_dict()))
+
+    def model_hash(self) -> str:
+        """SHA-256 of the fields that determine the trained model and the
+        test block (evaluation-only and resource fields excluded): two
+        checkpoints with the same model hash on the same panel are the same
+        model, so their test block may be evaluated only once."""
+        d = {k: v for k, v in self.to_dict().items()
+             if k not in EVAL_ONLY_FIELDS}
+        return sha256_hex(canonical_json(d))
 
 
 def coerce_params(p: Any) -> NOGPParams:

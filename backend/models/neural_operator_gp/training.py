@@ -124,7 +124,7 @@ class NOGPModel(nn.Module):
             self.encoder = LinearEncoder(params)
         else:
             raise ValueError(f"unknown encoder {encoder_kind!r}")
-        self.gp = LatentGP(params)
+        self.gp = LatentGP(params, force_sgpr=params.force_sgpr)
 
     def latent(self, X: torch.Tensor, A: torch.Tensor) -> torch.Tensor:
         return self.encoder(X, A)
@@ -175,12 +175,20 @@ class RBFHeadModel(nn.Module):
         return iter(self.kernel.parameters())
 
 
-def count_parameters(model: nn.Module, trainable_only: bool = True) -> int:
+def count_parameters(model: nn.Module, trainable_only: bool = True,
+                     n_assets: Optional[int] = None) -> int:
+    """Parameter count; with ``n_assets`` the inducing points are left out
+    when the GP of ``model`` takes the exact path for that N (unused)."""
     ps = model.trainable() if hasattr(model, "trainable") \
         else model.parameters()
     if not trainable_only:
         ps = model.parameters()
-    return int(sum(p.numel() for p in ps))
+    skip = set()
+    gp = getattr(model, "gp", None)
+    if n_assets is not None and gp is not None \
+            and not gp.use_sgpr(int(n_assets)):
+        skip.add(id(gp.inducing))
+    return int(sum(p.numel() for p in ps if id(p) not in skip))
 
 
 # ------------------------------------------------------------ determinism --
@@ -258,7 +266,7 @@ def train_model(model: nn.Module, X: torch.Tensor, Y: torch.Tensor,
         tr = torch.as_tensor(train_pos)
         best_state = copy.deepcopy(model.state_dict())
         bad = 0
-        hist.n_params = count_parameters(model)
+        hist.n_params = count_parameters(model, n_assets=Y.shape[-1])
         seen_tr, seen_va = set(), set(int(i) for i in val_pos)
         for epoch in range(epochs):
             model.train()
@@ -316,7 +324,8 @@ class EnsembleFit:
         return torch.tensor(np.array(self.graph.adjacency), dtype=DT)
 
     def n_params(self) -> int:
-        return count_parameters(self.models[0])
+        return count_parameters(self.models[0],
+                                n_assets=self.graph.adjacency.shape[0])
 
 
 def dataset_tensors(ds: NOGPDataset) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -353,6 +362,13 @@ def fit_ensemble(ds: NOGPDataset, params: NOGPParams,
     for seed in (params.seeds() if seeds is None else seeds):
         with deterministic(seed):
             model = NOGPModel(params, encoder_kind, gamma0)
+            if model.gp.use_sgpr(ds.n_assets):
+                # inducing points: a seeded subset of the initial latents
+                # of the TRAINING dates (never validation or test)
+                with torch.no_grad():
+                    z0 = model.latent(Xa[torch.as_tensor(tr_pos)], A)
+                model.gp.init_inducing(
+                    z0, torch.Generator().manual_seed(int(seed)))
         h = train_model(model, Xa, Ya, A, tr_pos, va_pos, params, seed,
                         log, max_epochs)
         # map positions back to sample indices for the audit trail
@@ -380,6 +396,8 @@ def fit_rbf_ablation(fit: EnsembleFit, ds: NOGPDataset, log: Logger = None,
             m = RBFHeadModel(base)
         h = train_model(m, Xa, Ya, fit.A_static, tr_pos, va_pos, fit.params,
                         h0.seed, log, max_epochs)
+        h.touched_train = [int(allowed[i]) for i in h.touched_train]
+        h.touched_val = [int(allowed[i]) for i in h.touched_val]
         models.append(m.eval())
         hists.append(h)
     return EnsembleFit(params=fit.params, models=models, histories=hists,

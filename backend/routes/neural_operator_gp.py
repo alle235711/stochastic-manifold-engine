@@ -49,7 +49,7 @@ async def neural_operator_gp_analysis(
     """Spectrum, covariance summary and nogp.v1 features from a checkpoint."""
     sym = normalize_symbol(ticker)
     if symbols:
-        basket = parse_symbols(symbols, min_n=5, max_n=200)
+        basket = parse_symbols(symbols, min_n=nogp.MIN_SYMBOLS, max_n=200)
     else:
         basket = await asyncio.to_thread(nogp.read_symbols_file,
                                          nogp.DEFAULT_UNIVERSE)

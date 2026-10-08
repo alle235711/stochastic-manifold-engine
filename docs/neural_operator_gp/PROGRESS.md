@@ -98,3 +98,23 @@
   - **Benchmarks.** `tests/test_neural_operator_gp_benchmark.py`, slow, on a SYNTHETIC 107-asset universe.
   - **Docs.** NOTES §4–§6, §8 and the CLAUDE.md section are drafted.
   - **Real data.** Yahoo is still denied by the network policy (proxy 403 on query1/query2.finance.yahoo.com).
+  - **Benchmarks** (SYNTHETIC 107 assets, 4-vCPU Xeon @ 2.8 GHz, not the i7-1360P of the spec; 2 threads under the CLI policy):
+    - one-seed training in the production geometry (1260 days, 567 training dates): 160 s, early stop at epoch 41 (best 20); peak RSS 826 MB in a subprocess; 23,897 parameters;
+    - analysis from a 5-seed checkpoint: 0.59–0.73 s;
+    - intraday snapshot: max 0.050 s.
+  - **Adversarial review** (workflow, 5 lenses + verifiers). The first findings were checked by hand and fixed:
+    - **[high] Offline CSV cleaned before the as_of cut.** Rows after as_of decided the coverage rule and the dates. Now `prepare()` cuts at as_of, drops an unclosed session, keeps the last lookback rows, and only then applies `align_closes`. The CSV is parsed with `float_precision="round_trip"`. Tested for invariance to rows after as_of.
+    - **[high] SGPR path unreachable in training** (`init_inducing` never called). The inducing points are now a seeded subset of the initial latents of the TRAINING dates, and `NOGPParams.force_sgpr` is added. Tested: bound ≤ exact.
+    - **[medium] In-sample analysis.** A date inside the training panel is flagged `in_sample`, gets a warning, and its Granger directions are withheld.
+    - **[medium] Live daily candle treated as a close.** `drop_unclosed_session`: a row dated today counts as closed only after 16:15 New York.
+    - **[medium] `static_graph` rejected N ≥ 252.** W ≤ N is now allowed: MP clipping keeps the matrix PD, as tested.
+    - **[low] Calibration guard.** It now compares calendar days (a bar timestamp no longer slips through). The EOD reference carries `as_of`, and `intraday_snapshot(snapshot_time=…)` requires a reference frozen on an earlier day.
+    - **[low] One-shot evaluation.**
+      - It is refused without a protocol, and on a mismatch of params_hash or as_of.
+      - It is recorded in `evaluations.jsonl` by (data_sha256, model_hash).
+      - `model_hash` excludes the evaluation-only and resource fields, so changing `hac_lag` no longer reopens the test block.
+    - **[low] Smaller fixes:**
+      - the RBF ablation's audit indices are remapped to sample indices;
+      - a minimum of 6 symbols = knn_k + 1 (service and route);
+      - `n_params` leaves out the unused inducing points on the exact path.
+  - **CLI.** `--protocol` and `--root` options added.

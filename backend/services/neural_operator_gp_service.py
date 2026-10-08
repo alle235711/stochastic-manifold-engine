@@ -52,7 +52,10 @@ import logging
 import os
 import sys
 import time
+from datetime import datetime
+from datetime import time as dt_time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -73,6 +76,10 @@ REPO = BACKEND.parent
 DEFAULT_ROOT = BACKEND / "data" / "neural_operator_gp"
 DEFAULT_UNIVERSE = BACKEND / "agent" / "universe_v2.csv"
 PROTOCOL_PATH = REPO / "docs" / "neural_operator_gp" / "EVAL_PROTOCOL.json"
+MIN_SYMBOLS = 6                     # knn_k + 1 with the spec's k = 5
+NY = ZoneInfo("America/New_York")
+SESSION_SETTLED = dt_time(16, 15)    # daily bar treated as closed after this
+EVAL_REGISTRY = "evaluations.jsonl"
 DEFAULT_LOOKBACK = 1260
 ANALYSIS_LOOKBACK = 504
 HISTORY_DAYS = 63
@@ -189,6 +196,24 @@ def cli_threads() -> int:
     return max(1, physical_cores() - 2)
 
 
+def drop_unclosed_session(df: pd.DataFrame,
+                          now: Optional[datetime] = None) -> pd.DataFrame:
+    """Drop a last row that is not a closed daily bar (New York clock).
+
+    Yahoo returns the in-progress candle during the session; a row dated
+    today counts as closed only after 16:15 New York, and a row dated
+    after today never does.
+    """
+    if df.empty:
+        return df
+    now_ny = (now or datetime.now(tz=NY)).astimezone(NY)
+    last = pd.Timestamp(df.index[-1]).date()
+    today = now_ny.date()
+    if last > today or (last == today and now_ny.time() < SESSION_SETTLED):
+        return df.iloc[:-1]
+    return df
+
+
 def fetch_close(symbol: str, lookback_days: int,
                 as_of_date: Optional[str] = None) -> pd.Series:
     """Adjusted daily closes of one symbol (Yahoo, point in time)."""
@@ -201,10 +226,12 @@ class NeuralOperatorGPService:
     """Facade over models.neural_operator_gp with the market-data I/O."""
 
     def __init__(self, fetcher: Callable[..., pd.Series] = fetch_close,
-                 root: Path = DEFAULT_ROOT, params: Any = None) -> None:
+                 root: Path = DEFAULT_ROOT, params: Any = None,
+                 clock: Optional[Callable[[], datetime]] = None) -> None:
         self._fetch = fetcher
         self.root = Path(root)
         self.params = coerce_params(params)
+        self._clock = clock
 
     def _params(self, params: Any) -> NOGPParams:
         return self.params if params is None else coerce_params(params)
@@ -221,27 +248,40 @@ class NeuralOperatorGPService:
                 frames[sym] = self._fetch(sym, int(lookback_days), as_of_date)
             except Exception as exc:                # bad ticker / no data
                 logger.debug("[nogp] fetch failed for %s: %s", sym, exc)
-        if len(frames) < 5:
+        if len(frames) < MIN_SYMBOLS:
             raise NOGPInputError(f"only {len(frames)} symbols fetched")
-        df = self._clean(pd.DataFrame(frames))
-        return df.iloc[-int(lookback_days):]
+        return self.prepare(pd.DataFrame(frames), as_of_date, lookback_days)
 
-    @classmethod
-    def load_closes_csv(cls, path: Path) -> pd.DataFrame:
-        df = pd.read_csv(path, index_col=0, parse_dates=True)
+    @staticmethod
+    def load_closes_csv(path: Path) -> pd.DataFrame:
+        """Raw closes (dates x tickers); cleaned later, point in time."""
+        df = pd.read_csv(path, index_col=0, parse_dates=True,
+                         float_precision="round_trip")
         df.columns = [str(c).strip().upper() for c in df.columns]
-        return cls._clean(df)
+        return df
+
+    def prepare(self, df: pd.DataFrame, as_of: Optional[str],
+                lookback_days: int) -> pd.DataFrame:
+        """Point-in-time panel: cut at ``as_of``, drop an unclosed session,
+        keep the last ``lookback_days`` rows, THEN the coverage rule — no
+        row after ``as_of`` can decide which symbols or dates are kept."""
+        df = df.sort_index()
+        df.index = pd.DatetimeIndex(df.index)
+        if as_of is not None:
+            df = df.loc[:pd.Timestamp(as_of)]
+        df = drop_unclosed_session(df, self._clock() if self._clock
+                                   else None)
+        return self._clean(df.iloc[-int(lookback_days):])
 
     @staticmethod
     def _clean(df: pd.DataFrame) -> pd.DataFrame:
-        df = df.sort_index()
-        df.index = pd.DatetimeIndex(df.index)
         al = align_closes(df.astype(float), min_coverage=0.90)
         keep = [c for c in al.columns
                 if np.all(np.isfinite(al[c])) and np.all(al[c] > 0)]
         al = al[keep]
-        if al.shape[1] < 5:
-            raise NOGPInputError(f"only {al.shape[1]} usable symbols")
+        if al.shape[1] < MIN_SYMBOLS:
+            raise NOGPInputError(f"only {al.shape[1]} usable symbols "
+                                 f"(need {MIN_SYMBOLS} = knn_k + 1)")
         return al
 
     # -------------------------------------------------------- checkpoint --
@@ -333,9 +373,7 @@ class NeuralOperatorGPService:
                             "would overwrite the one-shot evaluation")
         df = closes if closes is not None else self.load_closes(
             symbols, lookback_days, as_of)
-        if as_of is not None:
-            df = df.loc[:pd.Timestamp(as_of)]
-        df = df.iloc[-int(lookback_days):]
+        df = self.prepare(df, as_of, lookback_days)
         syms = list(df.columns)
         ds = build_dataset(df.to_numpy(np.float64), p, syms,
                            [str(d.date()) for d in df.index])
@@ -350,7 +388,8 @@ class NeuralOperatorGPService:
             "version": NOGP_VERSION, "symbols": syms,
             "requested_symbols": sorted(set(symbols)), "as_of": as_of,
             "lookback_days": int(lookback_days), "params": p.to_dict(),
-            "params_hash": p.params_hash(), "seeds": list(p.seeds()),
+            "params_hash": p.params_hash(), "model_hash": p.model_hash(),
+            "seeds": list(p.seeds()),
             "data_sha256": panel_sha256(df),
             "first_date": str(df.index[0].date()),
             "last_date": str(df.index[-1].date()),
@@ -393,12 +432,36 @@ class NeuralOperatorGPService:
         if out_path.exists():
             raise NOGPError(f"{out_path} exists: the out-of-sample "
                             "evaluation is run once only")
+        meta = json.loads((ck / "params.json").read_text())
+        if not protocol_path.exists():
+            raise NOGPError(f"{protocol_path} missing: the evaluation needs "
+                            "the pre-registered protocol")
+        proto = json.loads(protocol_path.read_text())
+        if proto.get("params_hash") != meta["params_hash"]:
+            raise NOGPError("protocol params_hash differs from the "
+                            "checkpoint's")
+        p_as_of = (proto.get("data") or {}).get("as_of")
+        if p_as_of is not None and p_as_of != meta.get("as_of"):
+            raise NOGPError(f"protocol as_of {p_as_of} differs from the "
+                            f"checkpoint's {meta.get('as_of')}")
+        key = {"data_sha256": meta["data_sha256"],
+               "model_hash": meta.get("model_hash", p.model_hash())}
+        reg = self.root / EVAL_REGISTRY
+        if reg.exists():
+            for line in reg.read_text().splitlines():
+                rec = json.loads(line)
+                if {k: rec.get(k) for k in key} == key:
+                    raise NOGPError(
+                        "this test block was already evaluated for the "
+                        f"same model ({rec['checkpoint']})")
         df = self.load_panel(ck)
-        proto_sha = hashlib.sha256(protocol_path.read_bytes()).hexdigest() \
-            if protocol_path.exists() else None
+        proto_sha = hashlib.sha256(protocol_path.read_bytes()).hexdigest()
         report = run_evaluation(self, ck, p, df)
         report["protocol_sha256"] = proto_sha
         out_path.write_text(json.dumps(json_safe(report), indent=1))
+        with reg.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({**key, "checkpoint": ck.name,
+                                 "protocol_sha256": proto_sha}) + "\n")
         return report
 
     # ---------------------------------------------------------- analysis --
@@ -426,8 +489,7 @@ class NeuralOperatorGPService:
         try:
             df = closes if closes is not None else self.load_closes(
                 trained, lookback_days, as_of)
-            if as_of is not None:
-                df = df.loc[:pd.Timestamp(as_of)]
+            df = self.prepare(df, as_of, lookback_days)
             missing = [s for s in trained if s not in df.columns]
             if missing:
                 return degraded("checkpoint symbols missing from the data: "
@@ -477,7 +539,7 @@ def _eod(models: Sequence[Any], graph: Any, ds: Any, params: NOGPParams,
                         ds.scale[rows[last]], out["A"][last],
                         ds.y[t_last], ds.tickers, granger_reject,
                         params.band_low, params.band_high,
-                        params.params_hash(), model_hash)
+                        params.params_hash(), model_hash, ds.dates[t_last])
     # history: batched eigh over the dates (analysis only, no gradient)
     lam, U = np.linalg.eigh(normalized_laplacian_np(out["A"]))
     yt = ds.y[ds.sample_index[rows]]                          # (n, N)
@@ -506,7 +568,11 @@ def analyze_checkpoint(svc: NeuralOperatorGPService, ck: Path,
     ev = json.loads(ev_path.read_text()) if ev_path.exists() else None
     rej = None
     edges = None
-    if ev is not None and ev.get("directions"):
+    # a date inside the training panel is in-sample: the weights were
+    # early-stopped on later targets and the Granger edges come from the
+    # test block, so the directions are withheld
+    in_sample = bool(df.index[-1] <= pd.Timestamp(meta["last_date"]))
+    if ev is not None and ev.get("directions") and not in_sample:
         rej = np.array(ev["directions"]["reject"], dtype=bool)
         edges = ev["directions"]["edges"]
     model_hash = sha256_hex((ck / "data_sha256").read_text().strip()
@@ -529,7 +595,7 @@ def analyze_checkpoint(svc: NeuralOperatorGPService, ck: Path,
                  "params_per_observation":
                      meta.get("params_per_observation"),
                  "calibration_status": ref.calibration_status,
-                 "evaluated": ev is not None},
+                 "evaluated": ev is not None, "in_sample": in_sample},
         "tickers": list(ref.tickers),
         "spectrum": {"lambda": ref.lam, "spectral_gap": ref.spectral_gap,
                      "band_shares": {"low": ref.band_shares[0],
@@ -547,8 +613,12 @@ def analyze_checkpoint(svc: NeuralOperatorGPService, ck: Path,
                        "note": "predictive (Granger) directions on the test "
                                "block; not interventional causality"}
         if edges is not None else None,
-        "warnings": [] if ev is not None else
-        ["no out-of-sample evaluation in this checkpoint: no directions"],
+        "warnings": ([] if ev is not None else
+                     ["no out-of-sample evaluation in this checkpoint: no "
+                      "directions"])
+        + (["in-sample date: it lies inside the training panel (weights "
+            "early-stopped on later data); Granger directions withheld"]
+           if in_sample else []),
         "caveats": list(CAVEATS)})
 
 
@@ -650,6 +720,11 @@ def _cli(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--closes-csv", type=Path, default=None,
                     help="offline closes (dates x tickers) instead of Yahoo")
     ap.add_argument("--max-epochs", type=int, default=None)
+    ap.add_argument("--protocol", type=Path, default=PROTOCOL_PATH,
+                    help="pre-registered protocol checked by evaluate")
+    ap.add_argument("--root", type=Path, default=DEFAULT_ROOT,
+                    help="checkpoint directory (default "
+                         "backend/data/neural_operator_gp)")
     args = ap.parse_args(argv)
     if not ml_available():
         print(ML_MISSING_REASON, file=sys.stderr)
@@ -662,7 +737,7 @@ def _cli(argv: Optional[Sequence[str]] = None) -> int:
     sym_path = args.symbols_file if args.symbols_file.is_absolute() \
         else BACKEND / args.symbols_file
     symbols = read_symbols_file(sym_path)
-    svc = NeuralOperatorGPService()
+    svc = NeuralOperatorGPService(root=args.root)
     closes = None
     if args.closes_csv is not None:
         closes = svc.load_closes_csv(args.closes_csv)
@@ -671,7 +746,7 @@ def _cli(argv: Optional[Sequence[str]] = None) -> int:
         out = svc.train(symbols, args.as_of, None, args.lookback_days,
                         closes, log=logger.info, max_epochs=args.max_epochs)
     elif args.command == "evaluate":
-        out = svc.evaluate(symbols)
+        out = svc.evaluate(symbols, protocol_path=args.protocol)
     else:
         out = svc.analyze(symbols, None, args.as_of, args.lookback_days,
                           closes)

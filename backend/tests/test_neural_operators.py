@@ -24,7 +24,8 @@ from models.neural_operator_gp.preprocessing import (  # noqa: E402
 from models.neural_operator_gp.spectral import (  # noqa: E402
     ChebyshevGraphFilter, band_energy_shares, chebyshev_apply,
     graph_fourier_basis, gft, igft, spectral_apply, spectral_apply_basis)
-from models.neural_operator_gp.types import NOGPParams  # noqa: E402
+from models.neural_operator_gp.types import (  # noqa: E402
+    NOGPInputError, NOGPParams)
 from models.rough_volatility.proxies import ewma_standardize  # noqa: E402
 
 DT = torch.float64
@@ -727,8 +728,8 @@ def test_20_sgpr_bound_properties():
 from models.neural_operator_gp.layers import (  # noqa: E402
     HGGFNO_Layer, HGGFNOEncoder)
 from models.neural_operator_gp.training import (  # noqa: E402
-    NOGPModel, dataset_tensors, deterministic, fit_ensemble, graph_for,
-    predict, temporal_split)
+    NOGPModel, count_parameters, dataset_tensors, deterministic,
+    fit_ensemble, fit_rbf_ablation, graph_for, predict, temporal_split)
 
 SMALL = dict(window=5, graph_window=40, ewma_burn_in=10, logvol_window=40,
              latent_dim=3,
@@ -831,6 +832,57 @@ def test_23_same_seed_same_weights_bit_for_bit():
     f3 = fit_ensemble(ds, P, max_epochs=2, seeds=[78])
     assert not all(torch.equal(s1[k], f3.models[0].state_dict()[k])
                    for k in s1)
+
+
+def test_sgpr_path_is_reachable_in_training():
+    """N > exact_max_n (or force_sgpr): training initialises the inducing
+    points from TRAINING latents and optimises the Titsias bound."""
+    P = NOGPParams(**{**SMALL, "n_inducing": 12, "exact_max_n": 4})
+    ds = build_dataset(synthetic_closes(160, 7, 31), P)
+    fit = fit_ensemble(ds, P, max_epochs=2, seeds=[5])
+    gp = fit.models[0].gp
+    assert gp.use_sgpr(ds.n_assets) and bool(gp.inducing_ready)
+    assert count_parameters(fit.models[0], n_assets=ds.n_assets) == \
+        count_parameters(fit.models[0])          # inducing points are used
+    X, Y = dataset_tensors(ds)
+    va = torch.as_tensor(np.array(fit.split.val[:8]))
+    with torch.no_grad():
+        m = fit.models[0]
+        z = m.latent(X[va], fit.A_static)
+        bound = gp.log_likelihood(z, Y[va])
+        K, psi = gp.covariance(z)
+        exact = exact_log_likelihood(Y[va], K, psi)
+    assert torch.all(bound <= exact + 1e-9)
+    Pf = NOGPParams(**{**SMALL, "n_inducing": 12, "force_sgpr": True})
+    fitf = fit_ensemble(ds, Pf, max_epochs=1, seeds=[5])
+    assert fitf.models[0].gp.use_sgpr(ds.n_assets)
+    assert bool(fitf.models[0].gp.inducing_ready)
+
+
+def test_parameter_count_and_rbf_audit():
+    P = NOGPParams(**SMALL)
+    ds = build_dataset(synthetic_closes(200, 6, 32), P)
+    fit = fit_ensemble(ds, P, max_epochs=2, seeds=[3])
+    m = fit.models[0]
+    n_ind = m.gp.inducing.numel()
+    assert count_parameters(m, n_assets=6) == count_parameters(m) - n_ind
+    assert fit.n_params() == count_parameters(m) - n_ind
+    rbf = fit_rbf_ablation(fit, ds, max_epochs=2)
+    h = rbf.histories[0]
+    sp = fit.split
+    assert set(h.touched_train) <= set(sp.train.tolist())
+    assert set(h.touched_val) == set(sp.val.tolist())
+    assert not set(h.touched_train + h.touched_val) & set(sp.test.tolist())
+
+
+def test_static_graph_allows_more_assets_than_days():
+    r = np.random.default_rng(40)
+    y = r.standard_normal((20, 30)) + r.standard_normal((20, 1))
+    g = static_graph(y, knn_k=5)
+    assert is_connected(g.adjacency)
+    assert np.linalg.eigvalsh(g.corr_clipped).min() > 0
+    with pytest.raises(NOGPInputError):
+        static_graph(y[:, :5], knn_k=5)            # N < knn_k + 1
 
 
 # ------------------------------------------------ slow: regime change, 8 --

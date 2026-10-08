@@ -152,6 +152,7 @@ class NOGPEODReference:
     model_hash: str
     calibration_status: str = CALIBRATION_STATUS
     granger_status: str = UNAVAILABLE
+    as_of: str = ""                     # the close the reference is frozen at
 
     def __post_init__(self) -> None:
         for n in ("K", "psi", "sigma", "Sigma_raw", "chol_raw", "lam", "U",
@@ -176,8 +177,8 @@ def eod_reference(K: np.ndarray, psi: np.ndarray, sigma: np.ndarray,
                   tickers: Sequence[str],
                   granger_reject: Optional[np.ndarray] = None,
                   band_low: float = 2.0 / 3.0, band_high: float = 4.0 / 3.0,
-                  params_hash: str = "", model_hash: str = ""
-                  ) -> NOGPEODReference:
+                  params_hash: str = "", model_hash: str = "",
+                  as_of: str = "") -> NOGPEODReference:
     r"""Build the frozen reference of date $t$ from the ensemble outputs."""
     K = np.asarray(K, dtype=np.float64)
     psi = np.asarray(psi, dtype=np.float64)
@@ -221,7 +222,7 @@ def eod_reference(K: np.ndarray, psi: np.ndarray, sigma: np.ndarray,
         effective_rank=er, mean_implied_corr=float(R[off].mean()),
         asset_values=assets, band_low=float(band_low),
         band_high=float(band_high), params_hash=params_hash,
-        model_hash=model_hash, granger_status=g_status)
+        model_hash=model_hash, granger_status=g_status, as_of=str(as_of))
 
 
 # ---------------------------------------------------------- feature vector --
@@ -453,10 +454,21 @@ def overnight_share(prev_close: np.ndarray, session_open: np.ndarray,
         return np.where(den > 0, num / den, np.nan)
 
 
-def check_calibration_window(session_dates: Sequence[str],
-                             snapshot_date: str) -> None:
-    """Calibration sessions must be strictly before the snapshot date."""
-    if any(str(d) >= str(snapshot_date) for d in session_dates):
+def _session_day(x: Any) -> Any:
+    """Calendar day of a date, a timestamp or an ISO string (any type)."""
+    import pandas as pd
+    return pd.Timestamp(x).normalize()
+
+
+def check_calibration_window(session_dates: Sequence[Any],
+                             snapshot_date: Any) -> None:
+    """Calibration sessions must be on days strictly before the snapshot.
+
+    Both sides are reduced to calendar days, so a bar timestamp such as
+    ``2026-10-08 10:33`` excludes the whole 2026-10-08 session.
+    """
+    day = _session_day(snapshot_date)
+    if any(_session_day(d) >= day for d in session_dates):
         raise NOGPInputError("calibration sessions must precede the "
                              "snapshot date (anti look-ahead)")
 
@@ -478,9 +490,19 @@ class NOGPIntradaySnapshot:
 
 def intraday_snapshot(ref: NOGPEODReference, bar_close: np.ndarray,
                       prev_close: np.ndarray, V_k: float,
-                      omega: np.ndarray, bar: int = -1
-                      ) -> NOGPIntradaySnapshot:
-    r"""$d^2_k$, its $\chi^2_N$ p-value and the low-frequency share."""
+                      omega: np.ndarray, bar: int = -1,
+                      snapshot_time: Any = None) -> NOGPIntradaySnapshot:
+    r"""$d^2_k$, its $\chi^2_N$ p-value and the low-frequency share.
+
+    With ``snapshot_time`` the reference must be frozen at a close of an
+    earlier day (``ref.as_of`` < the snapshot's calendar day).
+    """
+    if snapshot_time is not None:
+        if not ref.as_of:
+            raise NOGPInputError("the reference has no as_of date")
+        if _session_day(ref.as_of) >= _session_day(snapshot_time):
+            raise NOGPInputError("the EOD reference must be frozen before "
+                                 "the snapshot's session")
     c = np.asarray(bar_close, dtype=np.float64)
     c0 = np.asarray(prev_close, dtype=np.float64)
     w = np.asarray(omega, dtype=np.float64)

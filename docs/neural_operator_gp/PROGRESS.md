@@ -93,3 +93,8 @@
     - Over 20 seeds the plug-in rejects at 1 % in 15 % of the seeds at k < K: KS with n = 3000 detects 2–4 % errors in D. It rejects in 0 % at k = K, and in 5 % with the true parameters.
     - Scalar ω vs per-asset ω cannot be told apart through the global χ² p-value (the mean of d² is preserved: KS p 0.03–0.69), so no assertion is made on it.
   - **[decision] Test 30 without torch.** An import hook raises ModuleNotFoundError on torch/gpytorch, which is the state of an install without the extra. The literal `sys.modules['torch'] = None` breaks `from scipy.stats import chi2` (scipy 1.18.1, array-API helpers) and hence `import server` (via `ripser`), before any nogp code.
+- 2026-10-08 Phase 6 (in progress):
+  - **§6 vectorisation.** The MP baseline is clipped over the batch of dates (`mp_clip_batched`, equal to `clip_correlation_mp` within 1e-12, tested); the wild bootstrap runs over all B replicates at once; the analysis history uses a batched `eigh`. No Python loop over dates, pairs or replicates remains.
+  - **Benchmarks.** `tests/test_neural_operator_gp_benchmark.py`, slow, on a SYNTHETIC 107-asset universe.
+  - **Docs.** NOTES §4–§6, §8 and the CLAUDE.md section are drafted.
+  - **Real data.** Yahoo is still denied by the network policy (proxy 403 on query1/query2.finance.yahoo.com).

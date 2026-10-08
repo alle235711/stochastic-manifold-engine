@@ -92,7 +92,7 @@ $$\hat x_{i,v}(t)=\rho_{\theta_2}\Big(t,\sum_{(i,u,t',x_{i,u}(t'))\in S^i_v(t)}w
 - Interventional curves use fresh noise draws (common random numbers); that notebook does no abduction.
 
 ### 1.7 Mapping of the exported graph onto Orca (§3.10 c)
-Completed in §6 after Phase 4.
+See §6.
 
 ## 2. Specification decisions (user-approved, 2026-10-08)
 
@@ -125,3 +125,74 @@ $$D_k=\mathrm{diag}\big(\hat\omega_i+(1-\hat\omega_i)\,V^{intra}_k\big).$$
 - gpytorch was then installed with a `torch==2.14.1+cpu` constraint.
 
 **Incident, fixed.** On the first attempt the CPU wheel failed, and the following `pip install gpytorch` resolved torch from PyPI, pulling torch 2.14.1+cu130 with the nvidia-* / CUDA stack. That stack was uninstalled immediately, together with gpytorch and linear_operator, and the pip cache was purged. The final environment has no `nvidia-*`, `cuda-*` or `triton` package (verified with `pip freeze`).
+
+
+## 4. Formalism (spec §3, as implemented)
+
+Notation: $N$ assets, trading days $t$, float64 throughout.
+
+**4.1 Data.** $r_{i,t}=\ln(P_{i,t}/P_{i,t-1})$; $y_{i,t}=r_{i,t}/\hat\sigma_{i,t-1}$ with the EWMA ($\lambda=0.94$, 20-day seed) of `ewma_standardize`, reproduced bit for bit and vectorised over assets. Node input $X_{i,t}\in\mathbb R^{2\times P}$, $P=21$: $y_{i,t-\ell}$ and $\ln\hat\sigma_{i,t-\ell}$, the latter standardised by its causal rolling mean and sd over 252 days ending at $t$. Target $y_{\cdot,t+1}$.
+
+**4.2 Static graph.** On the 252 rows strictly before the first training sample: $\hat\rho$ → MP clip ($q=N/W$) → $d_{ij}=\sqrt{2(1-\rho_{ij})}$ → kNN ($k=5$, symmetric union) ∪ Kruskal MST → $w_{ij}=\exp(-d_{ij}^2/\tau^2)$, $\tau=\mathrm{median}_{\text{edges}}d$. Connectedness is asserted.
+
+**4.3 Hybrid Laplacian.** $e_i(t)=\phi(X_{i,t})\in\mathbb R^8$, $\tilde A_{ij}=\mathrm{softplus}(\langle e_i,e_j\rangle/\sqrt8)$ for $i\ne j$, $\tilde A_{ii}=0$; $A(t)=A_s+\gamma\tilde A(t)$, $\gamma=\mathrm{softplus}(\gamma_{raw})$; $L(t)=I-D^{-1/2}AD^{-1/2}$ with the normalisation by the exactly symmetric outer product $D^{-1/2}\mathbf 1\mathbf 1^\top D^{-1/2}$. Then $L$ is symmetric with spectrum in $[0,2]$, $\lambda_1=0$ with eigenvector $\propto D^{1/2}\mathbf 1$, and $\gamma=0\Rightarrow L=L_s$ exactly. $\gamma_0=\overline{\deg}(A_s)/((N-1)\ln2)$ (PROGRESS, Phase 3).
+
+**4.4 Filter.** $W(\lambda)=\sum_{k=0}^6\Theta_kT_k(\lambda-1)$. Training: $T_0X=X$, $T_1X=(L-I)X$, $T_{k+1}X=2(L-I)T_kX-T_{k-1}X$, $Y=\sum_kT_kX\,\Theta_k^\top$ (matrix–feature products only). Analysis: $L=U\Lambda U^\top$ (`eigh`, no gradient), $\hat Y_m=W(\lambda_m)\hat X_m$. The two coincide (test 9) and the spectral form is invariant to rotations inside degenerate eigenspaces (test 10). Bands: low $[0,\frac23)$, mid $[\frac23,\frac43)$, high $[\frac43,2]$.
+
+**4.5 Encoder.** Lift (MLP on the flattened window, 32 channels) → 2 layers $X^{(l+1)}=\mathrm{GELU}(X^{(l)}W_{loc}+\mathcal K_{L(t)}(X^{(l)})+b)$ on the same $L(t)$ → $z_i(t)\in\mathbb R^4$. Permutation equivariant (test 11).
+
+**4.6 Kernel.** With $S=\frac12(\Sigma(z)+\Sigma(z'))$,
+$$k(z,z')=\sigma(z)\sigma(z')|\Sigma(z)|^{1/4}|\Sigma(z')|^{1/4}|S|^{-1/2}\exp\big(-(z-z')^\top S^{-1}(z-z')\big),$$
+computed as $\sigma\sigma'\exp(\frac14\ln|\Sigma|+\frac14\ln|\Sigma'|-\frac12\ln|S|-q)$ with batched Cholesky of $S$ (unrolled over $d$), in row chunks sized by `max_bytes`; the diagonal is exactly $\sigma(z)^2$. $\Sigma(z)=L_\Sigma L_\Sigma^\top+10^{-6}I$, raw MLP output bounded by $10\tanh(\cdot/10)$ (§2.1), diagonal `softplus`; $\sigma(z)=\mathrm{softplus}(h(z))+10^{-6}$. The last layers start at zero, so training starts from a stationary RBF kernel ($\Sigma=2\ell_0^2I$). With $\Sigma\equiv2\ell^2I$ it equals $\sigma^2$·`RBFKernel(ℓ)` (test 14, $4\cdot10^{-16}$).
+
+**4.7 GP.** $y_{\cdot,t+1}\mid Z_t\sim\mathcal N(0,K_t+\mathrm{diag}\,\psi_t)$, $\psi=\mathrm{softplus}(q(z))+10^{-4}$. Exact path ($N\le512$): gpytorch `MultivariateNormal.log_prob` with `max_cholesky_size(10**6)` and `fast_computations(False, False, False)`. SGPR: $\log\mathcal N(y\mid0,Q+D)-\frac12\sum_i(K_{ii}-Q_{ii})/\psi_i$, $Q=K_{nu}K_{uu}^{-1}K_{un}$, via Woodbury, $M=64$ shared inducing points (test 20: bound ≤ exact; equality when inducing = inputs; monotone under nesting).
+
+**4.8 Training.** 60/20/20 split with embargo $P$ between blocks; loss $-\frac1{B_tN}\sum\log p$, $B_t=32$; Adam (lr $10^{-3}$, wd $10^{-4}$); ≤ 200 epochs, patience 20 on mean validation LL, best weights restored; 5 seeds, $\bar K=\frac15\sum_sK^{(s)}$, $\bar\psi$ likewise; `torch.manual_seed` and `use_deterministic_algorithms(True)` (test 23, bit for bit). The indices read by training and early stopping are recorded and tested to avoid the test block (test 22).
+
+**4.9 Evaluation.** On the test block only: mean predictive LL of $y_{\cdot,t+1}$ and realised variance of the GMV portfolio $w\propto(\Sigma^{raw})^{-1}\mathbf 1$, $\Sigma^{raw}=S(\bar K+\bar D)S$, $S=\mathrm{diag}(\hat\sigma)$, on raw returns. Comparators: RBF head on the same latent; linear latent; 252-day Ledoit–Wolf to constant correlation (analytic, numpy, test 25); MP clip; identity. Best baseline per metric chosen on the validation block. Paired per-date differences, Newey–West (lag 5), one-sided t and p. Pre-registered in `EVAL_PROTOCOL.json`.
+
+**4.10 Directions.** (a) Latent Granger on the test block: for every ordered pair, OLS of $y_{i,t+1}$ on $[1,z_i(t),z_i(t-1),\bar y_{\cdot,t}]$ vs the same plus $z_j(t),z_j(t-1)$; HAC Wald; BH at $q=0.10$ over $N(N-1)$; batched, no loop over pairs. Null calibration by pooled wild bootstrap (§5). (b) $I_{j\to i}=\|\partial z_i/\partial X_j\|_F$ with `jacrev` + `vmap`, mean over the test block (test 27). (c) Export of `{source, target, lag, max_lag, q_value, effect_size, attribution, kind}`.
+
+**4.11 Adapter.** EOD reference and nogp.v1 vector (spec §3.11); intraday snapshot by the approved model of §2.2 with $D_k=1-(1-V_k)(1-\hat\omega)$ (algebraically $\hat\omega+(1-\hat\omega)V_k$, written so that $V_K=1$ gives $D=1$ exactly).
+
+## 5. Implementation decisions and deviations from §3
+
+The full log, with numbers, is in PROGRESS.md (lines **[decision]**). The main ones:
+
+1. **Data loading** — one `fetch_ohlcv` per symbol, then `align_closes(0.90)`, instead of `fetch_aligned_closes` + `align_closes`: `fetch_aligned_closes` intersects dates with `dropna(how="any")` before the coverage rule, against the CLAUDE.md rule.
+2. **Granger p-values** — wild bootstrap under the null (Rademacher multipliers on restricted residuals, fixed design, $B=20$, pooled over the $N(N-1)$ pairs), asymptotic $\chi^2$ reported alongside. In the real test-block geometry ($T\approx190$, 18 regressors, 8 restrictions) the $\chi^2$ reference rejects 24 % of true nulls at 5 % and 4 % at 0.1 %; the bootstrap has size 0.053 (SE 0.004).
+3. **ln σ̂ standardisation** — rolling 252 days (causal), not expanding from the download start; cumulative sums centred on the first window (no rounding leak from the future).
+4. **γ initialisation** — balanced degrees (0.01 froze γ through the softplus slope).
+5. **ω̂ estimator** — each (asset, component) winsorised at its own 99.5 % quantile (a pooled cap biased ω̂ downward for large overnight shares).
+6. **Checkpoint** — keyed by the sorted *requested* symbols and the params hash; stores the frozen training panel, which `evaluate` reads (Yahoo re-adjusts past closes after dividends).
+7. **Test 26** — generator with exactly known pairwise nulls (VAR(1) on $(z,y)$); test 28 split into model claim and plug-in; test 30 with an import hook instead of `sys.modules['torch']=None` (with scipy 1.18.1 the latter breaks `from scipy.stats import chi2`, so no backend module importing scipy.stats can load); tests 8 and 24 with the §3.8 budget.
+8. **Ordering** — test 24 implemented in Phase 4 (it needs Ledoit–Wolf).
+
+## 6. The exported graph and Orca
+
+**What is exported.** A list of directed edges `source → target` (BH discoveries of the latent Granger test on the test block), each with `lag` = 1 (the earliest lag at which the source enters), `max_lag` = 2, `q_value`, `effect_size` (partial $R^2$), `attribution` (mean $\|\partial z_t/\partial X_s\|_F$) and `kind = "granger_predictive_direction"`. It is a time-ordered *hypothetical parent graph*: cycles are allowed, and parents are read strictly before the child's date.
+
+**How it maps onto Orca (§1).** Orca takes the graph $G$ as given and learns, per node $v$, a mechanism $F_v(H_v(t),N_v(t),t)$ on the parents' history read strictly before $t$. The exported edges can be used directly as $\mathrm{pa}(v)$ (each asset is a node, plus the implicit self-loop that our restricted regression already contains), and the time ordering of the Granger regressors matches Orca's temporal-priority principle. Orca's deep-set operator would then replace our linear lag regressions as $F_v$.
+
+**What is missing for a real SCM** (none of it is implemented, and nothing here is labelled causal):
+- *Causal sufficiency.* The graph is from pairwise predictive tests with only a market factor as control. Common drivers outside the universe (rates, macro news, sectors not in $z$) are not controlled; with small $N$ a market factor that contains $1/N$ of each parent makes every other source "predictive" (PROGRESS, Phase 4).
+- *Mechanisms.* No $F_v$ is learned; the GP models a conditional covariance, not a structural equation.
+- *Exogenous noise.* No noise model, no abduction (additive residuals or the OT coupling of Orca's appendix B).
+- *Interventions.* There is no `do()` and no interventional or counterfactual query; under the physical measure the data contain no interventions on prices.
+- *Invariance.* Orca needs mechanisms that stay invariant under intervention; market mechanisms are non-stationary (that is precisely what Σ(z) models).
+- *Graph validity.* Orca's guarantees assume a correct graph; ours is the output of a multiple-testing procedure with FDR 10 %.
+
+## 8. Caveats (also in the API payload)
+
+1. **Overfitting.** The parameter count is large relative to the data; the ratio of parameters to observations (T·N) is reported by training and by the API.
+2. **Gaussian tails.** The Gaussian likelihood understates heavy tails, so Mahalanobis p-values are optimistic in the tails.
+3. **Identifiability.** The latent $z$ is not identifiable (rotations, reparametrisations); its coordinates must not be interpreted, and Granger runs on the seed-0 latent only.
+4. **Not causality.** Granger directions are predictive, not causal; the Orca SCM is not implemented (§6). The market factor controls confounding only in part, and its $1/N$ share of each parent creates spurious pairwise predictability when $N$ is small.
+5. **Single split.** One pre-registered train/validation/test split.
+6. **Physical measure.** Descriptive analysis under P, not a trading signal: in this repository eleven backtests of signal families were noise or non-alpha.
+7. **Intraday.** For bars before the close, the correlation of the partial return is assumed equal to the close-to-close correlation. With $\hat\omega$ and $V_k$ estimated on 600 past sessions, KS with $n=3000$ detects the plug-in error at bars $k<K$ in 15 % of seeds (0 % at $k=K$). A scalar ω and per-asset ω give indistinguishable global p-values, because the mean of $d^2$ is preserved.
+8. **Granger in small samples.** The HAC Wald is calibrated by bootstrap, not by $\chi^2$. The bootstrap reproduces heteroskedasticity, but not serial dependence of the errors under the null.
+9. **Negative control of Σ(x).** On stationary data the learned lengthscale field is not constant (CV 0.06–0.43) and in 2-D it loses predictive density against RBF (test 18, "non raggiunto"). A non-constant Σ(z) on real data is therefore not, by itself, evidence of non-stationarity.
+
+## 10. References
+Paciorek & Schervish (2006), Environmetrics 17; Gibbs (1997), PhD thesis; Titsias (2009), AISTATS; Bauer, van der Wilk & Rasmussen (2016), NeurIPS; Defferrard, Bresson & Vandergheynst (2016), NeurIPS; Hammond, Vandergheynst & Gribonval (2011), ACHA; Li et al. (2021), ICLR; Chung (1997), *Spectral Graph Theory*; Ledoit & Wolf (2004), J. Portfolio Manag.; Benjamini & Hochberg (1995), JRSS-B; Newey & West (1987), Econometrica; Engle & Colacito (2006), JBES; Gardner et al. (2018), NeurIPS; Davidson & Flachaire (2008), J. Econometrics (wild bootstrap); Großmann, Selby & Vollmer (2026), arXiv:2607.27867.

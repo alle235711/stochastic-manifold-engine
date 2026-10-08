@@ -141,20 +141,21 @@ def granger_latent(y_next: np.ndarray, z: np.ndarray, market: np.ndarray,
     wald = np.empty(n_pairs)
     wald_b = np.empty((B, n_pairs))
     ssr_f = np.empty(n_pairs)
-    per_pair = 8 * (T * k_f * 3 + k_f * k_f * (hac_lag + 4))
+    per_pair = 8 * (B + 1) * (T * k_f * 3 + k_f * k_f * (hac_lag + 4))
     chunk = max(1, int(max_bytes // per_pair))
     Zs = np.swapaxes(Z, 0, 1)                                 # (N, T, pd)
 
     def wald_of(Xf: np.ndarray, XtXi: np.ndarray, yt: np.ndarray
                 ) -> tuple:
-        beta = np.einsum("cij,cj->ci", XtXi,
-                         np.einsum("cti,ct->ci", Xf, yt))
-        e = yt - np.einsum("cti,ci->ct", Xf, beta)
+        """HAC Wald of the u-block for responses yt (..., c, T)."""
+        beta = np.einsum("cij,...cj->...ci", XtXi,
+                         np.einsum("cti,...ct->...ci", Xf, yt))
+        e = yt - np.einsum("cti,...ci->...ct", Xf, beta)
         meat = _hac_meat(Xf * e[..., None], hac_lag)
         V = XtXi @ meat @ XtXi
-        Vu = V[:, k_r:, k_r:]
-        bu = beta[:, k_r:]
-        w = np.einsum("ci,ci->c", bu,
+        Vu = V[..., k_r:, k_r:]
+        bu = beta[..., k_r:]
+        w = np.einsum("...i,...i->...", bu,
                       np.linalg.solve(Vu, bu[..., None])[..., 0])
         return w, (e * e).sum(-1)
 
@@ -163,9 +164,9 @@ def granger_latent(y_next: np.ndarray, z: np.ndarray, market: np.ndarray,
         Xf = np.concatenate([R[ti], Zs[sj]], axis=-1)         # (c, T, kf)
         XtXi = np.linalg.inv(np.einsum("cti,ctj->cij", Xf, Xf))
         wald[a:a + chunk], ssr_f[a:a + chunk] = wald_of(Xf, XtXi, yi[ti])
-        for b in range(B):                       # same design, null y*
-            wald_b[b, a:a + chunk] = wald_of(Xf, XtXi,
-                                             e_r[ti] * eta[b, ti])[0]
+        if B > 0:                    # all replicates at once, same design
+            wald_b[:, a:a + chunk] = wald_of(Xf, XtXi,
+                                             e_r[ti] * eta[:, ti])[0]
     p_asym = chi2.sf(wald, k_u)
     if B > 0:
         null = np.sort(wald_b.ravel())

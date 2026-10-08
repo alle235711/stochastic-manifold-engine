@@ -891,7 +891,8 @@ from models.neural_operator_gp.directions import (  # noqa: E402
     benjamini_hochberg, export_edges, granger_latent, operator_attribution)
 from models.neural_operator_gp.evaluation import (  # noqa: E402
     baseline_correlations, gaussian_loglik, gmv_weights,
-    ledoit_wolf_constant_correlation, newey_west_se)
+    ledoit_wolf_constant_correlation, mp_clip_batched, newey_west_se,
+    sample_correlation)
 
 
 def lw_reference(X):
@@ -959,6 +960,15 @@ def test_25_ledoit_wolf_constant_correlation():
         assert np.allclose(np.diagonal(b[name], axis1=1, axis2=2), 1.0)
         assert np.linalg.eigvalsh(b[name]).min() >= -1e-12
     assert any(0 < d < 1 for d in deltas)
+    # batched MP clip == the per-matrix models.metric_graph reference
+    from models.metric_graph.graph import clip_correlation_mp
+    Wb = rng.standard_normal((4, 120, 9)) @ rng.uniform(0, 1, (9, 9))
+    Rb = sample_correlation(Wb)
+    mpb = mp_clip_batched(Rb, 9 / 120)
+    for k in range(4):
+        assert np.allclose(Rb[k], np.corrcoef(Wb[k].T), rtol=0, atol=1e-14)
+        ref_k = clip_correlation_mp(np.corrcoef(Wb[k].T), 9 / 120)[0]
+        assert np.allclose(mpb[k], ref_k, rtol=0, atol=1e-12)
 
 
 def _granger_data(N, T, parents, beta, seed, d=2, p=2):

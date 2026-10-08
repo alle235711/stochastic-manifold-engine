@@ -465,8 +465,7 @@ def _eod(models: Sequence[Any], graph: Any, ds: Any, params: NOGPParams,
          rows: np.ndarray, granger_reject: Optional[np.ndarray],
          model_hash: str) -> Tuple[Any, Dict[str, Any]]:
     import torch
-    from models.neural_operator_gp.features import (band_shares_np,
-                                                    eod_reference)
+    from models.neural_operator_gp.features import eod_reference
     from models.neural_operator_gp.graph import normalized_laplacian_np
     from models.neural_operator_gp.training import predict
     X = torch.tensor(np.array(ds.X[rows]), dtype=torch.float64)
@@ -479,15 +478,16 @@ def _eod(models: Sequence[Any], graph: Any, ds: Any, params: NOGPParams,
                         ds.y[t_last], ds.tickers, granger_reject,
                         params.band_low, params.band_high,
                         params.params_hash(), model_hash)
-    lam = np.linalg.eigvalsh(normalized_laplacian_np(out["A"]))
-    gaps = lam[:, 1]
-    lows = []
-    for k, r in enumerate(rows):
-        lk, Uk = np.linalg.eigh(normalized_laplacian_np(out["A"][k]))
-        lows.append(band_shares_np(lk, Uk, ds.y[int(ds.sample_index[r])],
-                                   params.band_low, params.band_high)[0])
-    hist = {"dates": [ds.dates[int(ds.sample_index[r])] for r in rows],
-            "spectral_gap": gaps, "low_freq_share": np.array(lows)}
+    # history: batched eigh over the dates (analysis only, no gradient)
+    lam, U = np.linalg.eigh(normalized_laplacian_np(out["A"]))
+    yt = ds.y[ds.sample_index[rows]]                          # (n, N)
+    e = np.einsum("ni,nik->nk", yt, U) ** 2
+    tot = e.sum(-1)
+    low = np.where(lam < params.band_low, e, 0.0).sum(-1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        low_share = np.where(tot > 0, low / tot, np.nan)
+    hist = {"dates": [ds.dates[int(t)] for t in ds.sample_index[rows]],
+            "spectral_gap": lam[:, 1], "low_freq_share": low_share}
     return ref, hist
 
 

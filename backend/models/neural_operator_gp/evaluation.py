@@ -25,7 +25,8 @@ EWMA-standardised return):
   /\hat\gamma$, implemented below in numpy and applied to the window
   standardised to unit (1/T) variance;
 * the sample correlation cleaned by Marchenko–Pastur
-  (``clip_correlation_mp``, $q=N/W$);
+  (``clip_correlation_mp`` of ``models.metric_graph.graph``, $q=N/W$,
+  replicated over a batch of dates by ``mp_clip_batched``);
 * the identity.
 
 Test: paired per-date differences against the best baseline,
@@ -41,7 +42,6 @@ from typing import Any, Dict, Tuple
 import numpy as np
 from scipy.stats import norm
 
-from models.metric_graph.graph import clip_correlation_mp
 
 from .types import MIB, NOGPInputError, NOGPNumericalError
 
@@ -147,6 +147,49 @@ def _standardize_window(W: np.ndarray) -> np.ndarray:
     return Wc / sd
 
 
+def sample_correlation(W: np.ndarray) -> np.ndarray:
+    """Sample correlations of a batch of (..., T, N) windows."""
+    X = W - W.mean(axis=-2, keepdims=True)
+    C = np.einsum("...ti,...tj->...ij", X, X) / (W.shape[-2] - 1)
+    d = np.sqrt(np.diagonal(C, axis1=-2, axis2=-1))
+    R = C / (d[..., :, None] * d[..., None, :])
+    return np.clip(R, -1.0, 1.0)
+
+
+def mp_clip_batched(corr: np.ndarray, q: float,
+                    exclude_top_frac: float = 0.08, floor: float = 0.05
+                    ) -> np.ndarray:
+    r"""``models.metric_graph.graph.clip_correlation_mp`` over a batch.
+
+    The same steps, vectorised over the leading axes: bulk variance
+    $\sigma^2$ = mean of the eigenvalues below the top
+    $\max(1,\mathrm{round}(0.08N))$, floored at 0.05; $\lambda_+=\sigma^2
+    (1+\sqrt q)^2$; eigenvalues $\le\lambda_+$ replaced by their mean
+    (trace preserved); symmetrised, rescaled to unit diagonal, clipped to
+    $[-1,1]$. Equality with the per-matrix reference is tested.
+    """
+    w, V = np.linalg.eigh(np.asarray(corr, dtype=np.float64))
+    n = w.shape[-1]
+    skip = max(1, int(round(n * exclude_top_frac)))
+    desc = w[..., ::-1]
+    sig2 = desc[..., skip:].mean(-1) if n > skip else np.ones(w.shape[:-1])
+    sig2 = np.maximum(sig2, floor)
+    lam_plus = sig2 * (1.0 + np.sqrt(q)) ** 2
+    bulk = w <= lam_plus[..., None]
+    cnt = bulk.sum(-1)
+    mean_b = np.where(cnt > 0, np.where(bulk, w, 0.0).sum(-1)
+                      / np.maximum(cnt, 1), 0.0)
+    wc = np.where(bulk, mean_b[..., None], w)
+    C = (V * wc[..., None, :]) @ np.swapaxes(V, -1, -2)
+    C = 0.5 * (C + np.swapaxes(C, -1, -2))
+    d = np.sqrt(np.clip(np.diagonal(C, axis1=-2, axis2=-1), 1e-12, None))
+    C = C / (d[..., :, None] * d[..., None, :])
+    C = np.clip(C, -1.0, 1.0)
+    idx = np.arange(n)
+    C[..., idx, idx] = 1.0
+    return C
+
+
 def baseline_correlations(y: np.ndarray, t_index: np.ndarray,
                           window: int = 252, max_bytes: int = 256 * MIB
                           ) -> Dict[str, np.ndarray]:
@@ -176,9 +219,7 @@ def baseline_correlations(y: np.ndarray, t_index: np.ndarray,
         sh, dl = ledoit_wolf_constant_correlation(Z)
         lw[a:a + chunk] = sh
         deltas[a:a + chunk] = dl
-        for k in range(sel.size):                              # chunk loop
-            corr = np.corrcoef(Wd[k].T)
-            mp[a + k] = clip_correlation_mp(corr, N / window)[0]
+        mp[a:a + chunk] = mp_clip_batched(sample_correlation(Wd), N / window)
     eye = np.broadcast_to(np.eye(N), (idx.size, N, N)).copy()
     return {"ledoit_wolf": lw, "marchenko_pastur": mp, "identity": eye,
             "lw_delta": deltas}

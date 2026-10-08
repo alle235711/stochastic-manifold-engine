@@ -48,9 +48,11 @@ import torch
 from gpytorch.kernels import Kernel
 from torch import nn
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 
 from .graph import inverse_softplus
-from .types import MIB, NOGPNumericalError, NOGPParamError
+from .types import (MIB, NOGPNumericalError, NOGPParamError,
+                    NOGPResourceError)
 
 FieldFn = Callable[[torch.Tensor], Tuple[torch.Tensor, torch.Tensor]]
 
@@ -120,7 +122,10 @@ def paciorek_matrix(z1: torch.Tensor, z2: torch.Tensor,
 
     ``Sig*`` are (..., n|m, d, d) SPD matrices, ``s*`` (..., n|m) positive
     amplitudes. Row chunks keep the per-chunk working set below
-    ``max_bytes``.
+    ``max_bytes``. Under autograd the intermediates of every chunk would
+    stay saved until backward; when their total exceeds ``max_bytes``
+    each chunk is wrapped in ``torch.utils.checkpoint`` (recomputed in
+    backward), so only the chunk outputs are kept.
     """
     d = z1.shape[-1]
     n, m = z1.shape[-2], z2.shape[-2]
@@ -129,22 +134,43 @@ def paciorek_matrix(z1: torch.Tensor, z2: torch.Tensor,
     ld1 = spd_logdet(Sig1)
     ld2 = spd_logdet(Sig2)
     amp2 = s2.unsqueeze(-2)
-    # working tensors per row: S entries, factor, rhs, solve, autograd
+    # tensors per row: S entries, factor, rhs, solve (also what autograd
+    # saves per row: about 3d^2 + 6d + 24 arrays of (nb, m) float64)
     per_row = nb * m * 8 * (3 * d * d + 6 * d + 24)
-    rows = max(1, int(max_bytes // max(per_row, 1)))
-    out = []
-    for a in range(0, n, rows):
-        b = min(n, a + rows)
-        S1 = Sig1[..., a:b, None, :, :]
-        S2 = Sig2[..., None, :, :, :]
-        r = z1[..., a:b, None, :] - z2[..., None, :, :]
+    if per_row > max_bytes:
+        raise NOGPResourceError(
+            f"one kernel row needs {per_row / MIB:.1f} MiB, above "
+            f"max_bytes = {max_bytes / MIB:.1f} MiB")
+    grad = torch.is_grad_enabled() and any(
+        t.requires_grad for t in (z1, z2, Sig1, Sig2, s1, s2))
+    recompute = grad and n * per_row > max_bytes
+    # with recomputation a chunk's forward and its backward coexist, so a
+    # chunk gets half of the budget
+    rows = max(1, int(max_bytes // (per_row * (2 if recompute else 1))))
+
+    def block(a: int, b: int, z1c: torch.Tensor, S1c: torch.Tensor,
+              ld1c: torch.Tensor, s1c: torch.Tensor, z2_: torch.Tensor,
+              Sig2_: torch.Tensor, ld2_: torch.Tensor,
+              amp2_: torch.Tensor) -> torch.Tensor:
+        S1 = S1c[..., :, None, :, :]
+        S2 = Sig2_[..., None, :, :, :]
+        r = z1c[..., :, None, :] - z2_[..., None, :, :]
         Lf = small_cholesky(lambda i, j: 0.5 * (S1[..., i, j] + S2[..., i, j]),
                             d)
         ldS, q = _logdet_and_solve(Lf, [r[..., i] for i in range(d)], d)
-        expo = (0.25 * ld1[..., a:b, None] + 0.25 * ld2[..., None, :]
+        expo = (0.25 * ld1c[..., :, None] + 0.25 * ld2_[..., None, :]
                 - 0.5 * ldS - q)
-        amp = s1[..., a:b, None] * amp2
-        out.append(amp * torch.exp(expo))
+        return s1c[..., :, None] * amp2_ * torch.exp(expo)
+
+    out = []
+    for a in range(0, n, rows):
+        b = min(n, a + rows)
+        args = (a, b, z1[..., a:b, :], Sig1[..., a:b, :, :], ld1[..., a:b],
+                s1[..., a:b], z2, Sig2, ld2, amp2)
+        if recompute:
+            out.append(checkpoint(block, *args, use_reentrant=False))
+        else:
+            out.append(block(*args))
     K = torch.cat(out, dim=-2) if len(out) > 1 else out[0]
     if not torch.isfinite(K).all():
         raise NOGPNumericalError("non-finite Paciorek kernel entries "

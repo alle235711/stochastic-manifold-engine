@@ -43,7 +43,7 @@ def _plan(symbols: List[str]) -> Dict[str, Any]:
 async def neural_operator_gp_analysis(
     ticker: str = Query("SPY"),
     symbols: Optional[str] = Query(None),
-    lookback_days: int = Query(504, ge=300, le=1260),
+    lookback_days: int = Query(504, ge=504, le=1260),
     as_of_date: Optional[str] = Query(None, pattern=DATE_PATTERN),
 ):
     """Spectrum, covariance summary and nogp.v1 features from a checkpoint."""
@@ -70,7 +70,8 @@ async def neural_operator_gp_analysis(
                 closes = await asyncio.to_thread(
                     _SERVICE.load_closes, trained, int(lookback_days),
                     as_of_date)
-                _DATA_CACHE.set(data_key, closes)
+                if set(trained) <= set(closes.columns):   # complete only
+                    _DATA_CACHE.set(data_key, closes)
             result = await asyncio.to_thread(
                 _SERVICE.analyze, basket, None, as_of_date,
                 int(lookback_days), closes, sym)

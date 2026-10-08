@@ -118,3 +118,37 @@
       - a minimum of 6 symbols = knn_k + 1 (service and route);
       - `n_params` leaves out the unused inducing points on the exact path.
   - **CLI.** `--protocol` and `--root` options added.
+  - **Adversarial review, complete result:** 30 findings, 10 of them the ones already fixed above (verified as fixed); the other 20 confirmed by the verifiers and fixed here.
+    - **Memory.**
+      - `operator_attribution` ran at about 17× its budget (+4.3 GB at N = 107). Model parameters with `requires_grad` made `jacrev` keep the batched graph. They are now frozen during attribution (and restored), with `jacrev(chunk_size)` and the working set calibrated at 24 (N, N) arrays per cotangent: +169 MB at 256 MiB.
+      - The Paciorek kernel under autograd ignored `max_bytes`. Its chunks are now recomputed in backward (`torch.utils.checkpoint`) when the saved tensors exceed the budget, each chunk taking half of it. Values are bitwise identical. Full step at N = 107: +29 % time, 449 → 319 MB; at N = 256: 2308 → 617 MB.
+      - SGPR initialisation encodes ≤ batch_dates training dates.
+      - Ledoit–Wolf uses moment matrices, O(N²) per date instead of (T, N, N).
+      - `NOGPResourceError` is raised when one unit exceeds `max_bytes`.
+    - **Guards.**
+      - `--max-epochs` is part of the params, so it changes the hash and the key: a short run cannot spend the evaluation.
+      - The route caches only complete downloads.
+      - `analyze` aligns only the trained columns.
+      - The minimum analysis lookback is 504, so the EWMA seed weighs < 1e-4.
+      - The protocol also checks `lookback_trading_days` and `symbols_sha256`, and allows one evaluation per protocol file.
+      - The CLI accepts `--symbols`, and the hint names the right command for custom baskets.
+    - **Tests.**
+      - Autouse global seed: tests 13, 14, 16 and 18 no longer depend on test order. **Test 18 rerun**, numbers below.
+      - Test 13: gradient w.r.t. L on the degenerate cycle (an `eigh` path would give NaN).
+      - Test 9: W(λ) against `numpy.polynomial.chebyshev.chebval` at λ − 1.
+      - Test 7: Ã against softplus(⟨e_i, e_j⟩/√d_e), and A = A_s + γÃ.
+      - Test 12: band boundaries on a known spectrum, for the torch and the numpy implementations.
+      - NW at lag 5 against the explicit double sum; signs of `compare`.
+      - Test 22: also an audit of the DATA read (fingerprints of the target rows), not only of the indices.
+      - Test 24: Δ > 3 HAC SE (spec §5).
+      - Service tests: no longer order-dependent (an `evaluated` fixture); a guards test on its own checkpoint.
+  - **Test 8: non raggiunto** with HAC lag P − 1 = 20, which is what overlapping 21-day windows call for (lag 5 underestimated the SE).
+    - Trained model: Δλ₂ = 0.0363, SE 0.0130, t = **2.78** < 4.
+    - The untrained model at the same seed gives t = 8.52 (and 6.9 with γ₀ = 0.01, as measured by the review): the response to the regime change comes from the input-dependent adaptive part at initialisation, and training *reduces* it.
+    - The γ₀ decision rests on the softplus slope argument alone; test 8 does not discriminate.
+  - **Synthetic dry-run** of the full CLI (SYNTHETIC 107 assets, 1265 days, as_of 2026-09-30, protocol copied with the same params_hash; scratchpad checkpoint, not committed). Not the pre-registered real evaluation.
+    - **Run.** Train 2323 s for 15 fits (main ensemble 653 s, early stop at epochs 28–39); evaluate 231 s; analyze 5 s.
+    - **Test block** (2026-01-08..09-29, 189 dates; best baseline on validation: MP for both metrics):
+      - LL: model −141.83, MP −142.56, LW −146.46, identity −156.73, RBF head −142.04, linear −142.86. Model vs MP: t = 2.57, p = 0.005.
+      - GMV: model 2.12e-5 vs MP 1.89e-5, so the model is worse (t = −2.11, p = 0.98).
+    - **Granger.** 0 BH discoveries with the bootstrap, against **1338 with χ²** out of 11,342. The DGP has no lead-lag, so every null is true: the χ² discoveries are all false.

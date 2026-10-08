@@ -108,10 +108,13 @@ def checkpoint(tmp_path_factory):
     import services.neural_operator_gp_service as svc_mod
     root = tmp_path_factory.mktemp("nogp_bench")
     closes = synthetic_universe(800)
-    svc = svc_mod.NeuralOperatorGPService(root=root)
+    # 5 seeds, one epoch each: the analysis cost does not depend on the
+    # number of epochs (max_epochs is part of the params and of the key)
+    svc = svc_mod.NeuralOperatorGPService(root=root,
+                                          params={"max_epochs": 1})
     syms = list(closes.columns)
     out = svc.train(syms, str(closes.index[-1].date()), lookback_days=800,
-                    closes=closes, max_epochs=1)
+                    closes=closes)
     assert out["status"] == "ok" and len(out["seeds"]) == 5
     return svc, syms, closes
 

@@ -332,7 +332,7 @@ def test_30_route_degraded_without_checkpoint(monkeypatch, tmp_path):
     res = body["result"]
     assert res["status"] == "degraded"
     assert "no trained checkpoint" in res["reason"]
-    assert svc_mod.CLI_HINT in res["reason"]
+    assert svc_mod.cli_hint(list(frame.columns)) in res["reason"]
     assert res["features"] is None and res["caveats"]
     assert fetch.n == 0                                 # nothing downloaded
     assert client.get("/api/neural-operator-gp/analysis?symbols=A,B,C"
@@ -468,27 +468,46 @@ def test_32_forbidden_paths_are_unchanged():
 TINY = dict(window=5, graph_window=40, ewma_burn_in=10, logvol_window=40,
             latent_dim=3, channels=8, n_layers=2, cheb_order=3, embed_dim=4,
             embed_hidden=8, lift_hidden=8, kernel_hidden=8, psi_hidden=8,
-            n_seeds=2, batch_dates=16, granger_lags=2, baseline_window=60)
+            n_seeds=2, batch_dates=16, granger_lags=2, baseline_window=60,
+            max_epochs=3)
+TRAIN_LOOKBACK = 420
+
+
+def write_protocol(path, svc, syms, as_of, **extra):
+    body = {"protocol": "test", "params_hash": svc.params.params_hash(),
+            "data": {"as_of": as_of, "lookback_trading_days": TRAIN_LOOKBACK,
+                     "symbols_sha256": svc_mod.symbols_sha256(syms)}}
+    body.update(extra)
+    path.write_text(json.dumps(body) + "\n")
+    return path
+
+
+def train_tiny(root, seed=31, params=None):
+    frame = synthetic_frame(T=700, N=8, seed=seed)
+    fetch = CountingFetch(frame)
+    svc = svc_mod.NeuralOperatorGPService(fetcher=fetch, root=root,
+                                          params=params or TINY)
+    syms = list(frame.columns)
+    as_of = str(frame.index[-21].date())      # the last 20 days stay unseen
+    out = svc.train(syms, as_of, lookback_days=TRAIN_LOOKBACK)
+    return {"svc": svc, "syms": syms, "frame": frame, "fetch": fetch,
+            "train": out, "as_of": as_of, "root": root}
 
 
 @pytest.fixture(scope="module")
 def trained(tmp_path_factory):
     pytest.importorskip("torch")                      # guard only
     pytest.importorskip("gpytorch")
-    root = tmp_path_factory.mktemp("nogp_ck")
-    frame = synthetic_frame(T=420, N=8, seed=31)
-    fetch = CountingFetch(frame)
-    svc = svc_mod.NeuralOperatorGPService(fetcher=fetch, root=root,
-                                          params=TINY)
-    syms = list(frame.columns)
-    proto = root / "protocol.json"
-    as_of = str(frame.index[-21].date())      # the last 20 days stay unseen
-    proto.write_text(json.dumps({
-        "protocol": "test", "data": {"as_of": as_of},
-        "params_hash": svc.params.params_hash()}) + "\n")
-    out = svc.train(syms, as_of, lookback_days=420, max_epochs=3)
-    return {"svc": svc, "syms": syms, "frame": frame, "fetch": fetch,
-            "train": out, "proto": proto, "as_of": as_of}
+    return train_tiny(tmp_path_factory.mktemp("nogp_ck"))
+
+
+@pytest.fixture(scope="module")
+def evaluated(trained):
+    """The one-shot evaluation of the shared checkpoint, run once."""
+    proto = write_protocol(trained["root"] / "protocol.json",
+                           trained["svc"], trained["syms"], trained["as_of"])
+    rep = trained["svc"].evaluate(trained["syms"], protocol_path=proto)
+    return {**trained, "report": rep, "proto": proto}
 
 
 def test_service_train_writes_checkpoint(trained):
@@ -504,30 +523,33 @@ def test_service_train_writes_checkpoint(trained):
     assert {"params.json", "graph.npz", "panel.npz", "data_sha256"} <= names
     assert out["requested_symbols"] == sorted(trained["syms"])
     assert 0 < out["params_per_observation"]
+    assert out["params"]["max_epochs"] == 3
     panel = svc.load_panel(ck)
     assert svc_mod.panel_sha256(panel) == out["data_sha256"]
+    assert panel.index[-1] == pd.Timestamp(trained["as_of"])
+    assert len(panel) == TRAIN_LOOKBACK
     assert out["split"]["embargo"] == 5
     # the static graph uses rows strictly before the first training sample
     gw = out["graph"]["window"]
     assert gw[1] < out["split_dates"]["train"][0]
 
 
-def test_service_evaluate_is_one_shot(trained, tmp_path):
-    svc = trained["svc"]
-    with pytest.raises(NOGPError, match="pre-registered"):
-        svc.evaluate(trained["syms"], protocol_path=tmp_path / "none.json")
-    bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({"params_hash": "0" * 64}))
-    with pytest.raises(NOGPError, match="params_hash"):
-        svc.evaluate(trained["syms"], protocol_path=bad)
-    late = tmp_path / "late.json"
-    late.write_text(json.dumps({"params_hash": svc.params.params_hash(),
-                                "data": {"as_of": "2099-01-01"}}))
-    with pytest.raises(NOGPError, match="as_of"):
-        svc.evaluate(trained["syms"], protocol_path=late)
-    assert not (Path(trained["train"]["checkpoint"])
-                / "eval_report.json").exists()
-    rep = svc.evaluate(trained["syms"], protocol_path=trained["proto"])
+def test_max_epochs_override_is_part_of_the_params(tmp_path):
+    pytest.importorskip("torch")                      # guard only
+    frame = synthetic_frame(T=300, N=8, seed=36)
+    svc = svc_mod.NeuralOperatorGPService(fetcher=CountingFetch(frame),
+                                          root=tmp_path, params=TINY)
+    syms = list(frame.columns)
+    out = svc.train(syms, None, lookback_days=300, max_epochs=1)
+    assert out["params"]["max_epochs"] == 1
+    assert out["params_hash"] != svc.params.params_hash()
+    assert Path(out["checkpoint"]) != svc.checkpoint_dir(syms, svc.params)
+    assert all(len(h["val_ll"]) == 1 for h in out["histories"]["main"])
+
+
+def test_service_evaluate_is_one_shot(evaluated):
+    rep = evaluated["report"]
+    svc = evaluated["svc"]
     assert rep["version"] == "nogp.v1"
     assert rep["protocol_sha256"] is not None
     assert set(rep["best_baseline_on_validation"]) == {"loglik", "gmv_sq"}
@@ -547,38 +569,70 @@ def test_service_evaluate_is_one_shot(trained, tmp_path):
     assert d["null_calibration"] == "wild_bootstrap_pooled"
     json.dumps(rep, allow_nan=False)
     with pytest.raises(NOGPError):
-        svc.evaluate(trained["syms"], protocol_path=trained["proto"])
+        svc.evaluate(evaluated["syms"], protocol_path=evaluated["proto"])
     with pytest.raises(NOGPError):
-        svc.train(trained["syms"], None, closes=trained["frame"],
-                  max_epochs=1)
-    # changing an evaluation-only field gives a new checkpoint key but the
-    # same model on the same panel: the registry refuses a second look
+        svc.train(evaluated["syms"], None, closes=evaluated["frame"])
+
+
+def test_evaluate_guards_and_registry(tmp_path):
+    pytest.importorskip("torch")                      # guard only
+    tr = train_tiny(tmp_path, seed=37)
+    svc, syms, as_of = tr["svc"], tr["syms"], tr["as_of"]
+    ck = Path(tr["train"]["checkpoint"])
+    with pytest.raises(NOGPError, match="pre-registered"):
+        svc.evaluate(syms, protocol_path=tmp_path / "none.json")
+    cases = (("params_hash", {"params_hash": "0" * 64}),
+             ("as_of", {"data": {"as_of": "2099-01-01"}}),
+             ("lookback", {"data": {"as_of": as_of,
+                                    "lookback_trading_days": 999}}),
+             ("symbols_sha256", {"data": {"as_of": as_of,
+                                          "symbols_sha256": "f" * 64}}))
+    for i, (what, extra) in enumerate(cases):
+        bad = write_protocol(tmp_path / f"bad{i}.json", svc, syms, as_of,
+                             **extra)
+        with pytest.raises(NOGPError, match=what):
+            svc.evaluate(syms, protocol_path=bad)
+    assert not (ck / "eval_report.json").exists()   # nothing was spent
+    proto = write_protocol(tmp_path / "p.json", svc, syms, as_of)
+    svc.evaluate(syms, protocol_path=proto)
+    reg = [json.loads(x) for x in
+           (tmp_path / svc_mod.EVAL_REGISTRY).read_text().splitlines()]
+    assert len(reg) == 1 and reg[0]["checkpoint"] == ck.name
+    # an evaluation-only change gives a new key, the same model and data:
+    # refused by (data_sha256, model_hash)
     alt = svc_mod.NeuralOperatorGPService(
-        fetcher=trained["fetch"], root=svc.root, params={**TINY, "hac_lag": 6})
-    assert alt.checkpoint_dir(trained["syms"], alt.params) != \
-        svc.checkpoint_dir(trained["syms"], svc.params)
-    out = alt.train(trained["syms"], trained["as_of"], lookback_days=420,
-                    max_epochs=1)
-    assert out["model_hash"] == trained["train"]["model_hash"]
-    assert out["data_sha256"] == trained["train"]["data_sha256"]
-    proto2 = tmp_path / "proto2.json"
-    proto2.write_text(json.dumps({"params_hash": alt.params.params_hash(),
-                                  "data": {"as_of": trained["as_of"]}}))
+        fetcher=tr["fetch"], root=tmp_path, params={**TINY, "hac_lag": 6})
+    assert alt.checkpoint_dir(syms, alt.params) != ck
+    out = alt.train(syms, as_of, lookback_days=TRAIN_LOOKBACK)
+    assert out["model_hash"] == tr["train"]["model_hash"]
+    assert out["data_sha256"] == tr["train"]["data_sha256"]
+    p2 = write_protocol(tmp_path / "p2.json", alt, syms, as_of)
     with pytest.raises(NOGPError, match="already evaluated"):
-        alt.evaluate(trained["syms"], protocol_path=proto2)
+        alt.evaluate(syms, protocol_path=p2)
+    # one evaluation per protocol file, whatever the checkpoint: two other
+    # panels (other lookbacks; an unfetchable extra symbol gives new keys)
+    loose = tmp_path / "loose.json"
+    loose.write_text(json.dumps({"params_hash": svc.params.params_hash(),
+                                 "data": {"as_of": as_of}}))
+    a2 = svc.train(syms + ["ZZ1"], as_of, lookback_days=400)
+    a3 = svc.train(syms + ["ZZ2"], as_of, lookback_days=380)
+    assert len({a2["checkpoint"], a3["checkpoint"], str(ck)}) == 3
+    assert a2["data_sha256"] != a3["data_sha256"]
+    svc.evaluate(syms + ["ZZ1"], protocol_path=loose)
+    with pytest.raises(NOGPError, match="protocol was already used"):
+        svc.evaluate(syms + ["ZZ2"], protocol_path=loose)
 
 
-def test_service_analyze_and_route_ok(trained, monkeypatch):
-    svc = trained["svc"]
-    syms = trained["syms"]
+def test_service_analyze_and_route_ok(evaluated, monkeypatch):
+    svc = evaluated["svc"]
+    syms = evaluated["syms"]
     # in-sample: a date inside the training panel withholds the directions
-    ins = svc.analyze(syms, as_of=trained["as_of"], lookback_days=300)
+    ins = svc.analyze(syms, as_of=evaluated["as_of"], lookback_days=504)
     assert ins["status"] == "ok" and ins["meta"]["in_sample"] is True
     assert ins["directions"] is None
     assert any("in-sample" in w for w in ins["warnings"])
-    gs = ins["features"]["granger_status"]
-    assert gs == "unavailable"
-    res = svc.analyze(syms, lookback_days=300, focus="S3")
+    assert ins["features"]["granger_status"] == "unavailable"
+    res = svc.analyze(syms, lookback_days=504, focus="S3")
     assert res["status"] == "ok", res.get("reason")
     assert res["meta"]["in_sample"] is False
     json.dumps(res, allow_nan=False)
@@ -591,28 +645,89 @@ def test_service_analyze_and_route_ok(trained, monkeypatch):
     assert res["meta"]["evaluated"] is True
     assert res["directions"]["label"] == "granger_predictive_direction"
     assert set(res["features"]["global"]) == set(NOGP_GLOBAL_SCHEMA)
+    short = svc.analyze(syms, lookback_days=300)
+    assert short["status"] == "degraded" and "504" in short["reason"]
     # route: ok envelope, then data cache hit on a different ticker
     client = route_client(monkeypatch, svc)
-    q = "symbols=" + ",".join(syms) + "&lookback_days=300"
-    n0 = trained["fetch"].n
+    q = "symbols=" + ",".join(syms) + "&lookback_days=504"
+    n0 = evaluated["fetch"].n
     b1 = client.get(f"/api/neural-operator-gp/analysis?{q}&ticker=S1").json()
-    n1 = trained["fetch"].n
+    n1 = evaluated["fetch"].n
     b2 = client.get(f"/api/neural-operator-gp/analysis?{q}&ticker=S2").json()
     assert b1["result"]["status"] == "ok"
     assert b1["result"]["focus_asset"]["ticker"] == "S1"
     assert b2["result"]["focus_asset"]["ticker"] == "S2"
-    assert n1 - n0 == len(syms) and trained["fetch"].n == n1
+    assert n1 - n0 == len(syms) and evaluated["fetch"].n == n1
     assert b1["result"]["features"]["content_hash"] == \
         b2["result"]["features"]["content_hash"]
+    assert client.get("/api/neural-operator-gp/analysis?" + q.replace(
+        "504", "300")).status_code == 422
 
 
-def test_cli_analyze_and_errors(trained, tmp_path, capsys, monkeypatch):
+def test_route_does_not_cache_a_partial_download(trained, monkeypatch):
+    svc0 = trained["svc"]
+
+    class Flaky(CountingFetch):
+        def __call__(self, sym, lookback_days, as_of_date=None):
+            if sym == "S3" and self.n < 8:
+                self.n += 1
+                raise ValueError("Too Many Requests")
+            return super().__call__(sym, lookback_days, as_of_date)
+
+    fetch = Flaky(trained["frame"])
+    svc = svc_mod.NeuralOperatorGPService(fetcher=fetch, root=svc0.root,
+                                          params=TINY)
+    client = route_client(monkeypatch, svc)
+    q = "symbols=" + ",".join(trained["syms"]) + "&lookback_days=504"
+    r1 = client.get(f"/api/neural-operator-gp/analysis?{q}").json()
+    assert r1["result"]["status"] == "degraded"
+    assert "S3" in r1["result"]["reason"]
+    nogp_route._RESULT_CACHE.clear()
+    r2 = client.get(f"/api/neural-operator-gp/analysis?{q}").json()
+    assert fetch.n == 16                            # downloaded again
+    assert r2["result"]["status"] == "ok"
+
+
+def test_cli_hint_and_symbols_option(trained, tmp_path, capsys,
+                                     monkeypatch):
+    custom = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"]
+    hint = svc_mod.cli_hint(custom)
+    assert "--symbols AAA,BBB,CCC,DDD,EEE,FFF" in hint
+    uni = svc_mod.read_symbols_file(svc_mod.DEFAULT_UNIVERSE)
+    assert svc_mod.cli_hint(uni) == svc_mod.CLI_HINT
+    res = svc_mod.NeuralOperatorGPService(root=tmp_path).analyze(custom)
+    assert res["status"] == "degraded" and "--symbols AAA," in res["reason"]
     frame = trained["frame"]
     csv = tmp_path / "closes.csv"
     frame.to_csv(csv)
+    orig = svc_mod.NeuralOperatorGPService
+
+    def factory(*a, **k):
+        return orig(root=trained["svc"].root, params=TINY)
+
+    monkeypatch.setattr(svc_mod, "NeuralOperatorGPService", factory)
+    monkeypatch.setenv("NOGP_THREADS", "1")
+    import torch
+    n_threads = torch.get_num_threads()
+    try:
+        rc = svc_mod._cli(["analyze", "--symbols", ",".join(frame.columns),
+                           "--closes-csv", str(csv), "--lookback-days",
+                           "504"])
+    finally:
+        torch.set_num_threads(n_threads)
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["status"] == "ok"
+
+
+def test_cli_analyze_and_errors(trained, tmp_path, capsys, monkeypatch):
+    frame = trained["frame"].copy()
+    frame["XTRA"] = frame["S0"] * 1.1
+    frame.loc[frame.index[600:605], "XTRA"] = np.nan   # untrained, gappy
+    csv = tmp_path / "closes.csv"
+    frame.to_csv(csv)
     syms_file = tmp_path / "u.csv"
-    pd.DataFrame({"ticker": frame.columns}).to_csv(syms_file, index=False)
-    monkeypatch.setattr(svc_mod, "DEFAULT_ROOT", trained["svc"].root)
+    pd.DataFrame({"ticker": trained["frame"].columns}).to_csv(
+        syms_file, index=False)
     orig = svc_mod.NeuralOperatorGPService
 
     def factory(*a, **k):
@@ -625,7 +740,7 @@ def test_cli_analyze_and_errors(trained, tmp_path, capsys, monkeypatch):
     try:
         rc = svc_mod._cli(["analyze", "--symbols-file", str(syms_file),
                            "--closes-csv", str(csv), "--lookback-days",
-                           "300"])
+                           "504"])
     finally:
         torch.set_num_threads(n_threads)
     out = json.loads(capsys.readouterr().out)
@@ -633,7 +748,18 @@ def test_cli_analyze_and_errors(trained, tmp_path, capsys, monkeypatch):
     with pytest.raises(SystemExit):
         svc_mod._cli(["train", "--symbols-file", str(syms_file)])
     assert svc_mod.cli_threads() == 1
-    assert svc_mod.read_symbols_file(syms_file) == list(frame.columns)
+    assert svc_mod.read_symbols_file(syms_file) == list(
+        trained["frame"].columns)
+    # an untrained, gappy column in the analysis frame removes no date
+    svc = factory()
+    full = svc.analyze(list(trained["frame"].columns), lookback_days=504,
+                       closes=frame)
+    ref = svc.analyze(list(trained["frame"].columns), lookback_days=504,
+                      closes=trained["frame"])
+    assert full["meta"]["last_date"] == ref["meta"]["last_date"]
+    assert full["meta"]["first_date"] == ref["meta"]["first_date"]
+    assert full["features"]["content_hash"] == \
+        ref["features"]["content_hash"]
 
 
 # ------------------------------------------- point-in-time data handling --

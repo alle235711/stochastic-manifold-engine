@@ -23,15 +23,26 @@ from models.neural_operator_gp.preprocessing import (  # noqa: E402
     build_dataset, ewma_scale, log_returns)
 from models.neural_operator_gp.spectral import (  # noqa: E402
     ChebyshevGraphFilter, band_energy_shares, chebyshev_apply,
-    graph_fourier_basis, gft, igft, spectral_apply, spectral_apply_basis)
+    chebyshev_response, graph_fourier_basis, gft, igft, spectral_apply,
+    spectral_apply_basis)
 from models.neural_operator_gp.types import (  # noqa: E402
-    NOGPInputError, NOGPParams)
+    NOGPInputError, NOGPParams, NOGPResourceError)
 from models.rough_volatility.proxies import ewma_standardize  # noqa: E402
 
 DT = torch.float64
 
 
 # ------------------------------------------------------------------ helpers --
+
+@pytest.fixture(autouse=True)
+def _fixed_global_seed():
+    """Every test starts from the same global torch / numpy RNG state, so
+    draws from the global generators (and default nn.Linear inits) do not
+    depend on which tests ran before."""
+    torch.manual_seed(20261008)
+    np.random.seed(20261008)
+    yield
+
 
 def factor_returns(T, N, seed, n_factors=2, idio=0.8):
     r = np.random.default_rng(seed)
@@ -233,6 +244,13 @@ def test_07_adaptive_part_and_gamma_zero_gives_static_laplacian():
         assert torch.equal(At, At.transpose(-1, -2))
         assert torch.all(At >= 0)
         assert torch.all(torch.diagonal(At, dim1=-2, dim2=-1) == 0)
+        # the definition: softplus(<e_i, e_j> / sqrt(d_e)) off the diagonal
+        e = m.embeddings(x)
+        G = e @ e.transpose(-1, -2) / np.sqrt(8)
+        ref = torch.nn.functional.softplus(G) * (1 - torch.eye(20, dtype=DT))
+        assert torch.allclose(At, ref, rtol=0, atol=1e-14)
+        _, A = m(x, A_s)
+        assert torch.allclose(A, A_s + m.gamma * At, rtol=0, atol=1e-14)
         m.gamma_raw.fill_(-1e4)                    # softplus -> exactly 0
         assert m.gamma.item() == 0.0
         L, _ = m(x, A_s)
@@ -252,6 +270,18 @@ def cycle_adjacency(n):
     i = np.arange(n)
     A[i, (i + 1) % n] = A[(i + 1) % n, i] = 1.0
     return A
+
+
+def test_09_response_is_chebyshev_series_at_lambda_minus_one():
+    """W(lambda) = sum_k Theta_k T_k(lambda - 1), checked against numpy."""
+    from numpy.polynomial import chebyshev as C
+    th = _theta(2, 3, K=6, seed=9)
+    lam = torch.linspace(0.0, 2.0, 41, dtype=DT)
+    W = chebyshev_response(lam, th)                  # (41, 2, 3)
+    for o in range(2):
+        for i in range(3):
+            ref = C.chebval(lam.numpy() - 1.0, th[:, o, i].numpy())
+            assert np.allclose(W[:, o, i].numpy(), ref, rtol=0, atol=1e-12)
 
 
 def test_09_chebyshev_equals_eigh_evaluation():
@@ -327,6 +357,21 @@ def test_12_parseval_inverse_gft_and_band_shares():
     # the constant-degree direction D^{1/2} 1 is pure low frequency
     v = torch.tensor(static_graph(y).degree()).sqrt()
     assert band_energy_shares(lam, U, v)[0] == pytest.approx(1.0, abs=1e-12)
+    # band boundaries [0, 2/3), [2/3, 4/3), [4/3, 2] on a known spectrum,
+    # for the torch and the numpy (features) implementations
+    from models.neural_operator_gp.features import band_shares_np
+    lam_k = torch.tensor([0.0, 0.5, 2 / 3, 1.0, 4 / 3 - 1e-12, 4 / 3, 2.0],
+                         dtype=DT)
+    Q, _ = torch.linalg.qr(torch.randn(7, 7, dtype=DT))
+    w = torch.tensor([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0], dtype=DT)
+    xk = Q @ w                                     # GFT coefficients = w
+    want = torch.tensor([1 + 4, 9 + 16 + 25, 36 + 49], dtype=DT) / 140
+    assert torch.allclose(band_energy_shares(lam_k, Q, xk), want,
+                          rtol=0, atol=1e-14)
+    assert np.allclose(band_shares_np(lam_k.numpy(), Q.numpy(), xk.numpy()),
+                       want.numpy(), rtol=0, atol=1e-14)
+    assert np.allclose(band_shares_np(lam.numpy(), U.numpy(), x[0].numpy()),
+                       sh[0].numpy(), rtol=0, atol=1e-14)
 
 
 def test_13_gradcheck_filter_and_hybrid_laplacian():
@@ -337,9 +382,13 @@ def test_13_gradcheck_filter_and_hybrid_laplacian():
     assert torch.autograd.gradcheck(
         lambda X_, t_: chebyshev_apply(Lc, X_, t_), (X, th))
     # degenerate spectrum: the Chebyshev path has finite gradients
-    out = chebyshev_apply(Lc, X, th).pow(2).sum()
-    gX, gt = torch.autograd.grad(out, (X, th))
+    Lg = Lc.clone().requires_grad_(True)
+    out = chebyshev_apply(Lg, X, th).pow(2).sum()
+    gX, gt, gL = torch.autograd.grad(out, (X, th, Lg))
     assert torch.isfinite(gX).all() and torch.isfinite(gt).all()
+    assert torch.isfinite(gL).all()               # w.r.t. L too (eigh: NaN)
+    assert torch.autograd.gradcheck(
+        lambda L_: chebyshev_apply(L_, X.detach(), th.detach()), (Lg,))
     A_s = torch.tensor(random_connected_adjacency(n, 13))
     m = hybrid(n_feat=4, seed=13)
     x = torch.randn(n, 4, dtype=DT, requires_grad=True)
@@ -444,13 +493,31 @@ def test_16_matches_independent_numpy_implementation():
         ref = numpy_paciorek(z1.numpy(), z2.numpy(), S1.numpy(),
                              S2.numpy(), s1.numpy(), s2.numpy())
         assert np.allclose(K.numpy(), ref, rtol=0, atol=1e-12)
-    # row chunking (tiny max_bytes) gives the same matrix bit for bit
+    # row chunking (one row per chunk) gives the same matrix bit for bit;
+    # a budget below one row is refused
     z = torch.randn(40, 2, dtype=DT)
     f = randomize(SigmaField(2), 7)
+    one_row = 40 * 8 * (3 * 4 + 6 * 2 + 24)
     with torch.no_grad():
         S, s = f(z)
         assert torch.equal(paciorek_matrix(z, z, S, S, s, s, 2 ** 20),
-                           paciorek_matrix(z, z, S, S, s, s, 1))
+                           paciorek_matrix(z, z, S, S, s, s, one_row))
+        with pytest.raises(NOGPResourceError):
+            paciorek_matrix(z, z, S, S, s, s, one_row - 1)
+    # under autograd the chunks are recomputed in backward (checkpoint)
+    # when their saved tensors exceed the budget: same values, same grads
+    zz = z.clone().requires_grad_(True)
+    outs = []
+    for mb in (2 ** 30, 4 * one_row):
+        S, s = f(zz)
+        K = paciorek_matrix(zz, zz, S, S, s, s, mb)
+        g, = torch.autograd.grad(K.sum(), zz)
+        outs.append((K.detach(), g))
+    assert torch.equal(outs[0][0], outs[1][0])
+    # gradients: same terms accumulated in a different order; the error is
+    # relative to the scale of the (heavily cancelling) gradient sums
+    gmax = float(outs[0][1].abs().max())
+    assert torch.allclose(outs[0][1], outs[1][1], rtol=0, atol=1e-8 * gmax)
 
 
 @pytest.mark.parametrize("d", [1, 2, 4])
@@ -814,6 +881,18 @@ def test_22_embargo_and_untouched_test_block():
     assert set(h.touched_train) == tr and set(h.touched_val) == va
     assert not (set(h.touched_train) | set(h.touched_val)) & te
     assert max(h.touched_val) + E < min(te)
+    # the audit of the DATA actually read (target-row fingerprints), not of
+    # the indices: train batches only from train rows, validation exactly
+    # the validation rows, nothing from the test block
+    from models.neural_operator_gp.training import row_fingerprints
+    _, Y = dataset_tensors(ds)
+    fp = {k: set(row_fingerprints(Y[torch.as_tensor(np.array(v))]))
+          for k, v in (("train", sp.train), ("val", sp.val),
+                       ("test", sp.test))}
+    assert len(fp["train"]) == sp.train.size        # rows are distinct
+    assert set(h.read_train_fp) == fp["train"]
+    assert set(h.read_val_fp) == fp["val"]
+    assert not (set(h.read_train_fp) | set(h.read_val_fp)) & fp["test"]
     n = int(ds.has_target().sum())
     assert sp.test[-1] == n - 1
     split2 = temporal_split(n, P)
@@ -928,12 +1007,21 @@ def test_08_regime_change_moves_lambda2():
     from models.neural_operator_gp.graph import normalized_laplacian_np
     lam2 = np.linalg.eigvalsh(normalized_laplacian_np(out["A"]))[:, 1]
     after = (ds.sample_index + 1 >= t_star).astype(float)   # return index
-    coef, se = _hac_mean_diff(lam2, after, lag=5)
+    # lambda_2(t) comes from overlapping P-day windows: HAC lag P - 1
+    lag = P.window - 1
+    coef, se = _hac_mean_diff(lam2, after, lag=lag)
+    # reference only (not asserted): the same seed, untrained
+    with deterministic(P.seeds()[0]):
+        m0 = NOGPModel(P, "hggfno", fit.gamma_init).eval()
+    out0 = predict([m0], X, fit.A_static, with_graph=True)
+    lam0 = np.linalg.eigvalsh(normalized_laplacian_np(out0["A"]))[:, 1]
+    c0, s0 = _hac_mean_diff(lam0, after, lag=lag)
     print(f"\n[test 8] mean lambda2 before={lam2[after == 0].mean():.5f} "
           f"after={lam2[after == 1].mean():.5f} diff={coef:.5f} "
-          f"HAC se={se:.5f} t={coef / se:.2f} gamma0={fit.gamma_init:.4f}"
-          f" gamma={float(fit.models[0].encoder.laplacian.gamma):.4f} "
-          f"epochs={fit.histories[0].epochs_run}")
+          f"HAC(lag {lag}) se={se:.5f} t={coef / se:.2f} gamma0="
+          f"{fit.gamma_init:.4f} gamma="
+          f"{float(fit.models[0].encoder.laplacian.gamma):.4f} epochs="
+          f"{fit.histories[0].epochs_run}; untrained t={c0 / s0:.2f}")
     assert abs(coef) > 4 * se
 
 
@@ -1152,6 +1240,26 @@ def test_hac_se_and_gmv_weights():
     d = rng.standard_normal(500)
     se0 = newey_west_se(d, 0)
     assert se0 == pytest.approx(d.std() / np.sqrt(500), rel=1e-12)
+    # lag 5, Bartlett weights 1 - k/(L+1), explicit double sum
+    x = np.convolve(rng.standard_normal(505), np.ones(6) / 6, "valid")
+    e = x - x.mean()
+    n, L = x.size, 5
+    lrv = sum((1 - abs(k) / (L + 1)) * np.dot(e[abs(k):], e[:n - abs(k)])
+              for k in range(-L, L + 1)) / n
+    assert newey_west_se(x, L) == pytest.approx(np.sqrt(lrv / n), rel=1e-12)
+    # comparison signs: a better model gives t > 0 on both metrics
+    from models.neural_operator_gp.evaluation import compare
+    base = {"b": {"loglik": rng.normal(-5, 1, 300),
+                  "gmv_sq": rng.gamma(2, 1, 300)}}
+    better = {"loglik": base["b"]["loglik"] + 0.5,
+              "gmv_sq": base["b"]["gmv_sq"] * 0.5}
+    res = compare(better, base, {"loglik": "b", "gmv_sq": "b"}, 5)
+    assert res["loglik"]["t"] > 3 and res["gmv_sq"]["t"] > 3
+    worse = compare({"loglik": base["b"]["loglik"] - 0.5,
+                     "gmv_sq": base["b"]["gmv_sq"] * 2.0}, base,
+                    {"loglik": "b", "gmv_sq": "b"}, 5)
+    assert worse["loglik"]["t"] < -3 and worse["gmv_sq"]["t"] < -3
+    assert worse["loglik"]["p_one_sided"] > 0.99
     C = np.cov(rng.standard_normal((50, 6)).T)
     w = gmv_weights(C)
     assert w.sum() == pytest.approx(1.0)
@@ -1210,4 +1318,4 @@ def test_24_positive_control_beats_ledoit_wolf():
           f"LW={ll_lw.mean():.4f} diff={d.mean():.4f} HAC se="
           f"{newey_west_se(d, 5):.4f} (n={te.size}, epochs="
           f"{fit.histories[0].epochs_run})")
-    assert ll_model.mean() > ll_lw.mean()
+    assert d.mean() > 3 * newey_west_se(d, 5)

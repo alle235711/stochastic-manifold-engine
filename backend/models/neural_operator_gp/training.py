@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import hashlib
 import math
 import time
 from dataclasses import dataclass, field
@@ -222,6 +223,10 @@ class TrainHistory:
     seconds: float = 0.0
     touched_train: List[int] = field(default_factory=list)
     touched_val: List[int] = field(default_factory=list)
+    # fingerprints of the target rows actually read (audit of the data,
+    # not of the indices): blake2b-64 of each Y row's bytes
+    read_train_fp: List[str] = field(default_factory=list)
+    read_val_fp: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {"seed": self.seed, "train_loss": self.train_loss,
@@ -230,6 +235,13 @@ class TrainHistory:
                 "epochs_run": self.epochs_run,
                 "stopped_early": self.stopped_early,
                 "n_params": self.n_params, "seconds": self.seconds}
+
+
+def row_fingerprints(Y: torch.Tensor) -> List[str]:
+    """blake2b-64 hex digest of every row of a 2-D float64 tensor."""
+    arr = np.ascontiguousarray(Y.detach().numpy())
+    return [hashlib.blake2b(r.tobytes(), digest_size=8).hexdigest()
+            for r in arr]
 
 
 def _mean_ll(model: nn.Module, X: torch.Tensor, A: torch.Tensor,
@@ -268,6 +280,8 @@ def train_model(model: nn.Module, X: torch.Tensor, Y: torch.Tensor,
         bad = 0
         hist.n_params = count_parameters(model, n_assets=Y.shape[-1])
         seen_tr, seen_va = set(), set(int(i) for i in val_pos)
+        fp_tr: set = set()
+        fp_va = row_fingerprints(Yv)                 # what _mean_ll reads
         for epoch in range(epochs):
             model.train()
             order = tr[torch.randperm(tr.numel(), generator=gen)]
@@ -275,8 +289,10 @@ def train_model(model: nn.Module, X: torch.Tensor, Y: torch.Tensor,
             for a in range(0, order.numel(), params.batch_dates):
                 idx = order[a:a + params.batch_dates]
                 seen_tr.update(int(i) for i in idx)
+                Yb = Y[idx]
+                fp_tr.update(row_fingerprints(Yb))
                 opt.zero_grad()
-                ll = model.log_likelihood(X[idx], A, Y[idx])
+                ll = model.log_likelihood(X[idx], A, Yb)
                 loss = -ll.sum() / (idx.numel() * Y.shape[-1])
                 loss.backward()
                 opt.step()
@@ -301,6 +317,8 @@ def train_model(model: nn.Module, X: torch.Tensor, Y: torch.Tensor,
         model.load_state_dict(best_state)
     hist.touched_train = sorted(seen_tr)
     hist.touched_val = sorted(seen_va)
+    hist.read_train_fp = sorted(fp_tr)
+    hist.read_val_fp = sorted(set(fp_va))
     hist.seconds = time.perf_counter() - t0
     return hist
 
@@ -364,11 +382,14 @@ def fit_ensemble(ds: NOGPDataset, params: NOGPParams,
             model = NOGPModel(params, encoder_kind, gamma0)
             if model.gp.use_sgpr(ds.n_assets):
                 # inducing points: a seeded subset of the initial latents
-                # of the TRAINING dates (never validation or test)
+                # of at most batch_dates TRAINING dates (never validation
+                # or test), encoded in one minibatch-sized pass
+                g = torch.Generator().manual_seed(int(seed))
+                pick = torch.randperm(tr_pos.size, generator=g)
+                rows = torch.as_tensor(tr_pos)[pick[:params.batch_dates]]
                 with torch.no_grad():
-                    z0 = model.latent(Xa[torch.as_tensor(tr_pos)], A)
-                model.gp.init_inducing(
-                    z0, torch.Generator().manual_seed(int(seed)))
+                    z0 = model.latent(Xa[rows], A)
+                model.gp.init_inducing(z0, g)
         h = train_model(model, Xa, Ya, A, tr_pos, va_pos, params, seed,
                         log, max_epochs)
         # map positions back to sample indices for the audit trail

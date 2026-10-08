@@ -43,7 +43,8 @@ import numpy as np
 from scipy.stats import norm
 
 
-from .types import MIB, NOGPInputError, NOGPNumericalError
+from .types import (MIB, NOGPInputError, NOGPNumericalError,
+                    NOGPResourceError)
 
 LOG_2PI = math.log(2.0 * math.pi)
 
@@ -105,6 +106,12 @@ def ledoit_wolf_constant_correlation(X: np.ndarray
       $\hat\delta=\max(0,\min(1,\hat\kappa/T))$.
 
     Returns $(\hat\delta F+(1-\hat\delta)S,\ \hat\delta)$.
+
+    The fourth moments are formed from moment matrices, never from the
+    (T, N, N) products: with centred $x$,
+    $\hat\pi_{ij}=\overline{x_i^2x_j^2}-S_{ij}^2$ and
+    $\hat\theta_{ii,ij}=\overline{x_i^3x_j}-S_{ii}S_{ij}$, so the memory
+    per date is $O(N^2+TN)$.
     """
     X = np.asarray(X, dtype=np.float64)
     T = X.shape[-2]
@@ -119,12 +126,11 @@ def ledoit_wolf_constant_correlation(X: np.ndarray
     F = rbar[..., None, None] * sd[..., :, None] * sd[..., None, :]
     di = np.arange(N)
     F[..., di, di] = var
-    Y = Xc[..., :, :, None] * Xc[..., :, None, :]            # (..., T, N, N)
-    D = Y - S[..., None, :, :]
-    pi_mat = (D * D).mean(-3)
+    X2 = Xc * Xc
+    pi_mat = np.einsum("...ti,...tj->...ij", X2, X2) / T - S * S
     pi_hat = pi_mat.sum((-2, -1))
-    sq = Xc * Xc - var[..., None, :]                          # (..., T, N)
-    theta = np.einsum("...ti,...tij->...ij", sq, D) / T       # theta_ii,ij
+    theta = (np.einsum("...ti,...tj->...ij", X2 * Xc, Xc) / T
+             - var[..., :, None] * S)                         # theta_ii,ij
     ratio = sd[..., None, :] / sd[..., :, None]               # sqrt(Sjj/Sii)
     term = ratio * theta + (1.0 / ratio) * np.swapaxes(theta, -1, -2)
     term = np.where(off, term, 0.0)
@@ -207,8 +213,12 @@ def baseline_correlations(y: np.ndarray, t_index: np.ndarray,
     lw = np.empty((idx.size, N, N))
     mp = np.empty((idx.size, N, N))
     deltas = np.empty(idx.size)
-    per_date = 8 * window * N * N * 4
-    chunk = max(1, int(max_bytes // per_date))
+    per_date = 8 * (4 * window * N + 12 * N * N)     # windows + moments
+    if per_date > max_bytes:
+        raise NOGPResourceError(
+            f"baselines need {per_date / MIB:.1f} MiB per date, above "
+            f"max_bytes = {max_bytes / MIB:.1f} MiB")
+    chunk = int(max_bytes // per_date)
     offs = np.arange(-window + 1, 1)
     for a in range(0, idx.size, chunk):
         sel = idx[a:a + chunk]

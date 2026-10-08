@@ -55,8 +55,9 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 from scipy.stats import chi2
 
-from .types import MIB, NOGPInputError
+from .types import MIB, NOGPInputError, NOGPResourceError
 
+ATTR_LIVE_NN = 24            # (N, N) arrays per cotangent (18 measured)
 GRANGER_LABEL = "granger_predictive_direction"
 ATTRIBUTION_LABEL = "operator_attribution"
 
@@ -142,7 +143,11 @@ def granger_latent(y_next: np.ndarray, z: np.ndarray, market: np.ndarray,
     wald_b = np.empty((B, n_pairs))
     ssr_f = np.empty(n_pairs)
     per_pair = 8 * (B + 1) * (T * k_f * 3 + k_f * k_f * (hac_lag + 4))
-    chunk = max(1, int(max_bytes // per_pair))
+    if per_pair > max_bytes:
+        raise NOGPResourceError(
+            f"Granger needs {per_pair / MIB:.1f} MiB per pair, above "
+            f"max_bytes = {max_bytes / MIB:.1f} MiB")
+    chunk = int(max_bytes // per_pair)
     Zs = np.swapaxes(Z, 0, 1)                                 # (N, T, pd)
 
     def wald_of(Xf: np.ndarray, XtXi: np.ndarray, yt: np.ndarray
@@ -204,6 +209,16 @@ def operator_attribution(model: Any, X: Any, A: Any,
     ``model.latent(X, A)`` maps (B, N, c0, P) windows to (B, N, d) latents;
     the Jacobian is taken per date with ``torch.func.jacrev`` and
     vectorised over the dates of a chunk with ``torch.func.vmap``.
+
+    Memory: reverse mode pushes one cotangent per output coordinate
+    ($Nd$ of them) through the encoder, and every cotangent carries
+    $O(N^2)$ intermediates of the hybrid Laplacian (gradients of $A$,
+    $D^{-1/2}$, the softplus Gram, the $L\,H$ products). The working set
+    is taken as ``ATTR_LIVE_NN`` (N, N) float64 arrays per cotangent per
+    date (measured: about 18 at N = 107) plus the Jacobian row; the
+    cotangents are processed ``chunk_size`` at a time (``jacrev``) and
+    the dates ``n_dates`` at a time (``vmap``) so that the product stays
+    within ``max_bytes``.
     """
     import torch
     from torch.func import jacrev, vmap
@@ -214,14 +229,32 @@ def operator_attribution(model: Any, X: Any, A: Any,
     def f(x1: torch.Tensor) -> torch.Tensor:
         return model.latent(x1.unsqueeze(0), A)[0]
 
-    jac_one = jacrev(f)
-    d = int(f(X[0]).shape[-1])
-    per_date = 8 * N * d * N * feat * 4
-    chunk = max(1, int(max_bytes // per_date))
+    with torch.no_grad():
+        d = int(f(X[0]).shape[-1])
+    n_out = N * d
+    unit = 8 * (ATTR_LIVE_NN * N * N + 2 * N * feat)   # one cotangent, date
+    units = int(max_bytes // unit)
+    if units < 1:
+        raise NOGPResourceError(
+            f"operator attribution needs {unit / MIB:.1f} MiB per cotangent "
+            f"and date, above max_bytes = {max_bytes / MIB:.1f} MiB")
+    cot = min(n_out, units)
+    n_dates = max(1, units // n_out) if cot == n_out else 1
+    jac_one = jacrev(f, chunk_size=cot)
     acc = torch.zeros(N, N, dtype=X.dtype)
-    for a in range(0, n, chunk):
-        J = vmap(jac_one)(X[a:a + chunk])          # (c, N, d, N, c0, P)
-        acc += torch.sqrt((J * J).sum(dim=(2, 4, 5))).sum(0)
+    # the derivative is w.r.t. the input only: parameters that require
+    # grad would make autograd keep the batched graph of every cotangent
+    # (about 7x the memory at N = 107); they are frozen and restored
+    params = [q for q in model.parameters() if q.requires_grad]
+    try:
+        for q in params:
+            q.requires_grad_(False)
+        for a in range(0, n, n_dates):
+            J = vmap(jac_one)(X[a:a + n_dates])    # (c, N, d, N, c0, P)
+            acc += torch.sqrt((J * J).sum(dim=(2, 4, 5))).sum(0)
+    finally:
+        for q in params:
+            q.requires_grad_(True)
     return (acc / n).detach().numpy()
 
 

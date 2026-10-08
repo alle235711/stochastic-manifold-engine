@@ -45,6 +45,8 @@ calls ``torch.set_num_threads``; the library never does.
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import functools
 import hashlib
 import importlib
 import json
@@ -82,9 +84,35 @@ SESSION_SETTLED = dt_time(16, 15)    # daily bar treated as closed after this
 EVAL_REGISTRY = "evaluations.jsonl"
 DEFAULT_LOOKBACK = 1260
 ANALYSIS_LOOKBACK = 504
+# minimum analysis panel: 2 x 252 rows, so that the EWMA seed weighs
+# < 1e-4 on every reported date (0.94^(t - burn-in))
+MIN_ANALYSIS_LOOKBACK = 504
 HISTORY_DAYS = 63
 CLI_HINT = ("python -m services.neural_operator_gp_service train "
             "--symbols-file agent/universe_v2.csv --as-of YYYY-MM-DD")
+
+
+def symbols_sha256(symbols: Sequence[str]) -> str:
+    """sha256 of the canonical JSON of the sorted, deduplicated symbols."""
+    return sha256_hex(canonical_json(sorted(set(symbols))))
+
+
+@functools.lru_cache(maxsize=1)
+def _default_universe_sha() -> str:
+    try:
+        return symbols_sha256(read_symbols_file(DEFAULT_UNIVERSE))
+    except (OSError, NOGPError, ValueError):            # pragma: no cover
+        return ""
+
+
+def cli_hint(symbols: Sequence[str]) -> str:
+    """The training command that creates the checkpoint of ``symbols``."""
+    if symbols_sha256(symbols) == _default_universe_sha():
+        return CLI_HINT
+    return ("python -m services.neural_operator_gp_service train "
+            f"--symbols {','.join(sorted(set(symbols)))} --as-of YYYY-MM-DD")
+
+
 CAVEATS = (
     "Overfitting risk is high: see the reported ratio of parameters to "
     "observations (T x N).",
@@ -367,6 +395,8 @@ class NeuralOperatorGPService:
         from models.neural_operator_gp.training import (fit_ensemble,
                                                         fit_rbf_ablation)
         p = self._params(params)
+        if max_epochs is not None:          # part of the params and hashes
+            p = dataclasses.replace(p, max_epochs=int(max_epochs))
         ck = self.checkpoint_dir(symbols, p)
         if (ck / "eval_report.json").exists():
             raise NOGPError(f"{ck} holds an evaluated checkpoint: retraining "
@@ -378,10 +408,10 @@ class NeuralOperatorGPService:
         ds = build_dataset(df.to_numpy(np.float64), p, syms,
                            [str(d.date()) for d in df.index])
         t0 = time.perf_counter()
-        fit = fit_ensemble(ds, p, "hggfno", log=log, max_epochs=max_epochs)
+        fit = fit_ensemble(ds, p, "hggfno", log=log)
         t_main = time.perf_counter() - t0
-        lin = fit_ensemble(ds, p, "linear", log=log, max_epochs=max_epochs)
-        rbf = fit_rbf_ablation(fit, ds, log=log, max_epochs=max_epochs)
+        lin = fit_ensemble(ds, p, "linear", log=log)
+        rbf = fit_rbf_ablation(fit, ds, log=log)
         n_train = int(fit.split.train.size)
         n_par = fit.n_params()
         meta = {
@@ -427,7 +457,8 @@ class NeuralOperatorGPService:
         p = self._params(params)
         ck = self.checkpoint_dir(symbols, p)
         if not (ck / "params.json").exists():
-            return degraded(f"no checkpoint: run `{CLI_HINT}` first")
+            return degraded(f"no checkpoint: run `{cli_hint(symbols)}` "
+                            "first")
         out_path = ck / "eval_report.json"
         if out_path.exists():
             raise NOGPError(f"{out_path} exists: the out-of-sample "
@@ -440,10 +471,16 @@ class NeuralOperatorGPService:
         if proto.get("params_hash") != meta["params_hash"]:
             raise NOGPError("protocol params_hash differs from the "
                             "checkpoint's")
-        p_as_of = (proto.get("data") or {}).get("as_of")
-        if p_as_of is not None and p_as_of != meta.get("as_of"):
-            raise NOGPError(f"protocol as_of {p_as_of} differs from the "
-                            f"checkpoint's {meta.get('as_of')}")
+        pdata = proto.get("data") or {}
+        checks = (("as_of", pdata.get("as_of"), meta.get("as_of")),
+                  ("lookback_trading_days", pdata.get("lookback_trading_days"),
+                   meta.get("lookback_days")),
+                  ("symbols_sha256", pdata.get("symbols_sha256"),
+                   symbols_sha256(meta.get("requested_symbols", []))))
+        for name, want, got in checks:
+            if want is not None and want != got:
+                raise NOGPError(f"protocol {name} {want} differs from the "
+                                f"checkpoint's {got}")
         key = {"data_sha256": meta["data_sha256"],
                "model_hash": meta.get("model_hash", p.model_hash())}
         reg = self.root / EVAL_REGISTRY
@@ -454,8 +491,13 @@ class NeuralOperatorGPService:
                     raise NOGPError(
                         "this test block was already evaluated for the "
                         f"same model ({rec['checkpoint']})")
-        df = self.load_panel(ck)
         proto_sha = hashlib.sha256(protocol_path.read_bytes()).hexdigest()
+        if reg.exists() and any(json.loads(line).get("protocol_sha256")
+                                == proto_sha
+                                for line in reg.read_text().splitlines()):
+            raise NOGPError("this protocol was already used for an "
+                            "evaluation (one evaluation per protocol)")
+        df = self.load_panel(ck)
         report = run_evaluation(self, ck, p, df)
         report["protocol_sha256"] = proto_sha
         out_path.write_text(json.dumps(json_safe(report), indent=1))
@@ -483,12 +525,18 @@ class NeuralOperatorGPService:
         if not (ck / "params.json").exists():
             return degraded(
                 "no trained checkpoint for these symbols and parameters "
-                f"(key {ck.name}): run `{CLI_HINT}`",
+                f"(key {ck.name}): run `{cli_hint(symbols)}`",
                 symbols=sorted(set(symbols)))
+        if int(lookback_days) < MIN_ANALYSIS_LOOKBACK:
+            return degraded(f"lookback_days must be >= "
+                            f"{MIN_ANALYSIS_LOOKBACK} (EWMA seed)")
         trained = self.trained_symbols(ck)
         try:
             df = closes if closes is not None else self.load_closes(
                 trained, lookback_days, as_of)
+            # only the trained columns enter the alignment: an untrained
+            # column must not remove dates from the trained panel
+            df = df[[c for c in trained if c in df.columns]]
             df = self.prepare(df, as_of, lookback_days)
             missing = [s for s in trained if s not in df.columns]
             if missing:
@@ -714,6 +762,8 @@ def _cli(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="services.neural_operator_gp_service")
     ap.add_argument("command", choices=("train", "evaluate", "analyze"))
     ap.add_argument("--symbols-file", type=Path, default=DEFAULT_UNIVERSE)
+    ap.add_argument("--symbols", default=None,
+                    help="comma-separated symbols (overrides --symbols-file)")
     ap.add_argument("--as-of", default=None,
                     help="last date of the panel (required for train)")
     ap.add_argument("--lookback-days", type=int, default=DEFAULT_LOOKBACK)
@@ -734,21 +784,27 @@ def _cli(argv: Optional[Sequence[str]] = None) -> int:
     import torch
     torch.set_num_threads(cli_threads())
     logging.basicConfig(level=logging.INFO)
-    sym_path = args.symbols_file if args.symbols_file.is_absolute() \
-        else BACKEND / args.symbols_file
-    symbols = read_symbols_file(sym_path)
+    if args.symbols:
+        symbols = [s.strip().upper() for s in args.symbols.split(",")
+                   if s.strip()]
+    else:
+        sym_path = args.symbols_file if args.symbols_file.is_absolute() \
+            else BACKEND / args.symbols_file
+        symbols = read_symbols_file(sym_path)
     svc = NeuralOperatorGPService(root=args.root)
+    params = None if args.max_epochs is None else dataclasses.replace(
+        svc.params, max_epochs=int(args.max_epochs))
     closes = None
     if args.closes_csv is not None:
         closes = svc.load_closes_csv(args.closes_csv)
         closes = closes[[c for c in closes.columns if c in set(symbols)]]
     if args.command == "train":
-        out = svc.train(symbols, args.as_of, None, args.lookback_days,
-                        closes, log=logger.info, max_epochs=args.max_epochs)
+        out = svc.train(symbols, args.as_of, params, args.lookback_days,
+                        closes, log=logger.info)
     elif args.command == "evaluate":
-        out = svc.evaluate(symbols, protocol_path=args.protocol)
+        out = svc.evaluate(symbols, params, protocol_path=args.protocol)
     else:
-        out = svc.analyze(symbols, None, args.as_of, args.lookback_days,
+        out = svc.analyze(symbols, params, args.as_of, args.lookback_days,
                           closes)
     print(json.dumps(json_safe(out), indent=1, allow_nan=False))
     return 0 if out.get("status", "ok") != "degraded" else 1

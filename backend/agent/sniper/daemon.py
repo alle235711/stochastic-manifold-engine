@@ -22,6 +22,18 @@ end of the session anyway.
 First run for a ticker: 60 sessions of bars are downloaded and S0 is
 calibrated on the sessions before today (agent.sniper.calibrate).
 
+Simulated signals (agent/sniper/signals.py, --interval 5m|15m, default
+from sniper_signals_config.json): the job then fires on the signal grid
+(bar_end + grace every Delta minutes); the books' step runs only at the
+instants of their own grid (exactly the original 15m cron), and always
+BEFORE the signal step, so BH/S0/S are identical with the signals on or
+off. Signal bars come from services.intraday_bars (IBKR clientId 53 ->
+Yahoo, data only). `--once` runs a signal step only with an explicit
+--interval. `--backend none` is `--no-llm`.
+
+    cd backend && ../venv/bin/python -m agent.daemon --sniper AAPL \
+        --interval 5m --backend none
+
 Live runs (serve and --once) require the frozen sniper protocol
 (agent/protocol/sniper_protocol_v1.json): a configuration or prompt that
 differs from the frozen hashes is refused (agent.sniper.protocol).
@@ -32,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import signal
 import sys
 import threading
@@ -46,11 +59,15 @@ from agent.nyse import NY, is_session, previous_session
 from agent.sniper import data
 from agent.sniper.books import SniperDeps, run_step
 from agent.sniper.calibrate import calibrate
-from agent.sniper.clock import utc
+from agent.sniper.clock import fmt, utc
 from agent.sniper.config import (
     backend_path, load_sniper_config, resolve_db_path,
 )
 from agent.sniper.protocol import require_protocol
+from agent.sniper.signal_config import load_signal_config
+from agent.sniper.signal_store import SignalStore
+from agent.sniper.signals import INTERVAL_MINUTES, SignalEngine, \
+    run_signal_step
 from agent.sniper.store import SniperStore
 
 log = logging.getLogger("agent.sniper")
@@ -138,6 +155,37 @@ def build_deps(cfg, ticker: str, db: Optional[str], no_llm: bool,
     return deps, close
 
 
+def make_signal_source(cfg):
+    """IBKR (clientId IBKR_SNIPER_CLIENT_ID) -> Yahoo; data only."""
+    from services.intraday_bars import default_bar_source
+    return default_bar_source(timedelta(minutes=cfg.schedule.grace_minutes))
+
+
+def build_signal_engine(cfg, ticker: str, interval: str,
+                        db: Optional[str] = None, source: Any = "default",
+                        scfg=None, pid: Optional[int] = None
+                        ) -> Tuple[SignalEngine, Callable]:
+    """The signal engine on the sniper database (its own connection and
+    tables)."""
+    scfg = scfg or load_signal_config()
+    store = SignalStore(resolve_db_path(cfg, db),
+                        cfg.storage.busy_timeout_ms)
+    src = make_signal_source(cfg) if isinstance(source, str) and \
+        source == "default" else source
+    return SignalEngine(cfg, scfg, store, ticker, interval, src, pid), \
+        store.close
+
+
+def on_books_grid(cfg, now, minutes: int) -> bool:
+    """True when the job instant `now` (fired on the `minutes` grid +
+    grace, possibly a few seconds late) is a scheduled instant of the
+    books' own grid (cron_minutes(cfg))."""
+    g = cfg.schedule.grace_minutes
+    t = pd.Timestamp(now).tz_convert(NY) - pd.Timedelta(minutes=g)
+    slot = (t.hour * 60 + t.minute) // minutes * minutes
+    return slot % cfg.instrument.minutes == 0
+
+
 def ensure_calibration(deps: SniperDeps, before: Optional[str] = None,
                        force: bool = False) -> Optional[Dict[str, Any]]:
     """Calibrate S0 on the sessions strictly before `before` (default:
@@ -167,9 +215,11 @@ def ensure_calibration(deps: SniperDeps, before: Optional[str] = None,
 
 def run_once(cfg, ticker: str, at: Optional[str], no_llm: bool,
              db: Optional[str] = None, offline: bool = False,
-             fetcher: Callable = yf_fetcher, backend: Any = None
-             ) -> Dict[str, Any]:
-    """One step at `at` (New York "YYYY-MM-DD HH:MM", default now)."""
+             fetcher: Callable = yf_fetcher, backend: Any = None,
+             interval: Optional[str] = None, signal_source: Any = "default",
+             scfg=None) -> Dict[str, Any]:
+    """One step at `at` (New York "YYYY-MM-DD HH:MM", default now); with
+    `interval`, the signal step follows the books' step."""
     from filelock import FileLock
     now = utc(pd.Timestamp(at).tz_localize(NY)) if at else \
         utc(datetime.now(timezone.utc))
@@ -182,7 +232,16 @@ def run_once(cfg, ticker: str, at: Optional[str], no_llm: bool,
         with lock.acquire(timeout=5):
             sess = str(now.tz_convert(NY).date())
             ensure_calibration(deps, sess)
-            return run_step(deps, now)
+            out = run_step(deps, now)
+            if interval:
+                engine, close_sig = build_signal_engine(
+                    cfg, ticker, interval, db,
+                    None if offline else signal_source, scfg)
+                try:
+                    out["signals"] = run_signal_step(engine, now)
+                finally:
+                    close_sig()
+            return out
     finally:
         close()
 
@@ -192,7 +251,13 @@ def cron_minutes(cfg) -> str:
     return ",".join(str((k * m + g) % 60) for k in range(60 // m))
 
 
-def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None) -> int:
+def signal_cron_minutes(cfg, minutes: int) -> str:
+    g = cfg.schedule.grace_minutes
+    return ",".join(str((k * minutes + g) % 60) for k in range(60 // minutes))
+
+
+def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None,
+          interval: Optional[str] = None) -> int:
     from apscheduler.schedulers.blocking import BlockingScheduler
     from apscheduler.triggers.cron import CronTrigger
     from filelock import FileLock
@@ -202,6 +267,16 @@ def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None) -> int:
     lock = FileLock(f"{deps.store.path}.{ticker}.lock")
     lock.acquire(timeout=5)
     stop = threading.Event()
+    engine, close_sig = None, None
+    if interval:
+        engine, close_sig = build_signal_engine(cfg, ticker, interval, db,
+                                                pid=os.getpid())
+        t0 = datetime.now(timezone.utc)
+        engine.store.put_runner_state(
+            ticker, interval, "starting", fmt(t0), pid=os.getpid(),
+            started_utc=fmt(t0), signals_state=None,
+            detail={"books_interval": cfg.instrument.interval,
+                    "rule": engine.scfg.direction_rule})
     try:
         if deps.backend is not None:
             try:
@@ -210,17 +285,30 @@ def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None) -> int:
                 log.warning("LLM not reachable at start: %s", exc)
         ensure_calibration(deps)
 
+        sig_minutes = INTERVAL_MINUTES[interval] if interval else None
+
         def job() -> None:
             if stop.is_set():
                 return
-            try:
-                res = run_step(deps, datetime.now(timezone.utc))
-                log.info("step %s: %s", ticker, json.dumps(res, default=str))
-            except Exception:                     # never kill the daemon
-                log.exception("sniper step failed")
+            now = datetime.now(timezone.utc)
+            if sig_minutes is None or on_books_grid(cfg, now, sig_minutes):
+                try:
+                    res = run_step(deps, now)
+                    log.info("step %s: %s", ticker,
+                             json.dumps(res, default=str))
+                except Exception:                 # never kill the daemon
+                    log.exception("sniper step failed")
+            if engine is not None and not stop.is_set():
+                res = run_signal_step(engine, datetime.now(timezone.utc))
+                log.info("signals %s %s: %s", ticker, interval,
+                         json.dumps(res, default=str))
+        if engine is not None:                    # backfill + first state
+            run_signal_step(engine, datetime.now(timezone.utc))
+        minutes = signal_cron_minutes(cfg, sig_minutes) if sig_minutes \
+            else cron_minutes(cfg)
         sched = BlockingScheduler(timezone=NY)
         sched.add_job(job, CronTrigger(day_of_week="mon-fri", hour="9-16",
-                                       minute=cron_minutes(cfg),
+                                       minute=minutes,
                                        timezone=cfg.schedule.timezone),
                       id=f"sniper_{ticker}", coalesce=True, max_instances=1,
                       misfire_grace_time=cfg.schedule.misfire_grace_time_s)
@@ -233,10 +321,18 @@ def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None) -> int:
                              daemon=True).start()
         signal.signal(signal.SIGTERM, on_term)
         signal.signal(signal.SIGINT, on_term)
-        log.info("sniper %s started (%s, cron minutes %s)", ticker,
-                 "no-llm" if no_llm else "full", cron_minutes(cfg))
+        log.info("sniper %s started (%s, cron minutes %s, signals %s)",
+                 ticker, "no-llm" if no_llm else "full", minutes,
+                 interval or "off")
         sched.start()
     finally:
+        if engine is not None:
+            try:
+                engine.store.put_runner_state(
+                    ticker, interval, "stopped",
+                    fmt(datetime.now(timezone.utc)))
+            finally:
+                close_sig()
         lock.release()
         close()
     return 0
@@ -247,12 +343,16 @@ def main_from_daemon(args) -> int:
     cfg = load_sniper_config()
     setup_logging(cfg)
     ticker = args.sniper.strip().upper()
+    no_llm = bool(args.no_llm) or getattr(args, "backend", None) == "none"
+    interval = getattr(args, "interval", None)
     if args.once:
-        print(json.dumps(run_once(cfg, ticker, args.at, args.no_llm,
-                                  getattr(args, "db", None)),
+        print(json.dumps(run_once(cfg, ticker, args.at, no_llm,
+                                  getattr(args, "db", None),
+                                  interval=interval),
                          default=str))
         return 0
-    return serve(cfg, ticker, args.no_llm, getattr(args, "db", None))
+    return serve(cfg, ticker, no_llm, getattr(args, "db", None),
+                 interval=interval or load_signal_config().interval_default)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -262,6 +362,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--at", default=None)
     ap.add_argument("--db", default=None)
+    ap.add_argument("--interval", default=None, choices=("5m", "15m"))
+    ap.add_argument("--backend", default=None, choices=("none", "ollama"))
     return main_from_daemon(ap.parse_args(argv))
 
 

@@ -73,3 +73,61 @@ def test_env_overrides_are_protected_too(tmp_path, monkeypatch):
     monkeypatch.setenv("PAPER_BROKER_DB", str(tmp_path / "pb.db"))
     with pytest.raises(Exception):
         Ledger(tmp_path / "pb.db")
+
+
+# ── the simulated signals never move the books (spec §4.2, test 9) ───────
+BOOK_TABLES = ("books", "positions", "orders", "fills", "nav_snapshots",
+               "decisions", "risk_events", "llm_calls")
+SNIPER_TABLES = ("bars", "fx", "sessions", "payloads", "events",
+                 "s0_calibration")
+
+
+# wall-clock columns of the existing Sniper code, different between any two
+# runs of the same replay: timing of the features, creation instant of the
+# S0 calibration
+WALL_CLOCK = {("payloads", "compute_ms"), ("s0_calibration", "created_utc")}
+
+
+def _books_dump(db):
+    """Every books' table of a replay database, sorted, without the
+    WALL_CLOCK columns."""
+    import json as _json
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    out = {}
+    for t in BOOK_TABLES + SNIPER_TABLES + ("steps",):
+        cols = [r[1] for r in conn.execute(f"PRAGMA table_info('{t}')")
+                if (t, r[1]) not in WALL_CLOCK]
+        sel = ", ".join(cols)
+        rows = conn.execute(f"SELECT {sel} FROM {t} ORDER BY "
+                            f"{sel}").fetchall()
+        out[t] = _json.dumps(rows, default=repr)
+    conn.close()
+    return out
+
+
+@pytest.mark.parametrize("rule", ["breakout_z", "s0_filter"])
+def test_books_identical_with_signals_on_or_off(tmp_path, rule):
+    from agent.sniper.signal_config import load_signal_config
+    scfg = load_signal_config().model_copy(update={
+        "profile_sessions": 5, "ewma_init_sessions": 3,
+        "ewma_max_sessions": 6, "z_star": 0.5, "direction_rule": rule})
+    outs, dumps = {}, {}
+    for name, iv in (("off", None), ("on", "5m")):
+        db = tmp_path / f"{name}.db"
+        st = SniperStore(db)
+        populate(st, SESSIONS)
+        st.close()
+        outs[name] = run_replay(sniper_cfg(), TARGET, SESSIONS[0],
+                                SESSIONS[-1], "none", db, offline=True,
+                                peers=list(PEERS), signals_interval=iv,
+                                scfg=scfg)
+        dumps[name] = _books_dump(db)
+    assert outs["on"]["state_hash"] == outs["off"]["state_hash"]
+    assert outs["on"]["steps"] == outs["off"]["steps"]
+    for t in dumps["off"]:
+        assert dumps["on"][t] == dumps["off"][t], t
+    sig = outs["on"]["signals"]
+    assert sig["n_signals"] > 0 and sig["rule"] == rule
+    assert sig["n_void"] == 0
+    exits = sig["exits"]
+    assert exits["tp"] + exits["sl"] + exits["expiry"] == sig["stats"]["n"]

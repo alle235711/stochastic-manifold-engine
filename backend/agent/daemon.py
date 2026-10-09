@@ -40,6 +40,8 @@ dispatched before any v1/v2 code and never touches the v2 jobs.
     cd backend && ../venv/bin/python -m agent.daemon --sniper AAPL --no-llm
     cd backend && ../venv/bin/python -m agent.daemon --sniper AAPL --once \\
         --at "2026-09-30 11:03"
+    cd backend && ../venv/bin/python -m agent.daemon --sniper AAPL \\
+        --interval 5m --backend none        # + simulated signals (5m)
 """
 
 from __future__ import annotations
@@ -193,6 +195,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--at", default=None, metavar="'YYYY-MM-DD HH:MM'",
                     help="sniper --once: New York time of the step")
     ap.add_argument("--db", default=None, help="sniper database")
+    ap.add_argument("--interval", default=None, choices=("5m", "15m"),
+                    help="sniper: interval of the simulated signals "
+                    "(default: sniper_signals_config.json, 5m)")
+    ap.add_argument("--backend", default=None, choices=("none", "ollama"),
+                    help="sniper: book S backend (none = --no-llm)")
     args = ap.parse_args(argv)
     if args.sniper:
         from agent.sniper.daemon import main_from_daemon

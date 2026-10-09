@@ -1,0 +1,22 @@
+{
+  "signals_version": 1,
+  "hypotheses_status": "uncalibrated",
+  "interval_default": "5m",
+  "fine_interval": "1m",
+  "direction_rule": "breakout_z",
+  "z_star": 2.0,
+  "k_tp": 2.0,
+  "k_sl": 1.0,
+  "h_max": 6,
+  "h_min": 2,
+  "profile_sessions": 20,
+  "ewma_lambda": 0.94,
+  "ewma_init_sessions": 10,
+  "ewma_max_sessions": 40,
+  "stats_min_n": 30,
+  "stats_exact_max_n": 500,
+  "backfill_days": 60,
+  "step_days": 5,
+  "stale_after_bars": 2,
+  "void_after_close_minutes": 30
+}

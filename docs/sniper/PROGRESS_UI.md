@@ -11,6 +11,7 @@ nessun ordine reale.
 | 0 — Ricognizione e porting | fatta | `feat(sniper-ui): phase 0` | base `origin/fix/compatible-hardening` @ `38ecb07`; 4 commit Sniper portati, `2f94c84` escluso; 86 test sniper verdi; hash del ledger v2 identici |
 | 1 — `levels.py`, `outcomes.py` | fatta | `feat(sniper-ui): phase 1` | 91 test nuovi (test 1–5): P∞ e Pᵀ contro Monte Carlo con ponte browniano entro 3 SE, identità di martingala a 1e-12, optional stopping su barre con estremi esatti del ponte, Poisson-binomiale esatta |
 | 2 — `intraday_bars.py`, `MarketDataRouter.intraday_bars` | fatta | `feat(sniper-ui): phase 2` | 11 test (gruppo 6): IBKR disabilitato/irraggiungibile/errore/senza permessi → Yahoo con motivo; barre chiuse; tag `source`; pacing 1 richiesta per barra; nessuna rete (socket bloccati) |
+| 3 — Loop esteso (`signals.py`, intervallo, store) | fatta | `feat(sniper-ui): phase 3` | `signal_config.py`, `signal_store.py`, `signals.py`; `--interval`/`--backend`; replay `--signals`; 13 test nuovi (motore, stati, neutralità BH/S0 con `breakout_z` e `s0_filter`) |
 
 ## Fase 0 — dettagli
 
@@ -133,3 +134,26 @@ ovvi): conta il confronto base/branch con la **stessa** procedura, che qui
     `services/market_data.py`: metodo `async` che delega a
     `FallbackBarSource.bars` con `asyncio.to_thread`; `__init__`, `last_price`
     e gli stream non cambiano (la sorgente è creata alla prima chiamata).
+12. **Griglia del loop esteso.** Con `--interval 5m` il job gira ogni 5
+    minuti (+ grace); il passo dei book parte solo se l'istante pianificato
+    cade sulla loro griglia (minuti 3, 18, 33, 48), cioè esattamente come il
+    cron originale, e sempre prima del passo dei segnali. `--once --at`
+    esegue anche il passo dei segnali solo con `--interval` esplicito (resta
+    lo strumento di debug dei book). `--backend none` equivale a `--no-llm`.
+13. **Stato di volatilità congelato, non i fallimenti.** (v, Σ̂) di una
+    seduta si calcolano dalle sedute precedenti e restano in cache per la
+    seduta; un fallimento (storico corto) non si mette in cache, perché un
+    backfill delle sedute passate può arrivare più tardi senza violare la
+    causalità.
+14. **Idoneità aggiuntiva `no_fx`.** Senza il cambio EURUSD della sera
+    prima la commissione non è definita: niente segnale (il cambio lo
+    scarica il passo dei book; lo strato segnali lo legge soltanto).
+15. **Segnali non risolvibili.** Un segnale senza barre sufficienti diventa
+    `void` 30 minuti dopo la chiusura (`void_after_close_minutes`) ed è
+    escluso dalle statistiche: nessun esito inventato e nessun segnale
+    portato alla seduta dopo.
+16. **Confronto di neutralità.** Oltre allo `state_hash` del ledger si
+    confrontano tutte le tabelle dei book e dello Sniper (righe ordinate),
+    escluse solo due colonne a orologio del codice esistente
+    (`payloads.compute_ms`, `s0_calibration.created_utc`), che differiscono
+    fra due esecuzioni qualsiasi dello stesso replay.

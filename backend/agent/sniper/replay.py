@@ -17,10 +17,19 @@ live agent_sniper.db is never touched):
      the horizon). BH, S0 and S0_opt always; S and S_opt only with
      --backend ollama.
 
+  4. signals (--signals 5m|15m, optional): the target's frozen bars of that
+     interval are copied into signal_bars (source "yahoo"), the signal
+     spread is calibrated on the same calibration sessions, and in the
+     evaluation sessions the signal step runs at every bar_end + grace of
+     its grid, after the books' step when both fall on the same instant
+     (the books' steps are exactly those of a run without signals). The
+     forward statistics of the resolved signals go to the output.
+
 CLI (from backend/):
     ../venv/bin/python -m agent.sniper.replay --ticker AAPL \
         --from 2026-07-08 --to 2026-09-30 [--backend none|ollama] \
-        [--db PATH] [--offline] [--force] [--peers A,B,...] [--config F]
+        [--db PATH] [--offline] [--force] [--peers A,B,...] [--config F] \
+        [--signals 5m|15m]
 """
 
 from __future__ import annotations
@@ -92,12 +101,50 @@ def restore_inputs(store: SniperStore, kept: Dict[str, Any]) -> None:
         store._conn.executemany("INSERT INTO fx VALUES (?,?)", kept["fx"])
 
 
+def copy_signal_bars(store: SniperStore, sig_store, ticker: str,
+                     interval: str) -> int:
+    """Frozen bars of the target at `interval` -> signal_bars (yahoo)."""
+    df = store.bars(ticker, interval)
+    if df.empty:
+        return 0
+    out = pd.DataFrame({"open": df["Open"], "high": df["High"],
+                        "low": df["Low"], "close": df["Close"],
+                        "volume": df["Volume"], "bar_end": df["bar_end"],
+                        "source": "yahoo", "fetched_utc": None},
+                       index=df.index)
+    return sig_store.put_bars(ticker, interval, out)
+
+
+def signal_report(sig_store, ticker: str, interval: str, scfg
+                  ) -> Dict[str, Any]:
+    from agent.sniper import outcomes as oc
+    rows = [r for r in sig_store.signals(ticker, interval,
+                                         status=["resolved"])
+            if r.get("out_reason")]
+    rows.sort(key=lambda r: r["bar_end"])
+    flat = [{"tp_hit": r["tp_hit"], "p_tp_T": r["p_tp_T"],
+             "ret_net_log": r["ret_net_log"], "ambiguous": r["ambiguous"],
+             "reason": r["out_reason"], "r_multiple": r["r_multiple"]}
+            for r in rows]
+    allsig = sig_store.signals(ticker, interval)
+    return {"interval": interval, "rule": scfg.direction_rule,
+            "n_signals": len(allsig),
+            "n_void": sum(1 for r in allsig if r["status"] == "void"),
+            "stats": oc.forward_stats(flat, scfg.stats_min_n,
+                                      scfg.stats_exact_max_n),
+            "exits": oc.summarize_outcomes(flat),
+            "mean_ev_h0_bps": (float(sum(r["ev_h0"] for r in rows) /
+                                     len(rows) * 1e4) if rows else None),
+            "content_hash": sig_store.content_hash()}
+
+
 def run_replay(cfg, ticker: str, date_from: str, date_to: str,
                backend_name: str = "none", db: Optional[Path] = None,
                offline: bool = False, force: bool = False,
                fetcher: Callable = yf_fetcher, backend: Any = None,
                peers: Optional[List[str]] = None,
-               progress: Optional[Callable[[str], None]] = None
+               progress: Optional[Callable[[str], None]] = None,
+               signals_interval: Optional[str] = None, scfg=None
                ) -> Dict[str, Any]:
     path = Path(db) if db else replay_path(cfg, ticker, date_from, date_to,
                                            backend_name)
@@ -116,6 +163,7 @@ def run_replay(cfg, ticker: str, date_from: str, date_to: str,
         restore_inputs(store, kept)
     ledger = Ledger(store.path)
     t0 = time.monotonic()
+    sig_store = None
     try:
         inst = cfg.instrument
         if peers is None:
@@ -156,12 +204,35 @@ def run_replay(cfg, ticker: str, date_from: str, date_to: str,
         deps = SniperDeps(cfg, ticker, store, ledger, provider,
                           backend=backend if backend_name == "ollama"
                           else None, peers=peers)
-        n_steps = 0
+        engine = None
+        if signals_interval:
+            from agent.sniper.signal_config import load_signal_config
+            from agent.sniper.signal_store import SignalStore
+            from agent.sniper.signals import SignalEngine
+            scfg = scfg or load_signal_config()
+            sig_store = SignalStore(path, cfg.storage.busy_timeout_ms)
+            copy_signal_bars(store, sig_store, ticker, signals_interval)
+            engine = SignalEngine(cfg, scfg, sig_store, ticker,
+                                  signals_interval, source=None)
+            engine.calibrate(split["calibration"],
+                             SessionClock.of(split["evaluation"][0],
+                                             cfg).open_utc)
+        n_steps = n_sig = 0
         for s in split["evaluation"]:
             clock = SessionClock.of(s, cfg)
-            for tm in clock.step_times(grace):
-                run_step(deps, tm)
-                n_steps += 1
+            books_times = set(clock.step_times(grace))
+            times = set(books_times)
+            if engine is not None:
+                from agent.sniper.signals import session_grid
+                times |= {e + grace for e in
+                          session_grid(s, engine.minutes)[1]}
+            for tm in sorted(times):
+                if tm in books_times:
+                    run_step(deps, tm)
+                    n_steps += 1
+                if engine is not None:
+                    engine.step(tm)
+                    n_sig += 1
             if progress:
                 navs = {b: round(ledger.last_snapshot(b)["nav"], 2)
                         for b in (x["book"] for x in ledger.books())}
@@ -173,9 +244,15 @@ def run_replay(cfg, ticker: str, date_from: str, date_to: str,
                "thresholds": cal["thresholds"], "spread": cal["spread"],
                "steps": n_steps, "state_hash": ledger.state_hash(),
                "seconds": round(time.monotonic() - t0, 1)}
+        if engine is not None:
+            out["signals"] = {**signal_report(sig_store, ticker,
+                                              signals_interval, scfg),
+                              "signal_steps": n_sig}
         store.put_meta("replay_result", out)
         return out
     finally:
+        if sig_store is not None:
+            sig_store.close()
         ledger.close()
         store.close()
 
@@ -198,6 +275,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                     "resolve_peers_safe)")
     ap.add_argument("--config", default=None,
                     help="alternative sniper_config.json")
+    ap.add_argument("--signals", default=None, choices=("5m", "15m"),
+                    help="also replay the simulated signals at this "
+                    "interval (sniper_signals_config.json)")
     args = ap.parse_args(argv)
     cfg = load_sniper_config(Path(args.config) if args.config else None)
     peers = [p.strip().upper() for p in args.peers.split(",")] \
@@ -205,7 +285,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     out = run_replay(cfg, args.ticker.upper(), args.date_from, args.date_to,
                      args.backend, Path(args.db) if args.db else None,
                      args.offline, args.force, peers=peers,
-                     progress=log.info)
+                     progress=log.info, signals_interval=args.signals)
     print(json.dumps(out, indent=2, default=str))
     return 0
 

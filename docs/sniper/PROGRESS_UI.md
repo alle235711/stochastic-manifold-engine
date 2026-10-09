@@ -9,6 +9,7 @@ nessun ordine reale.
 | Fase | Stato | Commit | Nota |
 |---|---|---|---|
 | 0 — Ricognizione e porting | fatta | `feat(sniper-ui): phase 0` | base `origin/fix/compatible-hardening` @ `38ecb07`; 4 commit Sniper portati, `2f94c84` escluso; 86 test sniper verdi; hash del ledger v2 identici |
+| 1 — `levels.py`, `outcomes.py` | fatta | `feat(sniper-ui): phase 1` | 91 test nuovi (test 1–5): P∞ e Pᵀ contro Monte Carlo con ponte browniano entro 3 SE, identità di martingala a 1e-12, optional stopping su barre con estremi esatti del ponte, Poisson-binomiale esatta |
 
 ## Fase 0 — dettagli
 
@@ -91,3 +92,30 @@ ovvi): conta il confronto base/branch con la **stessa** procedura, che qui
    tabella separata la neutralità vale per costruzione. Anche la taratura
    congelata dello strato segnali (spread per ticker e Δ) ha una tabella
    propria, `signal_calibration`, come `s0_calibration`.
+5. **Σ̂ con il profilo della seduta t.** Ogni RV^w_s della finestra EWMA usa
+   il profilo v^{(t)} stimato sulle 20 sedute complete prima di t: lo stato
+   (v, Σ̂) è funzione dei soli dati prima di t (causale) e coerente con lo
+   z della seduta. La finestra EWMA è fissa: al massimo le ultime 40 sedute
+   complete (inizializzazione sulle prime 10, ricorsione sulle altre), così
+   live e replay coincidono appena lo storico ha 40 sedute. In alternativa
+   (profilo "storico" di ogni s) servirebbero 30 sedute in più prima del
+   primo Σ̂, e su 60 sedute Yahoo si perderebbero 5 sedute di valutazione.
+6. **Mezze giornate fuori anche dalla EWMA.** Il prompt le esclude dal
+   profilo; usarle nella EWMA richiederebbe di applicare a 3,5 ore un profilo
+   stimato su 6,5 ore (l'ultima mezz'ora di una mezza giornata ha la
+   varianza della chiusura, non quella delle 12:30). Le si esclude anche lì.
+7. **Valore atteso sotto H₀ e rendimento netto.** Il mid è una martingala
+   da O_{k+1}; l'ingresso paga metà spread (E = O(1 ± s/2)), l'uscita
+   l'altra metà, più due commissioni. Valore atteso netto sotto H₀:
+   LONG (1 − s/2)/(1 + s/2) − 1 − 2c/N, SHORT 1 − (1 + s/2)/(1 − s/2) − 2c/N,
+   cioè −(s + 2c/N) al primo ordine. ρ = ln(1 + R_netto); il teorema
+   E[P_τ/E − 1] = 0 è testato sul rendimento lordo con spread nullo.
+8. **Test sul TP unilaterale.** H1: più TP del nullo (p = P(X ≥ x)
+   Poisson-binomiale esatta). Per il test di uniformità sotto H₀ si usa il
+   p-value randomizzato P(X > x) + U·P(X = x), che è esattamente uniforme;
+   il p-value esatto, discreto, è conservativo (verificato).
+9. **Finestra di risoluzione.** Le barre 1m si usano quando la loro
+   copertura contigua della finestra arriva almeno fin dove arrivano le
+   barre Δ; altrimenti si usano le barre Δ. Una finestra con un buco si
+   ferma al buco: un tocco nel prefisso contiguo è definitivo, altrimenti il
+   segnale resta aperto.

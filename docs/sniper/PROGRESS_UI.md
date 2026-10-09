@@ -12,6 +12,7 @@ nessun ordine reale.
 | 1 — `levels.py`, `outcomes.py` | fatta | `feat(sniper-ui): phase 1` | 91 test nuovi (test 1–5): P∞ e Pᵀ contro Monte Carlo con ponte browniano entro 3 SE, identità di martingala a 1e-12, optional stopping su barre con estremi esatti del ponte, Poisson-binomiale esatta |
 | 2 — `intraday_bars.py`, `MarketDataRouter.intraday_bars` | fatta | `feat(sniper-ui): phase 2` | 11 test (gruppo 6): IBKR disabilitato/irraggiungibile/errore/senza permessi → Yahoo con motivo; barre chiuse; tag `source`; pacing 1 richiesta per barra; nessuna rete (socket bloccati) |
 | 3 — Loop esteso (`signals.py`, intervallo, store) | fatta | `feat(sniper-ui): phase 3` | `signal_config.py`, `signal_store.py`, `signals.py`; `--interval`/`--backend`; replay `--signals`; 13 test nuovi (motore, stati, neutralità BH/S0 con `breakout_z` e `s0_filter`) |
+| 4 — Supervisore e API | fatta | `feat(sniper-ui): phase 4` | `sniper_supervisor.py`, `sniper_query.py`, `routes/sniper.py`, 3 righe in `server.py`; 54 test (gruppi 7, 8, 10); smoke test del runner reale: avvio → `waiting_market` → SIGTERM in 0,3 s |
 
 ## Fase 0 — dettagli
 
@@ -157,3 +158,33 @@ ovvi): conta il confronto base/branch con la **stessa** procedura, che qui
     escluse solo due colonne a orologio del codice esistente
     (`payloads.compute_ms`, `s0_calibration.created_utc`), che differiscono
     fra due esecuzioni qualsiasi dello stesso replay.
+17. **Servizio di sola lettura separato (`services/sniper_query.py`).** Le
+    route restano sottili (CLAUDE.md): composizione dello stato, viste dei
+    segnali, statistiche, barre e coda del log stanno in un servizio a sé,
+    distinto dal supervisore che controlla il processo. Tutte le letture
+    usano SQLite `mode=ro`; ogni risposta passa da `envelope()` (campo
+    `disclaimer` e sanificazione NaN/inf → `null`).
+18. **Validazione nelle route, non in FastAPI.** Perché anche le risposte
+    422 portino il `disclaimer`, i parametri sono stringhe validate a mano
+    (`normalize_symbol`, intervallo, regola, limite). Un ticker mancante o
+    vuoto è un 422: `normalize_symbol` di per sé userebbe `SPY` come
+    default, e un'attivazione senza ticker avrebbe avviato SPY (difetto
+    trovato dal test e corretto).
+19. **501 solo per il controllo del processo.** Fuori da Linux `activate` e
+    `deactivate` rispondono 501; le letture (stato, segnali, statistiche,
+    barre) restano disponibili, con `process.supported = false`.
+20. **Stesso ticker, altro intervallo.** Senza `replace` è ammesso: il
+    runner viene riavviato con il nuovo intervallo (il 409 riguarda solo un
+    ticker diverso, come da specifica).
+21. **Arresto e adozione.** SIGTERM al gruppo di processi del runner (ha la
+    propria sessione), attesa fino a 30 s, poi SIGKILL; un PID il cui
+    `/proc/<pid>/cmdline` non contiene `agent.daemon` e `--sniper` (o che è
+    uno zombie) non è il runner e non viene mai segnalato. Allo startup del
+    backend `adopt()` adotta un runner vivo o registra `crashed` e pulisce
+    il pidfile orfano; il backend non avvia né ferma il runner da solo.
+22. **Taratura S0 non bloccante nel runner.** Prima, se all'avvio mancavano
+    i dati (Yahoo irraggiungibile), `serve()` usciva subito con un errore.
+    Ora l'errore è registrato nel log, il processo resta vivo (stato e
+    segnali disponibili) e la taratura si ritenta al passo dei book
+    successivo, che nel frattempo resta un no-op `no_calibration`, come già
+    previsto da `run_step`. Le decisioni dei book non cambiano.

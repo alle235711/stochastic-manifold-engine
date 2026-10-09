@@ -213,6 +213,18 @@ def ensure_calibration(deps: SniperDeps, before: Optional[str] = None,
     return calibrate(st, deps.provider, cfg, tk, peers, window)
 
 
+def try_calibration(deps: SniperDeps) -> bool:
+    """ensure_calibration that never raises (serve): a failure (no data
+    yet, source down) is logged and retried at the next books' step; the
+    books step stays a no-op ("no_calibration") until it succeeds."""
+    try:
+        ensure_calibration(deps)
+        return True
+    except Exception:
+        log.exception("S0 calibration not available yet")
+        return False
+
+
 def run_once(cfg, ticker: str, at: Optional[str], no_llm: bool,
              db: Optional[str] = None, offline: bool = False,
              fetcher: Callable = yf_fetcher, backend: Any = None,
@@ -283,7 +295,7 @@ def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None,
                 log.info("LLM fingerprint %s", deps.backend.fingerprint())
             except Exception as exc:              # tunnel down: fallbacks
                 log.warning("LLM not reachable at start: %s", exc)
-        ensure_calibration(deps)
+        try_calibration(deps)
 
         sig_minutes = INTERVAL_MINUTES[interval] if interval else None
 
@@ -292,6 +304,10 @@ def serve(cfg, ticker: str, no_llm: bool, db: Optional[str] = None,
                 return
             now = datetime.now(timezone.utc)
             if sig_minutes is None or on_books_grid(cfg, now, sig_minutes):
+                today = str(now.astimezone(NY).date())
+                if deps.store.calibration(ticker, cfg.instrument.interval,
+                                          today) is None:
+                    try_calibration(deps)
                 try:
                     res = run_step(deps, now)
                     log.info("step %s: %s", ticker,

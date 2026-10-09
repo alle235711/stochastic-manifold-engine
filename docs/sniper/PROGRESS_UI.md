@@ -10,6 +10,7 @@ nessun ordine reale.
 |---|---|---|---|
 | 0 — Ricognizione e porting | fatta | `feat(sniper-ui): phase 0` | base `origin/fix/compatible-hardening` @ `38ecb07`; 4 commit Sniper portati, `2f94c84` escluso; 86 test sniper verdi; hash del ledger v2 identici |
 | 1 — `levels.py`, `outcomes.py` | fatta | `feat(sniper-ui): phase 1` | 91 test nuovi (test 1–5): P∞ e Pᵀ contro Monte Carlo con ponte browniano entro 3 SE, identità di martingala a 1e-12, optional stopping su barre con estremi esatti del ponte, Poisson-binomiale esatta |
+| 2 — `intraday_bars.py`, `MarketDataRouter.intraday_bars` | fatta | `feat(sniper-ui): phase 2` | 11 test (gruppo 6): IBKR disabilitato/irraggiungibile/errore/senza permessi → Yahoo con motivo; barre chiuse; tag `source`; pacing 1 richiesta per barra; nessuna rete (socket bloccati) |
 
 ## Fase 0 — dettagli
 
@@ -119,3 +120,16 @@ ovvi): conta il confronto base/branch con la **stessa** procedura, che qui
    barre Δ; altrimenti si usano le barre Δ. Una finestra con un buco si
    ferma al buco: un tocco nel prefisso contiguo è definitivo, altrimenti il
    segnale resta aperto.
+10. **IBKR: connessione per richiesta, in un thread dedicato.** Il processo
+    Sniper è sincrono (APScheduler); ogni richiesta storica apre la propria
+    connessione (clientId 53), scarica e chiude, dentro un event loop privato
+    su un thread separato, così lo stato asyncio del chiamante non cambia
+    (un `asyncio.run` nel thread principale lascerebbe il loop a `None` e
+    romperebbe gli import successivi di `ib_insync`). Pacing: al massimo una
+    richiesta per (ticker, intervallo) per barra, anche dopo un errore.
+    Profondità per richiesta: 1m 5 giorni, 5m 30, 15m 60 (limiti di IBKR
+    per bar size); `import ib_insync` è pigro (solo con IBKR attivo).
+11. **`MarketDataRouter.intraday_bars`** è l'unica aggiunta a
+    `services/market_data.py`: metodo `async` che delega a
+    `FallbackBarSource.bars` con `asyncio.to_thread`; `__init__`, `last_price`
+    e gli stream non cambiano (la sorgente è creata alla prima chiamata).

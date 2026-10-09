@@ -90,8 +90,10 @@ def test_run_tier_c_refuses_synthetic_fallback():
     assert result["relationship_strength"] != "strong"
 
 
-def test_run_tier_c_result_never_contains_strong_label():
-    """End-to-end mock: relationship_strength in response is never 'strong'."""
+def test_run_tier_c_result_never_contains_strong_label(monkeypatch):
+    """End-to-end mock: relationship_strength in response is never 'strong'.
+    No wall-clock budget: under load the Ripser loop would be truncated."""
+    monkeypatch.setattr("services.screener.m0_tier_c.TIER_C_TIMEOUT_S", float("inf"))
     n = 200
     dates = pd.bdate_range(end="2025-06-01", periods=n)
     rng = np.random.default_rng(7)

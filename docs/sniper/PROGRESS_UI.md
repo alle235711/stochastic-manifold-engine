@@ -16,6 +16,19 @@ nessun ordine reale.
 | 5 — Frontend | fatta | `feat(sniper-ui): phase 5` | stanza `/sniper`, 6 componenti, `lib/sniper.js`, 6 funzioni in `lib/api.js`; 25 test nuovi (20 suite / 140 test verdi, prima 18 / 115); `yarn build` senza warning |
 | 6 — Replay e documentazione | fatta (replay non eseguibile qui) | `feat(sniper-ui): phase 6` | Yahoo bloccato (403): comando locale in `REPORT_SIGNALS.md`; `--signal-config` e report markdown nel replay (testati offline); `SIGNALS.md`, `CLAUDE.md`, rimando in `DESIGN.md` |
 
+## Verifica finale
+
+| Controllo | Esito |
+|---|---|
+| `pytest tests/ -q -p no:cacheprovider` | **1163 passed**, 4 skipped, 2 xfailed, 2 xpassed, 0 failed (609 s); base: 888 passed, 4 skipped, 2 xfailed, 2 xpassed |
+| `flake8 agent/sniper services/intraday_bars.py services/sniper_supervisor.py routes/sniper.py` (+ `services/sniper_query.py`) | pulito |
+| `CI=true yarn test --watchAll=false` | 20 suite, 140 test (base 18 / 115) |
+| `yarn build` | compilato senza warning |
+| `git diff --name-only 38ecb07 --` file vietati di Elfo v2 | vuoto |
+| hash del ledger v2, base / branch finale | `c04e0219…f227859` / `c04e0219…f227859` (dump identici con `cmp`) |
+| `python -m agent.sniper.protocol --check` | nessuna discrepanza, nessun drift del codice |
+| test "nessun ordine" (AST) | verde, con controlli negativi |
+
 ## Fase 0 — dettagli
 
 **Base.** `origin/claude/elfo-dss-v2` (`4a7403a`) **non** contiene

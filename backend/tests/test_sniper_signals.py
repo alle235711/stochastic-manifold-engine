@@ -352,3 +352,34 @@ def test_once_with_interval_runs_books_then_signals(tmp_path, monkeypatch,
     assert st.runner_state(TARGET, "5m") is not None
     st.close()
     json.dumps(out, default=str)
+
+
+def test_replay_cli_with_signals_writes_the_statistics_report(tmp_path):
+    """The Phase-6 command, offline on synthetic data: books + signals
+    replay and the markdown report of the §3.6 statistics."""
+    from agent.sniper import replay
+    from sniper_helpers import PEERS, populate
+    from sniper_helpers import SESSIONS as BOOK_SESSIONS
+    from sniper_helpers import TARGET
+    cfg_path = tmp_path / "sniper_config.json"
+    cfg_path.write_text(json.dumps(sniper_cfg().model_dump(mode="json")))
+    sig_path = tmp_path / "signals.json"
+    sig_path.write_text(json.dumps(scfg(
+        profile_sessions=5, ewma_init_sessions=3, ewma_max_sessions=6,
+        z_star=0.5, stats_min_n=5).model_dump(mode="json")))
+    db = tmp_path / "replay.db"
+    st = SniperStore(db)
+    populate(st, BOOK_SESSIONS)
+    st.close()
+    rc = replay.main(["--ticker", TARGET, "--from", BOOK_SESSIONS[0],
+                      "--to", BOOK_SESSIONS[-1], "--db", str(db),
+                      "--offline", "--peers", ",".join(PEERS), "--config",
+                      str(cfg_path), "--signals", "5m", "--signal-config",
+                      str(sig_path)])
+    assert rc == 0
+    md = (tmp_path / "replay_signals.md").read_text()
+    assert "Frequenza di TP contro il nullo" in md
+    assert "Rendimento netto medio" in md and "SE HAC" in md
+    meta = SniperStore(db).meta("replay_result")
+    assert meta["signals"]["stats"]["status"] == "ok"
+    assert meta["signals"]["stats"]["n"] >= 5

@@ -14,6 +14,7 @@ nessun ordine reale.
 | 3 — Loop esteso (`signals.py`, intervallo, store) | fatta | `feat(sniper-ui): phase 3` | `signal_config.py`, `signal_store.py`, `signals.py`; `--interval`/`--backend`; replay `--signals`; 13 test nuovi (motore, stati, neutralità BH/S0 con `breakout_z` e `s0_filter`) |
 | 4 — Supervisore e API | fatta | `feat(sniper-ui): phase 4` | `sniper_supervisor.py`, `sniper_query.py`, `routes/sniper.py`, 3 righe in `server.py`; 54 test (gruppi 7, 8, 10); smoke test del runner reale: avvio → `waiting_market` → SIGTERM in 0,3 s |
 | 5 — Frontend | fatta | `feat(sniper-ui): phase 5` | stanza `/sniper`, 6 componenti, `lib/sniper.js`, 6 funzioni in `lib/api.js`; 25 test nuovi (20 suite / 140 test verdi, prima 18 / 115); `yarn build` senza warning |
+| 6 — Replay e documentazione | fatta (replay non eseguibile qui) | `feat(sniper-ui): phase 6` | Yahoo bloccato (403): comando locale in `REPORT_SIGNALS.md`; `--signal-config` e report markdown nel replay (testati offline); `SIGNALS.md`, `CLAUDE.md`, rimando in `DESIGN.md` |
 
 ## Fase 0 — dettagli
 

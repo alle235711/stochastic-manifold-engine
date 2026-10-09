@@ -813,3 +813,15 @@ addendum.
 Il prompt reale (statico più payload) stima al massimo **805 token** su
 361 payload AAPL reali (circa 2.400 caratteri), con la regola conservativa
 di `local_llm` (caratteri / 3); il test richiede `< 1000`.
+
+---
+
+## 19. Seguito (2026-10-09): segnali simulati e pannello di controllo
+
+Lo strato dei segnali simulati (Entry / TP / SL con le probabilità sotto
+l'ipotesi nulla), il supervisore del processo, l'API `/api/sniper/*` e la
+stanza `/sniper` sono descritti in [`SIGNALS.md`](SIGNALS.md); decisioni e
+avanzamento in [`PROGRESS_UI.md`](PROGRESS_UI.md); replay in
+[`REPORT_SIGNALS.md`](REPORT_SIGNALS.md). I book BH, S0 e S, il loro
+protocollo v1 e `sniper_config.json` non cambiano: i parametri dei segnali
+stanno in `agent/sniper_signals_config.json`.

@@ -138,6 +138,61 @@ def signal_report(sig_store, ticker: str, interval: str, scfg
             "content_hash": sig_store.content_hash()}
 
 
+def _fmt(x: Any, spec: str = "{:.4g}") -> str:
+    if x is None:
+        return "—"
+    try:
+        return spec.format(x)
+    except (TypeError, ValueError):
+        return str(x)
+
+
+def render_signal_report(out: Dict[str, Any]) -> str:
+    """Markdown of the signal statistics of a replay (spec §3.6)."""
+    sig = out["signals"]
+    st = sig["stats"]
+    ex = sig["exits"]
+    lines = [
+        f"# Segnali simulati — replay {out['db']}",
+        "",
+        "Segnali **simulati**, nessun ordine. Regola e soglia sono ipotesi "
+        "dichiarate (`uncalibrated`); il replay è descrittivo.",
+        "",
+        "| Voce | Valore |", "|---|---|",
+        f"| Intervallo · regola | {sig['interval']} · {sig['rule']} |",
+        f"| Split (riscaldamento / taratura / valutazione) | "
+        f"{out['split']['warmup'][2]} / {out['split']['calibration'][2]} / "
+        f"{out['split']['evaluation'][2]} sedute |",
+        f"| Segnali (risolti / nulli) | {sig['n_signals']} "
+        f"({st['n']} / {sig['n_void']}) |",
+        f"| Esiti TP / SL / scadenza | {ex.get('tp', 0)} / {ex.get('sl', 0)}"
+        f" / {ex.get('expiry', 0)} (ambigui {st['ambiguous']}, contati SL) |",
+        f"| R medio | {_fmt(ex.get('mean_r'), '{:+.3f}')} |",
+        f"| Valore atteso sotto H0 (−costi), medio | "
+        f"{_fmt(sig.get('mean_ev_h0_bps'), '{:+.2f}')} bps |",
+        f"| Hash del contenuto (signals + outcomes) | "
+        f"`{sig['content_hash'][:16]}…` |", ""]
+    if st["status"] != "ok":
+        lines += [f"**Campione insufficiente** (n = {st['n']} < "
+                  f"{st['min_n']}): nessuna statistica inferenziale.", ""]
+        return "\n".join(lines)
+    t, m = st["tp_test"], st["net_return_bps"]
+    lines += [
+        "## Frequenza di TP contro il nullo", "",
+        "| n | TP | atteso Σp | frequenza | p̄ nulla | Z | p (H1: più TP) "
+        "| metodo |", "|---|---|---|---|---|---|---|---|",
+        f"| {t['n']} | {t['tp']} | {_fmt(t['expected'], '{:.2f}')} | "
+        f"{_fmt(t['freq'], '{:.3f}')} | {_fmt(t['p_bar'], '{:.3f}')} | "
+        f"{_fmt(t['z'], '{:+.2f}')} | {_fmt(t['p_value'], '{:.4f}')} | "
+        f"{t['method']} |", "",
+        "## Rendimento netto medio (log, bps)", "",
+        "| media | SE HAC | t | p (H1: > 0) | lag |", "|---|---|---|---|---|",
+        f"| {_fmt(m['mean'], '{:+.2f}')} | {_fmt(m['se_hac'], '{:.2f}')} | "
+        f"{_fmt(m['t'], '{:+.2f}')} | {_fmt(m['p_one_sided'], '{:.4f}')} | "
+        f"{m['lag']} |", ""]
+    return "\n".join(lines)
+
+
 def run_replay(cfg, ticker: str, date_from: str, date_to: str,
                backend_name: str = "none", db: Optional[Path] = None,
                offline: bool = False, force: bool = False,
@@ -278,14 +333,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--signals", default=None, choices=("5m", "15m"),
                     help="also replay the simulated signals at this "
                     "interval (sniper_signals_config.json)")
+    ap.add_argument("--signal-config", default=None,
+                    help="alternative sniper_signals_config.json (e.g. "
+                    "another direction_rule)")
     args = ap.parse_args(argv)
     cfg = load_sniper_config(Path(args.config) if args.config else None)
+    scfg = None
+    if args.signal_config:
+        from agent.sniper.signal_config import load_signal_config
+        scfg = load_signal_config(Path(args.signal_config))
     peers = [p.strip().upper() for p in args.peers.split(",")] \
         if args.peers else None
     out = run_replay(cfg, args.ticker.upper(), args.date_from, args.date_to,
                      args.backend, Path(args.db) if args.db else None,
                      args.offline, args.force, peers=peers,
-                     progress=log.info, signals_interval=args.signals)
+                     progress=log.info, signals_interval=args.signals,
+                     scfg=scfg)
+    if args.signals:
+        md = Path(out["db"]).with_name(Path(out["db"]).stem +
+                                       "_signals.md")
+        md.write_text(render_signal_report(out) + "\n")
+        out["signals_report"] = str(md)
     print(json.dumps(out, indent=2, default=str))
     return 0
 

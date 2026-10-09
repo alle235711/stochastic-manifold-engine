@@ -199,6 +199,17 @@ Simulated intraday books decided at every closed 15m bar from the non-stationary
 - **Commands** (from `backend/`): `../venv/bin/python -m agent.daemon --sniper AAPL [--no-llm] [--once --at "YYYY-MM-DD HH:MM"] [--db PATH]`; `../venv/bin/python -m agent.sniper.replay --ticker AAPL --from D --to D [--backend none|ollama] [--offline] [--peers A,B]`; `../venv/bin/python -m agent.sniper.report --db PATH`; `../venv/bin/python -m agent.sniper.calibrate --ticker AAPL`; `../venv/bin/python -m agent.sniper.protocol --check`. `--no-llm` never builds the LLM client; full mode needs Ollama on 127.0.0.1:11434 (SSH tunnel to the GPU pod).
 - **Env.** `AGENT_SNIPER_DB` (default `data/agent_sniper.db`), replays in `data/sniper_replay/`, log `.logs/agent_sniper.log`, plus `LOCAL_LLM_*`.
 
+### Intraday Sniper — simulated signals (Entry / TP / SL) and control panel
+A signal layer inside the Sniper loop, **no real orders** (IBKR is used for historical data only; `tests/test_sniper_no_orders.py` forbids the `ib_insync` order APIs by AST). Spec and decisions: `docs/sniper/SIGNALS.md`, `docs/sniper/PROGRESS_UI.md`; replay: `docs/sniper/REPORT_SIGNALS.md`.
+
+- **Layout.** Pure math `agent/sniper/levels.py` (intraday profile over 20 sessions, EWMA Σ̂ frozen at the open, score z, rules `breakout_z`/`reversion_z`/`s0_filter`, levels, null probabilities: closed-form P∞ and the Cox–Miller series for Pᵀ) and `agent/sniper/outcomes.py` (first touch: gap → Open, both barriers → `ambiguous` resolved SL, time exit at bar k+H; exact Poisson-binomial TP test, HAC mean test, n < 30 → insufficient). Orchestration `agent/sniper/signals.py`, own tables `agent/sniper/signal_store.py` (`signal_bars`, `signal_calibration`, `signals`, `signal_outcomes`, `runner_state` in `agent_sniper.db`). Parameters in **`agent/sniper_signals_config.json`** (not in `sniper_config.json`: the frozen sniper protocol v1 pins that file's hash).
+- **Neutrality.** `--interval 5m|15m` is the signal interval only; the books keep their 15m grid and protocol. The job fires every Δ, the books' step only at their original cron instants and always first; the signal layer writes only its tables (reads `fx`, `decisions`). `tests/test_sniper_neutrality.py` compares every books/Sniper table with signals on vs off.
+- **Data.** `services/intraday_bars.py`: `IbkrBarSource` (only with `IBKR_ENABLED=true`, own clientId `IBKR_SNIPER_CLIENT_ID` = 53, `reqHistoricalData(useRTH=True, whatToShow="TRADES", formatDate=2)`, one request per bar) → `YahooBarSource` (5m/15m 60 days, 1m 7 days) via `FallbackBarSource` (records `disabled`/`unreachable`/`no_permissions`/`error`, never raises). `MarketDataRouter.intraday_bars` is the only addition to `services/market_data.py`.
+- **Process.** `services/sniper_supervisor.py` starts `python -m agent.daemon --sniper T --interval Δ --backend none` (own session, log `.logs/sniper_<T>.log`, pidfile `backend/data/sniper/runner.json` under a filelock), stops it (SIGTERM, 30 s, SIGKILL), recognises it only through `/proc/<pid>/cmdline`, adopts it at backend startup (`server.py` calls `adopt_sniper_runner()`; an orphan pidfile → `crashed`). One ticker at a time; Linux only.
+- **API** (`routes/sniper.py`, reads via `services/sniper_query.py` in SQLite `mode=ro`): `GET /api/sniper/{status,signals,stats,bars,log}`, `POST /api/sniper/{activate,deactivate}`; every response carries the fixed `disclaimer` and no NaN; `/log` is loopback-only.
+- **Frontend.** `/sniper` → `pages/quant/IntradaySniperPage.jsx` + `components/sniper/*`, helpers `lib/sniper.js`; fixed disclaimer, polling 15 s on / 60 s off, paused on a hidden tab.
+- **Commands** (from `backend/`): `../venv/bin/python -m agent.daemon --sniper AAPL --interval 5m --backend none`; `../venv/bin/python -m agent.sniper.replay --ticker AAPL --from D --to D --signals 5m [--signal-config F]` (writes `<db>_signals.md`). Elfo v2 ledger compatibility check: `PYTHONPATH=tests/plugins ../venv/bin/pytest "tests/test_agent_v2_daemon.py::test_eod_end_to_end_and_filelock" -q -s -p ledger_dump_plugin` (sorted-dump SHA-256, compare base and branch).
+
 ---
 
 ## Environment (`backend/.env`)
@@ -210,6 +221,7 @@ Simulated intraday books decided at every closed 15m bar from the non-stationary
 | `IBKR_ENABLED` | `true`/`false` |
 | `IBKR_HOST` / `IBKR_PORT` | TWS address (`127.0.0.1:7497`) |
 | `IBKR_CLIENT_ID` | Main app uses **17**; paper-trading jobs use 51/52; reserve **53+** for new IBKR consumers |
+| `IBKR_SNIPER_CLIENT_ID` | Intraday Sniper signal bars (historical data only), default **53** |
 | `EMAIL_SENDER` / `EMAIL_PASSWORD` / `EMAIL_RECIPIENT` | Gmail SMTP alert; use an App Password, not the account password |
 | `MONGO_URL` / `DB_NAME` | MongoDB (watchlist/user data); can be blank to disable |
 | `CORS_ORIGINS` | Comma-separated, default `*` |

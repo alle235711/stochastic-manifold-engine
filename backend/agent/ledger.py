@@ -674,6 +674,11 @@ class Ledger:
                         (as_of, book))
         return dict(row) if row is not None else None
 
+    def cycles_on(self, as_of: str) -> List[Dict[str, Any]]:
+        rows = self._all("SELECT * FROM cycles WHERE as_of = ? ORDER BY book",
+                         (as_of,))
+        return [dict(r) for r in rows]
+
     def cycles(self, book: Optional[str] = None) -> List[Dict[str, Any]]:
         if book is None:
             rows = self._all("SELECT * FROM cycles ORDER BY as_of, book")

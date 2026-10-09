@@ -14,14 +14,20 @@ heartbeat is written every 60 s. On SIGTERM the running cycle finishes its
 current (atomic, idempotent) step and the process exits.
 
 Elfo DSS v2 (--v2, agent_config_v2.json): one BlockingScheduler with a
-ThreadPoolExecutor(2) and four jobs, each max_instances = 1:
+ThreadPoolExecutor(2) and five jobs, each max_instances = 1:
     eod          Mon-Fri 17:30 New York: market-cache refresh, v2 cycle (a
                  filelock on the ledger makes two EOD runs impossible);
-    pulse        Mon-Fri 10:33..15:33 New York: 60m refresh + Fast-Pulse;
+    eod_recovery Mon-Fri 19:00 New York: the EOD again, only for a session
+                 that has no cycle record at all (the 17:30 run raised);
+    pulse        Mon-Fri 10:33..15:33 New York: 60m refresh + Fast-Pulse
+                 (misfire grace PULSE_MISFIRE_GRACE_S);
     calibration  Saturday 10:00 New York: weekly pulse calibration;
     heartbeat    every heartbeat_s seconds.
 Every job opens its own SQLite connections (busy_timeout from the config),
-so the EOD and the pulse can run concurrently on the two threads.
+so the EOD and the pulse can run concurrently on the two threads; every job
+is guarded (an exception is logged, the daemon goes on). The EOD's session
+is the latest one whose close + pulse.grace_minutes has passed; an explicit
+--as-of before that point is refused (session_not_closed).
     cd backend && ../venv/bin/python -m agent.daemon --v2
     cd backend && ../venv/bin/python -m agent.daemon --v2 --once [--as-of D]
     cd backend && ../venv/bin/python -m agent.daemon --v2 --pulse-once
@@ -37,16 +43,23 @@ import os
 import signal
 import sys
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from agent.config import AgentConfig, load_config, resolve_storage_path
 from agent.cycle import BOOKS, CycleDeps, run_cycle
 from agent.feature_store import FeatureStore
 from agent.ledger import Ledger
-from agent.nyse import NY, is_session, next_session, session_of
+from agent.nyse import (
+    NY, is_session, next_session, session_close, session_of,
+)
 
 log = logging.getLogger("agent.daemon")
+
+# v2 scheduling constants (agent_config_v2.json is frozen with the epoch)
+PULSE_MISFIRE_GRACE_S = 3000    # < the 3600 s between two hh:33 pulses
+RECOVERY_HOUR, RECOVERY_MINUTE = 19, 0      # New York, EOD days
+RECOVERY_WINDOW = timedelta(hours=12)       # the close of this evening
 
 
 def build_trigger(cfg: AgentConfig):
@@ -207,11 +220,18 @@ def open_cache_v2(cfg, readonly: bool = False):
                        readonly=readonly)
 
 
+def _grace_v2(cfg) -> timedelta:
+    return timedelta(minutes=cfg.pulse.grace_minutes)
+
+
 def run_eod_v2(as_of: Optional[str] = None, cfg=None,
                stop: Optional[threading.Event] = None,
                refresh: bool = True, backend=None,
-               suite: str = "agent.fast_loop:LiveModels") -> dict:
-    """One v2 EOD: cache refresh, then the cycle under the ledger lock."""
+               suite: str = "agent.fast_loop:LiveModels",
+               now: Optional[datetime] = None) -> dict:
+    """One v2 EOD: cache refresh, then the cycle, both under the ledger
+    lock. An `as_of` whose close + grace has not passed is refused before
+    anything is opened or written (status session_not_closed)."""
     from filelock import FileLock
     from agent.compute.cache import ComputeCache
     from agent.compute.engine import ComputeEngine
@@ -224,35 +244,39 @@ def run_eod_v2(as_of: Optional[str] = None, cfg=None,
     from agent.governor import elfo_v2
     from agent.review import open_review
     cfg = cfg or load_config_v2()
-    day = as_of or str(session_of(datetime.now(timezone.utc)))
+    now = now or datetime.now(timezone.utc)
+    g = _grace_v2(cfg)
+    day = as_of or str(session_of(now, g))
     if not is_session(day):
         return {"as_of": day, "status": "not_a_session"}
+    if now < session_close(day) + g:
+        return {"as_of": day, "status": "session_not_closed"}
     syms = list(cfg.symbols)
     cache = open_cache_v2(cfg)
-    if refresh:
-        from datetime import timedelta
-        g = timedelta(minutes=cfg.pulse.grace_minutes)
-        refresh_daily(cache, syms + [cfg.costs.fx_symbol], grace=g)
-        refresh_h60(cache, syms, period=cfg.pulse.download_period, grace=g)
-    ledger, store = open_ledger_v2(cfg), open_features_v2(cfg)
-    review = open_review(cfg)
-    s = cfg.storage
-    engine = ComputeEngine(
-        cache.path, model_params(cfg), compiler_params(cfg),
-        ComputeCache(resolve_storage_path(s.compute_cache_db,
-                                          s.compute_cache_db_env),
-                     s.busy_timeout_ms),
-        workers=cfg.compute.workers(), chunk_size=cfg.compute.chunk_size,
-        task_timeout_s=cfg.compute.task_timeout_s, suite=suite)
-    if backend is None:
-        from services.local_llm import default_backend
-        backend = default_backend()
-    lock = FileLock(str(ledger.path) + ".eod.lock")
+    ledger = store = review = engine = None
     try:
+        ledger, store = open_ledger_v2(cfg), open_features_v2(cfg)
+        review = open_review(cfg)
+        s = cfg.storage
+        engine = ComputeEngine(
+            cache.path, model_params(cfg), compiler_params(cfg),
+            ComputeCache(resolve_storage_path(s.compute_cache_db,
+                                              s.compute_cache_db_env),
+                         s.busy_timeout_ms),
+            workers=cfg.compute.workers(), chunk_size=cfg.compute.chunk_size,
+            task_timeout_s=cfg.compute.task_timeout_s, suite=suite)
+        if backend is None:
+            from services.local_llm import default_backend
+            backend = default_backend()
+        lock = FileLock(str(ledger.path) + ".eod.lock")
         with lock.acquire(timeout=5):
+            if refresh:
+                refresh_daily(cache, syms + [cfg.costs.fx_symbol], grace=g)
+                refresh_h60(cache, syms, period=cfg.pulse.download_period,
+                            grace=g)
             deps = CycleDepsV2(cfg, ledger, store,
                                CacheProvider(cache, syms), engine,
-                               elfo_v2(backend, cfg),
+                               elfo_v2(backend, cfg, stop=stop),
                                lambda d: str(next_session(d)),
                                review=review, stop=stop)
             out = run_cycle_v2(deps, day)
@@ -260,14 +284,44 @@ def run_eod_v2(as_of: Optional[str] = None, cfg=None,
             out["engine"].pop("data_quality", None)
             return out
     finally:
-        engine.close()
+        if engine is not None:
+            engine.close()
         for c in (ledger, store, review, cache):
-            c.close()
+            if c is not None:
+                c.close()
+
+
+def run_eod_recovery_v2(cfg=None, stop: Optional[threading.Event] = None,
+                        now: Optional[datetime] = None, **eod_kw) -> dict:
+    """The 19:00 New York recovery of a session day: the EOD of the session
+    closed this evening is run again only when it left no cycle record at
+    all (the 17:30 job died on an exception, e.g. in the refresh, before
+    recording anything). Any record means the EOD ran and is left alone:
+    retrying a noop_stale session would change the protocol (v4)."""
+    from filelock import Timeout
+    from agent.config import load_config_v2
+    cfg = cfg or load_config_v2()
+    now = now or datetime.now(timezone.utc)
+    day = session_of(now, _grace_v2(cfg))
+    if now - session_close(day) > RECOVERY_WINDOW:      # e.g. a holiday
+        return {"as_of": str(day), "status": "not_a_session"}
+    led = open_ledger_v2(cfg)
+    try:
+        recs = led.cycles_on(str(day))
+    finally:
+        led.close()
+    if recs:
+        return {"as_of": str(day), "status": "recorded",
+                "records": {r["book"]: r["status"] for r in recs}}
+    try:
+        out = run_eod_v2(str(day), cfg, stop=stop, now=now, **eod_kw)
+    except Timeout:                  # an EOD (17:30, --once) is running
+        return {"as_of": str(day), "status": "eod_running"}
+    return {**out, "recovery": True}
 
 
 def run_pulse_v2(cfg=None, now: Optional[datetime] = None,
                  refresh: bool = True) -> dict:
-    from datetime import timedelta
     from agent.config import load_config_v2
     from agent.data.market_cache import CacheProvider, refresh_h60
     from agent.pulse import (
@@ -281,7 +335,7 @@ def run_pulse_v2(cfg=None, now: Optional[datetime] = None,
     intra = IntradayStore(_paths_v2(cfg).intraday,
                           cfg.storage.busy_timeout_ms)
     review = open_review(cfg)
-    g = timedelta(minutes=cfg.pulse.grace_minutes)
+    g = _grace_v2(cfg)
 
     def do_refresh(t):
         refresh_h60(cache, syms, t, period=cfg.pulse.download_period,
@@ -316,10 +370,14 @@ def run_calibration_v2(cfg=None, day: Optional[str] = None) -> dict:
 
 
 def build_scheduler_v2(cfg, stop: threading.Event):
-    """BlockingScheduler, ThreadPoolExecutor(2), the four v2 jobs."""
+    """BlockingScheduler, ThreadPoolExecutor(2), the five v2 jobs. The
+    pulse alone has a misfire grace below one pulse interval (a pulse
+    coalesced after a suspension never reaches the EOD); the others keep
+    schedule.misfire_grace_time_s."""
     from apscheduler.executors.pool import ThreadPoolExecutor
     from apscheduler.schedulers.blocking import BlockingScheduler
     from apscheduler.triggers.cron import CronTrigger
+    from filelock import Timeout
     s = cfg.schedule
     sched = BlockingScheduler(
         timezone=NY,
@@ -331,7 +389,9 @@ def build_scheduler_v2(cfg, stop: threading.Event):
     def guarded(name, fn):
         def job():
             try:
-                log.info("%s: %s", name, fn())
+                res = fn()
+                if res is not None:
+                    log.info("%s: %s", name, res)
             except Exception:                      # never kill the daemon
                 log.exception("%s failed", name)
         return job
@@ -342,21 +402,35 @@ def build_scheduler_v2(cfg, stop: threading.Event):
             led.heartbeat(os.getpid(), note="alive")
         finally:
             led.close()
-    sched.add_job(guarded("eod", lambda: run_eod_v2(stop=stop)),
+
+    def eod():
+        try:
+            return run_eod_v2(stop=stop)
+        except Timeout:              # the recovery or a --once holds it
+            return {"status": "eod_running"}
+    sched.add_job(guarded("eod", eod),
                   CronTrigger(day_of_week=s.eod_day_of_week, hour=s.eod_hour,
                               minute=s.eod_minute, timezone=s.timezone),
                   id="elfo_v2_eod")
+    sched.add_job(guarded("eod_recovery",
+                          lambda: run_eod_recovery_v2(stop=stop)),
+                  CronTrigger(day_of_week=s.eod_day_of_week,
+                              hour=RECOVERY_HOUR, minute=RECOVERY_MINUTE,
+                              timezone=s.timezone),
+                  id="elfo_v2_eod_recovery")
     sched.add_job(guarded("pulse", lambda: run_pulse_v2()),
                   CronTrigger(day_of_week=s.pulse_day_of_week,
                               hour=s.pulse_hours, minute=s.pulse_minute,
-                              timezone=s.timezone), id="elfo_v2_pulse")
+                              timezone=s.timezone), id="elfo_v2_pulse",
+                  misfire_grace_time=min(s.misfire_grace_time_s,
+                                         PULSE_MISFIRE_GRACE_S))
     sched.add_job(guarded("calibration", lambda: run_calibration_v2()),
                   CronTrigger(day_of_week=s.calibration_day_of_week,
                               hour=s.calibration_hour,
                               minute=s.calibration_minute,
                               timezone=s.timezone), id="elfo_v2_calibration")
-    sched.add_job(heartbeat, "interval", seconds=s.heartbeat_s,
-                  id="elfo_v2_heartbeat")
+    sched.add_job(guarded("heartbeat", heartbeat), "interval",
+                  seconds=s.heartbeat_s, id="elfo_v2_heartbeat")
     return sched
 
 

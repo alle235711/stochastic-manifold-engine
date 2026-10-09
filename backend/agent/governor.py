@@ -223,6 +223,7 @@ class ElfoOutcome:
     calls: List[Dict[str, Any]] = field(default_factory=list)
     risk_events: List[Dict[str, Any]] = field(default_factory=list)
     fingerprint: Optional[str] = None
+    interrupted: bool = False           # stop set between two LLM calls
 
 
 def accept_all(req: ElfoRequest) -> ElfoOutcome:
@@ -241,13 +242,21 @@ def accept_all(req: ElfoRequest) -> ElfoOutcome:
 
 
 # ── v2: global call + per-chunk calls (ADR-05, blueprint v2 §4.2) ─────────
+class _Interrupted(Exception):
+    """The stop event was set before an LLM call (run_governor_v2 only)."""
+
+
 def _call_v2(backend, messages, schema, check, call_id: str, *, seed: int,
-             max_tokens: int, timeout_s: float, calls: List[Dict[str, Any]]):
-    """One call with at most one repair; (parsed | None, failure reason)."""
+             max_tokens: int, timeout_s: float, calls: List[Dict[str, Any]],
+             stop=None):
+    """One call with at most one repair; (parsed | None, failure reason).
+    `stop` is checked before every call (the repair included)."""
     from agent.schema import schema_errors
     from services.local_llm import prompt_hash as _ph
     convo = list(messages)
     for attempt in (1, 2):
+        if stop is not None and stop.is_set():
+            raise _Interrupted(call_id)
         try:
             res = backend.generate_structured(
                 convo, schema, seed=seed, max_tokens=max_tokens,
@@ -281,14 +290,16 @@ def run_governor_v2(req: ElfoRequest, backend: Any, *, seed: int,
                     chunk_size: int = 20,
                     pinned_fingerprint: Optional[str] = None,
                     max_tokens: int = 1500,
-                    timeout_s: float = 180.0) -> ElfoOutcome:
+                    timeout_s: float = 180.0,
+                    stop=None) -> ElfoOutcome:
     """Elfo v2 on anonymous ids: one global call (regime, gross
     multiplier), then ceil(N_eligible / chunk_size) chunk calls with the
     global decision as a fixed fact, chunks formed in anonymous-id order.
     Assets in protective exit or cooldown are excluded and recorded as
     deterministic overrides. Fallbacks: global failure -> NEUTRAL, gross 1,
     every eligible asset HOLD; chunk failure -> HOLD for that chunk. Never
-    raises on LLM failures."""
+    raises on LLM failures. With `stop` set before any LLM call the outcome
+    is `interrupted` (no decision: the cycle redoes the whole step)."""
     from agent.prompt import (
         asset_messages_v2, cross_section, global_messages_v2,
     )
@@ -333,59 +344,65 @@ def run_governor_v2(req: ElfoRequest, backend: Any, *, seed: int,
         backend.preload()
     except LLMError as exc:
         return global_fallback(type(exc).__name__, exc, fp)
-    cs = cross_section(eligible, len(excl_ids))
-    msgs = global_messages_v2(inp.book, GlobalView(inp.mode_stress,
-                                                   inp.gap_z,
-                                                   inp.base_gross()),
-                              cs, inp.dd_warn)
-    parsed, why = _call_v2(
-        backend, msgs, build_global_schema(),
-        lambda p: global_violations(p, inp.mode_stress, inp.gap_z,
-                                    inp.book.dd_label),
-        "global", seed=seed, max_tokens=max_tokens, timeout_s=timeout_s,
-        calls=calls)
-    if parsed is None:
-        return global_fallback(why, calls[-1].get("violations"), fp)
-    glob = parsed["global"]
-    g = float(glob["gross_multiplier"])
-    feats = inp.by_id(inp.features)
-    failed = []
-    for ci in range(0, len(eligible), chunk_size):
-        chunk = eligible[ci:ci + chunk_size]
-        cid = f"c{ci // chunk_size + 1:02d}"
-        ids = [a.id for a in chunk]
-        sub = {i: feats[i] for i in ids}
+    try:
+        cs = cross_section(eligible, len(excl_ids))
+        msgs = global_messages_v2(inp.book, GlobalView(inp.mode_stress,
+                                                       inp.gap_z,
+                                                       inp.base_gross()),
+                                  cs, inp.dd_warn)
+        parsed, why = _call_v2(
+            backend, msgs, build_global_schema(),
+            lambda p: global_violations(p, inp.mode_stress, inp.gap_z,
+                                        inp.book.dd_label),
+            "global", seed=seed, max_tokens=max_tokens, timeout_s=timeout_s,
+            calls=calls, stop=stop)
+        if parsed is None:
+            return global_fallback(why, calls[-1].get("violations"), fp)
+        glob = parsed["global"]
+        g = float(glob["gross_multiplier"])
+        feats = inp.by_id(inp.features)
+        failed = []
+        for ci in range(0, len(eligible), chunk_size):
+            chunk = eligible[ci:ci + chunk_size]
+            cid = f"c{ci // chunk_size + 1:02d}"
+            ids = [a.id for a in chunk]
+            sub = {i: feats[i] for i in ids}
 
-        def check(p, s=sub):
-            return asset_violations(p, s)
-        parsed_c, why_c = _call_v2(
-            backend, asset_messages_v2(chunk, glob["regime"], g,
-                                       inp.cost_bps),
-            build_assets_schema(ids), check, cid, seed=seed,
-            max_tokens=max_tokens, timeout_s=timeout_s, calls=calls)
-        if parsed_c is None:
-            hold(chunk, why_c)
-            failed.append(cid)
-            events.append({"kind": "llm_fallback",
-                           "subject": f"{cid}:{why_c}",
-                           "detail": {"ids": ids}})
-            continue
-        for a in parsed_c["assets"]:
-            stances[back[a["id"]]] = {
-                "stance": a["stance"], "reason_code": a["reason_code"],
-                "evidence": a["evidence"], "source": "elfo"}
-    return ElfoOutcome(not failed, ("chunks:" + ",".join(failed)) if failed
-                       else None, g, stances,
-                       {**glob, "cross_section": cs.__dict__},
-                       parsed.get("summary"), calls, events, fp)
+            def check(p, s=sub):
+                return asset_violations(p, s)
+            parsed_c, why_c = _call_v2(
+                backend, asset_messages_v2(chunk, glob["regime"], g,
+                                           inp.cost_bps),
+                build_assets_schema(ids), check, cid, seed=seed,
+                max_tokens=max_tokens, timeout_s=timeout_s, calls=calls,
+                stop=stop)
+            if parsed_c is None:
+                hold(chunk, why_c)
+                failed.append(cid)
+                events.append({"kind": "llm_fallback",
+                               "subject": f"{cid}:{why_c}",
+                               "detail": {"ids": ids}})
+                continue
+            for a in parsed_c["assets"]:
+                stances[back[a["id"]]] = {
+                    "stance": a["stance"], "reason_code": a["reason_code"],
+                    "evidence": a["evidence"], "source": "elfo"}
+        return ElfoOutcome(not failed, ("chunks:" + ",".join(failed)) if failed
+                           else None, g, stances,
+                           {**glob, "cross_section": cs.__dict__},
+                           parsed.get("summary"), calls, events, fp)
+    except _Interrupted:                # no decision: the step is redone
+        return ElfoOutcome(False, "interrupted", 1.0, stances, None, None,
+                           calls, events, fp, interrupted=True)
 
 
-def elfo_v2(backend: Any, cfg: Any):
-    """The Elfo callable of CycleDepsV2 for a backend and a v2 config."""
+def elfo_v2(backend: Any, cfg: Any, stop=None):
+    """The Elfo callable of CycleDepsV2 for a backend and a v2 config;
+    `stop` (threading.Event) is checked before every LLM call."""
     def run(req: ElfoRequest) -> ElfoOutcome:
         return run_governor_v2(
             req, backend, seed=cfg.llm.seed, chunk_size=cfg.llm.chunk_size,
             pinned_fingerprint=cfg.llm.pinned_fingerprint,
             max_tokens=cfg.llm.max_tokens,
-            timeout_s=cfg.llm.read_timeout_s)
+            timeout_s=cfg.llm.read_timeout_s, stop=stop)
     return run

@@ -582,6 +582,8 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     elfo = None
     if done["B"] not in FINAL and not led.is_halted("B"):
         elfo = deps.elfo(ElfoRequest(gov_in, excluded))
+        if elfo.interrupted:        # stop before an LLM call: nothing kept
+            return {"as_of": as_of, "status": "interrupted", "step": 7}
         for c in elfo.calls:
             led.record_llm_call(
                 as_of, f"B:{c['call']}", c["attempt"], epoch_id=eid,

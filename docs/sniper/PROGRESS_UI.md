@@ -13,6 +13,7 @@ nessun ordine reale.
 | 2 — `intraday_bars.py`, `MarketDataRouter.intraday_bars` | fatta | `feat(sniper-ui): phase 2` | 11 test (gruppo 6): IBKR disabilitato/irraggiungibile/errore/senza permessi → Yahoo con motivo; barre chiuse; tag `source`; pacing 1 richiesta per barra; nessuna rete (socket bloccati) |
 | 3 — Loop esteso (`signals.py`, intervallo, store) | fatta | `feat(sniper-ui): phase 3` | `signal_config.py`, `signal_store.py`, `signals.py`; `--interval`/`--backend`; replay `--signals`; 13 test nuovi (motore, stati, neutralità BH/S0 con `breakout_z` e `s0_filter`) |
 | 4 — Supervisore e API | fatta | `feat(sniper-ui): phase 4` | `sniper_supervisor.py`, `sniper_query.py`, `routes/sniper.py`, 3 righe in `server.py`; 54 test (gruppi 7, 8, 10); smoke test del runner reale: avvio → `waiting_market` → SIGTERM in 0,3 s |
+| 5 — Frontend | fatta | `feat(sniper-ui): phase 5` | stanza `/sniper`, 6 componenti, `lib/sniper.js`, 6 funzioni in `lib/api.js`; 25 test nuovi (20 suite / 140 test verdi, prima 18 / 115); `yarn build` senza warning |
 
 ## Fase 0 — dettagli
 
@@ -188,3 +189,17 @@ ovvi): conta il confronto base/branch con la **stessa** procedura, che qui
     segnali disponibili) e la taratura si ritenta al passo dei book
     successivo, che nel frattempo resta un no-op `no_calibration`, come già
     previsto da `run_step`. Le decisioni dei book non cambiano.
+23. **Frontend: stato iniziale del pannello.** Il ticker del pannello parte
+    da quello attivo (se il runner è acceso), altrimenti dal ticker globale
+    della sessione; una volta modificato dall'utente non viene più
+    sovrascritto dal polling. Con un ticker diverso da quello attivo compare
+    «Passa a T» (`replace = true`): il 409 non arriva mai all'utente per un
+    cambio voluto.
+24. **Polling come catena di `setTimeout`.** Ogni giro ricalcola il periodo
+    dallo stato appena letto (15 s acceso, 60 s spento o interrotto); con la
+    scheda nascosta la catena si ferma e riparte con un caricamento immediato
+    al ritorno. Attivazione e disattivazione riavviano la catena, così il
+    nuovo periodo vale subito.
+25. **ESLint.** `yarn eslint src/` non parte nel repository (ESLint 9 senza
+    `eslint.config.js`, preesistente); il controllo effettivo è quello di
+    `craco build` (react-app + react-hooks), che compila senza warning.

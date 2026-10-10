@@ -58,6 +58,7 @@ import QuantAdvisorPage from "./pages/quant/QuantAdvisorPage";
 
 // Execution Agent (Elfo) — read-only monitor of the simulated books
 import AgentMonitorPage from "./pages/quant/AgentMonitorPage";
+import IntradaySniperPage from "./pages/quant/IntradaySniperPage";
 
 /**
  * Application root.
@@ -112,6 +113,7 @@ function App() {
 
                                 {/* Execution Agent (Elfo) — read-only monitor */}
                                 <Route path="/agent" element={<AgentMonitorPage />} />
+                                <Route path="/sniper" element={<IntradaySniperPage />} />
 
                                 {/* Topology & PDE — R&D */}
                                 <Route

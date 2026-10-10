@@ -69,6 +69,17 @@ describe("dual-mode navigation", () => {
         expect(app).toContain("<Route index");
     });
 
+    it("the Intraday Sniper room sits in FASE 4 and in Sintesi & Segnali", () => {
+        expect(NAV_ITEMS.sniper).toMatchObject({
+            id: "sniper", path: "/sniper", label: "Intraday Sniper",
+            short: "segnali simulati · ricerca", status: "beta", badge: "PAPER",
+        });
+        const phase4 = pipelineNavigation.find((s) => s.key === "phase-4").items.map((i) => i.id);
+        const synthesis = academicNavigation.find((s) => s.key === "synthesis").items.map((i) => i.id);
+        expect(phase4).toContain("sniper");
+        expect(synthesis).toContain("sniper");
+    });
+
     it("the rooms wired to live endpoints are no longer flagged as mock", () => {
         ["pde", "regime", "wavelet", "rough-vol", "quantum-dynamics"].forEach((id) => {
             expect(NAV_ITEMS[id].status).not.toBe("mock");

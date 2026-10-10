@@ -69,6 +69,7 @@ from routes.rough_volatility import router as rough_volatility_router
 from routes.quantum_dynamics import router as quantum_dynamics_router
 from routes.pde import router as pde_router
 from routes.regime import router as regime_router
+from routes.sniper import router as sniper_router, adopt_sniper_runner
 from alerts.alert_engine import start_scheduler, stop_scheduler
 from journal.advisor_verification import (
     start_scheduler as start_advisor_verification_scheduler,
@@ -893,6 +894,7 @@ api_router.include_router(rough_volatility_router)
 api_router.include_router(quantum_dynamics_router)
 api_router.include_router(pde_router)
 api_router.include_router(regime_router)
+api_router.include_router(sniper_router)
 app.include_router(api_router)
 
 
@@ -907,6 +909,7 @@ async def _startup_alerts():
     start_advisor_verification_scheduler()
     start_auto_screener_scheduler()  # no-op unless automation_config.json enabled=true
     start_prewarmer()
+    adopt_sniper_runner()  # Intraday Sniper: adopt a live runner (no start)
 
 app.add_middleware(
     CORSMiddleware,

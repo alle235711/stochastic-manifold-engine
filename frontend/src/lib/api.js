@@ -1021,3 +1021,54 @@ export function streamElfoAsk({ question, history = [], asOf }, onEvent) {
     })();
     return ctrl;
 }
+
+// ---------------------------------------------------------------------------
+// Intraday Sniper — control panel of the runner process and its SIMULATED
+// signals (Entry / TP / SL). Reads are SQLite mode=ro on the backend; the
+// only mutations start / stop the runner. No order is ever sent.
+// ---------------------------------------------------------------------------
+const SNIPER_TIMEOUT = 15000;
+
+export async function fetchSniperStatus() {
+    const { data } = await axios.get(`${API}/sniper/status`, { timeout: SNIPER_TIMEOUT });
+    return data;
+}
+
+/** Start (or keep) the runner on `ticker` at `interval` ("5m" | "15m"). */
+export async function activateSniper(ticker, interval, replace = false) {
+    const { data } = await axios.post(
+        `${API}/sniper/activate`,
+        { ticker, interval, replace },
+        { timeout: 45000 },
+    );
+    return data;
+}
+
+export async function deactivateSniper() {
+    const { data } = await axios.post(`${API}/sniper/deactivate`, {}, { timeout: 45000 });
+    return data;
+}
+
+export async function fetchSniperSignals({ ticker, limit = 100, since } = {}) {
+    const { data } = await axios.get(`${API}/sniper/signals`, {
+        params: { ticker, limit, since },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchSniperStats({ ticker, rule, interval } = {}) {
+    const { data } = await axios.get(`${API}/sniper/stats`, {
+        params: { ticker, rule, interval },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchSniperBars({ ticker, interval } = {}) {
+    const { data } = await axios.get(`${API}/sniper/bars`, {
+        params: { ticker, interval },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}

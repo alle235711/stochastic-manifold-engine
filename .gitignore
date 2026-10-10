@@ -132,3 +132,7 @@ backend/data/paper_broker.db
 # models/convergence.py) and journal backups. entries.json stays tracked.
 backend/journal/metric_ranges.json
 backend/journal/entries.json.bak-*
+
+# Intraday Sniper databases and replays
+backend/data/agent_sniper.db*
+backend/data/sniper_replay/

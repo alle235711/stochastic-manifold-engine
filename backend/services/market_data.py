@@ -749,6 +749,27 @@ class MarketDataRouter:
             "delay_note": "Yahoo Finance delayed prices (15–20 min). IBKR unavailable.",
         }
 
+    async def intraday_bars(
+        self,
+        ticker: str,
+        interval: str = "5m",
+        lookback_days: int = 5,
+    ):
+        """
+        Closed regular-session intraday bars for the Intraday Sniper signals
+        (services/intraday_bars.py: IBKR historical data with clientId
+        IBKR_SNIPER_CLIENT_ID, then Yahoo). Data only, run in a thread;
+        never raises (an empty frame when both sources fail).
+        """
+        from services.intraday_bars import default_bar_source
+
+        source = getattr(self, "_intraday_source", None)
+        if source is None:
+            source = default_bar_source()
+            self._intraday_source = source
+        return await asyncio.to_thread(
+            source.bars, normalize(ticker), interval, lookback_days)
+
     async def shutdown(self) -> None:
         async with self._lock:
             for hub in list(self._hubs.values()):

@@ -33,7 +33,7 @@ describe("dual-mode navigation", () => {
     it("FASE 2 (mathematical dissection) holds every mathematical room", () => {
         const phase2 = pipelineNavigation.find((s) => s.key === "phase-2").items.map((i) => i.id);
         ["wavelet", "rough-vol", "quantum-dynamics", "pde", "predict-fp", "predict-hjb",
-            "metric-graph", "spectrum", "sheaf", "clique", "hodge", "scheme"].forEach((id) => {
+            "metric-graph", "spectrum", "sheaf", "clique", "hodge", "scheme", "mssa"].forEach((id) => {
             expect(phase2).toContain(id);
         });
         expect(phase2).not.toContain("agent-monitor");

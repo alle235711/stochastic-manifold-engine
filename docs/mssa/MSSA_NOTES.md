@@ -302,7 +302,7 @@ The memory limit is `max_bytes = 128 MiB` (below `compute.worker_mem_mib = 300`)
 2. Calibrate the N/L presets for daily and H60 bars.
 3. Decide whether to keep the fixed-sequence decision or move to a more powerful FWER-controlling procedure (§5).
 4. Wire the vector into Fast-Pulse and the Governor: needs protocol v4, a new epoch, and glossary entries.
-5. Decide whether to add a frontend room (`NAV_ITEMS`, both views, `App.js`).
+5. ~~Decide whether to add a frontend room~~ — done on `feature/mssa-ui`: room `/mssa` (`pages/quant/MssaPage.jsx`), see §10.
 
 ## 9. References
 
@@ -314,3 +314,12 @@ The memory limit is `max_bytes = 128 MiB` (below `compute.worker_mem_mib = 300`)
 - Golyandina, N., Nekrutkin, V. & Zhigljavsky, A. (2001). *Analysis of Time Series Structure: SSA and Related Techniques*. Chapman & Hall/CRC.
 - Moskvina, V. & Zhigljavsky, A. (2003). An algorithm based on singular spectrum analysis for change-point detection. *Comm. Statist. Simulation Comput.* 32, 319–352.
 - Golyandina, N., Korobeynikov, A., Shlemov, A. & Usevich, K. (2015). Multivariate and 2D extensions of singular spectrum analysis with the Rssa package. *J. Statistical Software* 67(2).
+
+## 10. Frontend room `/mssa`
+
+Branch `feature/mssa-ui`. Additive payload fields, service and route only (`models/mssa` untouched):
+
+- `meta.dates`: ISO `YYYY-MM-DD` dates of the full transformed series, computed on the panel after `prepare_panel` (`panel.index` under `log_price`, `panel.index[1:]` under `log_return`). `breaks.eval_idx` indexes it; the analysis window is its last `dimensions.N` dates.
+- `reconstruction` (only with `include_reconstruction=true`, which is part of the result-cache key): `{units, channels, y, trend, oscillatory, signal}`, each (M, N) on the analysis window in transformed units. `y` is `preprocessed.y.T`; the others come from `MSSAReconstruction.to_transform_units()`. The noise is not sent: `y − signal = s·noise` by completeness (tested to 1e-10).
+
+The page (`pages/quant/MssaPage.jsx`) only reshapes the payload through the pure helpers of `lib/mssa.js`; it recomputes no statistic (the cumulative share is the running sum of the reported `energy_share`, the displayed noise is `y − signal`). Screenshots of the room on a synthetic basket (real router, service and model; synthetic prices, because the sandbox has no Yahoo access): `docs/mssa/img/`.

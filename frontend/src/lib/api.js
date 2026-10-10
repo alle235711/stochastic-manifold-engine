@@ -386,6 +386,23 @@ export async function fetchMssaAnalysis(
     return data;
 }
 
+/**
+ * HG-GFNO + non-stationary GP (nogp.v1) from a CLI-trained checkpoint:
+ * hybrid-Laplacian spectrum and its history, band shares, covariance summary,
+ * per-asset values, Granger predictive directions, caveats. Inference only:
+ * without the ML extra or a checkpoint the result is `degraded` (HTTP 200).
+ */
+export async function fetchNeuralOperatorGP(ticker, { symbols, lookbackDays, asOfDate } = {}) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        lookback_days: lookbackDays,
+        as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/neural-operator-gp/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
 /** Fokker–Planck density surface u(X, T) for T = 1 … nDays trading days. */
 export async function fetchPdeSurface(ticker, { horizon, days, nDays, sentimentIndex } = {}) {
     const params = definedParams({

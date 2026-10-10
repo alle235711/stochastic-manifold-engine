@@ -41,6 +41,7 @@ import WaveletCwtPage from "./pages/quant/WaveletCwtPage";
 import RoughVolatilityPage from "./pages/quant/RoughVolatilityPage";
 import QuantumDynamicsPage from "./pages/quant/QuantumDynamicsPage";
 import MssaPage from "./pages/quant/MssaPage";
+import NeuralOperatorsPage from "./pages/quant/NeuralOperatorsPage";
 import BacktestPage from "./pages/quant/BacktestPage";
 import ConvergencePage from "./pages/quant/ConvergencePage";
 import JournalPage from "./pages/JournalPage";
@@ -137,6 +138,7 @@ function App() {
                                 <Route path="/rough-volatility" element={<RoughVolatilityPage />} />
                                 <Route path="/quantum-dynamics" element={<QuantumDynamicsPage />} />
                                 <Route path="/mssa" element={<MssaPage />} />
+                                <Route path="/neural-operators" element={<NeuralOperatorsPage />} />
 
                                 {/* Account */}
                                 <Route path="/journal" element={<JournalPage />} />

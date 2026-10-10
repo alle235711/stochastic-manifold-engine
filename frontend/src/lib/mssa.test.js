@@ -11,6 +11,8 @@ import {
     channelRows,
     reconstructionRows,
     featureRows,
+    breakBadge,
+    rankMarkers,
 } from "./mssa";
 import { fetchMssaAnalysis } from "./api";
 import { mssaResult } from "./__fixtures__/mssaPayload";
@@ -243,5 +245,49 @@ describe("featureRows", () => {
         expect(rows[6]).toEqual({ name: "mssa_dominant_period_bars", value: null, unit: "bars", status: "not_significant" });
         expect(rows[7].value).toBeNull();
         expect(featureRows({ features: null })).toEqual([]);
+    });
+});
+
+describe("breakBadge", () => {
+    const quiet = (z, label = null) => {
+        const r = mssaResult();
+        r.breaks.alarm_state = r.breaks.alarm_state.map(() => 0);
+        r.breaks.z[r.breaks.z.length - 1] = z;
+        r.features.global.mssa_break_alarm = 0;
+        r.features.labels.break = label;
+        return r;
+    };
+
+    it("reads the last alarm state, z and z_in of the payload", () => {
+        expect(breakBadge(mssaResult())).toEqual({ state: "alarm", z: 3.35, zIn: 2, label: "alarm" });
+        expect(breakBadge(quiet(2))).toMatchObject({ state: "elevated", z: 2, zIn: 2 });          // z = z_in included
+        expect(breakBadge(quiet(1.99))).toMatchObject({ state: "normal", z: 1.99 });
+        expect(breakBadge(quiet(0.1, "elevated")).state).toBe("elevated");
+    });
+
+    it("is N/D with a reason when the break series is missing, failed or undefined at the last date", () => {
+        const noBreaks = mssaResult();
+        noBreaks.breaks = null;
+        expect(breakBadge(noBreaks)).toEqual({ state: "na", reason: "serie dei break assente nel payload" });
+        const failed = mssaResult();
+        failed.meta.breaks_error = "break_rank 5 exceeds the base trajectory rank";
+        expect(breakBadge(failed)).toEqual({ state: "na", reason: "break_rank 5 exceeds the base trajectory rank" });
+        const r = quiet(null);
+        r.features.global.mssa_break_z = null;
+        expect(breakBadge(r)).toMatchObject({ state: "na", reason: "z non definito all'ultima data" });
+        expect(breakBadge(null).state).toBe("na");
+    });
+});
+
+describe("rankMarkers", () => {
+    it("returns k* and the S boundary max(S) + 1 without recomputing the rank", () => {
+        expect(rankMarkers(mssaResult())).toEqual({ kStar: 3, sBoundary: 3, sSize: 3 });
+        const r = mssaResult();
+        r.signal_set = [0, 2, 5];
+        expect(rankMarkers(r)).toEqual({ kStar: 3, sBoundary: 6, sSize: 3 });
+        r.signal_set = [];
+        r.k_signal = 0;
+        expect(rankMarkers(r)).toEqual({ kStar: 0, sBoundary: null, sSize: 0 });
+        expect(rankMarkers(null)).toEqual({ kStar: null, sBoundary: null, sSize: 0 });
     });
 });

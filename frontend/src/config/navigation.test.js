@@ -80,6 +80,20 @@ describe("dual-mode navigation", () => {
         expect(synthesis).toContain("sniper");
     });
 
+    it.each([
+        ["mssa", "/mssa", "M-SSA", "BETA", "nonstationary", "phase-2"],
+        ["neural-operators", "/neural-operators", "Operatori Neurali · GP non stazionari", "RICERCA", "spectral", "phase-2"],
+        ["sniper", "/sniper", "Intraday Sniper", "PAPER", "synthesis", "phase-4"],
+    ])("research room %s: path, label, badge and its section in both views", (id, route, label, badge, academic, pipeline) => {
+        expect(NAV_ITEMS[id]).toMatchObject({ id, path: route, label, badge });
+        expect(NAV_ITEMS[id].icon).toBeTruthy();
+        const where = (sections) => sections.filter((s) => s.items.some((i) => i.id === id)).map((s) => s.key);
+        expect(where(academicNavigation)).toEqual([academic]);
+        expect(where(pipelineNavigation)).toEqual([pipeline]);
+        const app = fs.readFileSync(path.join(__dirname, "..", "App.js"), "utf8");
+        expect(app).toContain(`path="${route}"`);
+    });
+
     it("the rooms wired to live endpoints are no longer flagged as mock", () => {
         ["pde", "regime", "wavelet", "rough-vol", "quantum-dynamics"].forEach((id) => {
             expect(NAV_ITEMS[id].status).not.toBe("mock");

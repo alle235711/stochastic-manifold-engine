@@ -267,3 +267,43 @@ export function featureRows(res) {
             status: st[name] ?? null,
         }));
 }
+
+/**
+ * Structural-break badge of the latest evaluated instant, from the
+ * backend's own fields (no statistic recomputed): the last alarm_state of
+ * result.breaks (or mssa_break_alarm), the last z against break_params.z_in
+ * (or mssa_break_z) and features.labels.break.
+ *   alarm_state = 1            -> "alarm"    (ALLARME)
+ *   z >= z_in                  -> "elevated" (ELEVATO)
+ *   otherwise                  -> "normal"   (NORMALE)
+ *   breaks absent / breaks_error / no z at all -> "na" (N/D) with a reason
+ * The thresholds are declared presets: the badge is always "uncalibrated".
+ */
+export function breakBadge(res) {
+    const err = res?.meta?.breaks_error;
+    const b = res?.breaks;
+    if (err) return { state: "na", reason: String(err) };
+    if (!b) return { state: "na", reason: "serie dei break assente nel payload" };
+    const alarms = arr(b.alarm_state);
+    const zs = arr(b.z);
+    const g = res?.features?.global || {};
+    const lastAlarm = alarms.length ? int(alarms[alarms.length - 1]) : int(g.mssa_break_alarm);
+    const lastZ = zs.length ? num(zs[zs.length - 1]) : num(g.mssa_break_z);
+    const zIn = num(res?.break_params?.z_in);
+    const label = res?.features?.labels?.break ?? null;
+    const base = { z: lastZ, zIn, label };
+    if (lastAlarm === 1 || label === "alarm") return { ...base, state: "alarm" };
+    if (label === "elevated" || (lastZ != null && zIn != null && lastZ >= zIn)) return { ...base, state: "elevated" };
+    if (lastZ == null && label == null) return { ...base, state: "na", reason: "z non definito all'ultima data" };
+    return { ...base, state: "normal" };
+}
+
+/** k* (size of S) and the right edge of S (largest 1-based index in S). */
+export function rankMarkers(res) {
+    const S = arr(res?.signal_set).map(Number).filter((v) => Number.isInteger(v) && v >= 0);
+    return {
+        kStar: int(res?.k_signal),
+        sBoundary: S.length ? Math.max(...S) + 1 : null,
+        sSize: S.length,
+    };
+}

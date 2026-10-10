@@ -56,6 +56,8 @@ import {
     channelRows,
     reconstructionRows,
     featureRows,
+    breakBadge,
+    rankMarkers,
 } from "../../lib/mssa";
 
 const isNum = (v) => v != null && Number.isFinite(Number(v));
@@ -84,6 +86,20 @@ const SURROGATE_OPTIONS = [
     ...[99, 199, 499, 999].map((v) => ({ value: v, label: `${v} surrogati` })),
 ];
 const RANK_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: `r=${v}` }));
+// "default" sends no alpha: the backend default (0.05) applies, request unchanged
+const ALPHA_OPTIONS = [
+    { value: "default", label: "α default" },
+    ...[0.01, 0.05, 0.1].map((v) => ({ value: v, label: `α=${v}` })),
+];
+const BADGE_META = {
+    alarm: { text: "ALLARME", color: PALETTE.danger },
+    elevated: { text: "ELEVATO", color: PALETTE.warn },
+    normal: { text: "NORMALE", color: PALETTE.muted },
+    na: { text: "N/D", color: PALETTE.muted },
+};
+export const WILDI_NOTE =
+    "L'Holding Time e il dilemma accuratezza-liscezza appartengono alla M-SSA di Wildi (Smooth Sign Accuracy, " +
+    "arXiv 2602.13722), un metodo diverso non implementato in questo backend.";
 
 const KIND_META = {
     trend: { label: "trend", color: PALETTE.blue },
@@ -272,6 +288,81 @@ const EnergyPanel = memo(function EnergyPanel({ energy, rows, threshold }) {
                 </SafeChart>
             </Panel>
         </div>
+    );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Structural-break badge (status row)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BreakBadge = ({ badge }) => {
+    const m = BADGE_META[badge.state] || BADGE_META.na;
+    return (
+        <span data-testid="mssa-break-badge" data-state={badge.state}
+            className="inline-flex items-center gap-2 px-2 py-0.5 border text-[10px] font-mono tracking-[0.12em]"
+            style={{ color: m.color, borderColor: `${m.color}66`, background: `${m.color}12` }}
+            title={badge.state === "na" ? badge.reason : `z = ${fmt(badge.z, 2)} · z_in = ${fmt(badge.zIn, 1)}`}>
+            <span>STRUCTURAL BREAK · {m.text}</span>
+            {badge.state === "na" && <span data-testid="mssa-break-badge-reason" className="normal-case tracking-normal">({badge.reason})</span>}
+            {badge.state !== "na" && <span className="text-slate-500 tracking-normal">z = {fmt(badge.z, 2)} · z_in = {fmt(badge.zIn, 1)}</span>}
+            <span className="text-slate-500 normal-case tracking-normal">soglie non calibrate</span>
+        </span>
+    );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Signal rank <-> explained energy (the trade-off of the existing controls)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const RankEnergyPanel = memo(function RankEnergyPanel({ rows, markers, etaSignal, alpha, nSurrogates, L }) {
+    const { kStar, sBoundary } = markers;
+    const same = kStar != null && sBoundary != null && kStar === sBoundary;
+    const atK = rows.find((r) => r.k === kStar) || null;
+    return (
+        <Panel
+            title="Rango del segnale ↔ energia spiegata"
+            subtitle="curva cumulativa delle quote η_k (spectrum.energy_share) · marcatori su k* e sul confine di S"
+            className="mb-6"
+            testId="mssa-rank-energy"
+        >
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <div className="xl:col-span-2">
+                    <SafeChart minHeight={240}>
+                        <ResponsiveContainer width="100%" height={240}>
+                            <LineChart data={rows} margin={chartMargin}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                                <XAxis dataKey="k" {...axisCommon} />
+                                <YAxis domain={[0, 1]} {...axisCommon} width={44} tickFormatter={(v) => pct(v, 0)} />
+                                <Tooltip contentStyle={tooltipStyle} formatter={(v) => pct(v, 2)} labelFormatter={(l) => `k = ${l}`} />
+                                {kStar != null && kStar > 0 && (
+                                    <ReferenceLine x={kStar} stroke={PALETTE.accent} strokeDasharray="5 3"
+                                        label={{ value: same ? `k* = ${kStar} = confine di S` : `k* = ${kStar}`, fill: PALETTE.accent, fontSize: 9, position: "insideTopRight" }} />
+                                )}
+                                {sBoundary != null && !same && (
+                                    <ReferenceLine x={sBoundary} stroke={PALETTE.warn} strokeDasharray="2 3"
+                                        label={{ value: `confine di S = ${sBoundary}`, fill: PALETTE.warn, fontSize: 9, position: "insideBottomRight" }} />
+                                )}
+                                <Line dataKey="cumShare" name="Σ_{j ≤ k} η_j" stroke={PALETTE.accent} strokeWidth={2}
+                                    dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </SafeChart>
+                    <div data-testid="mssa-rank-markers" className="mt-2 text-[11px] font-mono text-slate-400">
+                        k* = <strong className="text-slate-200">{txt(kStar)}</strong>
+                        {" · "}confine di S = <strong className="text-slate-200">{txt(sBoundary)}</strong>
+                        {" · "}quota cumulata a k* = <strong className="text-slate-200">{pct(atK?.cumShare, 1)}</strong>
+                        {" · "}η segnale = <strong className="text-slate-200">{pct(etaSignal, 1)}</strong>
+                    </div>
+                </div>
+                <div data-testid="mssa-rank-levers" className="space-y-2 text-[11px] font-mono text-slate-400 leading-relaxed">
+                    <p className="text-slate-300">Il compromesso: meno componenti in S danno una ricostruzione più liscia; più componenti, più fedeltà al dato e più rumore.</p>
+                    <p><strong className="text-slate-200">surrogati</strong> (ora {txt(nSurrogates)}): con 0 il rango viene dall'euristica dell'energia cumulata; con più surrogati il test Monte Carlo contro il nullo AR(1) decide quali componenti entrano in S, con p-value meno granulari.</p>
+                    <p><strong className="text-slate-200">α</strong> (ora {isNum(alpha) ? fmt(alpha, 2) : "—"}): livello del test a sequenza fissa; α più piccolo ammette meno componenti, quindi un segnale più liscio.</p>
+                    <p><strong className="text-slate-200">L</strong> (ora {txt(L)}): finestra di embedding; L più grande risolve periodi più lunghi e separa meglio le componenti, con meno colonne K nella matrice di traiettoria.</p>
+                </div>
+            </div>
+            <p data-testid="mssa-wildi-note" className="mt-4 text-[10px] font-mono text-[#FFB020]/90">{WILDI_NOTE}</p>
+        </Panel>
     );
 });
 
@@ -573,12 +664,14 @@ const MssaPage = () => {
     const [standardize, setStandardize] = useState("zscore");
     const [nSurrogates, setNSurrogates] = useState(199);
     const [breakRank, setBreakRank] = useState(3);
+    const [alphaSel, setAlphaSel] = useState("default");
+    const alpha = alphaSel === "default" ? undefined : alphaSel;
 
     const { data: payload, loading, error, reload } = useLatestRequest(
         () => fetchMssaAnalysis(ticker, {
-            nPeers, lookbackDays: lookback, L, analysisLength, transform, standardize, nSurrogates, breakRank,
+            nPeers, lookbackDays: lookback, L, analysisLength, transform, standardize, nSurrogates, breakRank, alpha,
         }),
-        [ticker, nPeers, lookback, L, analysisLength, transform, standardize, nSurrogates, breakRank],
+        [ticker, nPeers, lookback, L, analysisLength, transform, standardize, nSurrogates, breakRank, alpha],
     );
     const res = payload?.result || null;
     const degraded = res && res.status === "degraded";
@@ -592,6 +685,8 @@ const MssaPage = () => {
     const segs = useMemo(() => alarmSegments(brk), [brk]);
     const chans = useMemo(() => (ok ? channelRows(res) : []), [ok, res]);
     const feats = useMemo(() => (ok ? featureRows(res) : []), [ok, res]);
+    const badge = useMemo(() => (ok ? breakBadge(res) : null), [ok, res]);
+    const markers = useMemo(() => (ok ? rankMarkers(res) : { kStar: null, sBoundary: null }), [ok, res]);
 
     const hasNull = scree.some((r) => r.nullQ != null);
     const noiseLabel = label(NOISE_METHOD_LABELS, s?.noiseMethod);
@@ -617,6 +712,7 @@ const MssaPage = () => {
                         <SelectControl label="trasformazione" value={transform} options={TRANSFORM_OPTIONS} onChange={setTransform} testId="mssa-transform-select" />
                         <SelectControl label="standardizzazione" value={standardize} options={STANDARDIZE_OPTIONS} onChange={setStandardize} testId="mssa-standardize-select" />
                         <SelectControl label="surrogati" value={nSurrogates} options={SURROGATE_OPTIONS} onChange={setNSurrogates} testId="mssa-surrogates-select" />
+                        <SelectControl label="α" value={alphaSel} options={ALPHA_OPTIONS} onChange={setAlphaSel} testId="mssa-alpha-select" />
                         <SelectControl label="rango break" value={breakRank} options={RANK_OPTIONS} onChange={setBreakRank} testId="mssa-rank-select" />
                         <RunButton onClick={reload} disabled={loading} testId="mssa-run-btn" />
                     </div>
@@ -638,6 +734,7 @@ const MssaPage = () => {
                     </>
                 )}
                 {res && <StatusBadge status={degraded ? "mock" : "beta"} />}
+                {badge && <BreakBadge badge={badge} />}
                 <UnvalidatedModelBadge />
             </div>
 
@@ -676,6 +773,8 @@ const MssaPage = () => {
 
                     <ScreePanel rows={scree} alpha={s.alpha} hasNull={hasNull} nClassified={res.spectrum?.n_classified} />
                     <EnergyPanel energy={energy} rows={scree} threshold={threshold} />
+                    <RankEnergyPanel rows={scree} markers={markers} etaSignal={s.etaSignal} alpha={s.alpha}
+                        nSurrogates={s.nSurrogates ?? nSurrogates} L={s.L ?? L} />
                     <ReconstructionPanel res={res} />
                     {wc && wc.rows > 0 && <WcorrPanel wc={wc} signed={res.wcorr} />}
                     <BreakPanel rows={brk} segs={segs} zIn={s.zIn} zOut={s.zOut} rank={s.breakRank} unavailable={breaksUnavailable} />

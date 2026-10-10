@@ -224,6 +224,118 @@ describe("MssaPage", () => {
         expect(q("mssa-wcorr-hover").textContent).toContain("ρ_w(i, j)");
     });
 
+    describe("structural-break badge", () => {
+        const badge = () => q("mssa-break-badge");
+        const remount = async (res) => {
+            act(() => root.unmount());
+            root = createRoot(container);
+            await mount(res);
+        };
+        const lastZ = (res, value) => {
+            res.breaks.z[res.breaks.z.length - 1] = value;
+            res.features.global.mssa_break_z = value;
+        };
+
+        it("ALLARME when the last alarm_state is 1", async () => {
+            await mount();
+            expect(badge().getAttribute("data-state")).toBe("alarm");
+            expect(badge().textContent).toContain("ALLARME");
+            expect(badge().textContent).toContain("z = 3.35");
+            expect(badge().textContent).toContain("soglie non calibrate");
+            expectClean();
+        });
+
+        it("ELEVATO when the alarm is off but z ≥ z_in", async () => {
+            const res = mssaResult();
+            res.breaks.alarm_state = res.breaks.alarm_state.map(() => 0);
+            res.features.global.mssa_break_alarm = 0;
+            res.features.labels.break = null;
+            lastZ(res, 2.3);                                              // z_in = 2
+            await mount(res);
+            expect(badge().getAttribute("data-state")).toBe("elevated");
+            expect(badge().textContent).toContain("ELEVATO");
+            expect(badge().textContent).toContain("soglie non calibrate");
+            await remount((() => {
+                const r = mssaResult();
+                r.breaks.alarm_state = r.breaks.alarm_state.map(() => 0);
+                lastZ(r, 0.4);
+                r.features.labels.break = "elevated";                     // backend label wins over z < z_in
+                return r;
+            })());
+            expect(badge().textContent).toContain("ELEVATO");
+            expectClean();
+        });
+
+        it("NORMALE when the alarm is off and z < z_in", async () => {
+            const res = mssaResult();
+            res.breaks.alarm_state = res.breaks.alarm_state.map(() => 0);
+            res.features.global.mssa_break_alarm = 0;
+            res.features.labels.break = "normal";
+            lastZ(res, 0.4);
+            await mount(res);
+            expect(badge().getAttribute("data-state")).toBe("normal");
+            expect(badge().textContent).toContain("NORMALE");
+            expect(badge().textContent).toContain("soglie non calibrate");
+            expect(q("mssa-break-badge-reason")).toBeNull();
+            expectClean();
+        });
+
+        it("N/D with the reason when the breaks are absent or failed", async () => {
+            const res = mssaResult();
+            res.breaks = null;
+            res.features.labels.break = null;
+            await mount(res);
+            expect(badge().getAttribute("data-state")).toBe("na");
+            expect(badge().textContent).toContain("N/D");
+            expect(q("mssa-break-badge-reason").textContent).toContain("serie dei break assente nel payload");
+            expect(badge().textContent).toContain("soglie non calibrate");
+
+            const res2 = mssaResult();
+            res2.meta.breaks_error = "break_rank 5 exceeds the base trajectory rank";
+            await remount(res2);
+            expect(badge().getAttribute("data-state")).toBe("na");
+            expect(q("mssa-break-badge-reason").textContent).toContain("break_rank 5 exceeds the base trajectory rank");
+            expectClean();
+        });
+    });
+
+    it("rank ↔ energy panel: cumulative η_k with k* and the S boundary, the levers and the Wildi note", async () => {
+        await mount();
+        const markers = q("mssa-rank-markers").textContent;
+        expect(markers).toContain("k* = 3");
+        expect(markers).toContain("confine di S = 3");                     // signal_set = {0, 1, 2}
+        const levers = q("mssa-rank-levers").textContent;
+        ["surrogati", "α", "L"].forEach((w) => expect(levers).toContain(w));
+        expect(q("mssa-wildi-note").textContent).toContain("arXiv 2602.13722");
+        expect(q("mssa-wildi-note").textContent).toContain("non implementato in questo backend");
+        expectClean();
+    });
+
+    it("the α control is a refetching select and the default sends no α", async () => {
+        await mount();
+        expect(fetchMssaAnalysis.mock.calls[0][1].alpha).toBeUndefined();          // dropped by definedParams
+        await change("mssa-alpha-select", 0.01);
+        expect(fetchMssaAnalysis).toHaveBeenCalledTimes(2);
+        expect(fetchMssaAnalysis.mock.calls[1][1]).toEqual({ ...DEFAULTS, alpha: 0.01 });
+    });
+
+    it("has no holding-time control and no Holding Time / MSE panel", async () => {
+        await mount();
+        const holding = /holding|mse/i;
+        container.querySelectorAll("select, input, button, [role='slider'], [role='combobox']").forEach((el) => {
+            expect(`${el.getAttribute("data-testid") || ""} ${el.getAttribute("aria-label") || ""} ${el.textContent}`)
+                .not.toMatch(holding);
+        });
+        container.querySelectorAll("[data-testid]").forEach((el) => {
+            expect(el.getAttribute("data-testid")).not.toMatch(holding);
+        });
+        // the only mention of the holding time is the note that it belongs to a different method
+        const mentions = [...container.querySelectorAll("*")]
+            .filter((el) => el.children.length === 0 && /holding time/i.test(el.textContent));
+        expect(mentions.map((el) => el.getAttribute("data-testid"))).toEqual(["mssa-wildi-note"]);
+        expect(container.textContent).not.toMatch(/Holding Time \/ MSE/);
+    });
+
     it("does not loop renders", async () => {
         let renders = 0;
         await act(async () => {

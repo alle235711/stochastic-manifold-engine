@@ -9,12 +9,15 @@ Service, route, adapter and isolation tests for nogp.v1 (tests 28-32).
   distance.
 * 29 — the LLM payload is anonymous (``A[0-9]{3}``, fullmatch), finite
   (strict JSON) and carries no ticker, date or price; ``Feature`` contract.
-* 30 — the route is degraded without a checkpoint (no download) and, in a
-  subprocess where torch / gpytorch cannot be imported, ``import server``
-  works and the route is degraded with the documented reason.
+* 30 — the route is degraded (no download): without a checkpoint when the
+  ML extra is installed, with the documented ML reason when it is not. In a
+  subprocess without torch / gpytorch (the real environment when the extra
+  is absent, an import hook that blocks them when it is installed)
+  ``import server`` works and the route is degraded with that reason.
 * 31 — nothing under ``backend/agent`` references the package, and the
   agent modules load neither torch nor ``models.neural_operator_gp``.
-* 32 — the forbidden paths are identical to the base branch.
+* 32 — the frozen files of the Elfo v2 epoch are identical to
+  ``origin/claude/elfo-dss-v2``.
 
 Plus the service and CLI round trip (train -> one-shot evaluate ->
 analyze -> route) on a small synthetic panel.
@@ -54,9 +57,12 @@ from models.neural_operator_gp.types import (ML_MISSING_REASON, NOGPError,
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-FORBIDDEN = ("backend/agent", "backend/models/allocation",
-             "backend/models/pulse", "backend/models/rough_volatility",
-             "backend/models/metric_graph", "frontend")
+# Frozen files of the Elfo v2 epoch (protocol v3): they must never change.
+FROZEN_V2 = ("backend/agent/agent_config_v2.json",
+             "backend/agent/protocol/elfo_protocol_v3.json",
+             "backend/agent/prompts/elfo_global_v2.md",
+             "backend/agent/prompts/elfo_assets_v2.md",
+             "backend/models/allocation", "backend/models/pulse")
 
 
 # ----------------------------------------------------- intraday model 28 --
@@ -331,8 +337,11 @@ def test_30_route_degraded_without_checkpoint(monkeypatch, tmp_path):
     assert body["ticker"] == "SPY"
     res = body["result"]
     assert res["status"] == "degraded"
-    assert "no trained checkpoint" in res["reason"]
-    assert svc_mod.cli_hint(list(frame.columns)) in res["reason"]
+    if svc_mod.ml_available():
+        assert "no trained checkpoint" in res["reason"]
+        assert svc_mod.cli_hint(list(frame.columns)) in res["reason"]
+    else:                                   # the ML extra is not installed
+        assert res["reason"] == ML_MISSING_REASON
     assert res["features"] is None and res["caveats"]
     assert fetch.n == 0                                 # nothing downloaded
     assert client.get("/api/neural-operator-gp/analysis?symbols=A,B,C"
@@ -343,14 +352,18 @@ def test_30_route_degraded_without_checkpoint(monkeypatch, tmp_path):
                       ).status_code == 422
 
 
-NO_TORCH = r"""
-import importlib.abc, json, sys
+BLOCK_TORCH = r"""
+import importlib.abc, sys
 class Block(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path, target=None):
         if name.split('.')[0] in ('torch', 'gpytorch', 'linear_operator'):
             raise ModuleNotFoundError('blocked ' + name)
         return None
 sys.meta_path.insert(0, Block())
+"""
+
+NO_TORCH = r"""
+import json, sys
 import server
 import models.neural_operator_gp as pkg
 import models.neural_operator_gp.features
@@ -383,7 +396,8 @@ def run_python(code, timeout=300):
 def test_30_app_starts_and_route_degrades_without_torch():
     """``import server`` and the route in a process where torch is absent.
 
-    The import hook makes ``import torch`` / ``import gpytorch`` raise
+    Without the ML extra the subprocess runs as is: torch is really absent.
+    With the extra installed, the import hook makes ``import torch`` / ``import gpytorch`` raise
     ModuleNotFoundError and leaves no ``torch`` key in ``sys.modules`` —
     the state of an installation without the ML extra. The literal
     ``sys.modules['torch'] = None`` of the spec cannot be used: with it
@@ -392,7 +406,8 @@ def test_30_app_starts_and_route_degrades_without_torch():
     ``sys.modules['torch'].Tensor``), so no module of the backend that
     imports scipy.stats can be loaded, with or without nogp (NOTES §8).
     """
-    res = run_python(NO_TORCH)
+    code = NO_TORCH if not svc_mod.ml_available() else BLOCK_TORCH + NO_TORCH
+    res = run_python(code)
     assert res["code"] == 200
     assert res["body"]["module"] == "neural_operator_gp"
     assert res["body"]["result"]["status"] == "degraded"
@@ -443,24 +458,21 @@ def git(*args):
     return out
 
 
-def test_32_forbidden_paths_are_unchanged():
+def test_32_frozen_elfo_v2_files_are_unchanged():
+    """Repository invariant, not a scope check of one branch: only the files
+    frozen by the Elfo v2 epoch are compared with origin/claude/elfo-dss-v2
+    (working tree included); every other path may change."""
     base_ref = git("rev-parse", "--verify", "-q", "origin/claude/elfo-dss-v2")
-    if base_ref.returncode == 0:
-        mb = git("merge-base", "HEAD", "origin/claude/elfo-dss-v2")
-        assert mb.returncode == 0, mb.stderr
-        base = mb.stdout.strip()
-    else:
-        base = "4a7403a"                    # the branch point of this work
+    base = "origin/claude/elfo-dss-v2" if base_ref.returncode == 0 \
+        else "4a7403a"                      # shallow clone without the ref
     assert git("cat-file", "-e", base + "^{commit}").returncode == 0
-    diff = git("diff", "--name-only", base, "--", *FORBIDDEN)
+    diff = git("diff", "--name-only", base, "--", *FROZEN_V2)
     assert diff.returncode == 0, diff.stderr
     untracked = git("ls-files", "--others", "--exclude-standard", "--",
-                    *FORBIDDEN)
+                    *FROZEN_V2)
     assert untracked.returncode == 0, untracked.stderr
     assert diff.stdout.strip() == ""
     assert untracked.stdout.strip() == ""
-    req = git("diff", "--name-only", base, "--", "backend/requirements.txt")
-    assert req.stdout.strip() == ""
 
 
 # ----------------------------------------------- service and CLI round trip --

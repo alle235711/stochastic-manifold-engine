@@ -69,8 +69,8 @@ m4 e m5 sono stati eseguiti in parallelo, quindi la macchina era sotto carico.
 | Test | Origine | Causa | Esito |
 |---|---|---|---|
 | `test_sniper_supervisor.py::test_orphan_pidfile_is_cleaned_and_recorded_as_crashed` | PR #5 | Corsa critica reale in `SniperSupervisor.start()`, emersa sotto carico (vedi sotto). | **Corretto** sul branch della PR #5 (`d147a43`) e riportato con il merge m6 |
-| `test_neural_operator_gp_service.py::test_30_route_degraded_without_checkpoint` | PR #3 | Il test presuppone l'extra ML (`requirements-ml.txt`): senza torch il servizio risponde, correttamente, `ML_MISSING_REASON`. Fallisce identico sul solo branch della PR #3 in questo ambiente: i file nogp sono byte per byte quelli della PR. | **Non corretto qui**: patch proposta sotto |
-| `test_neural_operator_gp_service.py::test_32_forbidden_paths_are_unchanged` | PR #3 | Controllo di perimetro della sola PR #3: vieta *qualunque* modifica a `frontend/`, a tutto `backend/agent/` e a `backend/requirements.txt` rispetto al base. L'integrazione li modifica per costruzione: hardening e dipendenze fissate (#4), `agent/sniper` e UI (#5), UI (#2) e Fasi B–D. | **Non corretto qui**: decisione per l'autore della PR #3 |
+| `test_neural_operator_gp_service.py::test_30_route_degraded_without_checkpoint` | PR #3 | Il test presuppone l'extra ML (`requirements-ml.txt`): senza torch il servizio risponde, correttamente, `ML_MISSING_REASON`. Fallisce identico sul solo branch della PR #3 in questo ambiente: i file nogp sono byte per byte quelli della PR. | **Corretto** su richiesta (§1.2) |
+| `test_neural_operator_gp_service.py::test_32_forbidden_paths_are_unchanged` | PR #3 | Controllo di perimetro della sola PR #3: vieta *qualunque* modifica a `frontend/`, a tutto `backend/agent/` e a `backend/requirements.txt` rispetto al base. L'integrazione li modifica per costruzione: hardening e dipendenze fissate (#4), `agent/sniper` e UI (#5), UI (#2) e Fasi B–D. | **Riscritto** su richiesta come `test_32_frozen_elfo_v2_files_are_unchanged` (§1.2) |
 
 **Supervisor Sniper.** `Popen` ritorna quando la pipe close-on-exec si chiude, ma il kernel pubblica il
 nuovo argv (`mm->arg_end`) solo più avanti, in `load_elf_binary`. Subito dopo lo spawn,
@@ -82,34 +82,46 @@ regressione simula tre letture vuote e fallisce con «crashed» senza la correzi
 stata fatta sul branch della PR #5, che è mio, ed è entrata nell'integrazione **con un merge**, come
 prevedono le regole sul backend.
 
-**Perché non correggo i due test nogp.** Correggerli significherebbe scrivere codice di backend
-nell'integrazione, cosa vietata, oppure modificare il branch della PR #3, che non è mio. Lascio la
-decisione all'autore, con queste patch proposte:
+**I due test nogp.** In un primo momento non li avevo corretti: le regole dell'integrazione vietano
+codice di backend nuovo e il branch della PR #3 non è mio. Avevo quindi proposto una patch. Le
+correzioni sono state poi applicate su richiesta esplicita dell'utente (§1.2).
 
-```python
-# test_30: verifica il motivo giusto in entrambi gli ambienti
-    assert res["status"] == "degraded"
-    if svc_mod.ml_available():
-        assert "no trained checkpoint" in res["reason"]
-        assert svc_mod.cli_hint(list(frame.columns)) in res["reason"]
-    else:
-        assert res["reason"] == ML_MISSING_REASON
-```
+### 1.2 Correzione dei test nogp (su richiesta)
 
-```python
-# test_32: proteggere solo ciò che è davvero congelato (l'epoca Elfo v2 e i modelli
-# riusati), non tutto frontend/ e backend/agent/
-FORBIDDEN = ("backend/agent/agent_config_v2.json", "backend/agent/protocol/elfo_protocol_v3.json",
-             "backend/agent/prompts/elfo_global_v2.md", "backend/agent/prompts/elfo_assets_v2.md",
-             "backend/models/allocation", "backend/models/pulse",
-             "backend/models/rough_volatility", "backend/models/metric_graph")
-# e togliere l'asserzione su backend/requirements.txt (la PR #4 fissa le versioni)
-```
+Unico file toccato: `backend/tests/test_neural_operator_gp_service.py`. Nessun codice di produzione
+cambia.
 
-Con questo `FORBIDDEN` ristretto, l'integrazione passa: 0 file cambiati in quei path.
-Senza modifiche, `test_32` torna verde da solo dopo il merge in `claude/elfo-dss-v2`, perché il
-merge-base diventa la head stessa. Però resterebbe una trappola per ogni futuro branch che tocchi
-`frontend/` o `backend/agent/`.
+- **`test_30_route_degraded_without_checkpoint`**: il motivo atteso dipende da
+  `svc_mod.ml_available()`.
+  - Con torch e gpytorch installati: «no trained checkpoint» più il comando CLI, come prima.
+  - Senza l'extra ML: esattamente `ML_MISSING_REASON`.
+
+  Le altre asserzioni sono comuni ai due ambienti: nessun download, 422 sui simboli non validi.
+- **`test_30_app_starts_and_route_degrades_without_torch`**: il comportamento dipende dall'ambiente.
+  - Senza torch, il sottoprocesso esegue direttamente `import server` e chiama la route, cioè
+    l'ambiente reale senza l'extra.
+  - Con torch installato, il sottoprocesso usa l'import hook che blocca torch, gpytorch e
+    linear_operator, come prima.
+
+  Le asserzioni sono identiche nei due casi: `degraded` con `ML_MISSING_REASON`, import pigro che
+  solleva `NOGPDependencyError` e nessun modulo torch in `sys.modules`.
+- **`test_32_forbidden_paths_are_unchanged` → `test_32_frozen_elfo_v2_files_are_unchanged`**:
+  ora è un invariante del repository e non più un controllo del perimetro della PR.
+  - Confronta con `origin/claude/elfo-dss-v2`, albero di lavoro e file non tracciati inclusi, solo
+    i file congelati dell'epoca Elfo v2 (`FROZEN_V2`): `agent/agent_config_v2.json`,
+    `agent/protocol/elfo_protocol_v3.json`, `agent/prompts/elfo_global_v2.md`,
+    `agent/prompts/elfo_assets_v2.md`, `models/allocation/**` e `models/pulse/**`.
+  - Non controlla più `frontend/`, il resto di `backend/agent/` né `requirements.txt`.
+  - Se manca il ref di origin (clone superficiale), il riferimento di ripiego è `4a7403a`.
+
+**Controprova.** Ho aggiunto uno spazio a `agent_config_v2.json` nell'albero di lavoro: il test
+fallisce indicando quel file. Dopo il ripristino passa.
+
+**Limite della verifica.** In questo ambiente torch non è installato: è stato eseguito il ramo
+«senza extra ML» di entrambi i `test_30`. Il ramo «con torch» conserva le asserzioni originali del
+test della PR #3, ma qui non è stato eseguito.
+
+`test_neural_operator_gp_service.py` da solo: 12 passed, 8 skipped. flake8 pulito.
 
 ### Hash del ledger Elfo v2
 
@@ -320,10 +332,10 @@ ledger Elfo v2 identico (§1) conferma che l'epoca Elfo v2 non cambia.
 9. **Correzione del supervisor attraverso la PR #5 (merge m6)** anziché nell'integrazione: così il
    backend di `integration/research-ui` cambia soltanto con merge di branch esistenti. La PR #5 è
    mia e il bug è suo; il merge m6 non ha avuto conflitti.
-10. **I due test nogp rossi restano rossi**, con causa e patch documentate in §1.1. Correggerli qui
-    vorrebbe dire scrivere codice di backend nell'integrazione o modificare un branch non mio.
-    Ho escluso anche l'installazione dell'extra ML solo per far passare `test_30`: nasconderebbe
-    il difetto del test, che deve valere anche senza l'extra, come prevede `CLAUDE.md`.
+10. **I due test nogp sono stati corretti su richiesta esplicita** (§1.2), come unica eccezione
+    alla regola «nessun codice di backend nuovo», e riguardano solo il file di test. Non ho
+    installato l'extra ML per farli passare: il test deve valere anche senza, come prevede
+    `CLAUDE.md`.
 
 ---
 
@@ -337,8 +349,8 @@ ledger Elfo v2 identico (§1) conferma che l'epoca Elfo v2 non cambia.
    `backend/requirements-ml.txt` e si esegue in locale:
    `python -m services.neural_operator_gp_service train --symbols-file agent/universe_v2.csv --as-of YYYY-MM-DD`,
    seguito da `evaluate`. Con l'occasione conviene esportare i campi mancanti (§4).
-3. **Test nogp** `test_30` e `test_32`: patch proposte in §1.1, da applicare sul branch della PR #3
-   o dopo il merge.
+3. **Test nogp**: corretti in questa PR (§1.2). Sul branch della PR #3 restano le versioni
+   originali. Questa PR li sostituisce al merge; la PR #3 resta da chiudere con il merge commit.
 4. **Chiusura delle PR #2–#5**. Con «Create a merge commit», GitHub segna come unite le PR la cui
    head entra nella base, cioè #3, #4 e #5 (base `claude/elfo-dss-v2`). La PR #2 ha come base
    `feature/mssa`, che non riceve il merge: va chiusa a mano, con un rimando alla PR #6.

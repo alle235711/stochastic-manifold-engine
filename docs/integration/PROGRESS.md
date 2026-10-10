@@ -46,6 +46,7 @@ i merge successivi non modificano i file sotto i test in corso.
 | m4 `e88c555` (#2) | 0 failed · 1226 passed · 7 skipped · 2 xfailed · 2 xpassed | 22 suite · 167 test |
 | m5 `6950920` (#3) | **3 failed** · 1235 passed · 19 skipped · 2 xfailed · 2 xpassed (vedi §1.1) | 22 suite · 167 test |
 | head `40bf7ac` (Fasi B–D + m6) | **2 failed** (i due test nogp di §1.1) · 1237 passed · 19 skipped · 2 xfailed · 2 xpassed, eseguita da sola | 24 suite · 197 test; `yarn build` compilato senza warning (m6 non tocca il frontend) |
+| `b2f33c6` (test nogp corretti, §1.2) | **0 failed** · 1239 passed · 19 skipped · 2 xfailed · 2 xpassed | invariato (197) |
 
 Rossi del base, tutti preesistenti e tutti chiusi dal primo merge (PR #4):
 - `test_dislocation_hunter.py`: 4 test;
@@ -122,6 +123,7 @@ fallisce indicando quel file. Dopo il ripristino passa.
 test della PR #3, ma qui non è stato eseguito.
 
 `test_neural_operator_gp_service.py` da solo: 12 passed, 8 skipped. flake8 pulito.
+Suite completa dopo la correzione: 0 failed, 1239 passed, 19 skipped, 2 xfailed, 2 xpassed.
 
 ### Hash del ledger Elfo v2
 

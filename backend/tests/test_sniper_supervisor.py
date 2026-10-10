@@ -105,6 +105,23 @@ def test_orphan_pidfile_is_cleaned_and_recorded_as_crashed(sup):
     assert sup.start("AAPL", "5m")["state"] == "running"
 
 
+def test_start_waits_for_exec_to_publish_the_command_line(sup, monkeypatch):
+    # Popen returns before execve publishes argv: the first reads of
+    # /proc/<pid>/cmdline may be empty. start() must not report "crashed".
+    import services.sniper_supervisor as mod
+    real = mod.proc_cmdline
+    calls = {"n": 0}
+
+    def not_yet_exec(pid):
+        calls["n"] += 1
+        return [] if calls["n"] <= 3 else real(pid)
+
+    monkeypatch.setattr(mod, "proc_cmdline", not_yet_exec)
+    out = sup.start("AAPL", "5m")
+    assert out["state"] == "running" and out["running"] is True
+    assert calls["n"] > 3
+
+
 def test_reused_pid_is_not_the_runner_and_is_never_signalled(sup):
     other = subprocess.Popen([sys.executable, "-c",
                               "import time; time.sleep(30)"])

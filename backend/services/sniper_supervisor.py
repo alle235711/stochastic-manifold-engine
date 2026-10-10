@@ -23,6 +23,12 @@ is not a zombie, AND /proc/<pid>/cmdline contains "agent.daemon" and
 signalled). stop(): SIGTERM to the runner's process group, up to 30 s,
 then SIGKILL. adopt() (backend startup): a live runner is adopted; an
 orphan pidfile is removed and recorded as "crashed".
+
+Popen returns as soon as the close-on-exec pipe closes, before execve has
+published the new argv: /proc/<pid>/cmdline can still be empty (measured on
+a sizeable share of spawns). start() therefore waits, at most EXEC_GRACE_S,
+until the child is recognisable as the runner or has exited, so that its
+answer (and an immediate stop) see the real state.
 """
 
 from __future__ import annotations
@@ -45,6 +51,7 @@ DEFAULT_RUN_DIR = BACKEND_DIR / "data" / "sniper"
 DEFAULT_LOG_DIR = BACKEND_DIR.parent / ".logs"
 INTERVALS = ("5m", "15m")
 MARKERS = ("agent.daemon", "--sniper")
+EXEC_GRACE_S = 2.0          # bound on the wait for execve to publish argv
 
 
 class UnsupportedPlatform(RuntimeError):
@@ -222,6 +229,7 @@ class SniperSupervisor:
                                         stdin=subprocess.DEVNULL, env=env,
                                         start_new_session=True)
             self._children[proc.pid] = proc
+            self._await_exec(proc, EXEC_GRACE_S)
             self._write(self.pidfile, {"pid": proc.pid, "ticker": ticker,
                                        "interval": interval,
                                        "started_utc": utc_iso(),
@@ -273,6 +281,16 @@ class SniperSupervisor:
         except ProcessLookupError:
             return False
         return True
+
+    @staticmethod
+    def _await_exec(proc: subprocess.Popen, timeout: float) -> None:
+        """Wait until the child is recognisable as the runner (its argv is
+        published in /proc) or has exited; never longer than `timeout`."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if proc.poll() is not None or is_runner(proc.pid):
+                return
+            time.sleep(0.005)
 
     @staticmethod
     def _wait_gone(pid: int, child: Optional[subprocess.Popen],

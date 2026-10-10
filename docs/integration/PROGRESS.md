@@ -19,6 +19,7 @@ il frontend non ricalcola statistiche; nessuna nuova dipendenza npm; nessun file
 | m3 | `95fe67f` | `origin/feature/mssa` (`dbbdbc6`) | — (base di #2) | `backend/server.py`: unione degli import (`routes.sniper` + `routes.mssa`) e delle due `include_router`; `CLAUDE.md` unito automaticamente |
 | m4 | `e88c555` | `origin/feature/mssa-ui` (`89107c8`) | #2 | `frontend/src/config/navigation.js`: unione dell'import lucide (`Crosshair` della #5 + `Combine` della #2) |
 | m5 | `6950920` | `origin/feature/neural-operator-gp` (`6c25bae`) | #3 | `backend/server.py`: unione di tre router (sniper, mssa, neural_operator_gp) e delle tre `include_router`, con `adopt_sniper_runner()` invariato; `CLAUDE.md`: unione della riga M-SSA, della riga nogp e della sezione HG-GFNO; `.gitignore` unito automaticamente |
+| m6 | `40bf7ac` | `origin/claude/sweet-feynman-ewftgv` (`d147a43`) | #5 | nessuno: porta la correzione del supervisor Sniper (§1.1) |
 
 Tutti i conflitti sono stati **unioni di righe**: nessun merge ha richiesto di scegliere tra due
 logiche di backend diverse, quindi la condizione di arresto non si è verificata.
@@ -42,9 +43,9 @@ i merge successivi non modificano i file sotto i test in corso.
 | m1 `2b83429` (#4) | 0 failed · 888 passed · 4 skipped · 2 xfailed · 2 xpassed | 18 suite · 115 test |
 | m2 `ce8c6b5` (#5) | 0 failed · 1163 passed · 4 skipped · 2 xfailed · 2 xpassed | 20 suite · 140 test |
 | m3 `95fe67f` (mssa) | 0 failed · 1220 passed · 7 skipped · 2 xfailed · 2 xpassed | 20 suite · 140 test |
-| m4 `e88c555` (#2) | in corso (worktree isolato) | 22 suite · 167 test |
-| m5 `6950920` (#3) | in corso (worktree isolato) | 22 suite · 167 test |
-| head (Fasi B–D) | invariato rispetto a m5: le Fasi B–D non toccano `backend/` | 24 suite · 197 test; `yarn build` compilato senza warning |
+| m4 `e88c555` (#2) | 0 failed · 1226 passed · 7 skipped · 2 xfailed · 2 xpassed | 22 suite · 167 test |
+| m5 `6950920` (#3) | **3 failed** · 1235 passed · 19 skipped · 2 xfailed · 2 xpassed (vedi §1.1) | 22 suite · 167 test |
+| head `40bf7ac` (Fasi B–D + m6) | in corso (suite completa da sola, dopo m6) | 24 suite · 197 test; `yarn build` compilato senza warning (m6 non tocca il frontend) |
 
 Rossi del base, tutti preesistenti e tutti chiusi dal primo merge (PR #4):
 - `test_dislocation_hunter.py`: 4 test;
@@ -52,10 +53,63 @@ Rossi del base, tutti preesistenti e tutti chiusi dal primo merge (PR #4):
 - l'errore di collezione di `test_quant_api.py`, un test d'integrazione che ora viene saltato senza
   `REACT_APP_BACKEND_URL`.
 
-La PR #4 modifica proprio quei due file di test e `test_quant_api.py`. Da m1 in poi la suite gira
-senza `--continue-on-collection-errors` e senza fallimenti: nessun merge ha fatto diventare rosso
-qualcosa che prima era verde. Gli incrementi sono i test portati da ciascun branch: +18 (#4), +275
-(#5), +57 passati e +3 saltati (mssa, benchmark lenti senza `RUN_SLOW=1`).
+La PR #4 modifica proprio quei due file di test e `test_quant_api.py`. Da m1 a m4 la suite gira
+senza `--continue-on-collection-errors` e senza fallimenti. Gli incrementi sono i test portati da
+ciascun branch:
+- +18 (#4);
+- +275 (#5);
+- +57 passati e +3 saltati (mssa: benchmark lenti senza `RUN_SLOW=1`);
+- +6 (#2: `meta.dates` e ricostruzione opzionale);
+- +12 eseguiti, cioè 10 passati più i 2 falliti nogp, e +12 saltati (#3: i test che richiedono torch/gpytorch vengono saltati).
+
+m4 e m5 sono stati eseguiti in parallelo, quindi la macchina era sotto carico.
+
+### 1.1 I tre fallimenti di m5
+
+| Test | Origine | Causa | Esito |
+|---|---|---|---|
+| `test_sniper_supervisor.py::test_orphan_pidfile_is_cleaned_and_recorded_as_crashed` | PR #5 | Corsa critica reale in `SniperSupervisor.start()`, emersa sotto carico (vedi sotto). | **Corretto** sul branch della PR #5 (`d147a43`) e riportato con il merge m6 |
+| `test_neural_operator_gp_service.py::test_30_route_degraded_without_checkpoint` | PR #3 | Il test presuppone l'extra ML (`requirements-ml.txt`): senza torch il servizio risponde, correttamente, `ML_MISSING_REASON`. Fallisce identico sul solo branch della PR #3 in questo ambiente: i file nogp sono byte per byte quelli della PR. | **Non corretto qui**: patch proposta sotto |
+| `test_neural_operator_gp_service.py::test_32_forbidden_paths_are_unchanged` | PR #3 | Controllo di perimetro della sola PR #3: vieta *qualunque* modifica a `frontend/`, a tutto `backend/agent/` e a `backend/requirements.txt` rispetto al base. L'integrazione li modifica per costruzione: hardening e dipendenze fissate (#4), `agent/sniper` e UI (#5), UI (#2) e Fasi B–D. | **Non corretto qui**: decisione per l'autore della PR #3 |
+
+**Supervisor Sniper.** `Popen` ritorna quando la pipe close-on-exec si chiude, ma il kernel pubblica il
+nuovo argv (`mm->arg_end`) solo più avanti, in `load_elf_binary`. Subito dopo lo spawn,
+`/proc/<pid>/cmdline` è vuota in 628 avvii su 1500 a macchina scarica e in 1185 su 1500 sotto carico
+(misura diretta). Di conseguenza `start()` poteva rispondere «crashed» per un runner sano, e uno `stop()`
+immediato non avrebbe inviato il segnale. Correzione: in `start()`, un'attesa limitata
+(`EXEC_GRACE_S = 2 s`) finché il figlio è riconoscibile come runner oppure è uscito. Il test di
+regressione simula tre letture vuote e fallisce con «crashed» senza la correzione. La correzione è
+stata fatta sul branch della PR #5, che è mio, ed è entrata nell'integrazione **con un merge**, come
+prevedono le regole sul backend.
+
+**Perché non correggo i due test nogp.** Correggerli significherebbe scrivere codice di backend
+nell'integrazione, cosa vietata, oppure modificare il branch della PR #3, che non è mio. Lascio la
+decisione all'autore, con queste patch proposte:
+
+```python
+# test_30: verifica il motivo giusto in entrambi gli ambienti
+    assert res["status"] == "degraded"
+    if svc_mod.ml_available():
+        assert "no trained checkpoint" in res["reason"]
+        assert svc_mod.cli_hint(list(frame.columns)) in res["reason"]
+    else:
+        assert res["reason"] == ML_MISSING_REASON
+```
+
+```python
+# test_32: proteggere solo ciò che è davvero congelato (l'epoca Elfo v2 e i modelli
+# riusati), non tutto frontend/ e backend/agent/
+FORBIDDEN = ("backend/agent/agent_config_v2.json", "backend/agent/protocol/elfo_protocol_v3.json",
+             "backend/agent/prompts/elfo_global_v2.md", "backend/agent/prompts/elfo_assets_v2.md",
+             "backend/models/allocation", "backend/models/pulse",
+             "backend/models/rough_volatility", "backend/models/metric_graph")
+# e togliere l'asserzione su backend/requirements.txt (la PR #4 fissa le versioni)
+```
+
+Con questo `FORBIDDEN` ristretto, l'integrazione passa: 0 file cambiati in quei path.
+Senza modifiche, `test_32` torna verde da solo dopo il merge in `claude/elfo-dss-v2`, perché il
+merge-base diventa la head stessa. Però resterebbe una trappola per ogni futuro branch che tocchi
+`frontend/` o `backend/agent/`.
 
 ### Hash del ledger Elfo v2
 
@@ -71,7 +125,8 @@ cd backend && PYTHONPATH=tests/plugins ../venv/bin/pytest \
 | Albero | Righe | SHA-256 |
 |---|---|---|
 | `origin/claude/elfo-dss-v2` (`4a7403a`) | 260 | `c04e0219f3c5c48fa7475cd01c85a0e296efdcb8c8c5e5cb1267b64d5f227859` |
-| `integration/research-ui` (head) | 260 | `c04e0219f3c5c48fa7475cd01c85a0e296efdcb8c8c5e5cb1267b64d5f227859` |
+| `integration/research-ui` dopo m5 + Fasi B–D (`0b36a9b`) | 260 | `c04e0219f3c5c48fa7475cd01c85a0e296efdcb8c8c5e5cb1267b64d5f227859` |
+| `integration/research-ui` dopo m6 (`40bf7ac`) | 260 | `c04e0219f3c5c48fa7475cd01c85a0e296efdcb8c8c5e5cb1267b64d5f227859` |
 
 I due dump sono identici byte per byte (`cmp`). Il base non contiene il plugin, che arriva con la
 PR #5: su entrambi gli alberi è stato usato lo stesso file, preso dalla head tramite `PYTHONPATH`.
@@ -215,7 +270,8 @@ compaiono solo all'ultima data.
 `IntradaySniperPage.jsx`, `components/sniper/*` e `lib/sniper.js(.test.js)` sono **identici** alla
 head della PR #5 (`git diff origin/claude/sweet-feynman-ewftgv HEAD` vuoto su questi path).
 `IntradaySniperPage.test.jsx` e `sniper.test.js` passano in ogni punto da m2 in poi.
-Il merge non ha rotto nulla e non c'era niente da correggere.
+Il merge non ha rotto nulla nella pagina e non c'era niente da correggere nel frontend.
+Lato backend, la corsa critica del supervisor emersa in m5 è descritta e corretta in §1.1 (merge m6).
 
 ---
 
@@ -261,3 +317,28 @@ ledger Elfo v2 identico (§1) conferma che l'epoca Elfo v2 non cambia.
    senza warning.
 8. **Il ramo designato dall'harness** (`claude/sweet-feynman-ewftgv`) è la head della PR #5 e non
    riceve l'integrazione. Il lavoro va su `integration/research-ui`, come richiesto.
+9. **Correzione del supervisor attraverso la PR #5 (merge m6)** anziché nell'integrazione: così il
+   backend di `integration/research-ui` cambia soltanto con merge di branch esistenti. La PR #5 è
+   mia e il bug è suo; il merge m6 non ha avuto conflitti.
+10. **I due test nogp rossi restano rossi**, con causa e patch documentate in §1.1. Correggerli qui
+    vorrebbe dire scrivere codice di backend nell'integrazione o modificare un branch non mio.
+    Ho escluso anche l'installazione dell'extra ML solo per far passare `test_30`: nasconderebbe
+    il difetto del test, che deve valere anche senza l'extra, come prevede `CLAUDE.md`.
+
+---
+
+## 8. Decisioni aperte
+
+1. **M-SSA di Wildi** (Smooth Sign Accuracy, Holding Time, compromesso accuratezza ↔ liscezza):
+   è un metodo diverso dalla M-SSA di Broomhead–King implementata qui. Va deciso se aggiungerlo
+   come modulo separato (`models/mssa_wildi/`), con un proprio protocollo e una propria pagina,
+   senza mescolarlo con `mssa.v1`.
+2. **Addestramento locale nogp**: la stanza Operatori Neurali resta degradata finché non si installa
+   `backend/requirements-ml.txt` e si esegue in locale:
+   `python -m services.neural_operator_gp_service train --symbols-file agent/universe_v2.csv --as-of YYYY-MM-DD`,
+   seguito da `evaluate`. Con l'occasione conviene esportare i campi mancanti (§4).
+3. **Test nogp** `test_30` e `test_32`: patch proposte in §1.1, da applicare sul branch della PR #3
+   o dopo il merge.
+4. **Chiusura delle PR #2–#5**. Con «Create a merge commit», GitHub segna come unite le PR la cui
+   head entra nella base, cioè #3, #4 e #5 (base `claude/elfo-dss-v2`). La PR #2 ha come base
+   `feature/mssa`, che non riceve il merge: va chiusa a mano, con un rimando alla PR #6.

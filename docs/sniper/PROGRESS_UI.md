@@ -217,3 +217,15 @@ ovvi): conta il confronto base/branch con la **stessa** procedura, che qui
 25. **ESLint.** `yarn eslint src/` non parte nel repository (ESLint 9 senza
     `eslint.config.js`, preesistente); il controllo effettivo è quello di
     `craco build` (react-app + react-hooks), che compila senza warning.
+26. **Supervisor: attesa dell'`execve` all'avvio.** `Popen` ritorna quando la
+    pipe close-on-exec si chiude, ma prima che il kernel pubblichi il nuovo
+    argv: subito dopo, `/proc/<pid>/cmdline` è spesso vuota (misurato: 628
+    avvii su 1500 a macchina scarica, 1185 su 1500 sotto carico). `start()`
+    poteva quindi rispondere «crashed» per un runner sano, e uno `stop()`
+    immediato non avrebbe inviato il segnale (`_signal` rifiuta un PID che
+    non è riconosciuto come runner). È emerso come fallimento intermittente
+    di `test_orphan_pidfile_is_cleaned_and_recorded_as_crashed` nella suite
+    completa sotto carico. Ora `start()` attende, al massimo
+    `EXEC_GRACE_S = 2 s`, che il figlio sia riconoscibile oppure sia uscito.
+    Il test di regressione simula tre letture vuote di `cmdline`: senza la
+    correzione fallisce con «crashed».

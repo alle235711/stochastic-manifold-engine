@@ -124,6 +124,9 @@ backend/data/market_cache.db*
 backend/data/replay_v2/
 backend/data/v2_phase0/
 
+# Neural-operator GP checkpoints (nogp.v1, CLI training)
+backend/data/neural_operator_gp/
+
 # Runtime logs (start_app.sh) and the local PaperBroker state
 .logs/
 backend/data/paper_broker.db

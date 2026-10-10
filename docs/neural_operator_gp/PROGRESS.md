@@ -1,0 +1,165 @@
+# HG-GFNO + non-stationary GP — progress log
+
+- **Branch:** `feature/neural-operator-gp`, from `origin/claude/elfo-dss-v2` (4a7403a).
+- One dated line per phase; work resumes from the first phase not marked done.
+- Decisions taken autonomously are marked **[decision]**, with their rationale.
+
+- 2026-10-07 Phase 0, first attempt: **stopped**.
+  - `download.pytorch.org` was unreachable (proxy 403).
+  - The spec's §3.11 intraday formula was inconsistent. Monte Carlo counterexample with N = 107 and overnight share ω = 0.25: the nominal 5 % test fired with probability 2.9·10⁻⁵ and the mean p-value was 0.93; the consistent version gave uniform p-values.
+  - Baseline: 35 passed.
+- 2026-10-08 Phase 0: **done**.
+  - **Domains.** The user allowed `download.pytorch.org` and arXiv (first reachability check passed); Yahoo is still blocked.
+  - **torch.** `torch==2.14.1+cpu` was downloaded from `download.pytorch.org` (the index points to `download-r2.pytorch.org`, which is blocked), checked against its sha256 and installed locally. Then `gpytorch==1.15.2`, constrained to the CPU torch (it brings `linear_operator==0.6.1`).
+  - **Incident (fixed).** A first `pip install gpytorch` pulled torch+cu130 and the CUDA stack from PyPI. It was uninstalled at once and the pip cache purged; no `nvidia-*`, `cuda-*` or `triton` package remains.
+  - **`requirements-ml.txt`** added; `requirements.txt` unchanged.
+  - **Orca.** Confirmed on arXiv (v1, 30 Jul 2026); appendices A and B read; summary in NOTES §1.
+  - **User decisions recorded** in NOTES §2: test 17 with the c·tanh bound; §3.11 with a per-asset ω and the previous close as reference.
+  - **Baseline** (with torch installed): 35 passed. Importing `agent.daemon`, `agent.cycle_v2` and `agent.pulse` does not load torch.
+  - **[decision] Phase 6.** Real training cannot download prices: Yahoo endpoints return 403 and there is no `market_cache.db`. No substitute data will be passed off as real. `EVAL_PROTOCOL.json` will be committed as a pre-registration, and the one-shot evaluation stays pending until real data is available. The CLI will accept an optional local closes file, and the pipeline and benchmark will be run on a synthetic universe of the same size, clearly labelled.
+- 2026-10-08 Phase 1: **done**.
+  - **Modules.** `types.py` (params, exceptions, hash); `preprocessing.py` (added module: causal returns, EWMA σ̂, windows X, targets); `graph.py` (static kNN∪MST graph in numpy and `HybridGraphLaplacian` in torch, defined only when torch is present); `spectral.py` (Chebyshev recursion, eigh evaluation, GFT, bands); lazy `__init__`.
+  - **Tests:** 20 passed. They cover 1–7, 9, 10 and 12, plus the filter/Laplacian parts of 11 and 13 (the HG-GFNO layer and the kernel are added in their phases), EWMA bit for bit, windows/targets, and kNN∪MST. flake8 clean.
+  - **[decision] EWMA.** The EWMA is a recursion over dates, vectorised over assets, with exactly the operations of `ewma_standardize`. `scipy.signal.lfilter` uses FMA and differs by one ulp, and an axis-0 `np.mean` changes the summation order of the seed. Bit-for-bit equality is tested.
+  - **[decision] γ.** γ is initialised to 0.01: the adaptive term then starts at about one static-edge weight per node for N ≈ 100.
+  - **[decision] Causal standardisation of ln σ̂.** Expanding mean/sd from the first defined σ̂ up to t, applied to the whole window of t. *Superseded in Phase 2, see below.*
+- 2026-10-08 Phase 2: **done, with test 18 "non raggiunto"**.
+  - **Modules.** `kernels.py`: batched small Cholesky unrolled over d; Paciorek–Schervish matrix chunked by `max_bytes`, diagonal exactly σ²; `SigmaField` with raw output c·tanh(·/c), c = 10; `NonStationaryPaciorekKernel(gpytorch.kernels.Kernel)`. `gp.py`: exact likelihood via gpytorch `MultivariateNormal` with Cholesky only; Titsias SGPR bound via Woodbury; `PsiNet`; `LatentGP`, exact for N ≤ 512 and SGPR beyond.
+  - **Tests 13 (kernel part), 14, 15, 16, 17, 19, 20: passed.**
+  - **Test 18: non raggiunto** (§3.8 settings: Adam lr 1e-3, wd 1e-4, early stopping on validation LPD with patience 20 checks; thresholds not relaxed).
+    - **d = 1:**
+      - (a) Spearman reached, [0.811, 0.977, 0.821, 0.900, 0.845];
+      - (b) NNP > RBF on 4 out of 5 seeds: **not reached**;
+      - (c) curvature reached, 8.6–16.6;
+      - (d) negative-control CV of ℓ(x) = [0.341, 0.265, 0.431, 0.325, 0.059]: **not reached**, threshold < 0.15. LPD NNP vs RBF = (0.867 vs 0.864), (0.844 vs 0.859, −1.8 %: **not reached**), (0.898 vs 0.903), (0.916 vs 0.917), (0.869 vs 0.872).
+    - **d = 2:**
+      - (a) Spearman reached, [0.949, 0.938, 0.969, 0.925, 0.992];
+      - (b) 5 out of 5 reached;
+      - (c) curvature reached, 1.5–9.1;
+      - (d) CV = [0.255, 0.118, 0.110, 0.157, 0.288]: **not reached** on 3 out of 5. LPD NNP vs RBF = 0.52/0.64, 0.40/0.62, 0.45/0.61, 0.49/0.64, 0.56/0.65: **not reached**, NNP worse by 12–35 %.
+    - **Reading.** The kernel does learn a non-linear ℓ(x) when one exists (a, c). On stationary data the MLP field is not regularised enough: it overfits the lengthscale and loses predictive density. An earlier attempt with lr 1e-2 gave the same failure pattern.
+  - **[decision] Rolling ln σ̂ standardisation** (`logvol_window = 252`, a new parameter). It replaces the expanding one, which made features depend on the download start. Its sums are centred on the **first** window: a full-sample centring leaked future values through rounding (4·10⁻¹³, caught by test 21).
+  - **[decision] Lazy torch in `graph.py`** (PEP 562): the numpy-only adapter `features.py` never loads torch.
+- 2026-10-08 Phase 3: **done**.
+  - **Modules.** `layers.py`: `HGGFNO_Layer` = GELU(X W_loc + K_L(X) + b); `HGGFNOEncoder` = lift → 2 layers on the same L(t) → z ∈ R⁴; `LinearEncoder` for the ablation. `training.py`: 60/20/20 split with embargo P; Adam (lr 1e-3, wd 1e-4); ≤ 200 epochs with patience 20 on validation LL; 5-seed ensemble with mean K̄ and ψ̄; deterministic context; audit of touched indices; RBF head ablation; `predict`.
+  - **Tests 11 (encoder), 13 (layer), 21, 22, 23: passed.**
+  - **Test 8 (slow): passed**, t = 4.29 > 4, after the γ₀ decision below.
+    - First run, with γ₀ = 0.01 and my shortcut settings (126-day graph window, 60 epochs): Δλ₂ = 0.0094, HAC t = 1.67, γ stayed at 0.0100.
+    - Final run, with the §3.8 defaults and one seed: λ₂ moves from 0.569 to 0.605, Δ = 0.0363, HAC SE 0.0085, γ 0.196 → 0.208, early stop at epoch 34. The margin is thin.
+  - **[decision] γ initialisation**, made after test 8 failed with γ₀ = 0.01. The spec does not fix γ₀.
+    - With γ_raw = softplus⁻¹(0.01) ≈ −4.6, dγ/dγ_raw = sigmoid(γ_raw) ≈ 0.01: γ is frozen and the operator stays static. This is an optimisation pathology, not a modelling choice.
+    - `balanced_gamma(A_s)` sets γ₀ = mean static degree / ((N−1) ln 2), so the adaptive part starts with as much degree as the static graph. γ₀ is recorded in `EnsembleFit.gamma_init`.
+  - **[decision] Test 8 settings.** It uses the §3.8 training budget and graph window (only n_seeds = 1, for time), not the shortened settings of the first run.
+  - **Test 24 moved to Phase 4**, because it needs Ledoit–Wolf from `evaluation.py`: an ordering deviation.
+- 2026-10-08 Phase 4: **done**.
+  - **Modules.** `evaluation.py`, in numpy:
+    - Gaussian LL; GMV and its realised squared return;
+    - batched Ledoit–Wolf constant-correlation shrinkage;
+    - MP / LW / identity baselines;
+    - Newey–West lag 5 with a one-sided normal p;
+    - best baseline selected on VALIDATION.
+
+    `directions.py`: batched latent Granger with HAC Wald + BH at q = 0.10; `vmap(jacrev)` attribution; export of the hypothetical parent graph.
+  - **Tests 25, 26, 27, BH, HAC/GMV and slow test 24: passed.**
+    - Test 26: FDR = 0.044 (SE 0.016), power 0.975, null P(any discovery) = 0.100.
+    - Test 24: LL model −11.33 vs LW −13.23, Δ = 1.90 with HAC SE 0.34.
+  - **[decision] Null calibration of the Granger p-values: pooled wild bootstrap** (Rademacher multipliers on restricted residuals, fixed design, B = 20 × N(N−1) draws). The spec only asks for a "Wald test with HAC covariance": the statistic is unchanged and the asymptotic χ² p-value is reported as well.
+    - In the real test-block geometry (T ≈ 190, d_z = 4, p = 2: 18 regressors, 8 restrictions), the χ² reference rejects 23.6 % of true nulls at 5 % and 4.1 % at 0.1 %. The F version with T/(T−k) still gives 16 % and 2 %.
+    - Even at T = 600 with HAC lag 0, the extreme tail over-rejects about 1.7×.
+    - The bootstrap gives a size of 0.0527 (SE 0.0044) at 5 % and 0.0095 at 1 %, against 0.242 for χ². This is a new test, `test_26_bootstrap_null_calibration_realistic_block`.
+  - **[decision] Test 26 data generator.** It is a VAR(1) on (z, y) with known edges z_par(i) → y_i and i.i.d. latents, so the pairwise Granger null is false exactly on the true edges.
+    - The first generator (a VAR on y with z = y) had a chain 0→1→2 and a market factor carrying 1/N of each parent. That makes the pairwise null false for pairs with no direct edge: FDR 0.59 was a mislabelled truth, not a BH failure.
+    - The artefact (1/N, small at N = 107) is a caveat in NOTES §8.
+  - **Fixes found by the tests:**
+    - NumPy ≥ 2 `solve` with a 2-D right-hand side treats it as a matrix, so the restricted fits now use `[..., None]`;
+    - test 27 used N = 5 < k + 1 with k = 5.
+  - **[decision] Test 24 settings.** §3.8 budget and graph window, with n_seeds = 1.
+- 2026-10-08 Phase 5: **done**.
+  - **`features.py`** (numpy, opt-in, not wired):
+    - nogp.v1 schema, 6 global + 4 per-asset fields; `Feature` contract with tag `nogp_risk_context`; anonymous LLM payload `A[0-9]{3}` (fullmatch), chunks of 20, strict JSON; `content_hash`;
+    - frozen EOD reference; intraday snapshot (user decision 2): D_k = 1 − (1 − V_k)(1 − ω̂), so V_K = 1 gives D = 1 exactly; V_K is set to exactly 1.0;
+    - Granger status explicit: unavailable / not_significant / ok.
+  - **Service and CLI** `services/neural_operator_gp_service.py`:
+    - one `fetch_ohlcv` per symbol, then `align_closes(0.90)` before any dropna (`fetch_aligned_closes` drops NaN first, against the CLAUDE.md rule);
+    - checkpoint keyed by (version, sorted *requested* symbols, params hash), storing the frozen training panel; `evaluate` reads that panel, because Yahoo re-adjusts past closes;
+    - one-shot guard: retraining over an evaluated checkpoint is refused;
+    - CLI: train / evaluate / analyze.
+  - **Route.** `GET /api/neural-operator-gp/analysis`: checkpoint looked up before any download; data cache 900 s, result cache 60 s; degraded (HTTP 200) without torch or without a checkpoint. Wired into `server.py` with 2 lines. `backend/data/neural_operator_gp/` added to `.gitignore`.
+  - **Tests 28–32 + service/CLI round trip: 12 passed**; `test_server_env_order` and `test_nonstationary_api` are green.
+  - **[decision] ω̂ estimator.** Each (asset, component) is winsorised at its own q-quantile; under Gaussianity the shrink factor κ(q) is then common and cancels.
+    - The pooled cap first used gave ω̂ = 0.319 for ω = 0.35, and the KS test rejected uniformity at the first bar (p = 3·10⁻⁴).
+    - After the fix, ω̂ = (0.052, 0.153, 0.342) for (0.05, 0.15, 0.35).
+  - **[decision] Test 28 split** into the model claim (true ω, V: KS p > 0.01 at k = 1, 3, K) and the plug-in on 600 past sessions (KS p > 0.01 at the a-priori seed 20261008).
+    - Over 20 seeds the plug-in rejects at 1 % in 15 % of the seeds at k < K: KS with n = 3000 detects 2–4 % errors in D. It rejects in 0 % at k = K, and in 5 % with the true parameters.
+    - Scalar ω vs per-asset ω cannot be told apart through the global χ² p-value (the mean of d² is preserved: KS p 0.03–0.69), so no assertion is made on it.
+  - **[decision] Test 30 without torch.** An import hook raises ModuleNotFoundError on torch/gpytorch, which is the state of an install without the extra. The literal `sys.modules['torch'] = None` breaks `from scipy.stats import chi2` (scipy 1.18.1, array-API helpers) and hence `import server` (via `ripser`), before any nogp code.
+- 2026-10-08 Phase 6 (in progress):
+  - **§6 vectorisation.** The MP baseline is clipped over the batch of dates (`mp_clip_batched`, equal to `clip_correlation_mp` within 1e-12, tested); the wild bootstrap runs over all B replicates at once; the analysis history uses a batched `eigh`. No Python loop over dates, pairs or replicates remains.
+  - **Benchmarks.** `tests/test_neural_operator_gp_benchmark.py`, slow, on a SYNTHETIC 107-asset universe.
+  - **Docs.** NOTES §4–§6, §8 and the CLAUDE.md section are drafted.
+  - **Real data.** Yahoo is still denied by the network policy (proxy 403 on query1/query2.finance.yahoo.com).
+  - **Benchmarks** (SYNTHETIC 107 assets, 4-vCPU Xeon @ 2.8 GHz, not the i7-1360P of the spec; 2 threads under the CLI policy):
+    - one-seed training in the production geometry (1260 days, 567 training dates): 160 s, early stop at epoch 41 (best 20); peak RSS 826 MB in a subprocess; 23,897 parameters;
+    - analysis from a 5-seed checkpoint: 0.59–0.73 s;
+    - intraday snapshot: max 0.050 s.
+  - **Adversarial review** (workflow, 5 lenses + verifiers). The first findings were checked by hand and fixed:
+    - **[high] Offline CSV cleaned before the as_of cut.** Rows after as_of decided the coverage rule and the dates. Now `prepare()` cuts at as_of, drops an unclosed session, keeps the last lookback rows, and only then applies `align_closes`. The CSV is parsed with `float_precision="round_trip"`. Tested for invariance to rows after as_of.
+    - **[high] SGPR path unreachable in training** (`init_inducing` never called). The inducing points are now a seeded subset of the initial latents of the TRAINING dates, and `NOGPParams.force_sgpr` is added. Tested: bound ≤ exact.
+    - **[medium] In-sample analysis.** A date inside the training panel is flagged `in_sample`, gets a warning, and its Granger directions are withheld.
+    - **[medium] Live daily candle treated as a close.** `drop_unclosed_session`: a row dated today counts as closed only after 16:15 New York.
+    - **[medium] `static_graph` rejected N ≥ 252.** W ≤ N is now allowed: MP clipping keeps the matrix PD, as tested.
+    - **[low] Calibration guard.** It now compares calendar days (a bar timestamp no longer slips through). The EOD reference carries `as_of`, and `intraday_snapshot(snapshot_time=…)` requires a reference frozen on an earlier day.
+    - **[low] One-shot evaluation.**
+      - It is refused without a protocol, and on a mismatch of params_hash or as_of.
+      - It is recorded in `evaluations.jsonl` by (data_sha256, model_hash).
+      - `model_hash` excludes the evaluation-only and resource fields, so changing `hac_lag` no longer reopens the test block.
+    - **[low] Smaller fixes:**
+      - the RBF ablation's audit indices are remapped to sample indices;
+      - a minimum of 6 symbols = knn_k + 1 (service and route);
+      - `n_params` leaves out the unused inducing points on the exact path.
+  - **CLI.** `--protocol` and `--root` options added.
+  - **Adversarial review, complete result:** 30 findings, 10 of them the ones already fixed above (verified as fixed); the other 20 confirmed by the verifiers and fixed here.
+    - **Memory.**
+      - `operator_attribution` ran at about 17× its budget (+4.3 GB at N = 107). Model parameters with `requires_grad` made `jacrev` keep the batched graph. They are now frozen during attribution (and restored), with `jacrev(chunk_size)` and the working set calibrated at 24 (N, N) arrays per cotangent: +169 MB at 256 MiB.
+      - The Paciorek kernel under autograd ignored `max_bytes`. Its chunks are now recomputed in backward (`torch.utils.checkpoint`) when the saved tensors exceed the budget, each chunk taking half of it. Values are bitwise identical. Full step at N = 107: +29 % time, 449 → 319 MB; at N = 256: 2308 → 617 MB.
+      - SGPR initialisation encodes ≤ batch_dates training dates.
+      - Ledoit–Wolf uses moment matrices, O(N²) per date instead of (T, N, N).
+      - `NOGPResourceError` is raised when one unit exceeds `max_bytes`.
+    - **Guards.**
+      - `--max-epochs` is part of the params, so it changes the hash and the key: a short run cannot spend the evaluation.
+      - The route caches only complete downloads.
+      - `analyze` aligns only the trained columns.
+      - The minimum analysis lookback is 504, so the EWMA seed weighs < 1e-4.
+      - The protocol also checks `lookback_trading_days` and `symbols_sha256`, and allows one evaluation per protocol file.
+      - The CLI accepts `--symbols`, and the hint names the right command for custom baskets.
+    - **Tests.**
+      - Autouse global seed: tests 13, 14, 16 and 18 no longer depend on test order. **Test 18 rerun**, numbers below.
+      - Test 13: gradient w.r.t. L on the degenerate cycle (an `eigh` path would give NaN).
+      - Test 9: W(λ) against `numpy.polynomial.chebyshev.chebval` at λ − 1.
+      - Test 7: Ã against softplus(⟨e_i, e_j⟩/√d_e), and A = A_s + γÃ.
+      - Test 12: band boundaries on a known spectrum, for the torch and the numpy implementations.
+      - NW at lag 5 against the explicit double sum; signs of `compare`.
+      - Test 22: also an audit of the DATA read (fingerprints of the target rows), not only of the indices.
+      - Test 24: Δ > 3 HAC SE (spec §5).
+      - Service tests: no longer order-dependent (an `evaluated` fixture); a guards test on its own checkpoint.
+  - **Test 8: non raggiunto** with HAC lag P − 1 = 20, which is what overlapping 21-day windows call for (lag 5 underestimated the SE).
+    - Trained model: Δλ₂ = 0.0363, SE 0.0130, t = **2.78** < 4.
+    - The untrained model at the same seed gives t = 8.52 (and 6.9 with γ₀ = 0.01, as measured by the review): the response to the regime change comes from the input-dependent adaptive part at initialisation, and training *reduces* it.
+    - The γ₀ decision rests on the softplus slope argument alone; test 8 does not discriminate.
+  - **Synthetic dry-run** of the full CLI (SYNTHETIC 107 assets, 1265 days, as_of 2026-09-30, protocol copied with the same params_hash; scratchpad checkpoint, not committed). Not the pre-registered real evaluation.
+    - **Run.** Train 2323 s for 15 fits (main ensemble 653 s, early stop at epochs 28–39); evaluate 231 s; analyze 5 s.
+    - **Test block** (2026-01-08..09-29, 189 dates; best baseline on validation: MP for both metrics):
+      - LL: model −141.83, MP −142.56, LW −146.46, identity −156.73, RBF head −142.04, linear −142.86. Model vs MP: t = 2.57, p = 0.005.
+      - GMV: model 2.12e-5 vs MP 1.89e-5, so the model is worse (t = −2.11, p = 0.98).
+    - **Granger.** 0 BH discoveries with the bootstrap, against **1338 with χ²** out of 11,342. The DGP has no lead-lag, so every null is true: the χ² discoveries are all false.
+- 2026-10-08 Phase 6, **pre-registration**: `docs/neural_operator_gp/EVAL_PROTOCOL.json` committed before any real training or evaluation.
+  - **sha256** `ae0c13623c27459c4414b3cca9f147eed8c0ce526c4c20b08ae524cdccf3452c`; params_hash `df705306…ee1ce8a`.
+  - **Data:** as_of 2026-09-30, 1260 trading days, universe `agent/universe_v2.csv` (symbols_sha256 `7e2244e8…`).
+  - **Primary endpoints:** P1 (LL) and P2 (GMV) against the best baseline on validation; NW lag 5, one-sided, α = 0.05, Holm over P1 and P2.
+  - **Real training and evaluation: pending.** The network policy denies `query1/query2.finance.yahoo.com` (proxy 403). The CLI is ready: `train --as-of 2026-09-30` → `evaluate` (it verifies this protocol) → `analyze`.
+- 2026-10-08 Phase 6: **done, except the real-data run** (pending on network access).
+  - **Test 18 rerun** with the global seed: same verdict. d = 1: Spearman [0.811, 0.977, 0.821, 0.900, 0.845], wins 4/5, CV as before. d = 2: Spearman [0.902, 0.938, 0.969, 0.925, 0.992], wins 5/5, CV and LPD as before.
+  - **Verification run** (`RUN_SLOW=1`, the three nogp files, `-v -rs`): 73 tests, 70 passed, **0 skipped**. The 3 failures are tests 8, 18[1] and 18[2] ("non raggiunto").
+  - **Final benchmarks** (synthetic, 2 threads): training of one seed 202 s, peak RSS 783 MB; analysis 0.61–0.65 s; snapshot ≤ 0.038 s.
+  - **Full suite** (nogp excluded): 865 passed; only the pre-existing failures (4 dislocation_hunter, 1 markov_backtest, test_quant_api collection).
+  - **Checks.** Forbidden-paths diff against the merge-base with `origin/claude/elfo-dss-v2`: empty. `requirements.txt` unchanged.

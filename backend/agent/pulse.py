@@ -52,7 +52,7 @@ import pandas as pd
 
 from agent.config import BACKEND_DIR, AgentConfigV2, epoch_config_hash
 from agent.ledger import Ledger, paper_broker_paths
-from agent.nyse import NY, is_session, previous_session
+from agent.nyse import NY, is_session, previous_session, session_close
 from agent.review import CODE_VERSION, ReviewStore, notify_items
 from models.allocation.compiler import COMPILER_VERSION
 from models.allocation.exits import exit_slippage
@@ -392,12 +392,21 @@ class PulseDeps:
 
 def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
               ) -> Dict[str, Any]:
-    """Process every closed, not yet processed bar of today's session."""
+    """Process every closed, not yet processed bar of today's session.
+    After session_close + grace the session belongs to the EOD: the run is
+    refused before any refresh or write (a late, coalesced pulse after a
+    suspension never races the EOD on book X), and a bar ending at or
+    after the close (the last half hour, also on half days) is never
+    scored."""
     now = now or datetime.now(timezone.utc)
     cfg = deps.cfg
     session = str(pd.Timestamp(now).tz_convert(NY).date())
     if not is_session(session):
         return {"session": session, "status": "not_a_session"}
+    close = pd.Timestamp(session_close(session)).tz_convert("UTC")
+    if pd.Timestamp(now) > close + pd.Timedelta(
+            minutes=cfg.pulse.grace_minutes):
+        return {"session": session, "status": "session_closed"}
     if deps.refresh is not None:
         deps.refresh(now)
     refs = frozen_references(cfg, deps.ledger, deps.store, session,
@@ -409,7 +418,8 @@ def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
     start = pd.Timestamp(f"{session} 09:30", tz=NY)
     bars = deps.provider.intraday(refs.tickers, now,
                                   since_utc=_utc_iso(start))
-    ends = sorted({e for df in bars.values() for e in df["bar_end"]})
+    ends = sorted({e for df in bars.values() for e in df["bar_end"]
+                   if e < close})
     cfg_h = epoch_config_hash(cfg)
     done, total_events = [], 0
     for end in ends:

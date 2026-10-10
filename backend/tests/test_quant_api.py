@@ -4,7 +4,11 @@ import uuid
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
+_URL = os.environ.get("REACT_APP_BACKEND_URL")
+if not _URL:
+    pytest.skip("integration test: set REACT_APP_BACKEND_URL to a running backend",
+                allow_module_level=True)
+BASE_URL = _URL.rstrip("/")
 API = f"{BASE_URL}/api"
 
 

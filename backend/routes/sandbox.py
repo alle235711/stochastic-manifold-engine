@@ -96,7 +96,6 @@ async def endpoint_regimes(req: RegimeProbeRequest):
     and transition matrix.
     """
     try:
-        end_date = ""  # let yfinance default to "now"
         # Use lookback_days as a buffer; we reuse _fetch_ticker_close via a
         # period-based fallback by passing start/end strings.
         from datetime import datetime, timedelta, timezone

@@ -156,12 +156,20 @@ def _fit_one(features: np.ndarray, n_states: int, *, n_iter: int = 200, seed: in
         random_state=int(seed),
         init_params="stmc",
     )
+    # score() inside the try: a degenerate seed (covariance no longer PD
+    # after a non-monotone EM) raises there and must only drop this seed,
+    # not the whole refit. score() tolerates a near-singular covariance (it
+    # retries Cholesky with min_covar) but the covars_ setter, which
+    # _predict_with_fitted uses to rebuild the model, does not: re-assigning
+    # covars_ runs that validation here, so such a seed is dropped as well.
     try:
         model.fit(features)
+        ok = bool(np.isfinite(model.score(features)))
+        model.covars_ = model.covars_
     except Exception as exc:
         logger.debug("[markov] fit failed seed=%s n=%s: %s", seed, n_states, exc)
         return None, False
-    if not np.isfinite(model.score(features)):
+    if not ok:
         return None, False
     return model, bool(model.monitor_.converged)
 

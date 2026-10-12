@@ -2,12 +2,13 @@
 agent/providers.py — market data for the cycle (injectable).
 ================================================================================
 FrameProvider serves daily OHLCV frames and the EURUSD close series truncated
-at as_of and ASSERTS that no bar after as_of is ever returned. YahooProvider
-fetches the live data (yfinance, auto-adjusted OHLCV) and serves it the same
-way. HistoricalProvider (replay) is a FrameProvider over a frozen snapshot on
-disk: bars.csv (long format) + eurusd.csv + meta.json in a directory named by
-the snapshot id, the SHA-256 of the two CSV files (verified at load). Floats
-are written with 17 significant digits, so a snapshot round-trips exactly.
+at as_of and raises LookAheadError if a bar after as_of would be returned.
+YahooProvider fetches the live data (yfinance, auto-adjusted OHLCV) and
+serves it the same way. HistoricalProvider (replay) is a FrameProvider over
+a frozen snapshot on disk: bars.csv (long format) + eurusd.csv + meta.json
+in a directory named by the snapshot id, the SHA-256 of the two CSV files
+(verified at load). Floats are written with 17 significant digits, so a
+snapshot round-trips exactly.
 Frames: DatetimeIndex (naive, normalised), columns Open, High, Low, Close,
 Volume.
 """
@@ -27,12 +28,18 @@ from models.allocation.costs import fx_rate_on
 COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
 
 
+class LookAheadError(AssertionError):
+    """Anti look-ahead guard: a bar after the requested time, or a request
+    past a replay horizon. An explicit raise, not an `assert`, so it holds
+    under python -O; an AssertionError subclass for existing handlers."""
+
+
 def _ts(x) -> pd.Timestamp:
     return pd.Timestamp(x).normalize()
 
 
 class FrameProvider:
-    """In-memory frames served up to as_of (no look-ahead, asserted)."""
+    """In-memory frames served up to as_of (no look-ahead, guarded)."""
 
     def __init__(self, frames: Dict[str, pd.DataFrame],
                  eurusd: Optional[pd.Series] = None):
@@ -49,7 +56,8 @@ class FrameProvider:
             if f is None:
                 continue
             f = f.loc[f.index <= cut]
-            assert f.empty or f.index.max() <= cut, "look-ahead bar"
+            if not (f.empty or f.index.max() <= cut):
+                raise LookAheadError("look-ahead bar")
             out[s] = f
         return out
 

@@ -1,0 +1,77 @@
+{
+  "config_version": 1,
+  "instrument": {
+    "target_ticker": null,
+    "interval": "15m",
+    "fill_interval": "5m",
+    "lookback_sessions": 10,
+    "peers": null,
+    "max_peers": 15,
+    "history_period": "60d",
+    "step_period": "1d"
+  },
+  "schedule": {
+    "timezone": "America/New_York",
+    "decision_window": ["09:45", "15:30"],
+    "flat_at": "15:45",
+    "grace_minutes": 3,
+    "max_decision_delay_s": 300,
+    "misfire_grace_time_s": 60
+  },
+  "book": {
+    "nav_usd": 10000.0,
+    "position_frac": 1.0,
+    "allow_short": false,
+    "max_trades_per_session": 6,
+    "daily_stop_pct": 2.0
+  },
+  "costs": {
+    "commission_eur": 2.95,
+    "spread_bps": null,
+    "spread_estimator": "corwin_schultz_median",
+    "spread_floor_bps": 1.0,
+    "fx_symbol": "EURUSD=X"
+  },
+  "llm": {
+    "prompt_file": "agent/prompts/sniper_prompt.md",
+    "max_tokens": 150,
+    "seed": 20260928,
+    "temperature": 0.0,
+    "read_timeout_s": 120.0,
+    "retries": 0,
+    "pinned_fingerprint": null
+  },
+  "wavelet": {
+    "dj": 0.125,
+    "n_ridges": 3,
+    "kappa": 1.0
+  },
+  "qd": {
+    "calib_frac": 0.5,
+    "cs_window_sessions": 1,
+    "t_gap_sessions": 1,
+    "horizons_minutes": [60, 390],
+    "n_track": 4,
+    "lambda_v": 1.0,
+    "min_coverage": 0.9
+  },
+  "s0": {
+    "rule": "regime_filter_v1",
+    "q_shock": 0.9,
+    "q_gap": 0.1,
+    "confirm_bars": 2,
+    "warmup_sessions": 10,
+    "calibration_sessions": 15
+  },
+  "storage": {
+    "db": "data/agent_sniper.db",
+    "db_env": "AGENT_SNIPER_DB",
+    "replay_dir": "data/sniper_replay",
+    "log_file": "../.logs/agent_sniper.log",
+    "busy_timeout_ms": 5000
+  },
+  "gpu": {
+    "usd_per_hour": 0.25,
+    "pod_hours_per_session": 6.75
+  }
+}

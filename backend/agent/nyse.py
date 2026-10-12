@@ -24,6 +24,7 @@ from pandas.tseries.holiday import (
 )
 
 NY = ZoneInfo("America/New_York")
+DEFAULT_GRACE = timedelta(minutes=3)    # agent_config_v2 pulse.grace_minutes
 
 
 class NYSEHolidayCalendar(AbstractHolidayCalendar):
@@ -77,10 +78,15 @@ def previous_session(day) -> date:
     return d
 
 
-def session_of(now: datetime) -> date:
-    """Session whose close has passed at `now` (latest session <= today)."""
+def session_of(now: datetime, grace: timedelta = DEFAULT_GRACE) -> date:
+    """Latest session whose close + `grace` has passed at `now`: before
+    session_close(today) + grace (half days included) today's session is
+    not closed yet, so the previous one is returned. `grace` is the
+    closed-bar grace of the market cache (pulse.grace_minutes)."""
     today = now.astimezone(NY).date()
-    return today if is_session(today) else previous_session(today)
+    if is_session(today) and now >= session_close(today) + grace:
+        return today
+    return previous_session(today)
 
 
 # ── Early closes (13:00 New York), used by the intraday layer (v2) ────────

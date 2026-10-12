@@ -33,7 +33,7 @@ describe("dual-mode navigation", () => {
     it("FASE 2 (mathematical dissection) holds every mathematical room", () => {
         const phase2 = pipelineNavigation.find((s) => s.key === "phase-2").items.map((i) => i.id);
         ["wavelet", "rough-vol", "quantum-dynamics", "pde", "predict-fp", "predict-hjb",
-            "metric-graph", "spectrum", "sheaf", "clique", "hodge", "scheme"].forEach((id) => {
+            "metric-graph", "spectrum", "sheaf", "clique", "hodge", "scheme", "mssa"].forEach((id) => {
             expect(phase2).toContain(id);
         });
         expect(phase2).not.toContain("agent-monitor");
@@ -67,6 +67,31 @@ describe("dual-mode navigation", () => {
             expect(app).toContain(`path="${p}"`);
         });
         expect(app).toContain("<Route index");
+    });
+
+    it("the Intraday Sniper room sits in FASE 4 and in Sintesi & Segnali", () => {
+        expect(NAV_ITEMS.sniper).toMatchObject({
+            id: "sniper", path: "/sniper", label: "Intraday Sniper",
+            short: "segnali simulati · ricerca", status: "beta", badge: "PAPER",
+        });
+        const phase4 = pipelineNavigation.find((s) => s.key === "phase-4").items.map((i) => i.id);
+        const synthesis = academicNavigation.find((s) => s.key === "synthesis").items.map((i) => i.id);
+        expect(phase4).toContain("sniper");
+        expect(synthesis).toContain("sniper");
+    });
+
+    it.each([
+        ["mssa", "/mssa", "M-SSA", "BETA", "nonstationary", "phase-2"],
+        ["neural-operators", "/neural-operators", "Operatori Neurali · GP non stazionari", "RICERCA", "spectral", "phase-2"],
+        ["sniper", "/sniper", "Intraday Sniper", "PAPER", "synthesis", "phase-4"],
+    ])("research room %s: path, label, badge and its section in both views", (id, route, label, badge, academic, pipeline) => {
+        expect(NAV_ITEMS[id]).toMatchObject({ id, path: route, label, badge });
+        expect(NAV_ITEMS[id].icon).toBeTruthy();
+        const where = (sections) => sections.filter((s) => s.items.some((i) => i.id === id)).map((s) => s.key);
+        expect(where(academicNavigation)).toEqual([academic]);
+        expect(where(pipelineNavigation)).toEqual([pipeline]);
+        const app = fs.readFileSync(path.join(__dirname, "..", "App.js"), "utf8");
+        expect(app).toContain(`path="${route}"`);
     });
 
     it("the rooms wired to live endpoints are no longer flagged as mock", () => {

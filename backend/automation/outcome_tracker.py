@@ -23,7 +23,7 @@ import sqlite3
 import time
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 

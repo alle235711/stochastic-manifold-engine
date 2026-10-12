@@ -1,0 +1,124 @@
+{
+  "protocol": "nogp.v1 out-of-sample evaluation (pre-registered)",
+  "version": "nogp.v1",
+  "registered_on": "2026-10-08",
+  "status_at_registration": "real-data evaluation pending: Yahoo Finance is unreachable from the build environment (proxy 403); the protocol is fixed before any real training or evaluation",
+  "data": {
+    "universe_file": "backend/agent/universe_v2.csv",
+    "universe_sha256": "310cc841711dfc05cbb0f5b3e289bdeeb8cb29e7e12eb7cf6dba6afbc90686bf",
+    "symbols_sha256": "7e2244e81472d3038f309f164c40d7524d261647459a34bb469b25766f909a85",
+    "as_of": "2026-09-30",
+    "lookback_trading_days": 1260,
+    "source": "Yahoo Finance daily adjusted closes (auto_adjust=True), one utils.market_fetch.fetch_ohlcv call per symbol; the panel is cut at as_of, an unclosed session is dropped (a row dated today counts as closed after 16:15 New York), the last lookback rows are kept, then utils.align.align_closes(min_coverage=0.90) and the removal of symbols with non-finite or non-positive prices",
+    "frozen_panel": "the aligned panel is stored in the checkpoint (panel.npz) with its sha256 (data_sha256); the evaluation reads that panel, never a re-download",
+    "returns": "r_{i,t} = ln(P_{i,t}/P_{i,t-1}); y_{i,t} = r_{i,t}/sigma_{i,t-1} (EWMA lambda = 0.94, burn-in 20)"
+  },
+  "params": {
+    "window": 21,
+    "ewma_lambda": 0.94,
+    "ewma_burn_in": 20,
+    "logvol_window": 252,
+    "graph_window": 252,
+    "knn_k": 5,
+    "embed_dim": 8,
+    "embed_hidden": 32,
+    "cheb_order": 6,
+    "band_low": 0.6666666666666666,
+    "band_high": 1.3333333333333333,
+    "channels": 32,
+    "n_layers": 2,
+    "latent_dim": 4,
+    "lift_hidden": 32,
+    "kernel_hidden": 32,
+    "eps_sigma": 1e-06,
+    "sigma_floor": 1e-06,
+    "raw_clip": 10.0,
+    "psi_floor": 0.0001,
+    "psi_hidden": 32,
+    "exact_max_n": 512,
+    "n_inducing": 64,
+    "force_sgpr": false,
+    "split_train": 0.6,
+    "split_val": 0.2,
+    "embargo": null,
+    "batch_dates": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "max_epochs": 200,
+    "patience": 20,
+    "n_seeds": 5,
+    "base_seed": 20261008,
+    "baseline_window": 252,
+    "hac_lag": 5,
+    "granger_lags": 2,
+    "granger_q": 0.1,
+    "granger_boot": 20,
+    "max_bytes": 268435456
+  },
+  "params_hash": "df7053063590fd9c40c3213338407d2c922dcbd871e09a9c56316964aee1ce8a",
+  "seeds": [
+    20261008,
+    20262008,
+    20263008,
+    20264008,
+    20265008
+  ],
+  "split": {
+    "rule": "samples with a target, in date order: u = n - 2*embargo; train = first floor(0.6*u), validation = next floor(0.2*u) after an embargo of P days, test = the rest after a second embargo of P days",
+    "embargo_days": 21,
+    "static_graph_window": "the 252 return rows strictly before the first training sample",
+    "test_block_use": "test block used only by this one-shot evaluation: never for early stopping, model choice or baseline choice"
+  },
+  "training": {
+    "optimiser": "Adam, lr 1e-3, weight decay 1e-4",
+    "loss": "-(1/(B_t N)) sum log N(y_{t+1} | 0, K_t + diag(psi_t)), B_t = 32 dates",
+    "max_epochs": 200,
+    "early_stopping": "mean validation log-likelihood, patience 20 epochs, best weights restored",
+    "ensemble": "5 seeds, K_bar and psi_bar = means over seeds, no seed selection",
+    "gamma_init": "balanced: mean static degree / ((N-1) ln 2)"
+  },
+  "metrics": {
+    "loglik": "per test date t: log N(y_{.,t+1} | 0, K_bar_t + diag(psi_bar_t)); reported as the mean over the test block",
+    "gmv_variance": "per test date: (w_t' r_{t+1})^2 with w_t proportional to Sigma_raw_t^{-1} 1, Sigma_raw_t = S (K_bar_t + diag psi_bar_t) S, S = diag(sigma_hat_t), raw log returns r; reported as the mean (realised variance)"
+  },
+  "comparators": {
+    "ablation_rbf": "stationary scaled RBF kernel on the frozen latent and psi of each seed",
+    "ablation_linear": "latent = linear projection of the window features (no HG-GFNO)",
+    "ledoit_wolf": "252-day sample correlation of y with analytic Ledoit-Wolf (2004) shrinkage to constant correlation",
+    "marchenko_pastur": "252-day sample correlation of y, Marchenko-Pastur clipped (models.metric_graph.graph.clip_correlation_mp)",
+    "identity": "identity correlation"
+  },
+  "baseline_selection": "for each metric, the best of {ledoit_wolf, marchenko_pastur, identity} on the VALIDATION block (max mean loglik; min mean GMV variance; ties by name)",
+  "tests": {
+    "primary": [
+      {
+        "id": "P1",
+        "metric": "loglik",
+        "hypothesis": "H1: E[ll_model - ll_best] > 0"
+      },
+      {
+        "id": "P2",
+        "metric": "gmv_variance",
+        "hypothesis": "H1: E[gmv_best - gmv_model] > 0"
+      }
+    ],
+    "statistic": "paired per-date differences on the test block; Newey-West (Bartlett) standard error with lag 5; t = mean/SE; one-sided p from N(0,1)",
+    "alpha_one_sided": 0.05,
+    "multiplicity": "Holm-Bonferroni over P1 and P2",
+    "secondary_descriptive": "the same test against every baseline and both ablations, reported without multiplicity correction and without claims"
+  },
+  "directions": {
+    "method": "latent Granger on the test block (seed-0 latent, p = 2 lags, market factor = cross-sectional mean of y_t), HAC Wald (lag 5), p-values from a pooled wild bootstrap under the null (Rademacher, B = 20), Benjamini-Hochberg q = 0.10 over N(N-1) ordered pairs; asymptotic chi^2 p-values reported alongside",
+    "attribution": "mean over the test block of ||dz_i/dX_j||_F (torch.func.jacrev, vmap)",
+    "label": "granger_predictive_direction (predictive, not interventional)"
+  },
+  "reporting": "the evaluation is run once: refused if eval_report.json exists, if this protocol file was already used, or if (data_sha256, model_hash) was already evaluated; the protocol's params_hash, as_of, lookback and symbols_sha256 must match the checkpoint; every number is reported, including negative results",
+  "caveats": [
+    "high overfitting risk: the ratio of parameters to observations (T x N) is reported",
+    "Gaussian likelihood understates heavy tails",
+    "the latent z is not identifiable",
+    "Granger directions are predictive, not causal; the Orca SCM is not implemented",
+    "single pre-registered split",
+    "descriptive analysis under P, not a trading signal"
+  ]
+}

@@ -141,7 +141,6 @@ def load_fallback_basket(symbols: List[str], lookback_days: int) -> Tuple[pd.Dat
         dates = pd.bdate_range(end=pd.Timestamp.today().normalize(), periods=lookback_days + 60)
 
     frames: Dict[str, pd.Series] = {}
-    rng = np.random.default_rng(20260201)
 
     for sym in symbols:
         series_pts = payload.get(sym)

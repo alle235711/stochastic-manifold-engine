@@ -198,7 +198,7 @@ def run_replay(cfg: AgentConfigV2, snapshot_db: Path, run_id: str,
     from agent.feature_store import FeatureStore
     from agent.governor import elfo_v2
     from agent.ledger import Ledger
-    from agent.nyse import NY
+    from agent.nyse import NY, session_close
     from agent.pulse import (
         IntradayStore, PulseDeps, last_saturday, run_calibration, run_pulse,
     )
@@ -263,7 +263,12 @@ def run_replay(cfg: AgentConfigV2, snapshot_db: Path, run_id: str,
                         cals += 1
                     except ValueError as exc:
                         log.info("no calibration for %s: %s", sat, exc)
-                ts = pd.Timestamp(f"{d} 15:33", tz=NY).to_pydatetime()
+                # the live 15:33 run, or close + grace on a half day
+                # (the pulse refuses a later time, as live)
+                ts = min(pd.Timestamp(f"{d} 15:33", tz=NY),
+                         pd.Timestamp(session_close(d)) + pd.Timedelta(
+                             minutes=cfg.pulse.grace_minutes)
+                         ).to_pydatetime()
                 res = run_pulse(pdeps, ts)
                 pulses += int(res.get("status") == "done")
             out = run_cycle_v2(deps, d)

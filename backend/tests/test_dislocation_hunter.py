@@ -2,7 +2,8 @@
 Tests for services/dislocation_hunter.py — the Dislocation Hunter funnel
 (automation/auto_screener.py's Deep Value / Extreme Mean Reversion screen).
 
-All external fetches (fetch_basket_closes, run_m2_ranking, fetch_ohlcv) and
+All external fetches (_bulk_fetch_chunk, the chunked yf.download of Stage 1,
+and fetch_ohlcv), the inline Stage-1 outlier geometry (_outlier_scores) and
 the two heavy already-tested math engines (detect_singularity,
 build_support_probability_matrix — each has its own test coverage
 elsewhere) are mocked here, so these tests focus purely on the funnel's own
@@ -68,42 +69,53 @@ def test_drawdown_pct_none_when_insufficient_history():
 
 # ── Stage 1 — Topological Dislocation ──────────────────────────────────────
 
+def _patch_stage1(monkeypatch, closes, scores, seen=None):
+    """Stage 1 seams: the chunk download serves `closes` columns, the
+    outlier geometry returns `scores` (and records the columns it saw)."""
+    monkeypatch.setattr(dh, "_bulk_fetch_chunk",
+                        lambda tickers, lookback_days: closes[list(tickers)])
+
+    def _scores(df):
+        if seen is not None:
+            seen.append(sorted(df.columns))
+        return dict(scores)
+    monkeypatch.setattr(dh, "_outlier_scores", _scores)
+
+
 def test_stage1_passes_only_the_dislocated_outlier(monkeypatch):
     # AAA: massive drop + high outlier z-score -> isolated panic, should pass.
     # BBB: massive drop but LOW outlier z-score -> sector-wide beta, reject.
-    # CCC: high outlier z-score but no real drop -> reject.
+    # CCC: high outlier z-score but no real drop -> not even a candidate.
     n = 30
     aaa = [100.0] * 9 + list(np.linspace(100.0, 70.0, n - 9))   # ~-30% drawdown
     bbb = [100.0] * 9 + list(np.linspace(100.0, 75.0, n - 9))   # ~-25% drawdown
     ccc = [100.0] * n                                            # flat
 
     closes = _closes_df({"AAA": aaa, "BBB": bbb, "CCC": ccc}, n_rows=n)
-    monkeypatch.setattr(dh, "fetch_basket_closes", lambda *a, **k: {
-        "closes": closes, "labels": ["AAA", "BBB", "CCC"], "rows": n,
-        "data_source": "synthetic_fallback", "requested": ["AAA", "BBB", "CCC"], "dropped": [],
-    })
-    monkeypatch.setattr(dh, "run_m2_ranking", lambda *a, **k: {
-        "status": "ok",
-        "rows": [
-            {"ticker": "AAA", "outlier_score": 1.8},
-            {"ticker": "BBB", "outlier_score": -0.4},
-            {"ticker": "CCC", "outlier_score": 1.2},
-        ],
-    })
+    seen = []
+    _patch_stage1(monkeypatch, closes, {"AAA": 1.8, "BBB": -0.4, "CCC": 1.2},
+                  seen)
 
-    rows = dh._stage1_topological_dislocation(["AAA", "BBB", "CCC"], lookback_days=n)
-    passed = {r["ticker"] for r in rows if r["stage1_passed"]}
+    out = dh._stage1_topological_dislocation(["AAA", "BBB", "CCC"], lookback_days=n)
+    assert out["n_scanned"] == 3
+    assert {r["ticker"] for r in out["rows"]} == {"AAA", "BBB"}
+    assert seen == [["AAA", "BBB"]]          # phase B: drawdown survivors only
+    passed = {r["ticker"] for r in out["rows"] if r["stage1_passed"]}
     assert passed == {"AAA"}
 
 
-def test_stage1_returns_empty_when_m2_ranking_unavailable(monkeypatch):
-    monkeypatch.setattr(dh, "fetch_basket_closes", lambda *a, **k: {
-        "closes": _closes_df({"AAA": [100.0] * 30}, n_rows=30), "labels": ["AAA"], "rows": 30,
-        "data_source": "live", "requested": ["AAA"], "dropped": [],
-    })
-    monkeypatch.setattr(dh, "run_m2_ranking", lambda *a, **k: {"status": "blocked_by_m0"})
+def test_stage1_passes_nothing_when_outlier_scores_unavailable(monkeypatch):
+    # Empty scores (too few common dates) -> z = 0 for every drawdown
+    # candidate -> nobody clears OUTLIER_ZSCORE_THRESHOLD.
+    n = 30
+    drop = [100.0] * 9 + list(np.linspace(100.0, 70.0, n - 9))
+    closes = _closes_df({"AAA": drop, "BBB": drop}, n_rows=n)
+    _patch_stage1(monkeypatch, closes, {})
 
-    assert dh._stage1_topological_dislocation(["AAA"], lookback_days=30) == []
+    out = dh._stage1_topological_dislocation(["AAA", "BBB"], lookback_days=n)
+    assert {r["ticker"] for r in out["rows"]} == {"AAA", "BBB"}
+    assert all(r["outlier_zscore"] == 0.0 for r in out["rows"])
+    assert not any(r["stage1_passed"] for r in out["rows"])
 
 
 # ── Stage 2 — Value Trap Filter + Asymmetric Entry ─────────────────────────
@@ -184,24 +196,15 @@ def test_hunt_caps_survivors_and_ranks_by_outlier_zscore(monkeypatch):
     n = 30
     drop_series = [100.0] * 9 + list(np.linspace(100.0, 70.0, n - 9))
     closes = _closes_df({"AAA": drop_series, "BBB": drop_series, "CCC": drop_series}, n_rows=n)
-    monkeypatch.setattr(dh, "fetch_basket_closes", lambda *a, **k: {
-        "closes": closes, "labels": ["AAA", "BBB", "CCC"], "rows": n,
-        "data_source": "synthetic_fallback", "requested": ["AAA", "BBB", "CCC"], "dropped": [],
-    })
-    monkeypatch.setattr(dh, "run_m2_ranking", lambda *a, **k: {
-        "status": "ok",
-        "rows": [
-            {"ticker": "AAA", "outlier_score": 1.5},
-            {"ticker": "BBB", "outlier_score": 3.0},
-            {"ticker": "CCC", "outlier_score": 2.0},
-        ],
-    })
+    monkeypatch.setattr(dh, "CHUNK_SIZE", 2)          # two chunks: AAA,BBB + CCC
+    _patch_stage1(monkeypatch, closes, {"AAA": 1.5, "BBB": 3.0, "CCC": 2.0})
     monkeypatch.setattr(dh, "fetch_ohlcv", lambda *a, **k: (_ohlcv_df(100.0), 60))
     _patch_holomorphic(monkeypatch, structural_break=False)
     _patch_support_matrix(monkeypatch, level=99.0, km_prob=0.9)
 
     result = dh.hunt(["AAA", "BBB", "CCC"], lookback_days=n)
 
+    assert result["stage1_scanned"] == 3
     assert result["stage1_candidates"] == 3
     # MAX_SURVIVORS=2, ranked by outlier z-score descending: BBB(3.0) > CCC(2.0) > AAA(1.5)
     assert result["survivors"] == ["BBB", "CCC"]
@@ -212,17 +215,12 @@ def test_hunt_yields_no_survivors_when_nothing_passes_stage1(monkeypatch):
     n = 30
     flat = [100.0] * n
     closes = _closes_df({"AAA": flat, "BBB": flat}, n_rows=n)
-    monkeypatch.setattr(dh, "fetch_basket_closes", lambda *a, **k: {
-        "closes": closes, "labels": ["AAA", "BBB"], "rows": n,
-        "data_source": "synthetic_fallback", "requested": ["AAA", "BBB"], "dropped": [],
-    })
-    monkeypatch.setattr(dh, "run_m2_ranking", lambda *a, **k: {
-        "status": "ok",
-        "rows": [{"ticker": "AAA", "outlier_score": 0.1}, {"ticker": "BBB", "outlier_score": -0.2}],
-    })
+    _patch_stage1(monkeypatch, closes, {"AAA": 0.1, "BBB": -0.2})
 
     result = dh.hunt(["AAA", "BBB"], lookback_days=n)
 
+    assert result["stage1_scanned"] == 2
+    assert result["stage1_rows"] == []
     assert result["survivors"] == []
     assert result["stage1_candidates"] == 0
 

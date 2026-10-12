@@ -39,8 +39,9 @@ def test_scheduler_jobs_executor_and_triggers(v2env):
     cfg, _d, _t = v2env
     sched = daemon.build_scheduler_v2(cfg, threading.Event())
     jobs = {j.id: j for j in sched.get_jobs()}
-    assert set(jobs) == {"elfo_v2_eod", "elfo_v2_pulse",
-                         "elfo_v2_calibration", "elfo_v2_heartbeat"}
+    assert set(jobs) == {"elfo_v2_eod", "elfo_v2_eod_recovery",
+                         "elfo_v2_pulse", "elfo_v2_calibration",
+                         "elfo_v2_heartbeat"}
     assert sched._job_defaults["max_instances"] == 1    # every job
     assert sched._job_defaults["coalesce"] is True
     assert sched._executors["default"]._pool._max_workers == 2

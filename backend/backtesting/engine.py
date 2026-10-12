@@ -277,10 +277,8 @@ def _run_sheaf_step(
     """
     Sheaf mean-reversion: high H¹ → fade recent move.
     Uses peer returns available only up to train_end (exclusive of test window).
+    The peer basket is resolved once by the caller (peer_history).
     """
-    sym = ticker.strip().upper().replace(".DE", "").replace(".MI", "").replace(".AS", "")
-    peers = resolve_peers(sym, n_peers=12)
-
     if peer_history.empty or len(peer_history.columns) < 3:
         return None
 

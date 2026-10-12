@@ -362,6 +362,47 @@ export async function fetchQuantumDynamics(
     return data;
 }
 
+/**
+ * Multichannel SSA of the ticker's peer basket (or explicit `symbols`):
+ * spectrum, Monte Carlo signal rank, energies, w-correlation, causal
+ * structural break, mssa.v1 vector and (by default) the per-channel
+ * reconstructions on the analysis window.
+ */
+export async function fetchMssaAnalysis(
+    ticker,
+    {
+        symbols, nPeers, lookbackDays, asOfDate, L, analysisLength, transform, standardize,
+        nSurrogates, alpha, breakRank, includeReconstruction = true,
+    } = {},
+) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        n_peers: nPeers, lookback_days: lookbackDays, as_of_date: asOfDate, L,
+        analysis_length: analysisLength, transform, standardize, n_surrogates: nSurrogates,
+        alpha, break_rank: breakRank, include_reconstruction: includeReconstruction,
+    });
+    const { data } = await axios.get(`${API}/mssa/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/**
+ * HG-GFNO + non-stationary GP (nogp.v1) from a CLI-trained checkpoint:
+ * hybrid-Laplacian spectrum and its history, band shares, covariance summary,
+ * per-asset values, Granger predictive directions, caveats. Inference only:
+ * without the ML extra or a checkpoint the result is `degraded` (HTTP 200).
+ */
+export async function fetchNeuralOperatorGP(ticker, { symbols, lookbackDays, asOfDate } = {}) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        lookback_days: lookbackDays,
+        as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/neural-operator-gp/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
 /** Fokker–Planck density surface u(X, T) for T = 1 … nDays trading days. */
 export async function fetchPdeSurface(ticker, { horizon, days, nDays, sentimentIndex } = {}) {
     const params = definedParams({
@@ -1020,4 +1061,55 @@ export function streamElfoAsk({ question, history = [], asOf }, onEvent) {
         }
     })();
     return ctrl;
+}
+
+// ---------------------------------------------------------------------------
+// Intraday Sniper — control panel of the runner process and its SIMULATED
+// signals (Entry / TP / SL). Reads are SQLite mode=ro on the backend; the
+// only mutations start / stop the runner. No order is ever sent.
+// ---------------------------------------------------------------------------
+const SNIPER_TIMEOUT = 15000;
+
+export async function fetchSniperStatus() {
+    const { data } = await axios.get(`${API}/sniper/status`, { timeout: SNIPER_TIMEOUT });
+    return data;
+}
+
+/** Start (or keep) the runner on `ticker` at `interval` ("5m" | "15m"). */
+export async function activateSniper(ticker, interval, replace = false) {
+    const { data } = await axios.post(
+        `${API}/sniper/activate`,
+        { ticker, interval, replace },
+        { timeout: 45000 },
+    );
+    return data;
+}
+
+export async function deactivateSniper() {
+    const { data } = await axios.post(`${API}/sniper/deactivate`, {}, { timeout: 45000 });
+    return data;
+}
+
+export async function fetchSniperSignals({ ticker, limit = 100, since } = {}) {
+    const { data } = await axios.get(`${API}/sniper/signals`, {
+        params: { ticker, limit, since },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchSniperStats({ ticker, rule, interval } = {}) {
+    const { data } = await axios.get(`${API}/sniper/stats`, {
+        params: { ticker, rule, interval },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchSniperBars({ ticker, interval } = {}) {
+    const { data } = await axios.get(`${API}/sniper/bars`, {
+        params: { ticker, interval },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
 }

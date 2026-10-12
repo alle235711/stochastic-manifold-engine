@@ -36,10 +36,12 @@ import HodgeDecompositionPage from "./pages/quant/HodgeDecompositionPage";
 import QuantumGraphSpectrumPage from "./pages/quant/QuantumGraphSpectrumPage";
 import MetricGraphPage from "./pages/quant/MetricGraphPage";
 
-// Non-stationary dynamics (wavelet CWT, rough volatility, quantum dynamics)
+// Non-stationary dynamics (wavelet CWT, rough volatility, quantum dynamics, M-SSA)
 import WaveletCwtPage from "./pages/quant/WaveletCwtPage";
 import RoughVolatilityPage from "./pages/quant/RoughVolatilityPage";
 import QuantumDynamicsPage from "./pages/quant/QuantumDynamicsPage";
+import MssaPage from "./pages/quant/MssaPage";
+import NeuralOperatorsPage from "./pages/quant/NeuralOperatorsPage";
 import BacktestPage from "./pages/quant/BacktestPage";
 import ConvergencePage from "./pages/quant/ConvergencePage";
 import JournalPage from "./pages/JournalPage";
@@ -58,6 +60,7 @@ import QuantAdvisorPage from "./pages/quant/QuantAdvisorPage";
 
 // Execution Agent (Elfo) — read-only monitor of the simulated books
 import AgentMonitorPage from "./pages/quant/AgentMonitorPage";
+import IntradaySniperPage from "./pages/quant/IntradaySniperPage";
 
 /**
  * Application root.
@@ -112,6 +115,7 @@ function App() {
 
                                 {/* Execution Agent (Elfo) — read-only monitor */}
                                 <Route path="/agent" element={<AgentMonitorPage />} />
+                                <Route path="/sniper" element={<IntradaySniperPage />} />
 
                                 {/* Topology & PDE — R&D */}
                                 <Route
@@ -133,6 +137,8 @@ function App() {
                                 <Route path="/wavelet-cwt" element={<WaveletCwtPage />} />
                                 <Route path="/rough-volatility" element={<RoughVolatilityPage />} />
                                 <Route path="/quantum-dynamics" element={<QuantumDynamicsPage />} />
+                                <Route path="/mssa" element={<MssaPage />} />
+                                <Route path="/neural-operators" element={<NeuralOperatorsPage />} />
 
                                 {/* Account */}
                                 <Route path="/journal" element={<JournalPage />} />

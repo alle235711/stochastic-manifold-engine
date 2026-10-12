@@ -27,15 +27,17 @@ newest closed bar) are recorded in the fetch log.
 Providers: CacheProvider serves the cycle (FrameProvider interface: bars,
 eurusd, sessions) plus intraday(); HistoricalCacheProvider is the replay
 provider over a frozen copy with an explicit data horizon: any request past
-it, or any bar after the requested time, is an AssertionError (anti
-look-ahead). Worker processes read OHLCV by ticker through read_daily()
-on a read-only connection (ADR-01).
+it, or any bar after the requested time, raises LookAheadError (anti
+look-ahead, an AssertionError subclass that survives python -O). Worker
+processes read OHLCV by ticker through read_daily() on a read-only
+connection (ADR-01).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 import threading
@@ -49,7 +51,7 @@ import pandas as pd
 from agent.config import BACKEND_DIR
 from agent.ledger import paper_broker_paths
 from agent.nyse import NY, is_session, session_close
-from agent.providers import COLUMNS, FrameProvider
+from agent.providers import COLUMNS, FrameProvider, LookAheadError
 
 CACHE_ENV = "AGENT_MARKET_CACHE_DB"
 DEFAULT_CACHE = BACKEND_DIR / "data" / "market_cache.db"
@@ -60,6 +62,9 @@ DRIFT_RTOL = 1e-6
 DEFAULT_START = "2019-01-02"
 FX_SYMBOL = "EURUSD=X"
 TS_FMT = "%Y-%m-%d %H:%M:%S"
+ERROR_CHARS = 300               # fetch_log: message of a failed attempt
+
+log = logging.getLogger("agent.data.market_cache")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily (
@@ -168,10 +173,14 @@ def yf_fetcher(symbols: Sequence[str], **kw) -> pd.DataFrame:
 
 def fetch_with_retry(fetcher: Callable[..., pd.DataFrame],
                      symbols: Sequence[str], attempts: int = ATTEMPTS,
-                     sleep: Callable[[float], None] = time.sleep, **kw
+                     sleep: Callable[[float], None] = time.sleep,
+                     errors: Optional[List[str]] = None, **kw
                      ) -> Tuple[Dict[str, pd.DataFrame], List[str]]:
     """{yahoo symbol: frame} with exponential backoff; retries only the
     symbols still missing; returns the frames and the symbols never served.
+    A failed attempt appends "attempt k: Type: message" to `errors` (the
+    refresh writes them to fetch_log), so a systematic source failure is
+    distinguishable from "no rows".
     """
     todo = list(symbols)
     got: Dict[str, pd.DataFrame] = {}
@@ -179,8 +188,11 @@ def fetch_with_retry(fetcher: Callable[..., pd.DataFrame],
         try:
             raw = fetcher(todo, **kw)
             got.update(_split(raw, todo))
-        except Exception:                         # network, parsing
-            pass
+        except Exception as exc:                  # network, parsing
+            msg = f"attempt {k + 1}: {type(exc).__name__}: {exc}"
+            log.warning("fetch of %d symbols failed, %s", len(todo), msg)
+            if errors is not None:
+                errors.append(msg[:ERROR_CHARS])
         todo = [s for s in todo if s not in got]
         if not todo:
             break
@@ -367,9 +379,9 @@ def read_daily(path: os.PathLike, ticker: str,
         df = read_daily_conn(conn, ticker, as_of)
     finally:
         conn.close()
-    if as_of is not None:
-        assert df.empty or df.index.max() <= pd.Timestamp(as_of), \
-            "look-ahead bar"
+    if as_of is not None and not (df.empty or
+                                  df.index.max() <= pd.Timestamp(as_of)):
+        raise LookAheadError("look-ahead bar")
     return df
 
 
@@ -423,13 +435,14 @@ def refresh_daily(cache: MarketCache, tickers: Sequence[str],
         s = start if last is None else str(
             (pd.Timestamp(last) - pd.Timedelta(days=OVERLAP_DAYS)).date())
         groups.setdefault(s, []).append(t)
-    missing, drifted, stored = [], [], 0
+    missing, drifted, stored, errors = [], [], 0, []
     for s, ts in sorted(groups.items()):
         for i in range(0, len(ts), batch):
             chunk = ts[i:i + batch]
             ymap = {yahoo_symbol(t): t for t in chunk}
             got, lost = fetch_with_retry(fetcher, list(ymap), sleep=sleep,
-                                         start=s, end=end, interval="1d")
+                                         errors=errors, start=s, end=end,
+                                         interval="1d")
             for y in lost:
                 missing.append(ymap[y])
                 cache.set_status(ymap[y], "1d", True, "no_rows", now)
@@ -445,7 +458,8 @@ def refresh_daily(cache: MarketCache, tickers: Sequence[str],
         chunk = drifted[i:i + batch]
         ymap = {yahoo_symbol(t): t for t in chunk}
         got, lost = fetch_with_retry(fetcher, list(ymap), sleep=sleep,
-                                     start=start, end=end, interval="1d")
+                                     errors=errors, start=start, end=end,
+                                     interval="1d")
         for y in lost:
             missing.append(ymap[y])
             cache.set_status(ymap[y], "1d", True, "refetch_failed", now)
@@ -456,7 +470,8 @@ def refresh_daily(cache: MarketCache, tickers: Sequence[str],
             cache.set_status(ymap[y], "1d", False, "readjusted", now)
     secs = time.monotonic() - t0
     cache.log_fetch("1d", now, secs, len(tickers), missing,
-                    {"drifted": drifted, "rows": stored})
+                    {"drifted": drifted, "rows": stored,
+                     **({"errors": errors} if errors else {})})
     return {"interval": "1d", "tickers": len(tickers), "missing": missing,
             "drifted": drifted, "rows": stored, "seconds": secs}
 
@@ -471,12 +486,13 @@ def refresh_h60(cache: MarketCache, tickers: Sequence[str],
     """60m refresh: closed bars only, observed availability delay."""
     now = now or datetime.now(timezone.utc)
     t0 = time.monotonic()
-    missing, stored, newest = [], 0, None
+    missing, stored, newest, errors = [], 0, None, []
     for i in range(0, len(tickers), batch):
         chunk = list(tickers[i:i + batch])
         ymap = {yahoo_symbol(t): t for t in chunk}
         got, lost = fetch_with_retry(fetcher, list(ymap), sleep=sleep,
-                                     period=period, interval="60m")
+                                     errors=errors, period=period,
+                                     interval="60m")
         for y in lost:
             missing.append(ymap[y])
             cache.set_status(ymap[y], "60m", True, "no_rows", now)
@@ -492,7 +508,8 @@ def refresh_h60(cache: MarketCache, tickers: Sequence[str],
         (_utc(now) - newest).total_seconds())
     cache.log_fetch("60m", now, secs, len(tickers), missing,
                     {"rows": stored, "newest_bar_end": None if newest is None
-                     else _fmt(newest), "delay_s": delay})
+                     else _fmt(newest), "delay_s": delay,
+                     **({"errors": errors} if errors else {})})
     return {"interval": "60m", "tickers": len(tickers), "missing": missing,
             "rows": stored, "seconds": secs,
             "newest_bar_end": None if newest is None else _fmt(newest),
@@ -521,8 +538,9 @@ class CacheProvider(FrameProvider):
         out = {}
         for s in symbols:
             df = self.cache.h60(s, since_utc, until)
-            assert df.empty or df["bar_end"].max() <= _utc(now) - \
-                self.grace, "look-ahead intraday bar"
+            if not (df.empty or
+                    df["bar_end"].max() <= _utc(now) - self.grace):
+                raise LookAheadError("look-ahead intraday bar")
             if not df.empty:
                 out[s] = df
         return out
@@ -538,17 +556,18 @@ class HistoricalCacheProvider(CacheProvider):
         self.horizon = pd.Timestamp(horizon)
 
     def bars(self, symbols, as_of):
-        assert pd.Timestamp(as_of).normalize() <= self.horizon, \
-            "request past the replay horizon"
+        if pd.Timestamp(as_of).normalize() > self.horizon:
+            raise LookAheadError("request past the replay horizon")
         out = super().bars(symbols, as_of)
         for f in out.values():
-            assert f.empty or f.index.max() <= pd.Timestamp(as_of), \
-                "look-ahead bar"
+            if not (f.empty or f.index.max() <= pd.Timestamp(as_of)):
+                raise LookAheadError("look-ahead bar")
         return out
 
     def intraday(self, symbols, now, since_utc=None):
-        assert _utc(now).tz_convert(NY).normalize().tz_localize(None) <= \
-            self.horizon, "request past the replay horizon"
+        if _utc(now).tz_convert(NY).normalize().tz_localize(None) > \
+                self.horizon:
+            raise LookAheadError("request past the replay horizon")
         return super().intraday(symbols, now, since_utc)
 
 

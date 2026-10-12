@@ -47,6 +47,9 @@ import {
     PlayCircle,
     Sparkles,
     Bot,
+    Crosshair,
+    Combine,
+    BrainCircuit,
 } from "lucide-react";
 
 /**
@@ -85,6 +88,7 @@ export const NAV_ITEMS = {
     // AI advisor + execution agent
     advisor: { id: "advisor", path: "/advisor", label: "Quant Advisor", short: "Gemini · full context · operativo", icon: Sparkles, status: "live", badge: "GEMINI" },
     "agent-monitor": { id: "agent-monitor", path: "/agent", label: "Agent Monitor · Elfo DSS v2", short: "6 book simulati · revisione", icon: Bot, status: "beta", badge: "PAPER" },
+    sniper: { id: "sniper", path: "/sniper", label: "Intraday Sniper", short: "segnali simulati · ricerca", icon: Crosshair, status: "beta", badge: "PAPER" },
 
     // Topology & PDE
     neighborhoods: { id: "neighborhoods", path: "/topological-neighborhoods", label: "Topological Neighborhoods", short: "Delay embedding · PH", icon: Network, status: "mock" },
@@ -103,6 +107,8 @@ export const NAV_ITEMS = {
     wavelet: { id: "wavelet", path: "/wavelet-cwt", label: "Wavelet CWT", short: "Morlet · COI · AR(1)", icon: AudioLines, status: "beta" },
     "rough-vol": { id: "rough-vol", path: "/rough-volatility", label: "Rough Volatility", short: "H_ret · H_vol · allarmi", icon: Activity, status: "beta" },
     "quantum-dynamics": { id: "quantum-dynamics", path: "/quantum-dynamics", label: "Quantum Dynamics", short: "H₀ + V(t) · Landau-Zener", icon: Orbit, status: "beta" },
+    mssa: { id: "mssa", path: "/mssa", label: "M-SSA", short: "Hankel · SVD · break", icon: Combine, status: "beta", badge: "BETA" },
+    "neural-operators": { id: "neural-operators", path: "/neural-operators", label: "Operatori Neurali · GP non stazionari", short: "HG-GFNO · Paciorek–Schervish", icon: BrainCircuit, status: "beta", badge: "RICERCA" },
 
     // Account
     journal: { id: "journal", path: "/journal", label: "Journal Analisi", short: "Snapshot · note · outcome", icon: BookOpen, status: "live", badge: "JOURNAL" },
@@ -131,14 +137,14 @@ export const pipelineNavigation = [
         "dati OHLCV → livelli, validazione, regime"),
     section("phase-2", "FASE 2 · Dissezione Matematica",
         ["matrix", "predict-fp", "predict-hjb", "pde", "predict-heat", "predict-holo",
-            "wavelet", "rough-vol", "quantum-dynamics", "metric-graph", "spectrum",
+            "wavelet", "rough-vol", "quantum-dynamics", "mssa", "metric-graph", "neural-operators", "spectrum",
             "neighborhoods", "clique", "sheaf", "scheme", "hodge"],
         "ogni matematica sul dato preparato"),
     section("phase-3", "FASE 3 · Aggregazione & Forecast",
         ["predict-unified", "convergence", "sde", "backtest", "sandbox"],
         "sintesi, previsione, validazione"),
     section("phase-4", "FASE 4 · Execution & Advisor",
-        ["alerts", "advisor", "agent-monitor"],
+        ["alerts", "advisor", "agent-monitor", "sniper"],
         "allerta, spiegazione, book simulati"),
     section("account", "Account", ACCOUNT_IDS),
 ];
@@ -153,13 +159,13 @@ export const academicNavigation = [
         ["screener", "neighborhoods", "clique", "sheaf", "scheme", "hodge", "predict-holo"],
         "TDA, fasci, schemi, Hodge, analisi complessa"),
     section("spectral", "Analisi Spettrale",
-        ["spectrum", "metric-graph", "predict-heat"],
-        "RMT, grafi metrici, nucleo del calore"),
+        ["spectrum", "metric-graph", "neural-operators", "predict-heat"],
+        "RMT, grafi metrici, Laplaciano ibrido, nucleo del calore"),
     section("nonstationary", "Dinamica Non-Stazionaria",
-        ["wavelet", "rough-vol", "quantum-dynamics", "regime"],
+        ["wavelet", "rough-vol", "quantum-dynamics", "mssa", "regime"],
         "tempo-frequenza, rugosità, evoluzione, regimi"),
     section("synthesis", "Sintesi & Segnali",
-        ["predict-unified", "convergence", "swda", "backtest", "sandbox", "alerts", "advisor", "agent-monitor"],
+        ["predict-unified", "convergence", "swda", "backtest", "sandbox", "alerts", "advisor", "agent-monitor", "sniper"],
         "aggregazione, validazione, esecuzione"),
     section("account", "Account", ACCOUNT_IDS),
 ];

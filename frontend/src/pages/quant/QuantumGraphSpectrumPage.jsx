@@ -125,9 +125,10 @@ const QuantumGraphSpectrumPage = () => {
         load();
     }, [load, rangeToken]);
 
-    const histogram = data?.histogram ?? [];
-    const isolated = data?.isolated ?? [];
-    const params = data?.params ?? { lambdaPlus: 1 };
+    // memoised so the `?? []` fallbacks are stable references for xMax below
+    const histogram = useMemo(() => data?.histogram ?? [], [data]);
+    const isolated = useMemo(() => data?.isolated ?? [], [data]);
+    const params = useMemo(() => data?.params ?? { lambdaPlus: 1 }, [data]);
     const metrics = data?.metrics ?? {};
     const dataStatus = error ? "error" : data?.degraded ? "mock" : "live";
 

@@ -9,7 +9,8 @@
 #   4. Intercetta Ctrl+C e spegne entrambi i processi in modo pulito
 #
 # Uso:
-#   ./start_app.sh
+#   ./start_app.sh                 # backend + frontend (comportamento invariato)
+#   ./start_app.sh --with-agent    # avvia anche il daemon dell'Execution Agent
 # =============================================================================
 
 set -euo pipefail
@@ -35,11 +36,27 @@ FRONTEND_LOG="${LOG_DIR}/frontend.log"
 
 BACKEND_PID=""
 FRONTEND_PID=""
+AGENT_PID=""
+AGENT_LOG="${LOG_DIR}/agent.log"
+
+# ── Opzioni ──────────────────────────────────────────────────────────────────
+WITH_AGENT=false
+for arg in "$@"; do
+    case "${arg}" in
+        --with-agent) WITH_AGENT=true ;;
+        *) echo "Opzione ignorata: ${arg}" ;;
+    esac
+done
 
 # ── Funzione di cleanup (trappolata su EXIT, INT, TERM) ──────────────────────
 cleanup() {
     echo ""
     echo -e "${YELLOW}${BOLD}Interruzione ricevuta — spegnimento in corso...${RESET}"
+
+    if [[ -n "${AGENT_PID}" ]] && kill -0 "${AGENT_PID}" 2>/dev/null; then
+        echo -e "  ${CYAN}→ Stop agent (PID ${AGENT_PID}, SIGTERM: chiude il passo in corso)${RESET}"
+        kill -TERM "${AGENT_PID}" 2>/dev/null || true
+    fi
 
     if [[ -n "${FRONTEND_PID}" ]] && kill -0 "${FRONTEND_PID}" 2>/dev/null; then
         echo -e "  ${CYAN}→ Stop frontend (PID ${FRONTEND_PID})${RESET}"
@@ -291,6 +308,18 @@ if ! wait_for_url "http://localhost:${BACKEND_PORT}/api/health" 30; then
 fi
 log_info "Backend ${GREEN}PRONTO${RESET} ✓"
 
+# ── Execution Agent (opzionale, processo separato) ───────────────────────────
+if [[ "${WITH_AGENT}" == true ]]; then
+    log_section "Execution Agent (Elfo)"
+    log_info "Avvio python -m agent.daemon (log → ${AGENT_LOG})"
+    (
+        cd "${BACKEND_DIR}"
+        exec "${VENV_PYTHON}" -m agent.daemon >> "${AGENT_LOG}" 2>&1
+    ) &
+    AGENT_PID=$!
+    log_info "Agent PID: ${AGENT_PID} (esce subito se enabled=false in agent_config.json)"
+fi
+
 # ── Avvio frontend ────────────────────────────────────────────────────────────
 log_section "Frontend React"
 
@@ -356,7 +385,11 @@ echo -e "  ${BOLD}Premi Ctrl+C per spegnere tutto.${RESET}"
 echo ""
 
 # ── Tail live dei due log in parallelo ───────────────────────────────────────
-tail -f "${BACKEND_LOG}" "${FRONTEND_LOG}" &
+if [[ "${WITH_AGENT}" == true ]]; then
+    tail -f "${BACKEND_LOG}" "${FRONTEND_LOG}" "${AGENT_LOG}" &
+else
+    tail -f "${BACKEND_LOG}" "${FRONTEND_LOG}" &
+fi
 TAIL_PID=$!
 
 # Attendi fino a Ctrl+C (il trap cleanup si occuperà del resto)

@@ -181,9 +181,9 @@ export const ANALYST_GUIDES = {
         key: "pde",
         title: "PDE Density Surface",
         kicker: "R&D · Partial Differential Equations",
-        equation: "\\partial_T u=\\tfrac12\\sigma^2 X^2\\,\\partial_{XX}u-\\mu X\\,\\partial_X u",
+        equation: "\\partial_T u=-\\partial_X[\\kappa(\\theta-X)u]+\\partial_{XX}[\\tfrac12\\sigma^2X^2u]+\\lambda(T^\\top u-u)",
         reading:
-            "La heatmap spazio-temporale è la densità di probabilità $u(X,T)$ governata dalla PDE parabolica (Fokker–Planck). Il colore intenso (giallo) rappresenta una concentrazione di $u$: un attrattore di prezzo verso cui la massa probabilistica converge sull'orizzonte $T$.",
+            "La heatmap spazio-temporale è la densità di probabilità $u(X,T)$ dell'equazione di Fokker–Planck condizionata dalla geometria (drift di ritorno verso $\\theta$, diffusione $\\tfrac12\\sigma^2X^2$, salti di Merton), risolta con Chang–Cooper + Crank–Nicolson: una soluzione per ogni orizzonte $T$. Il colore intenso (giallo) indica dove si concentra la massa di probabilità all'orizzonte $T$.",
         risk:
             "Segnale di pericolo: una cresta di densità che si sdoppia (bimodalità di $u$) indica una biforcazione di regime — il mercato 'sceglie' tra due esiti. Quando la diffusione allarga rapidamente $u$ (entropia in crescita, $\\partial_{XX}u$ dominante) la prevedibilità collassa: nessun attrattore, solo dispersione.",
         horizons: {
@@ -206,24 +206,24 @@ export const ANALYST_GUIDES = {
     regime: {
         key: "regime",
         title: "Topological Regime Detection",
-        kicker: "R&D · Regime Classifier",
-        equation: "d_{ij}=1-|\\rho_{ij}|\\ \\to\\ P(\\text{regime}\\mid \\text{topologia})",
+        kicker: "Regime · HMM + topologia",
+        equation: "P(s_t\\mid r_{1:t},\\sigma_{1:t})\\ \\text{(HMM)}\\quad d_{ij}=\\sqrt{2(1-\\rho_{ij})}",
         reading:
-            "La matrice di correlazione $\\rho(i,j)$ multi-asset è filtrata via Vietoris–Rips sulla distanza $d_{ij}=1-|\\rho_{ij}|$; un classificatore bayesiano ne stima il posterior di regime. Il gauge sintetizza $P(\\text{structural break})$ e la timeline colora la sequenza di regimi recenti.",
+            "Un Hidden Markov Model gaussiano sui log-rendimenti e sulla volatilità realizzata a 21 giorni stima il regime di volatilità del ticker (stati ordinati da bassa ad alta volatilità); il gauge è la probabilità a posteriori del regime ad alta volatilità all'ultima barra. In parallelo la rete di correlazione del basket, con distanza $d_{ij}=\\sqrt{2(1-\\rho_{ij})}$, viene filtrata via Vietoris–Rips e riassunta dall'entropia di persistenza di $H_0$ e $H_1$.",
         risk:
-            "Pericolo quando le correlazioni convergono verso $+1$ (de-diversificazione: tutto si muove insieme) e il Wasserstein drift della rete topologica accelera — è la firma di una transizione a regime di stress/contagio. Gauge $>0.6$ con alert attivo richiede azione difensiva immediata.",
+            "Pericolo quando la posterior dell'alta volatilità resta elevata per molte sedute e le correlazioni del basket convergono verso $+1$ (de-diversificazione: tutto si muove insieme). Il drift di Wasserstein fra diagrammi e un classificatore Naive Bayes non sono ancora implementati: la pagina li dichiara come tali.",
         horizons: {
             short: {
                 headline: "Evita il contagio oggi",
-                body: "Sul breve un picco del gauge e correlazioni in salita significano che gli hedge intra-portafoglio smettono di funzionare: riduci leva e size finché il regime di stress non rientra. Non è il momento per nuove posizioni speculative correlate.",
+                body: "Sul breve una posterior elevata del regime ad alta volatilità e correlazioni in salita significano che gli hedge intra-portafoglio smettono di funzionare: riduci leva e size finché il regime di stress non rientra. Non è il momento per nuove posizioni speculative correlate.",
             },
             medium: {
                 headline: "Ruota in base al regime dominante",
-                body: "Sullo swing usa il regime con posterior più alto per orientare l'allocazione: 'Risk-On/Trending' favorisce momentum e beta; 'Range/Mean-Reverting' favorisce strategie di fading; 'Stress' impone qualità e duration. Ribilancia ai cambi di regime confermati.",
+                body: "Sullo swing usa il regime con posterior più alto come contesto: il regime a bassa volatilità è compatibile con esposizioni piene, quello ad alta volatilità impone size ridotte e qualità. Ribilancia ai cambi di regime confermati.",
             },
             long: {
                 headline: "Solo i cambi strutturali confermati",
-                body: "Per l'accumulo ignora i flicker della timeline: agisci solo quando il posterior di 'Structural Break' resta elevato per molte sedute e il Wasserstein drift conferma un cambio persistente. Quegli eventi rari sono gli unici che giustificano una revisione dell'asset allocation strategica.",
+                body: "Per l'accumulo ignora i flicker della timeline: agisci solo quando la posterior del regime ad alta volatilità resta elevata per molte sedute e la struttura di correlazione del basket conferma un cambio persistente. Quegli eventi rari sono gli unici che giustificano una revisione dell'asset allocation strategica.",
             },
         },
     },

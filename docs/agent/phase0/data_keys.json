@@ -1,0 +1,125 @@
+{
+ "model": "data",
+ "as_of": "2026-09-25",
+ "symbols": [
+  "PLTR",
+  "SOFI",
+  "MARA",
+  "RIOT",
+  "SOXL",
+  "TQQQ",
+  "SPY",
+  "AAPL",
+  "MSFT",
+  "GOOGL",
+  "AMZN",
+  "NVDA",
+  "META",
+  "TSLA",
+  "QQQ",
+  "IWM",
+  "EURUSD=X"
+ ],
+ "keys": [
+  {
+   "path": "ohlcv_columns",
+   "type": "list[str]",
+   "shape": [
+    5
+   ],
+   "example": [
+    "Open",
+    "High",
+    "Low"
+   ]
+  },
+  {
+   "path": "spy_last_row",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "Close",
+    "High",
+    "Low",
+    "Open",
+    "Volume"
+   ]
+  },
+  {
+   "path": "spy_last_row.Open",
+   "type": "float",
+   "shape": [],
+   "example": 768.78
+  },
+  {
+   "path": "spy_last_row.High",
+   "type": "float",
+   "shape": [],
+   "example": 772.28
+  },
+  {
+   "path": "spy_last_row.Low",
+   "type": "float",
+   "shape": [],
+   "example": 766.29
+  },
+  {
+   "path": "spy_last_row.Close",
+   "type": "float",
+   "shape": [],
+   "example": 771.35
+  },
+  {
+   "path": "spy_last_row.Volume",
+   "type": "float",
+   "shape": [],
+   "example": 36629600.0
+  },
+  {
+   "path": "eurusd_last_row",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "Close",
+    "High",
+    "Low",
+    "Open",
+    "Volume"
+   ]
+  },
+  {
+   "path": "eurusd_last_row.Open",
+   "type": "float",
+   "shape": [],
+   "example": 1.13736
+  },
+  {
+   "path": "eurusd_last_row.High",
+   "type": "float",
+   "shape": [],
+   "example": 1.14116
+  },
+  {
+   "path": "eurusd_last_row.Low",
+   "type": "float",
+   "shape": [],
+   "example": 1.13687
+  },
+  {
+   "path": "eurusd_last_row.Close",
+   "type": "float",
+   "shape": [],
+   "example": 1.13748
+  },
+  {
+   "path": "eurusd_last_row.Volume",
+   "type": "float",
+   "shape": [],
+   "example": 0.0
+  }
+ ]
+}

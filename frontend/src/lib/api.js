@@ -310,6 +310,123 @@ export async function fetchMetricGraph(
 }
 
 // ---------------------------------------------------------------------------
+// Non-stationary dynamics (wavelet CWT, rough volatility, quantum dynamics)
+// and the PDE surface / regime rooms. Undefined options are omitted so the
+// backend defaults apply.
+// ---------------------------------------------------------------------------
+const NONSTATIONARY_TIMEOUT = 180000;
+
+/** Keep only the defined entries of a {queryName: value} map. */
+function definedParams(entries) {
+    const out = {};
+    Object.entries(entries).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) out[k] = v;
+    });
+    return out;
+}
+
+/** Morlet CWT of the ticker's log-returns (scalogram, COI, ridges, bands). */
+export async function fetchWaveletTransform(ticker, { lookbackDays, seriesMode, nRidges, asOfDate } = {}) {
+    const params = definedParams({
+        ticker, lookback_days: lookbackDays, series_mode: seriesMode, n_ridges: nRidges, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/wavelet/cwt`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** Hurst exponents of returns and log-volatility with causal regime alarms. */
+export async function fetchRoughVolatility(
+    ticker,
+    { lookbackDays, window, proxy, mode, standardizeReturns, asOfDate } = {},
+) {
+    const params = definedParams({
+        ticker, lookback_days: lookbackDays, window, proxy, mode,
+        standardize_returns: standardizeReturns, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/rough-volatility/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** Unitary dynamics H(t) = H₀ + V(t) on the correlation metric graph. */
+export async function fetchQuantumDynamics(
+    ticker,
+    { symbols, nPeers, lookbackDays, lambdaV, tGap, nTrack, initialState, asOfDate } = {},
+) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        n_peers: nPeers, lookback_days: lookbackDays, Lambda_V: lambdaV, T_gap: tGap,
+        n_track: nTrack, initial_state: initialState, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/quantum-dynamics/evolve`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/**
+ * Multichannel SSA of the ticker's peer basket (or explicit `symbols`):
+ * spectrum, Monte Carlo signal rank, energies, w-correlation, causal
+ * structural break, mssa.v1 vector and (by default) the per-channel
+ * reconstructions on the analysis window.
+ */
+export async function fetchMssaAnalysis(
+    ticker,
+    {
+        symbols, nPeers, lookbackDays, asOfDate, L, analysisLength, transform, standardize,
+        nSurrogates, alpha, breakRank, includeReconstruction = true,
+    } = {},
+) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        n_peers: nPeers, lookback_days: lookbackDays, as_of_date: asOfDate, L,
+        analysis_length: analysisLength, transform, standardize, n_surrogates: nSurrogates,
+        alpha, break_rank: breakRank, include_reconstruction: includeReconstruction,
+    });
+    const { data } = await axios.get(`${API}/mssa/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/**
+ * HG-GFNO + non-stationary GP (nogp.v1) from a CLI-trained checkpoint:
+ * hybrid-Laplacian spectrum and its history, band shares, covariance summary,
+ * per-asset values, Granger predictive directions, caveats. Inference only:
+ * without the ML extra or a checkpoint the result is `degraded` (HTTP 200).
+ */
+export async function fetchNeuralOperatorGP(ticker, { symbols, lookbackDays, asOfDate } = {}) {
+    const params = definedParams({
+        ticker,
+        symbols: Array.isArray(symbols) ? symbols.join(",") : symbols,
+        lookback_days: lookbackDays,
+        as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/neural-operator-gp/analysis`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** Fokker–Planck density surface u(X, T) for T = 1 … nDays trading days. */
+export async function fetchPdeSurface(ticker, { horizon, days, nDays, sentimentIndex } = {}) {
+    const params = definedParams({
+        ticker, horizon, days, n_days: nDays,
+        sentiment_index: sentimentIndex === undefined ? undefined : quantizeSentiment(sentimentIndex),
+    });
+    const { data } = await axios.get(`${API}/pde/surface`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+/** HMM volatility regime + persistence topology of the ticker's basket. */
+export async function fetchRegimeDetect(
+    ticker,
+    { nStates, lookbackDays, basketLookbackDays, timelineDays, asOfDate } = {},
+) {
+    const params = definedParams({
+        ticker, n_states: nStates, lookback_days: lookbackDays,
+        basket_lookback_days: basketLookbackDays, timeline_days: timelineDays, as_of_date: asOfDate,
+    });
+    const { data } = await axios.get(`${API}/regime/detect`, { params, timeout: NONSTATIONARY_TIMEOUT });
+    return data;
+}
+
+// ---------------------------------------------------------------------------
 // Ticker validation & search
 // ---------------------------------------------------------------------------
 const TICKER_TIMEOUT = 15000;
@@ -759,3 +876,240 @@ export async function postSandboxBacktest({
     return data;
 }
 
+
+// ---------------------------------------------------------------------------
+// Execution Agent (Elfo) — read-only monitor of the simulated books.
+// GETs read the agent ledger in SQLite mode=ro; the only mutation is the halt
+// of one book, which the backend accepts only with confirm === "HALT".
+// ---------------------------------------------------------------------------
+const AGENT_TIMEOUT = 15000;
+
+export async function fetchAgentStatus() {
+    const { data } = await axios.get(`${API}/agent/status`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentBooks() {
+    const { data } = await axios.get(`${API}/agent/books`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentNav(book) {
+    const { data } = await axios.get(
+        `${API}/agent/books/${encodeURIComponent(book)}/nav`,
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+export async function fetchAgentDecisions(limit = 100) {
+    const { data } = await axios.get(`${API}/agent/decisions`, {
+        params: { limit },
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentLlmCalls(limit = 10) {
+    const { data } = await axios.get(`${API}/agent/llm-calls`, {
+        params: { limit },
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+/** Halt one book (the backend rejects anything but confirm === "HALT"). */
+export async function postAgentHalt(book, confirm) {
+    const { data } = await axios.post(
+        `${API}/agent/halt`,
+        { book, confirm },
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+
+// ---------------------------------------------------------------------------
+// Elfo DSS v2 — decision-support views of the simulated books (read-only
+// GETs on the v2 archives) plus the two mutations: the analyst's action on a
+// review item and the HALT of a v2 book. The explanation stream goes to the
+// single Gemini service (/quant-agent/elfo-ask) and never alters a decision.
+// ---------------------------------------------------------------------------
+
+export async function fetchAgentV2Overview() {
+    const { data } = await axios.get(`${API}/agent/v2/overview`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentV2Universe(asOf) {
+    const { data } = await axios.get(`${API}/agent/v2/universe`, {
+        params: asOf ? { as_of: asOf } : {},
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentV2Nav() {
+    const { data } = await axios.get(`${API}/agent/v2/nav`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+export async function fetchAgentReviewQueue({ status, since } = {}) {
+    const params = {};
+    if (status) params.status = status;
+    if (since) params.since = since;
+    const { data } = await axios.get(`${API}/agent/review-queue`, { params, timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+/** action ∈ acknowledge | accept | reject | note */
+export async function postAgentReviewAction(id, action, note) {
+    const { data } = await axios.post(
+        `${API}/agent/review-queue/${encodeURIComponent(id)}/action`,
+        { action, note: note || null },
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+export async function fetchAgentAssetExplain(ticker, { asOf, book = "B" } = {}) {
+    const params = { book };
+    if (asOf) params.as_of = asOf;
+    const { data } = await axios.get(
+        `${API}/agent/assets/${encodeURIComponent(ticker)}/explain`,
+        { params, timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+export async function fetchAgentPulse(since) {
+    const { data } = await axios.get(`${API}/agent/pulse`, {
+        params: since ? { since } : {},
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentExits(book) {
+    const { data } = await axios.get(`${API}/agent/exits`, {
+        params: book ? { book } : {},
+        timeout: AGENT_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchAgentMeta() {
+    const { data } = await axios.get(`${API}/agent/meta`, { timeout: AGENT_TIMEOUT });
+    return data;
+}
+
+/** Halt one v2 book (the backend accepts only confirm === "HALT"). */
+export async function postAgentHaltV2(book, confirm) {
+    const { data } = await axios.post(
+        `${API}/agent/halt`,
+        { book, confirm, epoch: "v2" },
+        { timeout: AGENT_TIMEOUT },
+    );
+    return data;
+}
+
+/**
+ * Stream the Advisor's explanation of the Elfo's proposals (SSE). Calls
+ * onEvent({type: context|delta|grounding|done|error, ...}) for every frame.
+ * Returns an AbortController so the caller can cancel.
+ */
+export function streamElfoAsk({ question, history = [], asOf }, onEvent) {
+    const ctrl = new AbortController();
+    (async () => {
+        try {
+            const res = await fetch(`${API}/quant-agent/elfo-ask`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+                body: JSON.stringify({ question, history, as_of: asOf || null }),
+                signal: ctrl.signal,
+            });
+            if (!res.ok || !res.body) {
+                const detail = await res.text().catch(() => "");
+                onEvent({ type: "error", message: detail || `HTTP ${res.status}`, status: res.status });
+                return;
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = "";
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const frames = buf.split("\n\n");
+                buf = frames.pop() || "";
+                for (const frame of frames) {
+                    const line = frame.split("\n").find((l) => l.startsWith("data:"));
+                    if (!line) continue;
+                    const payload = line.slice(5).trim();
+                    if (!payload) continue;
+                    try {
+                        onEvent(JSON.parse(payload));
+                    } catch {
+                        // ignore malformed frame
+                    }
+                }
+            }
+        } catch (err) {
+            if (err.name !== "AbortError") {
+                onEvent({ type: "error", message: err.message || "stream failed" });
+            }
+        }
+    })();
+    return ctrl;
+}
+
+// ---------------------------------------------------------------------------
+// Intraday Sniper — control panel of the runner process and its SIMULATED
+// signals (Entry / TP / SL). Reads are SQLite mode=ro on the backend; the
+// only mutations start / stop the runner. No order is ever sent.
+// ---------------------------------------------------------------------------
+const SNIPER_TIMEOUT = 15000;
+
+export async function fetchSniperStatus() {
+    const { data } = await axios.get(`${API}/sniper/status`, { timeout: SNIPER_TIMEOUT });
+    return data;
+}
+
+/** Start (or keep) the runner on `ticker` at `interval` ("5m" | "15m"). */
+export async function activateSniper(ticker, interval, replace = false) {
+    const { data } = await axios.post(
+        `${API}/sniper/activate`,
+        { ticker, interval, replace },
+        { timeout: 45000 },
+    );
+    return data;
+}
+
+export async function deactivateSniper() {
+    const { data } = await axios.post(`${API}/sniper/deactivate`, {}, { timeout: 45000 });
+    return data;
+}
+
+export async function fetchSniperSignals({ ticker, limit = 100, since } = {}) {
+    const { data } = await axios.get(`${API}/sniper/signals`, {
+        params: { ticker, limit, since },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchSniperStats({ ticker, rule, interval } = {}) {
+    const { data } = await axios.get(`${API}/sniper/stats`, {
+        params: { ticker, rule, interval },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchSniperBars({ ticker, interval } = {}) {
+    const { data } = await axios.get(`${API}/sniper/bars`, {
+        params: { ticker, interval },
+        timeout: SNIPER_TIMEOUT,
+    });
+    return data;
+}

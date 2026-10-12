@@ -1,0 +1,843 @@
+{
+ "version": "2.0",
+ "disclaimer": "Sistema di ricerca e supporto decisionale su portafogli simulati. Non esegue ordini reali e non fornisce raccomandazioni personalizzate.",
+ "entries": {
+  "S_H": {
+   "label": "S_H — persistenza (Hurst)",
+   "what": "Rendimento atteso nelle prossime 21 sedute diviso la sua deviazione standard, ricavato dalla persistenza stimata dei rendimenti (esponente di Hurst). Valori vicini a zero sono indistinguibili dal rumore; il tag persist/revert indica continuazione o inversione del movimento recente.",
+   "howToRead": "Etichette none, weak, moderate, strong secondo il valore assoluto; il segno indica rialzo o ribasso atteso. È già ridotto per il rumore di stima (shrinkage empirical-Bayes).",
+   "unit": "z su 21 sedute",
+   "thresholdsKey": "directional",
+   "source": "rough volatility (H dei rendimenti) + shrinkage EB",
+   "limits": "Nullo se l'esponente non è identificabile (errore standard oltre 0,10). Non è una previsione di prezzo, è un segnale statistico debole."
+  },
+  "S_C": {
+   "label": "S_C — ciclo (wavelet)",
+   "what": "Segnale da un ciclo statisticamente significativo nella trasformata wavelet dei rendimenti, estrapolato sulle prossime 21 sedute e smorzato per l'incertezza di fase.",
+   "howToRead": "Di solito nullo: compare solo quando un ciclo supera la soglia di significatività calibrata sul rumore bianco. Stesse etichette di S_H.",
+   "unit": "z su 21 sedute",
+   "thresholdsKey": "directional",
+   "source": "CWT (Morlet) con gate calibrato Monte Carlo",
+   "limits": "Un ciclo passato non garantisce che continui; la fase è incerta."
+  },
+  "VOL_H": {
+   "label": "VOL_H — volatilità a 21 sedute",
+   "what": "Previsione della volatilità sulle prossime 21 sedute: volatilità giornaliera stimata moltiplicata per 21 elevato all'esponente di Hurst.",
+   "howToRead": "Solo contesto: un valore più alto riduce il peso del core inverse-volatility. Non giustifica da solo un aumento.",
+   "unit": "frazione su 21 sedute",
+   "thresholdsKey": null,
+   "source": "σ̂₁ (63 sedute) e H̃ della rough volatility",
+   "limits": "Stima; nei regimi di crisi la volatilità realizzata può superarla."
+  },
+  "RV_ALARM": {
+   "label": "RV_ALARM — allarme di regime di volatilità",
+   "what": "ON quando l'allarme di cambio di regime della volatilità dell'asset è attivo (isteresi su soglie calibrate).",
+   "howToRead": "ON dimezza il peso proposto (haircut) e rende inammissibile l'ADD.",
+   "unit": "flag",
+   "thresholdsKey": null,
+   "source": "rough volatility, regimi H_vol",
+   "limits": "L'allarme ha un tasso di falsi positivi controllato ma non nullo."
+  },
+  "NU_TOP": {
+   "label": "NU_TOP — vol-of-vol nel decile alto",
+   "what": "Indica che la volatilità della volatilità stimata è nel decile più alto della sua storia recente (252 sedute).",
+   "howToRead": "ON riduce il peso proposto del 25%.",
+   "unit": "flag",
+   "thresholdsKey": "haircuts",
+   "source": "rough volatility (ν̂ = SNR · σ_ε)",
+   "limits": "Nullo senza abbastanza storia identificabile."
+  },
+  "LZ_EXP": {
+   "label": "LZ_EXP — esposizione alle riorganizzazioni",
+   "what": "Partecipazione dell'asset ai modi della rete di mercato che si sono riorganizzati bruscamente di recente, nel modello di dinamica quantistica; 1 è la media.",
+   "howToRead": "Oltre 2 (etichetta high) riduce il peso del 25% e impedisce l'ADD.",
+   "unit": "rapporto (1 = media)",
+   "thresholdsKey": "lz_exp_high",
+   "source": "dinamica quantistica (quasi-incroci)",
+   "limits": "È una proprietà del modello, non una misura diretta del mercato."
+  },
+  "ILLIQ": {
+   "label": "ILLIQ — illiquidità relativa",
+   "what": "Spread effettivo stimato con Corwin–Schultz sulle ultime 21 sedute, classificato in low, mid, high.",
+   "howToRead": "High riduce il tetto di peso per liquidità e rende costoso operare.",
+   "unit": "bps",
+   "thresholdsKey": "illiq_bps",
+   "source": "Corwin–Schultz su High/Low",
+   "limits": "Stima indiretta dello spread da barre giornaliere."
+  },
+  "HF_Z": {
+   "label": "HF_Z — energia ad alta frequenza",
+   "what": "z-score della quota di varianza di |r| nelle bande da 2 a 8 sedute rispetto alla sua storia.",
+   "howToRead": "Oltre 2 riduce il peso del 25%.",
+   "unit": "z",
+   "thresholdsKey": "haircuts",
+   "source": "CWT di |r|",
+   "limits": "Diagnostica di rischio, non direzionale."
+  },
+  "MODE_STRESS": {
+   "label": "MODE_STRESS — stress dei modi di rete",
+   "what": "Probabilità massima recente di riorganizzazione brusca dei modi della rete di mercato nel modello di dinamica quantistica. È una proprietà del modello, non una misura diretta del mercato; si usa solo per ridurre l'esposizione.",
+   "howToRead": "low, elevated o high secondo le soglie; high impone un regime prudente (P1).",
+   "unit": "probabilità",
+   "thresholdsKey": "mode_stress",
+   "source": "dinamica quantistica",
+   "limits": "Spesso vicino a zero."
+  },
+  "GAP_Z": {
+   "label": "GAP_Z — integrazione del mercato",
+   "what": "z-score del gap spettrale del grafo di correlazione rispetto alle ultime 36 osservazioni mensili: valori alti indicano asset che si muovono insieme e diversificazione più debole.",
+   "howToRead": "Oltre 2 (high) riduce l'esposizione lorda; insieme a un warning globale impone RISK_OFF.",
+   "unit": "z",
+   "thresholdsKey": "gap_z_high",
+   "source": "grafo metrico (spettro)",
+   "limits": "Test pre-registrato in v1 (ρ_s = 0,73)."
+  },
+  "BASE_GROSS": {
+   "label": "BASE_GROSS — esposizione lorda proposta",
+   "what": "Somma dei pesi della proposta deterministica (book A) prima dell'Elfo.",
+   "howToRead": "La parte non investita resta in cassa.",
+   "unit": "frazione del NAV",
+   "thresholdsKey": null,
+   "source": "allocatore",
+   "limits": ""
+  },
+  "DRAWDOWN": {
+   "label": "DRAWDOWN — perdita dal massimo",
+   "what": "Perdita del NAV del book rispetto al suo massimo storico.",
+   "howToRead": "Oltre la soglia di warning è un warning globale; oltre la soglia di kill switch il book viene azzerato e fermato.",
+   "unit": "frazione",
+   "thresholdsKey": "dd_warn",
+   "source": "ledger",
+   "limits": ""
+  },
+  "EXIT": {
+   "label": "EXIT — uscita",
+   "what": "Target zero per l'asset.",
+   "howToRead": "È una proposta del sistema simulato; il Risk Gate applica comunque tutti i limiti.",
+   "unit": "stance",
+   "thresholdsKey": null,
+   "source": "Elfo v2 (LLM locale) o regole",
+   "limits": ""
+  },
+  "REDUCE": {
+   "label": "REDUCE — riduzione",
+   "what": "Target pari a metà del peso proposto dal book A.",
+   "howToRead": "È una proposta del sistema simulato; il Risk Gate applica comunque tutti i limiti.",
+   "unit": "stance",
+   "thresholdsKey": null,
+   "source": "Elfo v2 (LLM locale) o regole",
+   "limits": ""
+  },
+  "HOLD": {
+   "label": "HOLD — mantenimento",
+   "what": "Nessuna operazione: si conserva il peso corrente.",
+   "howToRead": "È una proposta del sistema simulato; il Risk Gate applica comunque tutti i limiti.",
+   "unit": "stance",
+   "thresholdsKey": null,
+   "source": "Elfo v2 (LLM locale) o regole",
+   "limits": ""
+  },
+  "ACCEPT": {
+   "label": "ACCEPT — accettazione",
+   "what": "Target pari al peso proposto dal book A.",
+   "howToRead": "È una proposta del sistema simulato; il Risk Gate applica comunque tutti i limiti.",
+   "unit": "stance",
+   "thresholdsKey": null,
+   "source": "Elfo v2 (LLM locale) o regole",
+   "limits": ""
+  },
+  "ADD": {
+   "label": "ADD — aumento",
+   "what": "Target pari a 1,5 volte il peso proposto, solo con segnale direzionale almeno moderato e nessun flag di rischio (P3).",
+   "howToRead": "È una proposta del sistema simulato; il Risk Gate applica comunque tutti i limiti.",
+   "unit": "stance",
+   "thresholdsKey": null,
+   "source": "Elfo v2 (LLM locale) o regole",
+   "limits": ""
+  },
+  "OVERRIDE": {
+   "label": "Override deterministico",
+   "what": "L'asset è in uscita protettiva o in cooldown: escluso dall'Elfo, le regole di uscita decidono.",
+   "howToRead": "È una proposta del sistema simulato; il Risk Gate applica comunque tutti i limiti.",
+   "unit": "stance",
+   "thresholdsKey": null,
+   "source": "Elfo v2 (LLM locale) o regole",
+   "limits": ""
+  },
+  "RISK_ON": {
+   "label": "Regime RISK_ON",
+   "what": "Regime globale favorevole: moltiplicatore lordo fino a 1.",
+   "howToRead": "Deciso dalla chiamata globale dell'Elfo e fisso per i chunk.",
+   "unit": "regime",
+   "thresholdsKey": null,
+   "source": "Elfo v2, chiamata globale",
+   "limits": ""
+  },
+  "NEUTRAL": {
+   "label": "Regime NEUTRAL",
+   "what": "Regime globale neutro.",
+   "howToRead": "Deciso dalla chiamata globale dell'Elfo e fisso per i chunk.",
+   "unit": "regime",
+   "thresholdsKey": null,
+   "source": "Elfo v2, chiamata globale",
+   "limits": ""
+  },
+  "RISK_OFF": {
+   "label": "Regime RISK_OFF",
+   "what": "Regime prudente: moltiplicatore lordo al più 0,5 quando lo impone P1.",
+   "howToRead": "Deciso dalla chiamata globale dell'Elfo e fisso per i chunk.",
+   "unit": "regime",
+   "thresholdsKey": null,
+   "source": "Elfo v2, chiamata globale",
+   "limits": ""
+  },
+  "HALT_REQUEST": {
+   "label": "Regime HALT_REQUEST",
+   "what": "Richiesta di fermo, ammessa solo con drawdown in warning.",
+   "howToRead": "Deciso dalla chiamata globale dell'Elfo e fisso per i chunk.",
+   "unit": "regime",
+   "thresholdsKey": null,
+   "source": "Elfo v2, chiamata globale",
+   "limits": ""
+  },
+  "GROSS_MULTIPLIER": {
+   "label": "Moltiplicatore lordo (Elfo)",
+   "what": "Fattore in {0; 0,25; 0,5; 0,75; 1} con cui l'Elfo scala tutti i target del book B.",
+   "howToRead": "Mai sopra 1: l'Elfo non può aumentare l'esposizione lorda oltre la proposta.",
+   "unit": "fattore",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "PERSISTENCE": {
+   "label": "Motivo PERSISTENCE",
+   "what": "Il movimento recente è atteso continuare (S_H persist).",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "REVERSION": {
+   "label": "Motivo REVERSION",
+   "what": "Il movimento recente è atteso invertirsi (S_H revert) o c'è un segnale negativo.",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "CYCLE": {
+   "label": "Motivo CYCLE",
+   "what": "Decisione motivata dal segnale di ciclo S_C.",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "SIGNAL_CONFLICT": {
+   "label": "Motivo SIGNAL_CONFLICT",
+   "what": "S_H e S_C indicano direzioni opposte.",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "RISK_ALARM": {
+   "label": "Motivo RISK_ALARM",
+   "what": "Un flag di rischio (RV_ALARM o warning globale) motiva la prudenza.",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "MODE_REORG": {
+   "label": "Motivo MODE_REORG",
+   "what": "Riorganizzazione dei modi di rete (MODE_STRESS o LZ_EXP).",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "MARKET_INTEGRATION": {
+   "label": "Motivo MARKET_INTEGRATION",
+   "what": "Mercato molto integrato (GAP_Z alto).",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "ILLIQUIDITY": {
+   "label": "Motivo ILLIQUIDITY",
+   "what": "Illiquidità relativa alta.",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "WEAK_EVIDENCE": {
+   "label": "Motivo WEAK_EVIDENCE",
+   "what": "Evidenza debole: inerzia (P4).",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "COST_INERTIA": {
+   "label": "Motivo COST_INERTIA",
+   "what": "Il costo stimato di un'operazione supera il beneficio atteso.",
+   "howToRead": "Codice dichiarato dall'Elfo insieme alle evidenze citate.",
+   "unit": "reason code",
+   "thresholdsKey": null,
+   "source": "Elfo v2",
+   "limits": ""
+  },
+  "protective_exit": {
+   "label": "Uscita protettiva",
+   "what": "Livello di prezzo, scalato sulla volatilità stimata, che segue il massimo dall'ingresso senza mai allargarsi. Se la chiusura giornaliera scende sotto il livello, il book simulato chiude la posizione all'apertura successiva.",
+   "howToRead": "Dopo l'uscita scatta un cooldown con target zero; lo slippage rispetto al livello (gap all'apertura) viene registrato.",
+   "unit": "prezzo",
+   "thresholdsKey": "exits",
+   "source": "regole di uscita del Risk Gate",
+   "limits": "Un gap in apertura può eseguire sotto il livello."
+  },
+  "target_exit": {
+   "label": "Uscita su obiettivo",
+   "what": "Livello sopra il prezzo d'ingresso, scalato sulla volatilità a 21 sedute: se la chiusura lo supera e il segnale direzionale si è esaurito, il peso scende a metà del corrente.",
+   "howToRead": "Al più una volta ogni 21 sedute per posizione; dopo il trigger il livello sale di un gradino.",
+   "unit": "prezzo",
+   "thresholdsKey": "exits",
+   "source": "regole di uscita del Risk Gate",
+   "limits": ""
+  },
+  "cooldown": {
+   "label": "Cooldown",
+   "what": "Sedute successive a un'uscita protettiva in cui il target resta zero.",
+   "howToRead": "Durante il cooldown l'asset è escluso dall'Elfo (override deterministico).",
+   "unit": "sedute",
+   "thresholdsKey": "exits",
+   "source": "regole di uscita",
+   "limits": ""
+  },
+  "shock_down": {
+   "label": "Calo intraday anomalo",
+   "what": "Il rendimento dalla chiusura precedente, standardizzato sulla volatilità giornaliera e sul profilo intraday, è sotto −z*.",
+   "howToRead": "z* è calibrato su 250 sedute per circa 0,5 falsi allarmi al giorno sull'universo.",
+   "unit": "z",
+   "thresholdsKey": "pulse",
+   "source": "Fast-Pulse (barre 60m)",
+   "limits": "Dati orari non ufficiali, potenzialmente ritardati: è un'allerta, non un'esecuzione."
+  },
+  "breakout_up": {
+   "label": "Rialzo intraday anomalo",
+   "what": "Come il calo anomalo ma verso l'alto: z ≥ z*.",
+   "howToRead": "Stessa calibrazione di shock_down.",
+   "unit": "z",
+   "thresholdsKey": "pulse",
+   "source": "Fast-Pulse",
+   "limits": "Allerta, non esecuzione."
+  },
+  "systemic_pulse": {
+   "label": "Movimento diffuso",
+   "what": "La frazione dell'universo con |z| ≥ 2 supera la soglia B* calibrata.",
+   "howToRead": "Segnala un movimento comune a molti asset nella stessa ora.",
+   "unit": "frazione",
+   "thresholdsKey": "pulse",
+   "source": "Fast-Pulse",
+   "limits": ""
+  },
+  "protective_breach_intraday": {
+   "label": "Livello protettivo superato in giornata",
+   "what": "Il prezzo orario è sceso sotto il livello di uscita protettiva fissato all'ultimo EOD.",
+   "howToRead": "Nei book del protocollo è solo un'allerta: l'uscita si decide sulla chiusura giornaliera. Solo il book ombra X la esegue alla chiusura della barra.",
+   "unit": "prezzo",
+   "thresholdsKey": "exits",
+   "source": "Fast-Pulse",
+   "limits": ""
+  },
+  "target_reached_intraday": {
+   "label": "Obiettivo raggiunto in giornata",
+   "what": "Il prezzo orario ha superato il livello di uscita su obiettivo dell'ultimo EOD.",
+   "howToRead": "Allerta: la decisione resta all'EOD.",
+   "unit": "prezzo",
+   "thresholdsKey": "exits",
+   "source": "Fast-Pulse",
+   "limits": ""
+  },
+  "elfo_divergence": {
+   "label": "Divergenza dell'Elfo",
+   "what": "La stance dell'Elfo non è ACCEPT e sposta il peso di almeno β rispetto al book A.",
+   "howToRead": "Rifiutarla entro le 09:00 di New York della seduta successiva riporta il peso del book H a quello del book A.",
+   "unit": "Δ peso",
+   "thresholdsKey": "review",
+   "source": "confronto B contro A",
+   "limits": ""
+  },
+  "data_quality": {
+   "label": "Qualità dei dati",
+   "what": "Barra mancante, dati non aggiornati o input di un modello non disponibili (timeout, crash).",
+   "howToRead": "Le feature interessate sono nulle con il motivo indicato.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "cache di mercato e motore",
+   "limits": ""
+  },
+  "model_failure": {
+   "label": "Errore di modello",
+   "what": "Un modello per-ticker o l'Elfo è andato in errore o in fallback.",
+   "howToRead": "In fallback l'Elfo mette il book B in HOLD.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "motore e governor",
+   "limits": ""
+  },
+  "w_core": {
+   "label": "Peso core",
+   "what": "Peso inverse-volatility del book C: base della cascata.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "tilt": {
+   "label": "Tilt da segnale",
+   "what": "Inclinazione del peso core secondo S_H e S_C, limitata a ±50%.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "haircut": {
+   "label": "Haircut di rischio",
+   "what": "Riduzioni moltiplicative per RV_ALARM, NU_TOP, LZ_EXP e HF_Z.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "g": {
+   "label": "Esposizione lorda deterministica",
+   "what": "Fattore g da GAP_Z e MODE_STRESS: il risultato è il peso del book A.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "stance": {
+   "label": "Stance o override",
+   "what": "Effetto della stance dell'Elfo (book B, X), della scelta dell'analista (H) o dell'override deterministico.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "kill_switch": {
+   "label": "Kill switch",
+   "what": "Drawdown oltre la soglia: tutti i target a zero e book fermato.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "clip": {
+   "label": "Tetto per asset",
+   "what": "Limite per asset (w_max), tetto per liquidità e, dopo una perdita giornaliera oltre soglia, divieto di aumentare.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "cluster": {
+   "label": "Budget per cluster",
+   "what": "Somma dei pesi di un cluster di asset correlati entro il budget.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "gross": {
+   "label": "Esposizione lorda massima",
+   "what": "Somma dei pesi entro il limite lordo.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "vol": {
+   "label": "Volatilità obiettivo",
+   "what": "Riduzione proporzionale se la volatilità annua del portafoglio supera σ*.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "turnover": {
+   "label": "Limite di turnover",
+   "what": "Passo verso il target limitato dal turnover massimo per seduta (derisk se il portafoglio attuale viola i limiti).",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "exits": {
+   "label": "Uscite o cooldown",
+   "what": "Priorità delle regole di uscita: possono solo ridurre il peso.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "min_trade": {
+   "label": "Trade minimo",
+   "what": "Operazioni troppo piccole rispetto alla commissione non vengono eseguite (un'uscita totale sì).",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "participation": {
+   "label": "Partecipazione",
+   "what": "Operazione limitata all'1% del volume medio giornaliero.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "rounding": {
+   "label": "Arrotondamento",
+   "what": "Azioni intere e nuova verifica dei limiti.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "w_final": {
+   "label": "Peso finale",
+   "what": "Peso dell'ordine per l'apertura della seduta successiva.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "action": {
+   "label": "Azione",
+   "what": "buy, sell o hold rispetto al peso corrente.",
+   "howToRead": "Nella cascata ogni passo mostra la variazione (Δ) e la causa; la somma delle variazioni riporta dal peso core al peso finale.",
+   "unit": "peso",
+   "thresholdsKey": null,
+   "source": "Risk Gate v2 / allocatore",
+   "limits": ""
+  },
+  "w_max": {
+   "label": "Peso massimo per asset",
+   "what": "Tetto al peso di un singolo asset.",
+   "howToRead": "Vincolo del Risk Gate (limite superiore).",
+   "unit": "",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate",
+   "limits": ""
+  },
+  "liquidity": {
+   "label": "Tetto per liquidità",
+   "what": "Tetto ridotto per gli asset con spread alto.",
+   "howToRead": "Vincolo del Risk Gate (limite superiore).",
+   "unit": "",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate",
+   "limits": ""
+  },
+  "loss_day": {
+   "label": "Perdita giornaliera",
+   "what": "Dopo una perdita giornaliera oltre soglia nessun asset può salire.",
+   "howToRead": "Vincolo del Risk Gate (limite superiore).",
+   "unit": "",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate",
+   "limits": ""
+  },
+  "derisk": {
+   "label": "Riduzione del rischio",
+   "what": "Il portafoglio corrente viola i limiti: si va subito al portafoglio ammissibile, oltre il turnover.",
+   "howToRead": "Vincolo del Risk Gate (limite superiore).",
+   "unit": "",
+   "thresholdsKey": "limits",
+   "source": "Risk Gate",
+   "limits": ""
+  },
+  "ticker": {
+   "label": "Ticker",
+   "what": "Simbolo dell'asset (l'Elfo vede solo id anonimi).",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "attention": {
+   "label": "Attenzione",
+   "what": "Punteggio deterministico di priorità di presentazione: detenuto 4, uscita 3, rischio 2, segnale 1, outlier 1.",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "focus": {
+   "label": "Focus",
+   "what": "I 25 asset con il punteggio di attenzione più alto.",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "held": {
+   "label": "Detenuto",
+   "what": "Asset con posizione in almeno un book.",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "w_A": {
+   "label": "Peso A",
+   "what": "Peso proposto dal book A (deterministico).",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "w_B": {
+   "label": "Peso B (target)",
+   "what": "Target del book B dopo la stance dell'Elfo, prima del Gate.",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "w_C": {
+   "label": "Peso C",
+   "what": "Peso finale del book core.",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "priority": {
+   "label": "Priorità",
+   "what": "priority = s_type · (1 + 2·detenuto) · min(3, magnitudine).",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "outlier_z": {
+   "label": "Outlier topologico",
+   "what": "z-score della distanza di correlazione media dall'universo.",
+   "howToRead": "Colonna della tabella dell'universo o della coda.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "vista in sola lettura",
+   "limits": ""
+  },
+  "book_C": {
+   "label": "Book C",
+   "what": "Core inverse-volatility, senza segnali né uscite: benchmark neutro.",
+   "howToRead": "Portafoglio simulato da 1.000.000 USD; nessun ordine reale.",
+   "unit": "USD",
+   "thresholdsKey": "books",
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "book_A": {
+   "label": "Book A",
+   "what": "Core con tilt e rischio deterministici e regole di uscita.",
+   "howToRead": "Portafoglio simulato da 1.000.000 USD; nessun ordine reale.",
+   "unit": "USD",
+   "thresholdsKey": "books",
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "book_B": {
+   "label": "Book B",
+   "what": "A modulato dall'Elfo v2 con le uscite: B − A è l'endpoint primario.",
+   "howToRead": "Portafoglio simulato da 1.000.000 USD; nessun ordine reale.",
+   "unit": "USD",
+   "thresholdsKey": "books",
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "book_A0": {
+   "label": "Book A0 (ombra)",
+   "what": "A senza regole di uscita: A − A0 misura le uscite.",
+   "howToRead": "Portafoglio simulato da 1.000.000 USD; nessun ordine reale.",
+   "unit": "USD",
+   "thresholdsKey": "books",
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "book_X": {
+   "label": "Book X (ombra)",
+   "what": "B con le uscite protettive eseguite in giornata alla chiusura della barra oraria (penalità 10 bps).",
+   "howToRead": "Portafoglio simulato da 1.000.000 USD; nessun ordine reale.",
+   "unit": "USD",
+   "thresholdsKey": "books",
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "book_H": {
+   "label": "Book H",
+   "what": "B con le scelte dell'analista: H − B misura il suo contributo.",
+   "howToRead": "Portafoglio simulato da 1.000.000 USD; nessun ordine reale.",
+   "unit": "USD",
+   "thresholdsKey": "books",
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "new": {
+   "label": "Stato: Nuova",
+   "what": "Voce non ancora vista.",
+   "howToRead": "Ciclo di vita della voce di revisione.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "coda di revisione",
+   "limits": ""
+  },
+  "acknowledged": {
+   "label": "Stato: Presa visione",
+   "what": "L'analista l'ha vista.",
+   "howToRead": "Ciclo di vita della voce di revisione.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "coda di revisione",
+   "limits": ""
+  },
+  "accepted": {
+   "label": "Stato: Accettata",
+   "what": "L'analista concorda.",
+   "howToRead": "Ciclo di vita della voce di revisione.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "coda di revisione",
+   "limits": ""
+  },
+  "rejected": {
+   "label": "Stato: Rifiutata",
+   "what": "L'analista non concorda; per una divergenza entro la scadenza il book H torna al peso di A.",
+   "howToRead": "Ciclo di vita della voce di revisione.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "coda di revisione",
+   "limits": ""
+  },
+  "noted": {
+   "label": "Stato: Annotata",
+   "what": "Registrata con una nota.",
+   "howToRead": "Ciclo di vita della voce di revisione.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "coda di revisione",
+   "limits": ""
+  },
+  "expired": {
+   "label": "Stato: Scaduta",
+   "what": "Oltre la scadenza: nessuna azione possibile.",
+   "howToRead": "Ciclo di vita della voce di revisione.",
+   "unit": "",
+   "thresholdsKey": "review",
+   "source": "coda di revisione",
+   "limits": ""
+  },
+  "level_s": {
+   "label": "Livello di uscita protettiva",
+   "what": "Livello di prezzo, scalato sulla volatilità stimata, che segue il massimo dall'ingresso senza mai allargarsi. Se la chiusura giornaliera scende sotto il livello, il book simulato chiude la posizione all'apertura successiva.",
+   "howToRead": "Dopo l'uscita scatta un cooldown con target zero; lo slippage rispetto al livello (gap all'apertura) viene registrato.",
+   "unit": "prezzo",
+   "thresholdsKey": "exits",
+   "source": "regole di uscita",
+   "limits": ""
+  },
+  "level_t": {
+   "label": "Livello di uscita su obiettivo",
+   "what": "Livello sopra il prezzo d'ingresso, scalato sulla volatilità a 21 sedute: se la chiusura lo supera e il segnale direzionale si è esaurito, il peso scende a metà del corrente.",
+   "howToRead": "Al più una volta ogni 21 sedute per posizione; dopo il trigger il livello sale di un gradino.",
+   "unit": "prezzo",
+   "thresholdsKey": "exits",
+   "source": "regole di uscita",
+   "limits": ""
+  },
+  "first_passage": {
+   "label": "Diagnostica di primo passaggio",
+   "what": "Stima, con un'approssimazione browniana (H = ½, drift nullo), della probabilità di toccare prima il livello protettivo che l'obiettivo e del tempo atteso di uscita.",
+   "howToRead": "P = d_t/(d_s + d_t); E[τ] = d_s·d_t/σ̂₁²; cuscinetto = d_s/σ̂₁ in σ giornaliere.",
+   "unit": "",
+   "thresholdsKey": "exits",
+   "source": "exits.first_passage",
+   "limits": "Approssimazione: ignora drift, salti e la rugosità della volatilità."
+  },
+  "z_star": {
+   "label": "Soglia z*",
+   "what": "Quantile 1 − α_td del massimo giornaliero di |z| su 250 sedute: corregge per gli sguardi multipli nella giornata.",
+   "howToRead": "Un evento scatta quando |z| supera z*.",
+   "unit": "z",
+   "thresholdsKey": "pulse",
+   "source": "calibrazione settimanale",
+   "limits": ""
+  },
+  "B_star": {
+   "label": "Soglia B*",
+   "what": "Quantile 1 − α_sys della frazione massima di asset con |z| ≥ 2.",
+   "howToRead": "Oltre B* scatta un movimento diffuso.",
+   "unit": "frazione",
+   "thresholdsKey": "pulse",
+   "source": "calibrazione settimanale",
+   "limits": ""
+  },
+  "heartbeat": {
+   "label": "Heartbeat del daemon",
+   "what": "Età dell'ultimo battito scritto dal daemon (processo separato).",
+   "howToRead": "Vivo entro 3 minuti, in ritardo entro 10, poi fermo.",
+   "unit": "secondi",
+   "thresholdsKey": null,
+   "source": "ledger v2",
+   "limits": ""
+  },
+  "epoch": {
+   "label": "Epoca",
+   "what": "Identità di configurazione, prompt, protocollo, universo e modello: le statistiche non si aggregano mai fra epoche.",
+   "howToRead": "Ogni modifica apre una nuova epoca.",
+   "unit": "",
+   "thresholdsKey": null,
+   "source": "protocollo v2",
+   "limits": ""
+  }
+ }
+}

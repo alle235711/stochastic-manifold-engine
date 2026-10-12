@@ -1,0 +1,34 @@
+{
+  "generated_utc": "2026-09-28T22:34:57.537701+00:00",
+  "config_hash_canonical": "929563c0bb2f962a4592ce398560d90fd24879c2c5b07661d7dfbdc6914b5187",
+  "artefacts": {
+    "config": {
+      "path": "agent/agent_config.json",
+      "sha256": "46a0651ac08f496ae75dacbb82e21842c47f36298b87fb58c67abc5174c13da2"
+    },
+    "protocol": {
+      "path": "agent/protocol/elfo_protocol_v1.json",
+      "sha256": "51e32ab0cacbea5e461832543c6489beb8669731ee0051c37ec609be49b95023"
+    },
+    "prompt": {
+      "path": "agent/prompts/elfo_system_v1.md",
+      "sha256": "ccc2d07ee19c9dd4b093a6983f26dc81f341221f55b2a88ad1730b6402d7ba72"
+    },
+    "modelfile": {
+      "path": "agent/llm/Modelfile.elfo",
+      "sha256": "f66d5d04987103e95be8fb729221da5c102999085c6cf888b40093a73bd3c7a5"
+    }
+  },
+  "model_fingerprint": null,
+  "ledgers": [
+    {
+      "path": "/home/alle/quantitative_research/stochastic-manifold-engine/backend/data/agent_ledger.db",
+      "exists": false
+    }
+  ],
+  "features_db": {
+    "path": "/home/alle/quantitative_research/stochastic-manifold-engine/backend/data/agent_features.db",
+    "exists": false,
+    "sha256": null
+  }
+}

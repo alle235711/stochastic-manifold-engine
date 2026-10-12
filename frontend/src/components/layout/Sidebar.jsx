@@ -1,14 +1,41 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LogOut, LogIn, PanelLeftClose, PanelLeftOpen, User } from "lucide-react";
+import { GraduationCap, LogOut, LogIn, PanelLeftClose, PanelLeftOpen, User, Workflow } from "lucide-react";
 
-import { NAV_SECTIONS } from "../../config/navigation";
+import {
+    DEFAULT_NAV_MODE,
+    NAV_MODES,
+    NAV_MODE_STORAGE_KEY,
+    navigationFor,
+} from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
+import { Switch } from "../ui/switch";
+
+/** Persisted sidebar mode ("pipeline" | "academic"); storage failures are ignored. */
+export function readNavMode() {
+    try {
+        const v = window.localStorage.getItem(NAV_MODE_STORAGE_KEY);
+        return NAV_MODES[v] ? v : DEFAULT_NAV_MODE;
+    } catch (_err) {
+        return DEFAULT_NAV_MODE;
+    }
+}
+
+function writeNavMode(mode) {
+    try {
+        window.localStorage.setItem(NAV_MODE_STORAGE_KEY, mode);
+    } catch (_err) {
+        /* private mode / disabled storage: keep the in-memory choice */
+    }
+}
 
 /**
  * Fixed institutional sidebar (controlled).
  *
  *   • Brand mark with caret-blink
+ *   • Dual-mode switch: "Pipeline" (operational data flow, default) or
+ *     "Domini" (rooms grouped by mathematical domain); persisted in
+ *     localStorage. Both modes list every room exactly once.
  *   • Sectioned navigation to all model rooms (driven by navigation.js)
  *   • Per-item LIVE / BETA / R&D status dot
  *   • Collapsible (icon-rail) mode — state owned by AppShell
@@ -19,6 +46,15 @@ import { useAuth } from "../../context/AuthContext";
 const Sidebar = ({ collapsed = false, onToggle = () => {} }) => {
     const { user, signOut } = useAuth();
     const navigate = useNavigate();
+    const [navMode, setNavMode] = useState(readNavMode);
+    const sections = navigationFor(navMode);
+    const academic = navMode === "academic";
+
+    useEffect(() => {
+        writeNavMode(navMode);
+    }, [navMode]);
+
+    const toggleMode = () => setNavMode((m) => (m === "academic" ? "pipeline" : "academic"));
 
     const handleSignOut = () => {
         signOut();
@@ -63,16 +99,83 @@ const Sidebar = ({ collapsed = false, onToggle = () => {} }) => {
                 </Link>
             </div>
 
+            {/* Navigation mode */}
+            <div
+                data-testid="nav-mode"
+                data-mode={navMode}
+                className="shrink-0 border-b border-[#1B2335] px-3 py-3"
+            >
+                {collapsed ? (
+                    <button
+                        type="button"
+                        onClick={toggleMode}
+                        data-testid="nav-mode-toggle-compact"
+                        title={`Vista: ${NAV_MODES[navMode].label} — clic per ${academic ? "Pipeline" : "Domini"}`}
+                        aria-label={`Passa alla vista ${academic ? "Pipeline" : "Domini"}`}
+                        className="w-full flex items-center justify-center py-1.5 text-slate-400 hover:text-[#00E5C0] transition-colors"
+                    >
+                        {academic ? <GraduationCap size={16} strokeWidth={1.6} /> : <Workflow size={16} strokeWidth={1.6} />}
+                    </button>
+                ) : (
+                    <>
+                        <div className="flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setNavMode("pipeline")}
+                                data-testid="nav-mode-pipeline"
+                                className={[
+                                    "flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] transition-colors",
+                                    academic ? "text-slate-600 hover:text-slate-300" : "text-[#00E5C0]",
+                                ].join(" ")}
+                            >
+                                <Workflow size={12} strokeWidth={1.6} />
+                                Pipeline
+                            </button>
+                            <Switch
+                                checked={academic}
+                                onCheckedChange={(checked) => setNavMode(checked ? "academic" : "pipeline")}
+                                data-testid="nav-mode-switch"
+                                aria-label="Vista accademica per domini"
+                                className="focus-visible:ring-offset-[#0A0F1C] data-[state=unchecked]:bg-[#2A3550] data-[state=checked]:bg-[#00E5C0]"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setNavMode("academic")}
+                                data-testid="nav-mode-academic"
+                                className={[
+                                    "flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] transition-colors",
+                                    academic ? "text-[#00E5C0]" : "text-slate-600 hover:text-slate-300",
+                                ].join(" ")}
+                            >
+                                Domini
+                                <GraduationCap size={12} strokeWidth={1.6} />
+                            </button>
+                        </div>
+                        <div className="mt-1.5 text-[9px] font-mono text-slate-600 truncate">
+                            {NAV_MODES[navMode].hint}
+                        </div>
+                    </>
+                )}
+            </div>
+
             {/* Navigation */}
             <nav
                 className="flex-1 overflow-y-auto py-4 px-3 space-y-6"
                 aria-label="Primary"
+                data-testid={`nav-sections-${navMode}`}
             >
-                {NAV_SECTIONS.map((section) => (
-                    <div key={section.title}>
+                {sections.map((section) => (
+                    <div key={section.key} data-testid={`nav-section-${section.key}`}>
                         {!collapsed && (
-                            <div className="px-2 mb-2 text-[9px] font-mono uppercase tracking-[0.3em] text-slate-600">
-                                {section.title}
+                            <div className="px-2 mb-2">
+                                <div className="text-[9px] font-mono uppercase tracking-[0.3em] text-slate-600">
+                                    {section.title}
+                                </div>
+                                {section.caption && (
+                                    <div className="mt-0.5 text-[9px] font-mono text-slate-700 truncate">
+                                        {section.caption}
+                                    </div>
+                                )}
                             </div>
                         )}
                         <div className="space-y-0.5">

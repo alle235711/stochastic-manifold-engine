@@ -3,15 +3,16 @@ execution/PaperBroker.py
 ================================================================================
 Simulated paper-trading engine.
 
-In the "Setup Ibrido" the real execution happens manually on an external Italian
-broker (Fineco / Directa); this engine mirrors those decisions in a simulated
-portfolio so the user can rehearse and track P&L against the LIVE price coming
-from the WebSocket feed (services/market_data.IBKRPaperStream).
+In the "Setup Ibrido" the real execution happens manually on an external
+Italian broker (Fineco / Directa); this engine mirrors those decisions in a
+simulated portfolio so the user can rehearse and track P&L against the LIVE
+price coming from the WebSocket feed (services/market_data.IBKRPaperStream).
 
 Responsibilities:
     • Accept orders (buy / sell, market / limit / stop).
     • Maintain a persistent portfolio (cash + signed positions) in SQLite.
-    • Compute realised P&L on fills (avg-cost accounting, supports flips/shorts).
+    • Compute realised P&L on fills (avg-cost accounting, supports
+      flips/shorts).
     • Compute unrealised P&L + equity using an injected live-price map.
 
 The store is a tiny SQLite database so the simulation survives restarts. All
@@ -29,56 +30,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from execution.accounting import apply_fill as _apply_fill
+
 INITIAL_CASH = 50_000.0
 CURRENCY = "EUR"
 
-_DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "paper_broker.db"
+_DEFAULT_DB = (Path(__file__).resolve().parent.parent / "data"
+               / "paper_broker.db")
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _apply_fill(qty: float, avg: float, delta: float, price: float):
-    """
-    Avg-cost position update for a signed fill.
-
-    Args:
-        qty   current signed position (>0 long, <0 short)
-        avg   current average entry price
-        delta signed fill quantity (+buy, −sell)
-        price fill price
-    Returns:
-        (new_qty, new_avg, realized_pnl)
-    """
-    new_qty = qty + delta
-    realized = 0.0
-
-    opening_or_increasing = qty == 0 or (qty > 0) == (delta > 0)
-    if opening_or_increasing:
-        denom = abs(qty) + abs(delta)
-        new_avg = (abs(qty) * avg + abs(delta) * price) / denom if denom else 0.0
-    else:
-        # Reducing, closing, or flipping the position.
-        closing = min(abs(delta), abs(qty))
-        direction = 1.0 if qty > 0 else -1.0
-        realized = (price - avg) * closing * direction
-        if abs(delta) <= abs(qty):
-            new_avg = avg  # partial/full close keeps the entry basis
-        else:
-            new_avg = price  # flipped through zero → new basis at fill
-
-    if abs(new_qty) < 1e-12:
-        new_qty = 0.0
-        new_avg = 0.0
-    return new_qty, new_avg, realized
-
-
 class PaperBroker:
     """SQLite-backed simulated broker with live-price P&L."""
 
-    def __init__(self, db_path: Optional[str] = None, initial_cash: float = INITIAL_CASH):
-        self.db_path = str(db_path or os.environ.get("PAPER_BROKER_DB", _DEFAULT_DB))
+    def __init__(self, db_path: Optional[str] = None,
+                 initial_cash: float = INITIAL_CASH):
+        self.db_path = str(db_path or os.environ.get("PAPER_BROKER_DB",
+                                                     _DEFAULT_DB))
         self.initial_cash = initial_cash
         self._lock = threading.Lock()
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +93,8 @@ class PaperBroker:
             cur.execute("SELECT COUNT(*) AS n FROM account")
             if cur.fetchone()["n"] == 0:
                 cur.execute(
-                    "INSERT INTO account (id, cash, initial_cash, currency, realized_pnl) "
+                    "INSERT INTO account "
+                    "(id, cash, initial_cash, currency, realized_pnl) "
                     "VALUES (1, ?, ?, ?, 0)",
                     (self.initial_cash, self.initial_cash, CURRENCY),
                 )
@@ -130,11 +102,13 @@ class PaperBroker:
 
     # ---- reads -----------------------------------------------------------
     def _account_row(self) -> sqlite3.Row:
-        return self._conn.execute("SELECT * FROM account WHERE id = 1").fetchone()
+        return self._conn.execute(
+            "SELECT * FROM account WHERE id = 1").fetchone()
 
     def list_positions(self) -> List[dict]:
         rows = self._conn.execute(
-            "SELECT ticker, qty, avg_price, updated_at FROM positions WHERE ABS(qty) > 1e-9 "
+            "SELECT ticker, qty, avg_price, updated_at FROM positions "
+            "WHERE ABS(qty) > 1e-9 "
             "ORDER BY updated_at DESC"
         ).fetchall()
         return [dict(r) for r in rows]
@@ -180,34 +154,43 @@ class PaperBroker:
             acct = self._account_row()
             cash = float(acct["cash"])
 
-            # Cash guard only applies to net cash outflow (buys / increasing long).
+            # Cash guard only applies to net cash outflow (buys / increasing
+            # long).
             if cost > 0 and cost > cash + 1e-6:
                 return {
                     "ok": False,
-                    "message": f"Liquidità simulata insufficiente (serve {cost:,.2f}, disponibile {cash:,.2f})",
+                    "message": (f"Liquidità simulata insufficiente (serve "
+                                f"{cost:,.2f}, disponibile {cash:,.2f})"),
                 }
 
             pos = self._conn.execute(
-                "SELECT qty, avg_price FROM positions WHERE ticker = ?", (ticker,)
+                "SELECT qty, avg_price FROM positions WHERE ticker = ?",
+                (ticker,)
             ).fetchone()
             cur_qty = float(pos["qty"]) if pos else 0.0
             cur_avg = float(pos["avg_price"]) if pos else 0.0
 
-            new_qty, new_avg, realized = _apply_fill(cur_qty, cur_avg, delta, fill_price)
+            new_qty, new_avg, realized = _apply_fill(cur_qty, cur_avg, delta,
+                                                     fill_price)
 
             new_cash = cash - cost
             self._conn.execute(
-                "UPDATE account SET cash = ?, realized_pnl = realized_pnl + ? WHERE id = 1",
+                "UPDATE account SET cash = ?, "
+                "realized_pnl = realized_pnl + ? WHERE id = 1",
                 (new_cash, realized),
             )
 
             if abs(new_qty) < 1e-9:
-                self._conn.execute("DELETE FROM positions WHERE ticker = ?", (ticker,))
+                self._conn.execute("DELETE FROM positions WHERE ticker = ?",
+                                   (ticker,))
             else:
                 self._conn.execute(
-                    "INSERT INTO positions (ticker, qty, avg_price, updated_at) VALUES (?, ?, ?, ?) "
+                    "INSERT INTO positions "
+                    "(ticker, qty, avg_price, updated_at) "
+                    "VALUES (?, ?, ?, ?) "
                     "ON CONFLICT(ticker) DO UPDATE SET qty = excluded.qty, "
-                    "avg_price = excluded.avg_price, updated_at = excluded.updated_at",
+                    "avg_price = excluded.avg_price, "
+                    "updated_at = excluded.updated_at",
                     (ticker, new_qty, new_avg, _now()),
                 )
 
@@ -222,18 +205,22 @@ class PaperBroker:
                 "order_type": order_type,
                 "status": "filled",
                 "realized_pnl": round(realized, 6),
-                "note": None if reference_price is None else f"ref={reference_price:.4f}",
+                "note": (None if reference_price is None
+                         else f"ref={reference_price:.4f}"),
             }
             self._conn.execute(
-                "INSERT INTO orders (id, ts, ticker, side, qty, price, order_type, status, realized_pnl, note) "
-                "VALUES (:id, :ts, :ticker, :side, :qty, :price, :order_type, :status, :realized_pnl, :note)",
+                "INSERT INTO orders (id, ts, ticker, side, qty, price, "
+                "order_type, status, realized_pnl, note) "
+                "VALUES (:id, :ts, :ticker, :side, :qty, :price, "
+                ":order_type, :status, :realized_pnl, :note)",
                 order,
             )
             self._conn.commit()
 
         return {
             "ok": True,
-            "message": f"PAPER {side.upper()} {ticker} × {qty:g} @ {fill_price:.4f}",
+            "message": (f"PAPER {side.upper()} {ticker} × {qty:g} "
+                        f"@ {fill_price:.4f}"),
             "order": order,
         }
 
@@ -270,7 +257,9 @@ class PaperBroker:
                     "last_price": round(last, 6),
                     "market_value": round(value, 2),
                     "unrealized_pnl": round(unreal, 2),
-                    "unrealized_pct": round((unreal / cost_basis * 100.0) if cost_basis else 0.0, 3),
+                    "unrealized_pct": round(
+                        (unreal / cost_basis * 100.0) if cost_basis else 0.0,
+                        3),
                     "updated_at": p["updated_at"],
                 }
             )
@@ -304,7 +293,8 @@ class PaperBroker:
             self._conn.execute("DELETE FROM positions")
             self._conn.execute("DELETE FROM orders")
             self._conn.execute(
-                "UPDATE account SET cash = ?, initial_cash = ?, realized_pnl = 0 WHERE id = 1",
+                "UPDATE account SET cash = ?, initial_cash = ?, "
+                "realized_pnl = 0 WHERE id = 1",
                 (self.initial_cash, self.initial_cash),
             )
             self._conn.commit()

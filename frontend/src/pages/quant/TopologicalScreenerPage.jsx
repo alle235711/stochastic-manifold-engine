@@ -16,7 +16,7 @@
  * or order logic.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Activity,
     Atom,
@@ -729,8 +729,11 @@ export default function TopologicalScreenerPage() {
         }
     }, [basket, lookbackDays, topK, selected]);
 
+    // Mount-only fetch (later runs come from the Run button): the ref holds the
+    // first render's load, so editing the basket or selecting a row never refetches.
+    const initialLoad = useRef(load);
     useEffect(() => {
-        load();
+        initialLoad.current();
     }, []);
 
     useEffect(() => {

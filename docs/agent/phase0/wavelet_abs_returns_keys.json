@@ -1,0 +1,648 @@
+{
+ "model": "wavelet_abs_returns",
+ "as_of": "2026-09-25",
+ "ticker": "SPY",
+ "n": 504,
+ "params": {
+  "series_mode": "abs_returns"
+ },
+ "keys": [
+  {
+   "path": "status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "series_mode",
+   "type": "str",
+   "shape": [],
+   "example": "abs_returns"
+  },
+  {
+   "path": "scales",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    1.93603,
+    2.11125,
+    2.30234
+   ]
+  },
+  {
+   "path": "periods",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    2.0,
+    2.18102,
+    2.37841
+   ]
+  },
+  {
+   "path": "power",
+   "type": "list[float]",
+   "shape": [
+    53,
+    504
+   ],
+   "example": [
+    0.0149547,
+    0.019426,
+    0.0255659
+   ]
+  },
+  {
+   "path": "coi_period",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.0,
+    0.730472,
+    1.46094
+   ]
+  },
+  {
+   "path": "valid_range",
+   "type": "list[int]",
+   "shape": [
+    53,
+    2
+   ],
+   "example": [
+    3,
+    500,
+    3
+   ]
+  },
+  {
+   "path": "threshold95",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    0.986084,
+    1.48797,
+    1.79719
+   ]
+  },
+  {
+   "path": "threshold99",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    1.51585,
+    2.28737,
+    2.76273
+   ]
+  },
+  {
+   "path": "global_spectrum",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "dof",
+    "power",
+    "threshold95",
+    "threshold99"
+   ]
+  },
+  {
+   "path": "global_spectrum.power",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    0.303355,
+    0.476593,
+    0.610697
+   ]
+  },
+  {
+   "path": "global_spectrum.dof",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    221.757,
+    203.354,
+    185.729
+   ]
+  },
+  {
+   "path": "global_spectrum.threshold95",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    0.382212,
+    0.580399,
+    0.705856
+   ]
+  },
+  {
+   "path": "global_spectrum.threshold99",
+   "type": "list[float]",
+   "shape": [
+    53
+   ],
+   "example": [
+    0.406218,
+    0.618416,
+    0.754166
+   ]
+  },
+  {
+   "path": "band_variance",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "2-8",
+    "32-128",
+    "8-32"
+   ]
+  },
+  {
+   "path": "band_variance.2-8",
+   "type": "dict",
+   "shape": [
+    6
+   ],
+   "example": [
+    "dof",
+    "n_scales",
+    "scales_index",
+    "series",
+    "threshold95",
+    "threshold99"
+   ]
+  },
+  {
+   "path": "band_variance.2-8.scales_index",
+   "type": "list[int]",
+   "shape": [
+    17
+   ],
+   "example": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "path": "band_variance.2-8.series",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    7.72117e-06,
+    7.42514e-06,
+    7.09522e-06
+   ]
+  },
+  {
+   "path": "band_variance.2-8.dof",
+   "type": "float",
+   "shape": [],
+   "example": 6.73685
+  },
+  {
+   "path": "band_variance.2-8.threshold95",
+   "type": "float",
+   "shape": [],
+   "example": 7.52503e-05
+  },
+  {
+   "path": "band_variance.2-8.threshold99",
+   "type": "float",
+   "shape": [],
+   "example": 9.92296e-05
+  },
+  {
+   "path": "band_variance.2-8.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 17
+  },
+  {
+   "path": "band_variance.8-32",
+   "type": "dict",
+   "shape": [
+    6
+   ],
+   "example": [
+    "dof",
+    "n_scales",
+    "scales_index",
+    "series",
+    "threshold95",
+    "threshold99"
+   ]
+  },
+  {
+   "path": "band_variance.8-32.scales_index",
+   "type": "list[int]",
+   "shape": [
+    17
+   ],
+   "example": [
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "band_variance.8-32.series",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    4.44604e-06,
+    4.03396e-06,
+    3.69489e-06
+   ]
+  },
+  {
+   "path": "band_variance.8-32.dof",
+   "type": "float",
+   "shape": [],
+   "example": 6.73685
+  },
+  {
+   "path": "band_variance.8-32.threshold95",
+   "type": "float",
+   "shape": [],
+   "example": 3.68321e-05
+  },
+  {
+   "path": "band_variance.8-32.threshold99",
+   "type": "float",
+   "shape": [],
+   "example": 4.8569e-05
+  },
+  {
+   "path": "band_variance.8-32.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 17
+  },
+  {
+   "path": "band_variance.32-128",
+   "type": "dict",
+   "shape": [
+    6
+   ],
+   "example": [
+    "dof",
+    "n_scales",
+    "scales_index",
+    "series",
+    "threshold95",
+    "threshold99"
+   ]
+  },
+  {
+   "path": "band_variance.32-128.scales_index",
+   "type": "list[int]",
+   "shape": [
+    17
+   ],
+   "example": [
+    32,
+    33,
+    34
+   ]
+  },
+  {
+   "path": "band_variance.32-128.series",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1.48543e-05,
+    1.44753e-05,
+    1.41048e-05
+   ]
+  },
+  {
+   "path": "band_variance.32-128.dof",
+   "type": "float",
+   "shape": [],
+   "example": 6.73685
+  },
+  {
+   "path": "band_variance.32-128.threshold95",
+   "type": "float",
+   "shape": [],
+   "example": 1.02699e-05
+  },
+  {
+   "path": "band_variance.32-128.threshold99",
+   "type": "float",
+   "shape": [],
+   "example": 1.35426e-05
+  },
+  {
+   "path": "band_variance.32-128.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 17
+  },
+  {
+   "path": "local_slope",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1.75849,
+    2.00179,
+    2.20356
+   ]
+  },
+  {
+   "path": "shock_index",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "band_2_8_zscore",
+    "intensity",
+    "significant_fraction"
+   ]
+  },
+  {
+   "path": "shock_index.significant_fraction",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "path": "shock_index.intensity",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "path": "shock_index.band_2_8_zscore",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    -0.550852,
+    -0.571533,
+    -0.594583
+   ]
+  },
+  {
+   "path": "ridges",
+   "type": "list[dict]",
+   "shape": [
+    1
+   ],
+   "example": null
+  },
+  {
+   "path": "ridges[0]",
+   "type": "dict",
+   "shape": [
+    7
+   ],
+   "example": [
+    "frac_significant95",
+    "n_points",
+    "period_grid",
+    "period_phase",
+    "scale_index",
+    "sig95",
+    "sig99"
+   ]
+  },
+  {
+   "path": "ridges[0].scale_index",
+   "type": "list[int]",
+   "shape": [
+    504
+   ],
+   "example": [
+    1,
+    4,
+    5
+   ]
+  },
+  {
+   "path": "ridges[0].period_grid",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    2.18102,
+    2.82843,
+    3.08442
+   ]
+  },
+  {
+   "path": "ridges[0].period_phase",
+   "type": "list[float]",
+   "shape": [
+    504
+   ],
+   "example": [
+    4.62259,
+    4.96175,
+    5.29123
+   ]
+  },
+  {
+   "path": "ridges[0].sig95",
+   "type": "list[bool]",
+   "shape": [
+    504
+   ],
+   "example": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "path": "ridges[0].sig99",
+   "type": "list[bool]",
+   "shape": [
+    504
+   ],
+   "example": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "path": "ridges[0].frac_significant95",
+   "type": "float",
+   "shape": [],
+   "example": 0.136546
+  },
+  {
+   "path": "ridges[0].n_points",
+   "type": "int",
+   "shape": [],
+   "example": 498
+  },
+  {
+   "path": "diagnostics",
+   "type": "dict",
+   "shape": [
+    13
+   ],
+   "example": [
+    "C_delta",
+    "C_delta_TC_reference",
+    "C_energy",
+    "J",
+    "N",
+    "N_pad",
+    "alpha",
+    "n_valid_per_scale"
+   ]
+  },
+  {
+   "path": "diagnostics.N",
+   "type": "int",
+   "shape": [],
+   "example": 504
+  },
+  {
+   "path": "diagnostics.N_pad",
+   "type": "int",
+   "shape": [],
+   "example": 1024
+  },
+  {
+   "path": "diagnostics.J",
+   "type": "int",
+   "shape": [],
+   "example": 53
+  },
+  {
+   "path": "diagnostics.s0",
+   "type": "float",
+   "shape": [],
+   "example": 1.93603
+  },
+  {
+   "path": "diagnostics.s_max",
+   "type": "float",
+   "shape": [],
+   "example": 175.229
+  },
+  {
+   "path": "diagnostics.C_delta",
+   "type": "float",
+   "shape": [],
+   "example": 0.778433
+  },
+  {
+   "path": "diagnostics.C_energy",
+   "type": "float",
+   "shape": [],
+   "example": 0.766356
+  },
+  {
+   "path": "diagnostics.C_delta_TC_reference",
+   "type": "float",
+   "shape": [],
+   "example": 0.776
+  },
+  {
+   "path": "diagnostics.alpha",
+   "type": "float",
+   "shape": [],
+   "example": 0.262297
+  },
+  {
+   "path": "diagnostics.variance_captured_window",
+   "type": "float",
+   "shape": [],
+   "example": 0.908174
+  },
+  {
+   "path": "diagnostics.variance_captured_extended",
+   "type": "float",
+   "shape": [],
+   "example": 0.915465
+  },
+  {
+   "path": "diagnostics.reconstruction_error",
+   "type": "float",
+   "shape": [],
+   "example": 0.243411
+  },
+  {
+   "path": "diagnostics.n_valid_per_scale",
+   "type": "list[int]",
+   "shape": [
+    53
+   ],
+   "example": [
+    498,
+    498,
+    496
+   ]
+  },
+  {
+   "path": "caveats",
+   "type": "list[str]",
+   "shape": [
+    3
+   ],
+   "example": [
+    "Significance is POINTWISE: ~5% (95%) / ~1% (99%) of valid cells exceed the thres",
+    "The null is a Gaussian AR(1) process; it ignores volatility clustering, so 'sign",
+    "Ridge significance is pointwise (exact AR(1) background) and NOT corrected for s"
+   ]
+  },
+  {
+   "path": "warnings",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  }
+ ]
+}

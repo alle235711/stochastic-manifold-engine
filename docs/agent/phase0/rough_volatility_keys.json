@@ -1,0 +1,1588 @@
+{
+ "model": "rough_volatility",
+ "as_of": "2026-09-25",
+ "ticker": "SPY",
+ "lookback_days": 1260,
+ "params": {
+  "window": 252
+ },
+ "keys": [
+  {
+   "path": "status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "reason",
+   "type": "NoneType",
+   "shape": [],
+   "example": null
+  },
+  {
+   "path": "params",
+   "type": "dict",
+   "shape": [
+    9
+   ],
+   "example": [
+    "m",
+    "mode",
+    "noise",
+    "nsteps_intraday",
+    "proxy",
+    "standardize_returns",
+    "window",
+    "z_in"
+   ]
+  },
+  {
+   "path": "params.proxy",
+   "type": "str",
+   "shape": [],
+   "example": "parkinson"
+  },
+  {
+   "path": "params.nsteps_intraday",
+   "type": "int",
+   "shape": [],
+   "example": 390
+  },
+  {
+   "path": "params.noise",
+   "type": "str",
+   "shape": [],
+   "example": "theoretical"
+  },
+  {
+   "path": "params.window",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "params.mode",
+   "type": "str",
+   "shape": [],
+   "example": "trailing"
+  },
+  {
+   "path": "params.standardize_returns",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "params.z_in",
+   "type": "float",
+   "shape": [],
+   "example": 2.0
+  },
+  {
+   "path": "params.m",
+   "type": "int",
+   "shape": [],
+   "example": 10
+  },
+  {
+   "path": "params.z_out",
+   "type": "float",
+   "shape": [],
+   "example": 1.0
+  },
+  {
+   "path": "n_days",
+   "type": "int",
+   "shape": [],
+   "example": 1260
+  },
+  {
+   "path": "H_ret",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "centered",
+    "global",
+    "noise",
+    "standardized",
+    "trailing"
+   ]
+  },
+  {
+   "path": "H_ret.global",
+   "type": "dict",
+   "shape": [
+    14
+   ],
+   "example": [
+    "A",
+    "H",
+    "at_boundary",
+    "diagnostics",
+    "identifiable",
+    "n_cells",
+    "n_scales",
+    "noise"
+   ]
+  },
+  {
+   "path": "H_ret.global.H",
+   "type": "float",
+   "shape": [],
+   "example": 0.485146
+  },
+  {
+   "path": "H_ret.global.se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0198459
+  },
+  {
+   "path": "H_ret.global.A",
+   "type": "float",
+   "shape": [],
+   "example": 0.000118472
+  },
+  {
+   "path": "H_ret.global.sigma_eps",
+   "type": "float",
+   "shape": [],
+   "example": 0.0
+  },
+  {
+   "path": "H_ret.global.snr",
+   "type": "NoneType",
+   "shape": [],
+   "example": null
+  },
+  {
+   "path": "H_ret.global.identifiable",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "H_ret.global.at_boundary",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "H_ret.global.noise",
+   "type": "str",
+   "shape": [],
+   "example": "none"
+  },
+  {
+   "path": "H_ret.global.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 51
+  },
+  {
+   "path": "H_ret.global.scale_range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    1.93603,
+    147.35
+   ]
+  },
+  {
+   "path": "H_ret.global.n_cells",
+   "type": "int",
+   "shape": [],
+   "example": 59199
+  },
+  {
+   "path": "H_ret.global.profile_min",
+   "type": "float",
+   "shape": [],
+   "example": 29.1946
+  },
+  {
+   "path": "H_ret.global.status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "H_ret.global.diagnostics",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "H_package_local_slope_median",
+    "H_simple_log2_regression"
+   ]
+  },
+  {
+   "path": "H_ret.global.diagnostics.H_simple_log2_regression",
+   "type": "float",
+   "shape": [],
+   "example": 0.473475
+  },
+  {
+   "path": "H_ret.global.diagnostics.H_package_local_slope_median",
+   "type": "float",
+   "shape": [],
+   "example": 0.559409
+  },
+  {
+   "path": "H_ret.trailing",
+   "type": "dict",
+   "shape": [
+    6
+   ],
+   "example": [
+    "H",
+    "mode",
+    "noise",
+    "scales",
+    "se",
+    "window"
+   ]
+  },
+  {
+   "path": "H_ret.trailing.H",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.541118,
+    0.540185,
+    0.539779
+   ]
+  },
+  {
+   "path": "H_ret.trailing.se",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.0551149,
+    0.0551278,
+    0.0551342
+   ]
+  },
+  {
+   "path": "H_ret.trailing.window",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "H_ret.trailing.mode",
+   "type": "str",
+   "shape": [],
+   "example": "trailing"
+  },
+  {
+   "path": "H_ret.trailing.noise",
+   "type": "str",
+   "shape": [],
+   "example": "none"
+  },
+  {
+   "path": "H_ret.trailing.scales",
+   "type": "list[float]",
+   "shape": [
+    41
+   ],
+   "example": [
+    1.93603,
+    2.11125,
+    2.30234
+   ]
+  },
+  {
+   "path": "H_ret.centered",
+   "type": "NoneType",
+   "shape": [],
+   "example": null
+  },
+  {
+   "path": "H_ret.standardized",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "H_ret.noise",
+   "type": "str",
+   "shape": [],
+   "example": "none"
+  },
+  {
+   "path": "H_vol",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "centered",
+    "global",
+    "proxy",
+    "trailing"
+   ]
+  },
+  {
+   "path": "H_vol.global",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "free",
+    "none",
+    "theoretical"
+   ]
+  },
+  {
+   "path": "H_vol.global.theoretical",
+   "type": "dict",
+   "shape": [
+    14
+   ],
+   "example": [
+    "A",
+    "H",
+    "at_boundary",
+    "diagnostics",
+    "identifiable",
+    "n_cells",
+    "n_scales",
+    "noise"
+   ]
+  },
+  {
+   "path": "H_vol.global.theoretical.H",
+   "type": "float",
+   "shape": [],
+   "example": 0.223052
+  },
+  {
+   "path": "H_vol.global.theoretical.se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0278965
+  },
+  {
+   "path": "H_vol.global.theoretical.A",
+   "type": "float",
+   "shape": [],
+   "example": 0.0782658
+  },
+  {
+   "path": "H_vol.global.theoretical.sigma_eps",
+   "type": "float",
+   "shape": [],
+   "example": 0.296577
+  },
+  {
+   "path": "H_vol.global.theoretical.snr",
+   "type": "float",
+   "shape": [],
+   "example": 0.943297
+  },
+  {
+   "path": "H_vol.global.theoretical.identifiable",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "H_vol.global.theoretical.at_boundary",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "H_vol.global.theoretical.noise",
+   "type": "str",
+   "shape": [],
+   "example": "theoretical"
+  },
+  {
+   "path": "H_vol.global.theoretical.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 51
+  },
+  {
+   "path": "H_vol.global.theoretical.scale_range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    1.93603,
+    147.35
+   ]
+  },
+  {
+   "path": "H_vol.global.theoretical.n_cells",
+   "type": "int",
+   "shape": [],
+   "example": 59199
+  },
+  {
+   "path": "H_vol.global.theoretical.profile_min",
+   "type": "float",
+   "shape": [],
+   "example": 61.1441
+  },
+  {
+   "path": "H_vol.global.theoretical.status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "H_vol.global.theoretical.diagnostics",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "H_package_local_slope_median",
+    "H_simple_log2_regression"
+   ]
+  },
+  {
+   "path": "H_vol.global.theoretical.diagnostics.H_simple_log2_regression",
+   "type": "float",
+   "shape": [],
+   "example": -0.0435479
+  },
+  {
+   "path": "H_vol.global.theoretical.diagnostics.H_package_local_slope_median",
+   "type": "float",
+   "shape": [],
+   "example": -0.0275367
+  },
+  {
+   "path": "H_vol.global.free",
+   "type": "dict",
+   "shape": [
+    14
+   ],
+   "example": [
+    "A",
+    "H",
+    "at_boundary",
+    "diagnostics",
+    "identifiable",
+    "n_cells",
+    "n_scales",
+    "noise"
+   ]
+  },
+  {
+   "path": "H_vol.global.free.H",
+   "type": "float",
+   "shape": [],
+   "example": 0.169073
+  },
+  {
+   "path": "H_vol.global.free.se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0290369
+  },
+  {
+   "path": "H_vol.global.free.A",
+   "type": "float",
+   "shape": [],
+   "example": 0.118565
+  },
+  {
+   "path": "H_vol.global.free.sigma_eps",
+   "type": "float",
+   "shape": [],
+   "example": 0.26
+  },
+  {
+   "path": "H_vol.global.free.snr",
+   "type": "float",
+   "shape": [],
+   "example": 1.32436
+  },
+  {
+   "path": "H_vol.global.free.identifiable",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "H_vol.global.free.at_boundary",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "H_vol.global.free.noise",
+   "type": "str",
+   "shape": [],
+   "example": "free"
+  },
+  {
+   "path": "H_vol.global.free.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 51
+  },
+  {
+   "path": "H_vol.global.free.scale_range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    1.93603,
+    147.35
+   ]
+  },
+  {
+   "path": "H_vol.global.free.n_cells",
+   "type": "int",
+   "shape": [],
+   "example": 59199
+  },
+  {
+   "path": "H_vol.global.free.profile_min",
+   "type": "float",
+   "shape": [],
+   "example": 58.9222
+  },
+  {
+   "path": "H_vol.global.free.status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "H_vol.global.free.diagnostics",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "H_package_local_slope_median",
+    "H_simple_log2_regression"
+   ]
+  },
+  {
+   "path": "H_vol.global.free.diagnostics.H_simple_log2_regression",
+   "type": "float",
+   "shape": [],
+   "example": -0.0435479
+  },
+  {
+   "path": "H_vol.global.free.diagnostics.H_package_local_slope_median",
+   "type": "float",
+   "shape": [],
+   "example": -0.0275367
+  },
+  {
+   "path": "H_vol.global.none",
+   "type": "dict",
+   "shape": [
+    14
+   ],
+   "example": [
+    "A",
+    "H",
+    "at_boundary",
+    "diagnostics",
+    "identifiable",
+    "n_cells",
+    "n_scales",
+    "noise"
+   ]
+  },
+  {
+   "path": "H_vol.global.none.H",
+   "type": "float",
+   "shape": [],
+   "example": 0.0960137
+  },
+  {
+   "path": "H_vol.global.none.se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0113798
+  },
+  {
+   "path": "H_vol.global.none.A",
+   "type": "float",
+   "shape": [],
+   "example": 0.250012
+  },
+  {
+   "path": "H_vol.global.none.sigma_eps",
+   "type": "float",
+   "shape": [],
+   "example": 0.0
+  },
+  {
+   "path": "H_vol.global.none.snr",
+   "type": "NoneType",
+   "shape": [],
+   "example": null
+  },
+  {
+   "path": "H_vol.global.none.identifiable",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "H_vol.global.none.at_boundary",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "H_vol.global.none.noise",
+   "type": "str",
+   "shape": [],
+   "example": "none"
+  },
+  {
+   "path": "H_vol.global.none.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 51
+  },
+  {
+   "path": "H_vol.global.none.scale_range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    1.93603,
+    147.35
+   ]
+  },
+  {
+   "path": "H_vol.global.none.n_cells",
+   "type": "int",
+   "shape": [],
+   "example": 59199
+  },
+  {
+   "path": "H_vol.global.none.profile_min",
+   "type": "float",
+   "shape": [],
+   "example": 62.2287
+  },
+  {
+   "path": "H_vol.global.none.status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "H_vol.global.none.diagnostics",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "H_package_local_slope_median",
+    "H_simple_log2_regression"
+   ]
+  },
+  {
+   "path": "H_vol.global.none.diagnostics.H_simple_log2_regression",
+   "type": "float",
+   "shape": [],
+   "example": -0.0435479
+  },
+  {
+   "path": "H_vol.global.none.diagnostics.H_package_local_slope_median",
+   "type": "float",
+   "shape": [],
+   "example": -0.0275367
+  },
+  {
+   "path": "H_vol.trailing",
+   "type": "dict",
+   "shape": [
+    8
+   ],
+   "example": [
+    "H",
+    "identifiable",
+    "mode",
+    "noise",
+    "scales",
+    "se",
+    "snr",
+    "window"
+   ]
+  },
+  {
+   "path": "H_vol.trailing.H",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.319326,
+    0.31566,
+    0.316874
+   ]
+  },
+  {
+   "path": "H_vol.trailing.se",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.122311,
+    0.122846,
+    0.123379
+   ]
+  },
+  {
+   "path": "H_vol.trailing.window",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "H_vol.trailing.mode",
+   "type": "str",
+   "shape": [],
+   "example": "trailing"
+  },
+  {
+   "path": "H_vol.trailing.noise",
+   "type": "str",
+   "shape": [],
+   "example": "theoretical"
+  },
+  {
+   "path": "H_vol.trailing.scales",
+   "type": "list[float]",
+   "shape": [
+    41
+   ],
+   "example": [
+    1.93603,
+    2.11125,
+    2.30234
+   ]
+  },
+  {
+   "path": "H_vol.trailing.identifiable",
+   "type": "list[bool]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "path": "H_vol.trailing.snr",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.768527,
+    0.771789,
+    0.767019
+   ]
+  },
+  {
+   "path": "H_vol.centered",
+   "type": "NoneType",
+   "shape": [],
+   "example": null
+  },
+  {
+   "path": "H_vol.proxy",
+   "type": "str",
+   "shape": [],
+   "example": "parkinson"
+  },
+  {
+   "path": "regimes",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "H_ret",
+    "H_vol",
+    "calibration",
+    "thresholds"
+   ]
+  },
+  {
+   "path": "regimes.thresholds",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "m",
+    "z_in",
+    "z_out"
+   ]
+  },
+  {
+   "path": "regimes.thresholds.z_in",
+   "type": "float",
+   "shape": [],
+   "example": 2.0
+  },
+  {
+   "path": "regimes.thresholds.m",
+   "type": "int",
+   "shape": [],
+   "example": 10
+  },
+  {
+   "path": "regimes.thresholds.z_out",
+   "type": "float",
+   "shape": [],
+   "example": 1.0
+  },
+  {
+   "path": "regimes.calibration",
+   "type": "dict",
+   "shape": [
+    14
+   ],
+   "example": [
+    "arl0_days",
+    "m",
+    "mdd",
+    "median_se",
+    "monitored_days",
+    "n_alarms",
+    "n_series",
+    "null"
+   ]
+  },
+  {
+   "path": "regimes.calibration.seed",
+   "type": "int",
+   "shape": [],
+   "example": 20260928
+  },
+  {
+   "path": "regimes.calibration.n_series",
+   "type": "int",
+   "shape": [],
+   "example": 20
+  },
+  {
+   "path": "regimes.calibration.series_len",
+   "type": "int",
+   "shape": [],
+   "example": 2520
+  },
+  {
+   "path": "regimes.calibration.window",
+   "type": "int",
+   "shape": [],
+   "example": 126
+  },
+  {
+   "path": "regimes.calibration.null",
+   "type": "str",
+   "shape": [],
+   "example": "fGn H=0.5, H_ret trailing, noise=none"
+  },
+  {
+   "path": "regimes.calibration.target_arl0",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "regimes.calibration.z_in",
+   "type": "float",
+   "shape": [],
+   "example": 2.0
+  },
+  {
+   "path": "regimes.calibration.m",
+   "type": "int",
+   "shape": [],
+   "example": 10
+  },
+  {
+   "path": "regimes.calibration.z_out",
+   "type": "float",
+   "shape": [],
+   "example": 1.0
+  },
+  {
+   "path": "regimes.calibration.arl0_days",
+   "type": "float",
+   "shape": [],
+   "example": 692.0
+  },
+  {
+   "path": "regimes.calibration.n_alarms",
+   "type": "int",
+   "shape": [],
+   "example": 63
+  },
+  {
+   "path": "regimes.calibration.monitored_days",
+   "type": "int",
+   "shape": [],
+   "example": 43595
+  },
+  {
+   "path": "regimes.calibration.median_se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0923
+  },
+  {
+   "path": "regimes.calibration.mdd",
+   "type": "float",
+   "shape": [],
+   "example": 0.185
+  },
+  {
+   "path": "regimes.H_ret",
+   "type": "dict",
+   "shape": [
+    6
+   ],
+   "example": [
+    "alarms",
+    "h_ref",
+    "open_regime",
+    "segments",
+    "state",
+    "z"
+   ]
+  },
+  {
+   "path": "regimes.H_ret.h_ref",
+   "type": "float",
+   "shape": [],
+   "example": 0.5
+  },
+  {
+   "path": "regimes.H_ret.z",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.746046,
+    0.728939,
+    0.721494
+   ]
+  },
+  {
+   "path": "regimes.H_ret.state",
+   "type": "list[int]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "path": "regimes.H_ret.alarms",
+   "type": "list[int]",
+   "shape": [
+    1
+   ],
+   "example": [
+    1114
+   ]
+  },
+  {
+   "path": "regimes.H_ret.segments",
+   "type": "list[dict]",
+   "shape": [
+    1
+   ],
+   "example": null
+  },
+  {
+   "path": "regimes.H_ret.segments[0]",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "end",
+    "mean_H",
+    "n_days",
+    "sign",
+    "start"
+   ]
+  },
+  {
+   "path": "regimes.H_ret.segments[0].start",
+   "type": "int",
+   "shape": [],
+   "example": 1114
+  },
+  {
+   "path": "regimes.H_ret.segments[0].end",
+   "type": "int",
+   "shape": [],
+   "example": 1174
+  },
+  {
+   "path": "regimes.H_ret.segments[0].sign",
+   "type": "int",
+   "shape": [],
+   "example": -1
+  },
+  {
+   "path": "regimes.H_ret.segments[0].n_days",
+   "type": "int",
+   "shape": [],
+   "example": 61
+  },
+  {
+   "path": "regimes.H_ret.segments[0].mean_H",
+   "type": "float",
+   "shape": [],
+   "example": 0.379577
+  },
+  {
+   "path": "regimes.H_ret.open_regime",
+   "type": "bool",
+   "shape": [],
+   "example": false
+  },
+  {
+   "path": "regimes.H_vol",
+   "type": "dict",
+   "shape": [
+    8
+   ],
+   "example": [
+    "alarms",
+    "h_ref",
+    "n_ref",
+    "open_regime",
+    "ref_end",
+    "segments",
+    "state",
+    "z"
+   ]
+  },
+  {
+   "path": "regimes.H_vol.h_ref",
+   "type": "float",
+   "shape": [],
+   "example": 0.0877644
+  },
+  {
+   "path": "regimes.H_vol.z",
+   "type": "list[float]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0.0375906,
+    0.0536659,
+    0.0368013
+   ]
+  },
+  {
+   "path": "regimes.H_vol.state",
+   "type": "list[int]",
+   "shape": [
+    1260
+   ],
+   "example": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "path": "regimes.H_vol.alarms",
+   "type": "list[int]",
+   "shape": [
+    3
+   ],
+   "example": [
+    880,
+    1042,
+    1089
+   ]
+  },
+  {
+   "path": "regimes.H_vol.segments",
+   "type": "list[dict]",
+   "shape": [
+    3
+   ],
+   "example": null
+  },
+  {
+   "path": "regimes.H_vol.segments[0]",
+   "type": "dict",
+   "shape": [
+    5
+   ],
+   "example": [
+    "end",
+    "mean_H",
+    "n_days",
+    "sign",
+    "start"
+   ]
+  },
+  {
+   "path": "regimes.H_vol.segments[0].start",
+   "type": "int",
+   "shape": [],
+   "example": 880
+  },
+  {
+   "path": "regimes.H_vol.segments[0].end",
+   "type": "int",
+   "shape": [],
+   "example": 923
+  },
+  {
+   "path": "regimes.H_vol.segments[0].sign",
+   "type": "int",
+   "shape": [],
+   "example": 1
+  },
+  {
+   "path": "regimes.H_vol.segments[0].n_days",
+   "type": "int",
+   "shape": [],
+   "example": 44
+  },
+  {
+   "path": "regimes.H_vol.segments[0].mean_H",
+   "type": "float",
+   "shape": [],
+   "example": 0.324912
+  },
+  {
+   "path": "regimes.H_vol.open_regime",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "regimes.H_vol.ref_end",
+   "type": "int",
+   "shape": [],
+   "example": 503
+  },
+  {
+   "path": "regimes.H_vol.n_ref",
+   "type": "int",
+   "shape": [],
+   "example": 202
+  },
+  {
+   "path": "mdd",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "H_ret",
+    "H_vol",
+    "window",
+    "z_in"
+   ]
+  },
+  {
+   "path": "mdd.window",
+   "type": "int",
+   "shape": [],
+   "example": 252
+  },
+  {
+   "path": "mdd.z_in",
+   "type": "float",
+   "shape": [],
+   "example": 2.0
+  },
+  {
+   "path": "mdd.H_ret",
+   "type": "float",
+   "shape": [],
+   "example": 0.108449
+  },
+  {
+   "path": "mdd.H_vol",
+   "type": "float",
+   "shape": [],
+   "example": 0.158274
+  },
+  {
+   "path": "metrics",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "horizon_factor",
+    "vol_of_vol"
+   ]
+  },
+  {
+   "path": "metrics.horizon_factor",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "21",
+    "5"
+   ]
+  },
+  {
+   "path": "metrics.horizon_factor.5",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "ci95",
+    "factor",
+    "se"
+   ]
+  },
+  {
+   "path": "metrics.horizon_factor.5.factor",
+   "type": "float",
+   "shape": [],
+   "example": 0.976377
+  },
+  {
+   "path": "metrics.horizon_factor.5.se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0311862
+  },
+  {
+   "path": "metrics.horizon_factor.5.ci95",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    0.915252,
+    1.0375
+   ]
+  },
+  {
+   "path": "metrics.horizon_factor.21",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "ci95",
+    "factor",
+    "se"
+   ]
+  },
+  {
+   "path": "metrics.horizon_factor.21.factor",
+   "type": "float",
+   "shape": [],
+   "example": 0.955783
+  },
+  {
+   "path": "metrics.horizon_factor.21.se",
+   "type": "float",
+   "shape": [],
+   "example": 0.0577497
+  },
+  {
+   "path": "metrics.horizon_factor.21.ci95",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    0.842594,
+    1.06897
+   ]
+  },
+  {
+   "path": "metrics.vol_of_vol",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "H_vol",
+    "nu",
+    "sd_log_vol_change",
+    "var_log_vol_change"
+   ]
+  },
+  {
+   "path": "metrics.vol_of_vol.nu",
+   "type": "float",
+   "shape": [],
+   "example": 0.27976
+  },
+  {
+   "path": "metrics.vol_of_vol.H_vol",
+   "type": "float",
+   "shape": [],
+   "example": 0.223052
+  },
+  {
+   "path": "metrics.vol_of_vol.var_log_vol_change",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "21",
+    "5"
+   ]
+  },
+  {
+   "path": "metrics.vol_of_vol.var_log_vol_change.5",
+   "type": "float",
+   "shape": [],
+   "example": 0.160467
+  },
+  {
+   "path": "metrics.vol_of_vol.var_log_vol_change.21",
+   "type": "float",
+   "shape": [],
+   "example": 0.304382
+  },
+  {
+   "path": "metrics.vol_of_vol.sd_log_vol_change",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "21",
+    "5"
+   ]
+  },
+  {
+   "path": "metrics.vol_of_vol.sd_log_vol_change.5",
+   "type": "float",
+   "shape": [],
+   "example": 0.400583
+  },
+  {
+   "path": "metrics.vol_of_vol.sd_log_vol_change.21",
+   "type": "float",
+   "shape": [],
+   "example": 0.551708
+  },
+  {
+   "path": "diagnostics",
+   "type": "dict",
+   "shape": [
+    12
+   ],
+   "example": [
+    "dj",
+    "excluded_days",
+    "increment_breaks",
+    "n_increments",
+    "n_returns",
+    "n_valid_days",
+    "proxy_noise_mean",
+    "scales_H_ret_global"
+   ]
+  },
+  {
+   "path": "diagnostics.dj",
+   "type": "float",
+   "shape": [],
+   "example": 0.125
+  },
+  {
+   "path": "diagnostics.n_valid_days",
+   "type": "int",
+   "shape": [],
+   "example": 1260
+  },
+  {
+   "path": "diagnostics.n_returns",
+   "type": "int",
+   "shape": [],
+   "example": 1259
+  },
+  {
+   "path": "diagnostics.n_increments",
+   "type": "int",
+   "shape": [],
+   "example": 1259
+  },
+  {
+   "path": "diagnostics.excluded_days",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  },
+  {
+   "path": "diagnostics.increment_breaks",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  },
+  {
+   "path": "diagnostics.sigma_eps",
+   "type": "float",
+   "shape": [],
+   "example": 0.296577
+  },
+  {
+   "path": "diagnostics.proxy_noise_mean",
+   "type": "float",
+   "shape": [],
+   "example": -0.127052
+  },
+  {
+   "path": "diagnostics.scales_H_ret_global",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "n_cells",
+    "n_scales",
+    "range"
+   ]
+  },
+  {
+   "path": "diagnostics.scales_H_ret_global.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 51
+  },
+  {
+   "path": "diagnostics.scales_H_ret_global.range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    1.93603,
+    147.35
+   ]
+  },
+  {
+   "path": "diagnostics.scales_H_ret_global.n_cells",
+   "type": "int",
+   "shape": [],
+   "example": 59199
+  },
+  {
+   "path": "diagnostics.scales_H_vol_global",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "n_cells",
+    "n_scales",
+    "range"
+   ]
+  },
+  {
+   "path": "diagnostics.scales_H_vol_global.n_scales",
+   "type": "int",
+   "shape": [],
+   "example": 51
+  },
+  {
+   "path": "diagnostics.scales_H_vol_global.range",
+   "type": "list[float]",
+   "shape": [
+    2
+   ],
+   "example": [
+    1.93603,
+    147.35
+   ]
+  },
+  {
+   "path": "diagnostics.scales_H_vol_global.n_cells",
+   "type": "int",
+   "shape": [],
+   "example": 59199
+  },
+  {
+   "path": "diagnostics.scales_trailing",
+   "type": "list[float]",
+   "shape": [
+    41
+   ],
+   "example": [
+    1.93603,
+    2.11125,
+    2.30234
+   ]
+  },
+  {
+   "path": "diagnostics.trailing_identifiable_fraction_H_vol",
+   "type": "float",
+   "shape": [],
+   "example": 0.835317
+  },
+  {
+   "path": "caveats",
+   "type": "list[str]",
+   "shape": [
+    4
+   ],
+   "example": [
+    "Rough volatility concerns LOG-VOLATILITY, not prices: prices are never modelled ",
+    "The range proxy's measurement noise adds a differenced white noise to the log-vo",
+    "With daily data and a low signal-to-noise ratio H_vol is not identifiable (SE > "
+   ]
+  },
+  {
+   "path": "warnings",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  }
+ ]
+}

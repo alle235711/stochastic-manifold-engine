@@ -1,0 +1,322 @@
+{
+  "config_version": 2,
+  "epoch": "v2",
+  "enabled": true,
+  "storage": {
+    "ledger_db": "data/agent_ledger_v2.db",
+    "ledger_db_env": "AGENT_V2_LEDGER_DB",
+    "features_db": "data/agent_features_v2.db",
+    "features_db_env": "AGENT_V2_FEATURES_DB",
+    "market_cache_db": "data/market_cache.db",
+    "market_cache_db_env": "AGENT_MARKET_CACHE_DB",
+    "compute_cache_db": "data/agent_compute_cache.db",
+    "compute_cache_db_env": "AGENT_V2_COMPUTE_CACHE_DB",
+    "intraday_db": "data/agent_intraday.db",
+    "intraday_db_env": "AGENT_V2_INTRADAY_DB",
+    "review_db": "data/agent_review.db",
+    "review_db_env": "AGENT_V2_REVIEW_DB",
+    "advisor_audit": "data/agent_advisor_audit.jsonl",
+    "replay_dir": "data/replay_v2",
+    "journal_mode": "WAL",
+    "busy_timeout_ms": 5000
+  },
+  "llm": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "native_url": "http://127.0.0.1:11434",
+    "base_model": "qwen2.5:14b",
+    "quantization": "Q4",
+    "model": "elfo-qwen2.5-14b",
+    "modelfile": "agent/llm/Modelfile.elfo",
+    "modelfile_sha256": "f66d5d04987103e95be8fb729221da5c102999085c6cf888b40093a73bd3c7a5",
+    "num_ctx": 8192,
+    "temperature": 0.0,
+    "seed": 20260928,
+    "k": 1,
+    "decoding": "greedy",
+    "max_tokens": 1500,
+    "connect_timeout_s": 2.0,
+    "read_timeout_s": 1800.0,
+    "concurrency": 1,
+    "pinned_fingerprint": null,
+    "reference_hardware": "Linux headless, NVIDIA GPU with 16 GB VRAM",
+    "chunk_size": 20,
+    "cycle_p95_max_s": 600.0,
+    "chunk_invariance_max": 0.02
+  },
+  "authority": {
+    "stances": {
+      "EXIT": 0.0,
+      "REDUCE": 0.5,
+      "HOLD": null,
+      "ACCEPT": 1.0,
+      "ADD": 1.5
+    },
+    "gross_multipliers": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ]
+  },
+  "universe": {
+    "source": "S&P 100 (en.wikipedia.org/wiki/S%26P_100, revision 1377086985, retrieved 2026-09-28) + DEFAULT_BASKET (services/screener/basket.py); ADR-09 filters on yfinance daily bars to 2026-09-28",
+    "file": "agent/universe_v2.csv",
+    "sha256": "310cc841711dfc05cbb0f5b3e289bdeeb8cb29e7e12eb7cf6dba6afbc90686bf",
+    "n_symbols": 107,
+    "leverage": {
+      "SOXL": 3.0,
+      "TQQQ": 3.0
+    },
+    "frozen_as_of": "2026-09-28",
+    "filters": {
+      "min_history_sessions": 756.0,
+      "min_adv21_usd": 50000000.0,
+      "min_price_usd": 5.0
+    }
+  },
+  "core": {
+    "method": "inverse_volatility"
+  },
+  "direction": "long_only",
+  "costs": {
+    "commission_eur": 2.95,
+    "fx_symbol": "EURUSD=X",
+    "spread_floor_bps": 5.0,
+    "cs_window": 21,
+    "impact_y": 1.0,
+    "fill": "open_next_session",
+    "initial_nav_usd": 1000000.0,
+    "ledger_currency": "USD",
+    "min_trade_bps": 100.0
+  },
+  "limits": {
+    "w_max": 0.1,
+    "cluster_budget": 0.35,
+    "gross_max": 1.0,
+    "sigma_star": 0.15,
+    "turnover_max": 0.3,
+    "dd_kill": 0.15,
+    "loss_day": 0.04
+  },
+  "parameters": {
+    "h": 21,
+    "tau_max": 0.5,
+    "s_ref": 0.1,
+    "kappa_h": 1.0,
+    "kappa_c": 0.5,
+    "g_min": 0.25
+  },
+  "schedule": {
+    "timezone": "America/New_York",
+    "eod_day_of_week": "mon-fri",
+    "eod_hour": 17,
+    "eod_minute": 30,
+    "pulse_day_of_week": "mon-fri",
+    "pulse_hours": "10-15",
+    "pulse_minute": 33,
+    "calibration_day_of_week": "sat",
+    "calibration_hour": 10,
+    "calibration_minute": 0,
+    "coalesce": true,
+    "misfire_grace_time_s": 21600,
+    "max_instances": 1,
+    "heartbeat_s": 60,
+    "executor_threads": 2
+  },
+  "anonymization": {
+    "enabled": true,
+    "live_and_replay": true,
+    "id_prefix": "A",
+    "id_width": 3,
+    "per_epoch_seeded_permutation": true,
+    "hide_dates_names_prices": true
+  },
+  "prompt_memory": "book_state_only",
+  "protocol": {
+    "file": "agent/protocol/elfo_protocol_v3.json",
+    "primary_endpoint": "mean(d_t = r_B - r_A), Newey-West HAC SE, one-sided 5%, sessions with as_of > llm_training_cutoff",
+    "llm_training_cutoff": "2024-09-19"
+  },
+  "features": {
+    "gap_z_enabled": true,
+    "gap_z_decision": "GATE0 0.3 pre-registered test: rho_s=0.728, CI95=[0.375, 0.845] -> ENABLE",
+    "rv_alarm_source": "H_vol",
+    "rough_vol_window": 252,
+    "rough_vol_history_anchor": "2021-01-04",
+    "alarm_thresholds": {
+      "window": 252,
+      "z_in": 2.0,
+      "m": 10,
+      "z_out": 1.0,
+      "status": "calibrated once (GATE0 D2): seed 20260928, 20 x 2520 days, fGn H=0.5 null, ARL0 = 1059.7 days (38 alarms / 40269 in-control days), median SE 0.0543, MDD 0.109; docs/agent/phase2/alarm_calibration_w252.json"
+    },
+    "cluster_graph_lambda": 0.0,
+    "gap_graph": "service_defaults",
+    "qd_crossing_pairs": "all_tracked_pairs",
+    "qd_sensitivity": false,
+    "gate0_decisions": {
+      "D1": "RV_ALARM = regimes.H_vol.state != 0",
+      "D2": "alarm thresholds recalibrated for W=252 in Phase 2, passed via params",
+      "D3": "clusters on the Lambda=0 metric graph; GAP_Z on service defaults",
+      "D4": "S_QD kept as specified (risk only)",
+      "D5": "additive extension near_crossings_by_pair approved (Phase 2)",
+      "D7": "sigma_star = 15% confirmed",
+      "D8": "replay: rough vol trailing computed once per ticker; history anchored at the common start",
+      "D10": "test_quant_api collection error counted as pre-existing",
+      "D11": "runtime artefacts (.logs, metric_ranges.json) do not make the tree dirty"
+    },
+    "gate1_decisions": {
+      "parameters": "all pending_approval groups approved and consolidated as final",
+      "D5": "near_crossings_by_pair implemented for every tracked pair (k >= 1 included)",
+      "D9": "daemon and Elfo run on a Linux headless machine with an NVIDIA 16 GB GPU"
+    },
+    "gate4_decisions": {
+      "min_trade": "min trade = commission / 100 bps (~335 USD, 0.7% of NAV): unblocks the min-trade x turnover deadlock; initial NAV kept at 50,000 USD"
+    }
+  },
+  "exposure": {
+    "a": 0.25,
+    "b": 0.5
+  },
+  "haircuts": {
+    "rv_alarm": 0.5,
+    "nu_top_decile": 0.75,
+    "nu_window": 252,
+    "nu_quantile": 0.9,
+    "lz_exp_high": 0.75,
+    "lz_exp_threshold": 2.0,
+    "hf_energy": 0.75,
+    "hf_energy_z": 2.0,
+    "hf_band": [
+      2,
+      8
+    ],
+    "hf_window": 252
+  },
+  "liquidity": {
+    "cap_spread_ref_bps": 30.0,
+    "participation_max": 0.01
+  },
+  "operations": {
+    "dd_warn": 0.1,
+    "l_qd": 21,
+    "gap_z_ref_step": 21,
+    "gap_z_ref_lookback": 756,
+    "gap_z_ref_points": 36,
+    "gap_z_ref_exclude_current": true
+  },
+  "labels": {
+    "mode_stress_elevated": 0.2,
+    "mode_stress_high": 0.5,
+    "illiq_mid_bps": 10.0,
+    "illiq_high_bps": 30.0,
+    "lz_exp_high": 2.0,
+    "gap_z_high": 2.0
+  },
+  "computation": {
+    "cluster_k_min": 2,
+    "cluster_k_max": 5,
+    "cluster_k_rule": "eigengap",
+    "vol_target_annualization": 252,
+    "sigma1_window": 63,
+    "sigma1_ddof": 1,
+    "adv_window": 21,
+    "adv_definition": "mean(Close*Volume)"
+  },
+  "compute": {
+    "mode": "full",
+    "max_workers": 8,
+    "reserve_cpus": 2,
+    "chunk_size": 5,
+    "task_timeout_s": 1800.0,
+    "start_method": "spawn",
+    "tier_threshold_s": 1800.0,
+    "staleness_max_sessions": 5,
+    "worker_mem_mib": 300
+  },
+  "exits": {
+    "pending_approval": false,
+    "k_s": 2.5,
+    "tau_s": 5,
+    "cooldown_sessions": 5,
+    "k_t": 2.0,
+    "tau_t": 21,
+    "f_t": 0.5,
+    "target_min_gap_sessions": 21,
+    "h_default": 0.5
+  },
+  "pulse": {
+    "pending_approval": false,
+    "interval": "60m",
+    "grace_minutes": 3,
+    "profile_sessions": 60,
+    "winsor_quantile": 0.995,
+    "alpha_td": 0.005,
+    "alpha_sys": 0.02,
+    "calibration_sessions": 250,
+    "breadth_z": 2.0,
+    "download_period": "5d",
+    "history_period": "730d"
+  },
+  "review": {
+    "pending_approval": false,
+    "weights": {
+      "protective_exit": 4.0,
+      "protective_breach_intraday": 4.0,
+      "systemic_pulse": 3.0,
+      "shock_down": 3.0,
+      "breakout_up": 3.0,
+      "elfo_divergence": 2.0,
+      "target_exit": 2.0,
+      "target_reached_intraday": 2.0,
+      "data_quality": 1.0,
+      "model_failure": 1.0
+    },
+    "held_factor": 2.0,
+    "magnitude_cap": 3.0,
+    "divergence_beta": 0.0025,
+    "intraday_expiry": "next_eod",
+    "eod_expiry": "next_eod",
+    "h_deadline_local": "09:00",
+    "page_size": 25
+  },
+  "advisor": {
+    "requests_per_minute": 10,
+    "cache_ttl_s": 600,
+    "max_context_tokens": 6000,
+    "grounding_rel_tol": 0.005,
+    "max_tickers": 3,
+    "history_decisions": 10,
+    "queue_items_without_ticker": 5
+  },
+  "email": {
+    "enabled": false,
+    "max_per_day": 10,
+    "min_priority": 3.0
+  },
+  "books": {
+    "protocol": [
+      "C",
+      "A",
+      "B",
+      "A0"
+    ],
+    "X": {
+      "enabled": true,
+      "penalty_bps": 10.0
+    },
+    "H": {
+      "enabled": true
+    }
+  },
+  "v2_decisions": {
+    "GATE0_universe": "S&P 100 + DEFAULT_BASKET, ADR-09 filters: 107 of 109 admitted (GEV, SNDK: history < 756)",
+    "GATE0_nav": "initial NAV 1,000,000 USD per book",
+    "GATE0_compute": "full computation on the universe (no tiered fallback)",
+    "GATE0_books": "shadow book X and analyst book H enabled",
+    "GATE0_email": "email notifications disabled",
+    "divergence_beta": "elfo_divergence when |w_B - w_A| >= 0.0025 (25 bps of NAV); the specification does not fix beta",
+    "GATE2": "GATE 2 (automatic approval, no human gate in the execution protocol): exits, pulse and review parameters consolidated as final; protocol v2 frozen; epoch v2 opened"
+  }
+}

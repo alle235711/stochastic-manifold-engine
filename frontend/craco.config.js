@@ -32,6 +32,16 @@ let webpackConfig = {
       },
     },
   },
+  // Jest mirrors the webpack '@' alias so tests can import the components/ui
+  // primitives (they import "@/lib/utils"); craco deep-merges this mapping
+  // into CRA's own moduleNameMapper.
+  jest: {
+    configure: {
+      moduleNameMapper: {
+        '^@/(.*)$': '<rootDir>/src/$1',
+      },
+    },
+  },
   webpack: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

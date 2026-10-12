@@ -1,0 +1,641 @@
+{
+ "model": "metric_graph",
+ "as_of": "2026-09-25",
+ "symbols": [
+  "PLTR",
+  "SOFI",
+  "MARA",
+  "RIOT",
+  "SOXL",
+  "TQQQ",
+  "SPY",
+  "AAPL",
+  "MSFT",
+  "GOOGL",
+  "AMZN",
+  "NVDA",
+  "META",
+  "TSLA",
+  "QQQ",
+  "IWM"
+ ],
+ "lookback_days": 252,
+ "params": {
+  "n_sample_modes": 6
+ },
+ "keys": [
+  {
+   "path": "status",
+   "type": "str",
+   "shape": [],
+   "example": "ok"
+  },
+  {
+   "path": "graph",
+   "type": "dict",
+   "shape": [
+    16
+   ],
+   "example": [
+    "L_tot",
+    "N",
+    "beta_1",
+    "contracted_pairs",
+    "edges",
+    "lambda_plus",
+    "mp_clip",
+    "n_components"
+   ]
+  },
+  {
+   "path": "graph.N",
+   "type": "int",
+   "shape": [],
+   "example": 16
+  },
+  {
+   "path": "graph.n_vertices",
+   "type": "int",
+   "shape": [],
+   "example": 16
+  },
+  {
+   "path": "graph.n_edges",
+   "type": "int",
+   "shape": [],
+   "example": 19
+  },
+  {
+   "path": "graph.beta_1",
+   "type": "int",
+   "shape": [],
+   "example": 4
+  },
+  {
+   "path": "graph.L_tot",
+   "type": "float",
+   "shape": [],
+   "example": 16.6667
+  },
+  {
+   "path": "graph.n_components",
+   "type": "int",
+   "shape": [],
+   "example": 1
+  },
+  {
+   "path": "graph.contracted_pairs",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  },
+  {
+   "path": "graph.vertex_members",
+   "type": "list[str]",
+   "shape": [
+    16,
+    1
+   ],
+   "example": [
+    "PLTR",
+    "SOFI",
+    "MARA"
+   ]
+  },
+  {
+   "path": "graph.vertex_labels",
+   "type": "list[str]",
+   "shape": [
+    16
+   ],
+   "example": [
+    "PLTR",
+    "SOFI",
+    "MARA"
+   ]
+  },
+  {
+   "path": "graph.edges",
+   "type": "list[dict]",
+   "shape": [
+    19
+   ],
+   "example": null
+  },
+  {
+   "path": "graph.edges[0]",
+   "type": "dict",
+   "shape": [
+    4
+   ],
+   "example": [
+    "is_tree",
+    "length",
+    "u",
+    "v"
+   ]
+  },
+  {
+   "path": "graph.edges[0].u",
+   "type": "int",
+   "shape": [],
+   "example": 5
+  },
+  {
+   "path": "graph.edges[0].v",
+   "type": "int",
+   "shape": [],
+   "example": 14
+  },
+  {
+   "path": "graph.edges[0].length",
+   "type": "float",
+   "shape": [],
+   "example": 0.733704
+  },
+  {
+   "path": "graph.edges[0].is_tree",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "graph.mp_clip",
+   "type": "bool",
+   "shape": [],
+   "example": true
+  },
+  {
+   "path": "graph.q",
+   "type": "float",
+   "shape": [],
+   "example": 0.0634921
+  },
+  {
+   "path": "graph.sigma2",
+   "type": "float",
+   "shape": [],
+   "example": 0.559494
+  },
+  {
+   "path": "graph.lambda_plus",
+   "type": "float",
+   "shape": [],
+   "example": 0.876975
+  },
+  {
+   "path": "graph.n_tree_edges",
+   "type": "int",
+   "shape": [],
+   "example": 15
+  },
+  {
+   "path": "graph.n_extra_edges",
+   "type": "int",
+   "shape": [],
+   "example": 4
+  },
+  {
+   "path": "potential",
+   "type": "dict",
+   "shape": [
+    8
+   ],
+   "example": [
+    "D_asset",
+    "D_ref",
+    "D_vertex",
+    "L_bar",
+    "Lambda",
+    "epsilon",
+    "mode",
+    "v_tilde"
+   ]
+  },
+  {
+   "path": "potential.mode",
+   "type": "str",
+   "shape": [],
+   "example": "linear"
+  },
+  {
+   "path": "potential.Lambda",
+   "type": "float",
+   "shape": [],
+   "example": 1.0
+  },
+  {
+   "path": "potential.epsilon",
+   "type": "float",
+   "shape": [],
+   "example": 0.05
+  },
+  {
+   "path": "potential.L_bar",
+   "type": "float",
+   "shape": [],
+   "example": 0.877196
+  },
+  {
+   "path": "potential.D_asset",
+   "type": "dict",
+   "shape": [
+    16
+   ],
+   "example": [
+    "AAPL",
+    "AMZN",
+    "GOOGL",
+    "IWM",
+    "MARA",
+    "META",
+    "MSFT",
+    "NVDA"
+   ]
+  },
+  {
+   "path": "potential.D_asset.PLTR",
+   "type": "float",
+   "shape": [],
+   "example": 0.00961934
+  },
+  {
+   "path": "potential.D_asset.SOFI",
+   "type": "float",
+   "shape": [],
+   "example": 0.0118294
+  },
+  {
+   "path": "potential.D_asset.MARA",
+   "type": "float",
+   "shape": [],
+   "example": 0.0200885
+  },
+  {
+   "path": "potential.D_asset.RIOT",
+   "type": "float",
+   "shape": [],
+   "example": 0.0177656
+  },
+  {
+   "path": "potential.D_asset.SOXL",
+   "type": "float",
+   "shape": [],
+   "example": 0.0203789
+  },
+  {
+   "path": "potential.D_asset.TQQQ",
+   "type": "float",
+   "shape": [],
+   "example": 0.00967664
+  },
+  {
+   "path": "potential.D_asset.SPY",
+   "type": "float",
+   "shape": [],
+   "example": 0.00219384
+  },
+  {
+   "path": "potential.D_asset.AAPL",
+   "type": "float",
+   "shape": [],
+   "example": 0.005138
+  },
+  {
+   "path": "potential.D_asset.MSFT",
+   "type": "float",
+   "shape": [],
+   "example": 0.00456091
+  },
+  {
+   "path": "potential.D_asset.GOOGL",
+   "type": "float",
+   "shape": [],
+   "example": 0.00542778
+  },
+  {
+   "path": "potential.D_asset.AMZN",
+   "type": "float",
+   "shape": [],
+   "example": 0.00558559
+  },
+  {
+   "path": "potential.D_asset.NVDA",
+   "type": "float",
+   "shape": [],
+   "example": 0.00739655
+  },
+  {
+   "path": "potential.D_asset.META",
+   "type": "float",
+   "shape": [],
+   "example": 0.00625098
+  },
+  {
+   "path": "potential.D_asset.TSLA",
+   "type": "float",
+   "shape": [],
+   "example": 0.0086949
+  },
+  {
+   "path": "potential.D_asset.QQQ",
+   "type": "float",
+   "shape": [],
+   "example": 0.00323569
+  },
+  {
+   "path": "potential.D_asset.IWM",
+   "type": "float",
+   "shape": [],
+   "example": 0.00412462
+  },
+  {
+   "path": "potential.D_vertex",
+   "type": "list[float]",
+   "shape": [
+    16
+   ],
+   "example": [
+    0.00961934,
+    0.0118294,
+    0.0200885
+   ]
+  },
+  {
+   "path": "potential.v_tilde",
+   "type": "list[float]",
+   "shape": [
+    16
+   ],
+   "example": [
+    0.254507,
+    0.208292,
+    0.124085
+   ]
+  },
+  {
+   "path": "potential.D_ref",
+   "type": "float",
+   "shape": [],
+   "example": 0.00682376
+  },
+  {
+   "path": "spectrum",
+   "type": "dict",
+   "shape": [
+    3
+   ],
+   "example": [
+    "extrapolated",
+    "multiplicities",
+    "raw"
+   ]
+  },
+  {
+   "path": "spectrum.raw",
+   "type": "list[float]",
+   "shape": [
+    20
+   ],
+   "example": [
+    2.73879,
+    4.33004,
+    4.48526
+   ]
+  },
+  {
+   "path": "spectrum.extrapolated",
+   "type": "list[float]",
+   "shape": [
+    20
+   ],
+   "example": [
+    2.73879,
+    4.33003,
+    4.48525
+   ]
+  },
+  {
+   "path": "spectrum.multiplicities",
+   "type": "list[int]",
+   "shape": [
+    20
+   ],
+   "example": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "path": "modes",
+   "type": "list[dict]",
+   "shape": [
+    20
+   ],
+   "example": null
+  },
+  {
+   "path": "modes[0]",
+   "type": "dict",
+   "shape": [
+    9
+   ],
+   "example": [
+    "eigenvalue",
+    "eigenvalue_raw",
+    "index",
+    "ipr",
+    "mass_by_vertex",
+    "multiplicity",
+    "nodal_count",
+    "nodal_surplus"
+   ]
+  },
+  {
+   "path": "modes[0].index",
+   "type": "int",
+   "shape": [],
+   "example": 1
+  },
+  {
+   "path": "modes[0].eigenvalue_raw",
+   "type": "float",
+   "shape": [],
+   "example": 2.73879
+  },
+  {
+   "path": "modes[0].eigenvalue",
+   "type": "float",
+   "shape": [],
+   "example": 2.73879
+  },
+  {
+   "path": "modes[0].multiplicity",
+   "type": "int",
+   "shape": [],
+   "example": 1
+  },
+  {
+   "path": "modes[0].weyl_remainder",
+   "type": "float",
+   "shape": [],
+   "example": -7.7797
+  },
+  {
+   "path": "modes[0].ipr",
+   "type": "float",
+   "shape": [],
+   "example": 0.941246
+  },
+  {
+   "path": "modes[0].mass_by_vertex",
+   "type": "list[float]",
+   "shape": [
+    16
+   ],
+   "example": [
+    1.647e-07,
+    7.872e-07,
+    0.489894
+   ]
+  },
+  {
+   "path": "modes[0].nodal_count",
+   "type": "int",
+   "shape": [],
+   "example": 0
+  },
+  {
+   "path": "modes[0].nodal_surplus",
+   "type": "int",
+   "shape": [],
+   "example": 0
+  },
+  {
+   "path": "eigenfunction_samples",
+   "type": "list[dict]",
+   "shape": [
+    6
+   ],
+   "example": null
+  },
+  {
+   "path": "eigenfunction_samples[0]",
+   "type": "dict",
+   "shape": [
+    2
+   ],
+   "example": [
+    "arcs",
+    "index"
+   ]
+  },
+  {
+   "path": "eigenfunction_samples[0].index",
+   "type": "int",
+   "shape": [],
+   "example": 1
+  },
+  {
+   "path": "eigenfunction_samples[0].arcs",
+   "type": "list[float]",
+   "shape": [
+    19,
+    11
+   ],
+   "example": [
+    -0.0121672,
+    -0.0111649,
+    -0.0102279
+   ]
+  },
+  {
+   "path": "heat_trace",
+   "type": "list[float]",
+   "shape": [
+    12,
+    2
+   ],
+   "example": [
+    0.591996,
+    0.446893,
+    0.844832
+   ]
+  },
+  {
+   "path": "spectral_gap",
+   "type": "float",
+   "shape": [],
+   "example": 1.59125
+  },
+  {
+   "path": "diagnostics",
+   "type": "dict",
+   "shape": [
+    7
+   ],
+   "example": [
+    "error_estimator",
+    "h",
+    "n_dof",
+    "n_dof_coarse",
+    "ortho_err",
+    "residual_max",
+    "tol"
+   ]
+  },
+  {
+   "path": "diagnostics.n_dof",
+   "type": "int",
+   "shape": [],
+   "example": 3645
+  },
+  {
+   "path": "diagnostics.h",
+   "type": "float",
+   "shape": [],
+   "example": 0.0045939
+  },
+  {
+   "path": "diagnostics.residual_max",
+   "type": "float",
+   "shape": [],
+   "example": 0.0
+  },
+  {
+   "path": "diagnostics.ortho_err",
+   "type": "float",
+   "shape": [],
+   "example": 0.0
+  },
+  {
+   "path": "diagnostics.tol",
+   "type": "float",
+   "shape": [],
+   "example": 0.0001
+  },
+  {
+   "path": "diagnostics.error_estimator",
+   "type": "float",
+   "shape": [],
+   "example": 2.44602e-05
+  },
+  {
+   "path": "diagnostics.n_dof_coarse",
+   "type": "int",
+   "shape": [],
+   "example": 1821
+  },
+  {
+   "path": "warnings",
+   "type": "list[None]",
+   "shape": [
+    0
+   ],
+   "example": []
+  }
+ ]
+}

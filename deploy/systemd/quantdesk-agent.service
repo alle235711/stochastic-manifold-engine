@@ -1,0 +1,22 @@
+# Execution Agent "Elfo" — SIMULATED portfolios only (paper trading).
+# User unit: install with the instructions in docs/agent/operations.md.
+# Adjust REPO below if the repository is not in ~/quantitative_research.
+[Unit]
+Description=Stochastic Manifold Engine - Execution Agent Elfo (paper trading only)
+Wants=network-online.target
+After=network-online.target ollama.service
+
+[Service]
+Type=simple
+Environment=REPO=%h/quantitative_research/stochastic-manifold-engine
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=%h/quantitative_research/stochastic-manifold-engine/backend
+ExecStart=%h/quantitative_research/stochastic-manifold-engine/venv/bin/python -m agent.daemon
+Restart=on-failure
+RestartSec=30
+# SIGTERM lets the running cycle finish its current (atomic) step
+KillSignal=SIGTERM
+TimeoutStopSec=900
+
+[Install]
+WantedBy=default.target

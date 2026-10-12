@@ -1,0 +1,33 @@
+{
+  "run_id": "trial-5d00d41f2b65-60",
+  "snapshot": "~/quantitative_research/stochastic-manifold-engine/backend/data/replay_v2/snapshots/5d00d41f2b657b5f.db",
+  "window": [
+    "2026-07-06",
+    "2026-09-28"
+  ],
+  "n_sessions": 60,
+  "status": {
+    "done": 60
+  },
+  "intraday": true,
+  "pulse_runs": 59,
+  "calibrations": 13,
+  "prefill": {
+    "rough": 107,
+    "gaps": 795
+  },
+  "rough": {
+    "rough_full": 107,
+    "rough_truncated": 6420
+  },
+  "backend": "mock-rules-v2|mock",
+  "config_hash": "4ee0f80b8598b3e12207ac3c950184a06c7add1e00c013a3d3c0e1a5cdde8b70",
+  "seconds": 1638.0,
+  "finished_utc": "2026-09-29T04:17:36.814801+00:00",
+  "paths": {
+    "ledger": "~/quantitative_research/stochastic-manifold-engine/backend/data/replay_v2/trial-5d00d41f2b65-60/ledger.db",
+    "features": "~/quantitative_research/stochastic-manifold-engine/backend/data/replay_v2/trial-5d00d41f2b65-60/features.db",
+    "review": "~/quantitative_research/stochastic-manifold-engine/backend/data/replay_v2/trial-5d00d41f2b65-60/review.db",
+    "intraday": "~/quantitative_research/stochastic-manifold-engine/backend/data/replay_v2/trial-5d00d41f2b65-60/intraday.db"
+  }
+}

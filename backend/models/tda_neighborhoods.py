@@ -239,7 +239,6 @@ def run_tda_local_neighborhoods(
     """
     # --- Pre-processing: log-prezzi
     log_p = np.log(prices)
-    N     = len(log_p)
 
     # --- Stima tau automatica se non fornito
     if tau is None:

@@ -15,6 +15,13 @@ from pathlib import Path
 from typing import List, Literal, Optional
 from datetime import datetime, timezone
 
+# Load backend/.env BEFORE any project import: the model modules below pull in
+# services.market_data transitively, which reads IBKR_* at import time. With
+# the old order .env was ignored for those keys (IBKR_ENABLED stayed "true",
+# IBKR_CLIENT_ID stayed 1).
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / ".env")
+
 # ── TDA imports ────────────────────────────────────────────────────────────
 from models.tda_neighborhoods import run_tda_local_neighborhoods
 from models.tda_mapper        import run_mapper_analysis
@@ -38,9 +45,6 @@ from models.hodge_decomposition import run_hodge_decomposition
 from models.quantum_graph_spectrum import run_quantum_graph_spectrum
 # ──────────────────────────────────────────────────────────────────────────
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / ".env")
-
 
 import numpy as np
 import pandas as pd
@@ -59,6 +63,15 @@ from routes.spectral import router as spectral_router
 from routes.screener import router as screener_router
 from routes.quant_agent import router as quant_agent_router
 from routes.sandbox import router as sandbox_router
+from routes.agent import router as agent_router
+from routes.wavelet import router as wavelet_router
+from routes.rough_volatility import router as rough_volatility_router
+from routes.quantum_dynamics import router as quantum_dynamics_router
+from routes.pde import router as pde_router
+from routes.regime import router as regime_router
+from routes.sniper import router as sniper_router, adopt_sniper_runner
+from routes.mssa import router as mssa_router
+from routes.neural_operator_gp import router as neural_operator_gp_router
 from alerts.alert_engine import start_scheduler, stop_scheduler
 from journal.advisor_verification import (
     start_scheduler as start_advisor_verification_scheduler,
@@ -877,6 +890,15 @@ api_router.include_router(spectral_router)
 api_router.include_router(screener_router)
 api_router.include_router(quant_agent_router)
 api_router.include_router(sandbox_router)
+api_router.include_router(agent_router)
+api_router.include_router(wavelet_router)
+api_router.include_router(rough_volatility_router)
+api_router.include_router(quantum_dynamics_router)
+api_router.include_router(pde_router)
+api_router.include_router(regime_router)
+api_router.include_router(sniper_router)
+api_router.include_router(mssa_router)
+api_router.include_router(neural_operator_gp_router)
 app.include_router(api_router)
 
 
@@ -891,6 +913,7 @@ async def _startup_alerts():
     start_advisor_verification_scheduler()
     start_auto_screener_scheduler()  # no-op unless automation_config.json enabled=true
     start_prewarmer()
+    adopt_sniper_runner()  # Intraday Sniper: adopt a live runner (no start)
 
 app.add_middleware(
     CORSMiddleware,

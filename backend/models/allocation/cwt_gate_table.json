@@ -1,0 +1,29 @@
+{
+ "N": [
+  252,
+  378,
+  504,
+  756
+ ],
+ "p_star": [
+  0.004309792537098842,
+  0.0034970668383472606,
+  0.0032751000913390014,
+  0.00245625381202511
+ ],
+ "quantile": 0.05,
+ "n_series": 4000,
+ "seed": "20260928 + N",
+ "generation": "iid standard normal log-returns (white noise)",
+ "dj": 0.125,
+ "lambda_min": 4.0,
+ "band_voices": 8,
+ "interpolation": "linear in log N, clamped at the ends",
+ "fpr_at_nominal_0.05": {
+  "252": 0.4645,
+  "378": 0.499,
+  "504": 0.516,
+  "756": 0.59275
+ },
+ "seconds": 130.6
+}

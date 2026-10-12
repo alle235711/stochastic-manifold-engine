@@ -1,0 +1,108 @@
+ticker,name,sector,source,first_bar,history,adv21_usd,last_close
+AAPL,Apple Inc.,Information Technology,sp100+basket,2019-01-02,1945,13957968293,338.4000
+ABBV,AbbVie,Health Care,sp100,2019-01-02,1945,1063655162,266.2800
+ABT,Abbott Laboratories,Health Care,sp100,2019-01-02,1945,910273835,100.9800
+ACN,Accenture,Information Technology,sp100,2019-01-02,1945,897969124,174.4700
+ADBE,Adobe Inc.,Information Technology,sp100,2019-01-02,1945,1428678940,231.0100
+AMAT,Applied Materials,Information Technology,sp100,2019-01-02,1945,2868411615,486.7600
+AMD,Advanced Micro Devices,Information Technology,sp100,2019-01-02,1945,11754702670,607.8700
+AMGN,Amgen,Health Care,sp100,2019-01-02,1945,1220187271,418.1300
+AMT,American Tower,Real Estate,sp100,2019-01-02,1945,446965229,168.0000
+AMZN,Amazon,Consumer Discretionary,sp100+basket,2019-01-02,1945,8942682033,246.1500
+ANET,Arista Networks,Information Technology,sp100,2019-01-02,1945,928143427,204.9200
+AVGO,Broadcom,Information Technology,sp100,2019-01-02,1945,9680088057,349.5700
+AXP,American Express,Financials,sp100,2019-01-02,1945,966030032,306.3300
+BA,Boeing,Industrials,sp100,2019-01-02,1945,1417192591,184.3900
+BAC,Bank of America,Financials,sp100,2019-01-02,1945,2203938554,55.4700
+BKNG,Booking Holdings,Consumer Discretionary,sp100,2019-01-02,1945,1474746432,163.8700
+BLK,BlackRock,Financials,sp100,2019-01-02,1945,616447120,1071.2500
+BMY,Bristol Myers Squibb,Health Care,sp100,2019-01-02,1945,686579863,63.8800
+BNY,BNY Mellon,Financials,sp100,2019-01-02,1945,593538892,148.4400
+BRK.B,Berkshire Hathaway (Class B),Financials,sp100,2019-01-02,1945,2328742082,503.0900
+C,Citigroup,Financials,sp100,2019-01-02,1945,1303505715,131.3100
+CAT,Caterpillar Inc.,Industrials,sp100,2019-01-02,1945,1927585267,819.9500
+CMCSA,Comcast,Communication Services,sp100,2019-01-02,1945,736948027,21.7900
+COF,Capital One,Financials,sp100,2019-01-02,1945,732095885,196.4600
+COP,ConocoPhillips,Energy,sp100,2019-01-02,1945,904933649,126.0400
+COST,Costco,Consumer Staples,sp100,2019-01-02,1945,2121378658,922.9200
+CRM,Salesforce,Information Technology,sp100,2019-01-02,1945,3575207849,227.2700
+CSCO,Cisco,Information Technology,sp100,2019-01-02,1945,1976684506,106.7400
+CVS,CVS Health,Health Care,sp100,2019-01-02,1945,694662126,87.8500
+CVX,Chevron Corporation,Energy,sp100,2019-01-02,1945,2108826230,206.3700
+DE,Deere & Company,Industrials,sp100,2019-01-02,1945,920059464,689.5900
+DELL,Dell Technologies,Information Technology,sp100,2019-01-02,1945,5812595632,543.4300
+DHR,Danaher Corporation,Health Care,sp100,2019-01-02,1945,861353157,227.3300
+DIS,Walt Disney Company (The),Communication Services,sp100,2019-01-02,1945,870977467,105.5900
+DUK,Duke Energy,Utilities,sp100,2019-01-02,1945,456420165,113.4100
+EMR,Emerson Electric,Industrials,sp100,2019-01-02,1945,337896148,159.3900
+FDX,FedEx,Industrials,sp100,2019-01-02,1945,515398979,289.6500
+GD,General Dynamics,Industrials,sp100,2019-01-02,1945,449985654,334.1600
+GE,GE Aerospace,Industrials,sp100,2019-01-02,1945,1353958271,318.2400
+GILD,Gilead Sciences,Health Care,sp100,2019-01-02,1945,870497340,152.2100
+GM,General Motors,Consumer Discretionary,sp100,2019-01-02,1945,624427508,80.6400
+GOOG,Alphabet Inc. (Class C),Communication Services,sp100,2019-01-02,1945,5895334334,339.1600
+GOOGL,Alphabet Inc. (Class A),Communication Services,sp100+basket,2019-01-02,1945,9088617922,342.7500
+GS,Goldman Sachs,Financials,sp100,2019-01-02,1945,1997716414,916.2800
+HD,Home Depot,Consumer Discretionary,sp100,2019-01-02,1945,1387172149,289.8900
+IBM,IBM,Information Technology,sp100,2019-01-02,1945,1295235993,220.6700
+INTC,Intel,Information Technology,sp100,2019-01-02,1945,11344026556,116.0300
+INTU,Intuit,Information Technology,sp100,2019-01-02,1945,1137921897,269.4000
+ISRG,Intuitive Surgical,Health Care,sp100,2019-01-02,1945,920405099,414.7900
+IWM,,,basket,2019-01-02,1945,6585186010,280.0200
+JNJ,Johnson & Johnson,Health Care,sp100,2019-01-02,1945,1718937741,271.9500
+JPM,JPMorgan Chase,Financials,sp100,2019-01-02,1945,2726522538,336.5900
+KO,Coca-Cola Company (The),Consumer Staples,sp100,2019-01-02,1945,1377124239,87.1800
+LIN,Linde plc,Materials,sp100,2019-01-02,1945,921459397,472.0400
+LLY,Eli Lilly and Company,Health Care,sp100,2019-01-02,1945,2682640638,1184.7800
+LMT,Lockheed Martin,Industrials,sp100,2019-01-02,1945,620295851,518.1000
+LOW,Lowe's,Consumer Discretionary,sp100,2019-01-02,1945,644011264,187.6600
+LRCX,Lam Research,Information Technology,sp100,2019-01-02,1945,2736730700,314.4700
+MA,Mastercard,Financials,sp100,2019-01-02,1945,1485816717,568.2600
+MARA,,,basket,2019-01-02,1945,540298955,12.1100
+MCD,McDonald's,Consumer Discretionary,sp100,2019-01-02,1945,1441763517,233.6000
+MDLZ,Mondelēz International,Consumer Staples,sp100,2019-01-02,1945,492157796,60.1800
+MDT,Medtronic,Health Care,sp100,2019-01-02,1945,957927851,89.5000
+META,Meta Platforms,Communication Services,sp100+basket,2019-01-02,1945,15728052332,715.6200
+MMM,3M,Industrials,sp100,2019-01-02,1945,487189848,169.4800
+MO,Altria,Consumer Staples,sp100,2019-01-02,1945,557752797,69.1300
+MRK,Merck & Co.,Health Care,sp100,2019-01-02,1945,1439229971,148.6900
+MS,Morgan Stanley,Financials,sp100,2019-01-02,1945,1011731326,193.6400
+MSFT,Microsoft,Information Technology,sp100+basket,2019-01-02,1945,10890097841,509.2200
+MU,Micron Technology,Information Technology,sp100,2019-01-02,1945,24813992269,1053.9800
+NEE,NextEra Energy,Utilities,sp100,2019-01-02,1945,972865222,75.4900
+NFLX,"Netflix, Inc.",Communication Services,sp100,2019-01-02,1945,2487714871,69.2300
+NOW,ServiceNow,Information Technology,sp100,2019-01-02,1945,2008529086,131.4500
+NVDA,Nvidia,Information Technology,sp100+basket,2019-01-02,1945,26040339862,228.8600
+ORCL,Oracle Corporation,Information Technology,sp100,2019-01-02,1945,4932930130,132.6000
+PANW,Palo Alto Networks,Information Technology,sp100,2019-01-02,1945,2551145760,392.0900
+PEP,PepsiCo,Consumer Staples,sp100,2019-01-02,1945,1188628166,128.5000
+PFE,Pfizer,Health Care,sp100,2019-01-02,1945,931717892,28.7200
+PG,Procter & Gamble,Consumer Staples,sp100,2019-01-02,1945,1180736878,149.0300
+PLTR,Palantir Technologies,Information Technology,sp100+basket,2020-09-30,1505,4636488557,187.4800
+PM,Philip Morris International,Consumer Staples,sp100,2019-01-02,1945,831884776,193.7600
+QCOM,Qualcomm,Information Technology,sp100,2019-01-02,1945,2665015324,187.4800
+QQQ,,,basket,2019-01-02,1945,24225200040,736.5300
+RIOT,,,basket,2019-01-02,1945,352142456,21.6200
+RTX,RTX Corporation,Industrials,sp100,2019-01-02,1945,757733528,187.6600
+SBUX,Starbucks,Consumer Discretionary,sp100,2019-01-02,1945,670461709,95.2700
+SCHW,Charles Schwab Corporation,Financials,sp100,2019-01-02,1945,896170313,98.3000
+SO,Southern Company,Utilities,sp100,2019-01-02,1945,523840479,82.3500
+SOFI,,,basket,2021-01-04,1440,773295231,15.9300
+SOXL,,,basket,2019-01-02,1945,7245470538,142.2900
+SPY,,,basket,2019-01-02,1945,33352696102,765.6100
+T,AT&T,Communication Services,sp100,2019-01-02,1945,965543300,24.9000
+TMO,Thermo Fisher Scientific,Health Care,sp100,2019-01-02,1945,1378943729,678.6000
+TMUS,T-Mobile US,Communication Services,sp100,2019-01-02,1945,888934060,166.4500
+TQQQ,,,basket,2019-01-02,1945,3621704525,77.0400
+TSLA,"Tesla, Inc.",Consumer Discretionary,sp100+basket,2019-01-02,1945,14466168601,357.4500
+TXN,Texas Instruments,Information Technology,sp100,2019-01-02,1945,1591804746,278.3100
+UBER,Uber,Industrials,sp100,2019-05-10,1856,1329431514,68.1600
+UNH,UnitedHealth Group,Health Care,sp100,2019-01-02,1945,1951233382,377.8300
+UNP,Union Pacific Corporation,Industrials,sp100,2019-01-02,1945,694937226,274.1000
+UPS,United Parcel Service,Industrials,sp100,2019-01-02,1945,458939364,94.2500
+USB,U.S. Bancorp,Financials,sp100,2019-01-02,1945,467754043,58.7800
+V,Visa Inc.,Financials,sp100,2019-01-02,1945,2244724642,367.7400
+VZ,Verizon,Communication Services,sp100,2019-01-02,1945,1029185067,46.6800
+WFC,Wells Fargo,Financials,sp100,2019-01-02,1945,1241155660,80.8100
+WMT,Walmart,Consumer Staples,sp100,2019-01-02,1945,2402250905,108.7300
+XOM,ExxonMobil,Energy,sp100,2019-01-02,1945,2345824559,162.5200

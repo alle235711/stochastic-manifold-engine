@@ -35,6 +35,13 @@ import AffineSchemePage from "./pages/quant/AffineSchemePage";
 import HodgeDecompositionPage from "./pages/quant/HodgeDecompositionPage";
 import QuantumGraphSpectrumPage from "./pages/quant/QuantumGraphSpectrumPage";
 import MetricGraphPage from "./pages/quant/MetricGraphPage";
+
+// Non-stationary dynamics (wavelet CWT, rough volatility, quantum dynamics, M-SSA)
+import WaveletCwtPage from "./pages/quant/WaveletCwtPage";
+import RoughVolatilityPage from "./pages/quant/RoughVolatilityPage";
+import QuantumDynamicsPage from "./pages/quant/QuantumDynamicsPage";
+import MssaPage from "./pages/quant/MssaPage";
+import NeuralOperatorsPage from "./pages/quant/NeuralOperatorsPage";
 import BacktestPage from "./pages/quant/BacktestPage";
 import ConvergencePage from "./pages/quant/ConvergencePage";
 import JournalPage from "./pages/JournalPage";
@@ -51,6 +58,10 @@ import SandboxDashboardPage from "./pages/quant/SandboxDashboardPage";
 // AI Advisor
 import QuantAdvisorPage from "./pages/quant/QuantAdvisorPage";
 
+// Execution Agent (Elfo) — read-only monitor of the simulated books
+import AgentMonitorPage from "./pages/quant/AgentMonitorPage";
+import IntradaySniperPage from "./pages/quant/IntradaySniperPage";
+
 /**
  * Application root.
  *
@@ -60,7 +71,8 @@ import QuantAdvisorPage from "./pages/quant/QuantAdvisorPage";
  *                                   + contextual topbar via <Outlet />)
  *
  * The 8 quant rooms are the core deliverable; portfolio + settings live under
- * the "Account" section of the sidebar. Routes mirror src/config/navigation.js.
+ * the "Account" section of the sidebar. Every nav item in src/config/navigation.js
+ * (both sidebar modes) has a route here; a test enforces it.
  */
 function App() {
     return (
@@ -101,6 +113,10 @@ function App() {
                                 {/* AI Advisor */}
                                 <Route path="/advisor" element={<QuantAdvisorPage />} />
 
+                                {/* Execution Agent (Elfo) — read-only monitor */}
+                                <Route path="/agent" element={<AgentMonitorPage />} />
+                                <Route path="/sniper" element={<IntradaySniperPage />} />
+
                                 {/* Topology & PDE — R&D */}
                                 <Route
                                     path="/topological-neighborhoods"
@@ -116,6 +132,13 @@ function App() {
                                 <Route path="/hodge-decomposition" element={<HodgeDecompositionPage />} />
                                 <Route path="/quantum-graph-spectrum" element={<QuantumGraphSpectrumPage />} />
                                 <Route path="/spectral/metric-graph" element={<MetricGraphPage />} />
+
+                                {/* Non-stationary dynamics */}
+                                <Route path="/wavelet-cwt" element={<WaveletCwtPage />} />
+                                <Route path="/rough-volatility" element={<RoughVolatilityPage />} />
+                                <Route path="/quantum-dynamics" element={<QuantumDynamicsPage />} />
+                                <Route path="/mssa" element={<MssaPage />} />
+                                <Route path="/neural-operators" element={<NeuralOperatorsPage />} />
 
                                 {/* Account */}
                                 <Route path="/journal" element={<JournalPage />} />

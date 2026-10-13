@@ -81,8 +81,8 @@ def test_market_closed_latency_unknown_without_a_request():
     r = run_probe(ib, now=CLOSED_NOW, contract=object())
     assert r["intraday"]["latency"] == "unknown"
     assert r["intraday"]["mode"] == "unknown"
-    assert [k["barSizeSetting"] for k in ib.hist_requests] == ["1 day",
-                                                                "5 mins"]
+    sizes = [k["barSizeSetting"] for k in ib.hist_requests]
+    assert sizes == ["1 day", "5 mins"]
 
 
 def test_history_checks():

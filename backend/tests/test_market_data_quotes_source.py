@@ -101,8 +101,8 @@ def test_override_env_forces_the_mode(monkeypatch, tmp_path):
     assert q["source"] == "yahoo-delayed" and calls == []
 
 
-def test_runtime_10089_switches_to_delayed_without_raising(monkeypatch,
-                                                          tmp_path):
+def test_runtime_10089_switches_to_delayed_without_raising(
+        monkeypatch, tmp_path):
     c = caps(tmp_path, "realtime")
     ib = FakeIB(rt_error=10089, delayed_price=None)
     mgr = install(monkeypatch, c, ib)

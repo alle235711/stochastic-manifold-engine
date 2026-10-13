@@ -69,11 +69,13 @@ class FakeIB:
         self.connected = False
         self.requests = []
 
-    async def connectAsync(self, host, port, clientId, timeout):
+    async def connectAsync(self, host, port, clientId, timeout,
+                           readonly=False):
         if self.mode == "unreachable":
             raise ConnectionRefusedError("TWS not running")
         self.connected = True
         self.client_id = clientId
+        self.readonly = readonly
 
     async def reqHistoricalDataAsync(self, contract, **kw):
         self.requests.append(kw)
@@ -93,7 +95,8 @@ class FakeIB:
         self.connected = False
 
 
-def ibkr(mode="ok", frame=None, enabled=True, made=None):
+def ibkr(mode="ok", frame=None, enabled=True, made=None,
+         capability="realtime"):
     def factory():
         ib = FakeIB(mode, frame if frame is not None else raw_5m())
         if made is not None:
@@ -101,7 +104,8 @@ def ibkr(mode="ok", frame=None, enabled=True, made=None):
         return ib
     return IbkrBarSource(enabled=enabled, ib_factory=factory,
                          contract_factory=lambda t: SimpleNamespace(symbol=t),
-                         client_id=None, clock=lambda: NOW)
+                         client_id=None, clock=lambda: NOW,
+                         capability=lambda: capability)
 
 
 def test_closed_bar_rule_schema_and_source_tag():
@@ -166,7 +170,7 @@ def test_ibkr_serves_tagged_closed_bars_with_its_own_client_id(monkeypatch):
     assert src.last == {**src.last, "source": "ibkr",
                         "fallback_reason": None}
     ib = made[0]
-    assert ib.client_id == 53 and not ib.connected
+    assert ib.client_id == 53 and not ib.connected and ib.readonly is True
     kw = ib.requests[0]
     assert kw["useRTH"] is True and kw["whatToShow"] == "TRADES"
     assert kw["formatDate"] == 2 and kw["barSizeSetting"] == "5 mins"

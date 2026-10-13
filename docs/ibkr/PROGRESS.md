@@ -96,7 +96,7 @@ Per ogni scelta ambigua ho preso l'opzione più conservativa.
 |---|---|
 | Test nuovi (9 gruppi) | tutti verdi, zero rete |
 | `test_intraday_bars.py` esistente | verde: il finto `connectAsync` accetta `readonly`, la fonte iniettata dichiara `realtime` |
-| Suite completa `pytest tests/ -q --continue-on-collection-errors` | in esecuzione |
+| Suite completa `pytest tests/ -q --continue-on-collection-errors` | 0 failed · 1341 passed · 19 skipped · 2 xfailed · 2 xpassed, nessun errore di raccolta (`test_quant_api` saltato senza `REACT_APP_BACKEND_URL`); prima di questo branch: 1239 passed |
 | flake8 su file nuovi e toccati | pulito |
 | `git diff --stat origin/claude/elfo-dss-v2 --` file congelati | vuoto |
 

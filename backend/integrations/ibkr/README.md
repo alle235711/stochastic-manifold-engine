@@ -8,11 +8,12 @@ imported by `server.py` or any existing route.
 
 ## Connection / clientId scheme
 
-- Reads `IBKR_HOST` / `IBKR_PORT` from `backend/.env` (same vars the main
-  app's `services/market_data.py` uses: `127.0.0.1:7497`).
-- Each script uses its **own** clientId so they can run concurrently with
-  each other and with the main app's own connection (`.env`'s
-  `IBKR_CLIENT_ID=17`):
+- `connection.ibkr_settings()` is the single reader of `IBKR_HOST` /
+  `IBKR_PORT` / `IBKR_CONNECT_TIMEOUT` (environment, then `backend/.env`;
+  default `127.0.0.1:7497`, the live TWS is 7496). Every connection is
+  **read only** (`readonly=False` raises).
+- Each consumer has its **own** clientId from `client_ids.py` so they can
+  run concurrently (see `docs/ibkr/IBKR_SETUP.md` for the full registry):
   - `chain_recorder.py` → clientId **51**
   - `iv_history.py` → clientId **52**
 - All connections go through `connection.connect_ibkr()`, a context manager

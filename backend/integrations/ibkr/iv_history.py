@@ -16,15 +16,16 @@ from __future__ import annotations
 import logging
 import sys
 import time
-from datetime import date
 from pathlib import Path
-from typing import List
 
 import pandas as pd
 from ib_insync import IB, Stock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from connection import connect_ibkr, with_retry  # noqa: E402
+_BACKEND = Path(__file__).resolve().parents[2]
+if str(_BACKEND) not in sys.path:      # run as a script from any directory
+    sys.path.insert(0, str(_BACKEND))
+from integrations.ibkr.client_ids import client_id  # noqa: E402
+from integrations.ibkr.connection import connect_ibkr, with_retry  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("ibkr.iv_history")
@@ -32,7 +33,7 @@ logger = logging.getLogger("ibkr.iv_history")
 DATA_DIR = Path(__file__).resolve().parent / "data"
 OUT_CSV = DATA_DIR / "iv_history.csv"
 
-CLIENT_ID = 52
+CLIENT_ID_NAME = "iv_history"    # clientId from integrations/ibkr/client_ids.py (52)
 
 UNIVERSE = [
     "PLTR", "SOFI", "MARA", "RIOT", "SOXL", "TQQQ", "NVDA", "TSLA", "AMD", "COIN",
@@ -61,7 +62,7 @@ def _fetch_one(ib: IB, symbol: str, what: str) -> pd.DataFrame:
 def run() -> pd.DataFrame:
     rows = []
     depth_report = []
-    with connect_ibkr(CLIENT_ID) as ib:
+    with connect_ibkr(client_id(CLIENT_ID_NAME)) as ib:
         for symbol in UNIVERSE:
             try:
                 iv_df = with_retry(_fetch_one, ib, symbol, "OPTION_IMPLIED_VOLATILITY")
@@ -71,7 +72,7 @@ def run() -> pd.DataFrame:
             except Exception as exc:
                 logger.error("[%s] FAILED: %s", symbol, exc)
                 depth_report.append({"ticker": symbol, "iv_rows": 0, "iv_earliest": None,
-                                      "rv_rows": 0, "error": str(exc)})
+                                     "rv_rows": 0, "error": str(exc)})
                 continue
 
             merged = iv_df.rename(columns={"value": "iv"}).merge(

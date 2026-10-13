@@ -2,8 +2,11 @@
 automation.outcome_tracker — fetches 10d and 21d forward prices for logged
 paper-trading survivors and benchmark tickers.
 
-Primary source: IBKR via ib_insync (clientId=53, must not collide with
-the main app's 17 or any other scheduled jobs).
+Primary source: IBKR via ib_insync, read-only connection with the
+"outcome_tracker" clientId of integrations/ibkr/client_ids.py (54 by
+default, IBKR_OUTCOME_CLIENT_ID; it used to be a hard-coded 53, which
+collided with the Intraday Sniper) and the host/port of
+integrations.ibkr.connection.ibkr_settings().
 Fallback: yfinance for international tickers (.HK, .DE, .PA, etc.) that
 IBKR may not resolve via SMART/USD, and as a safety net when TWS is offline.
 
@@ -17,6 +20,7 @@ Cron usage:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 import sqlite3
@@ -32,9 +36,6 @@ logger = logging.getLogger("quant.outcome_tracker")
 PAPER_DIR = Path.home() / "dislocation_paper"
 DB_PATH = PAPER_DIR / "paper_trading.db"
 
-IBKR_HOST = "127.0.0.1"
-IBKR_PORT = 7497
-IBKR_CLIENT_ID = 53
 IBKR_PACING_SECS = 0.6    # IBKR pacing: ~100 req/min max; 0.6s gives headroom
 
 # Tickers with exchange-suffix extensions are non-US; route to yfinance directly.
@@ -217,13 +218,16 @@ def run_outcome_tracker() -> dict:
 
     ib = None
     ibkr_ok = False
+    stack = contextlib.ExitStack()
     try:
-        from ib_insync import IB
-        ib = IB()
-        ib.connect(IBKR_HOST, IBKR_PORT, clientId=IBKR_CLIENT_ID, timeout=10)
+        from integrations.ibkr.client_ids import client_id
+        from integrations.ibkr.connection import connect_ibkr
+        cid = client_id("outcome_tracker")
+        ib = stack.enter_context(connect_ibkr(cid, timeout=10))
         ibkr_ok = True
-        logger.info("[outcome-tracker] IBKR connected (clientId=%d)", IBKR_CLIENT_ID)
+        logger.info("[outcome-tracker] IBKR connected read-only (clientId=%d)", cid)
     except Exception as exc:
+        ib = None
         logger.warning("[outcome-tracker] IBKR unavailable (%s) — using yfinance only", exc)
 
     today = date.today()
@@ -241,11 +245,7 @@ def run_outcome_tracker() -> dict:
         logger.exception("[outcome-tracker] unexpected error: %s", exc)
     finally:
         conn.close()
-        if ib and ibkr_ok:
-            try:
-                ib.disconnect()
-            except Exception:
-                pass
+        stack.close()                       # disconnects IBKR if connected
 
     logger.info(
         "[outcome-tracker] done — updated=%d skipped=%d ibkr_ok=%s",

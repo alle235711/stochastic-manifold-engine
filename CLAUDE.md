@@ -120,7 +120,7 @@ The fire-and-forget journal write is intentional for the live SSE endpoint. In t
 ### Market data: hybrid feed
 `services/market_data.py` — `MarketDataRouter`:
 - **Historical**: yfinance (Yahoo Finance) for OHLCV snapshots, screener closes, model calibration
-- **Live ticks**: IBKR via `ib_insync` (TWS on `127.0.0.1:7497`). Falls back silently to Yahoo Finance if IBKR is unreachable — the WebSocket stream never crashes
+- **Live ticks**: IBKR via `ib_insync`, read-only (`integrations.ibkr.connection`, clientId 17 from the registry). Only with a real-time IBKR subscription (`services/ibkr_capabilities.py`); otherwise — the default, no probe file means delayed — the instant price and the stream come from Yahoo and IBKR delayed quotes are only the reserve. A run-time 10089/354 switches to delayed without raising. Every quote/tick carries `source` and `delayed`. Falls back silently to Yahoo Finance if IBKR is unreachable — the WebSocket stream never crashes
 - `last_price(ticker)` is used by PaperBroker to mark P&L
 
 ### Screener stack (interactive UI, separate from Dislocation Hunter)
@@ -221,11 +221,17 @@ A signal layer inside the Sniper loop, **no real orders** (IBKR is used for hist
 
 - **Layout.** Pure math `agent/sniper/levels.py` (intraday profile over 20 sessions, EWMA Σ̂ frozen at the open, score z, rules `breakout_z`/`reversion_z`/`s0_filter`, levels, null probabilities: closed-form P∞ and the Cox–Miller series for Pᵀ) and `agent/sniper/outcomes.py` (first touch: gap → Open, both barriers → `ambiguous` resolved SL, time exit at bar k+H; exact Poisson-binomial TP test, HAC mean test, n < 30 → insufficient). Orchestration `agent/sniper/signals.py`, own tables `agent/sniper/signal_store.py` (`signal_bars`, `signal_calibration`, `signals`, `signal_outcomes`, `runner_state` in `agent_sniper.db`). Parameters in **`agent/sniper_signals_config.json`** (not in `sniper_config.json`: the frozen sniper protocol v1 pins that file's hash).
 - **Neutrality.** `--interval 5m|15m` is the signal interval only; the books keep their 15m grid and protocol. The job fires every Δ, the books' step only at their original cron instants and always first; the signal layer writes only its tables (reads `fx`, `decisions`). `tests/test_sniper_neutrality.py` compares every books/Sniper table with signals on vs off.
-- **Data.** `services/intraday_bars.py`: `IbkrBarSource` (only with `IBKR_ENABLED=true`, own clientId `IBKR_SNIPER_CLIENT_ID` = 53, `reqHistoricalData(useRTH=True, whatToShow="TRADES", formatDate=2)`, one request per bar) → `YahooBarSource` (5m/15m 60 days, 1m 7 days) via `FallbackBarSource` (records `disabled`/`unreachable`/`no_permissions`/`error`, never raises). `MarketDataRouter.intraday_bars` is the only addition to `services/market_data.py`.
+- **Data.** `services/intraday_bars.py`: `IbkrBarSource` (only with `IBKR_ENABLED=true`, own clientId `IBKR_SNIPER_CLIENT_ID` = 53, `reqHistoricalData(useRTH=True, whatToShow="TRADES", formatDate=2)`, one request per bar) → `YahooBarSource` (5m/15m 60 days, 1m 7 days) via `FallbackBarSource` (records `disabled`/`unreachable`/`no_permissions`/`error`/`delayed`, never raises; in session — first closed bar to close + 30 min — an IBKR answer ~15 min stale, or a `delayed` capability, falls back to Yahoo with reason `delayed`). `MarketDataRouter.intraday_bars` is the only addition to `services/market_data.py`.
 - **Process.** `services/sniper_supervisor.py` starts `python -m agent.daemon --sniper T --interval Δ --backend none` (own session, log `.logs/sniper_<T>.log`, pidfile `backend/data/sniper/runner.json` under a filelock), stops it (SIGTERM, 30 s, SIGKILL), recognises it only through `/proc/<pid>/cmdline`, adopts it at backend startup (`server.py` calls `adopt_sniper_runner()`; an orphan pidfile → `crashed`). One ticker at a time; Linux only.
 - **API** (`routes/sniper.py`, reads via `services/sniper_query.py` in SQLite `mode=ro`): `GET /api/sniper/{status,signals,stats,bars,log}`, `POST /api/sniper/{activate,deactivate}`; every response carries the fixed `disclaimer` and no NaN; `/log` is loopback-only.
 - **Frontend.** `/sniper` → `pages/quant/IntradaySniperPage.jsx` + `components/sniper/*`, helpers `lib/sniper.js`; fixed disclaimer, polling 15 s on / 60 s off, paused on a hidden tab.
 - **Commands** (from `backend/`): `../venv/bin/python -m agent.daemon --sniper AAPL --interval 5m --backend none`; `../venv/bin/python -m agent.sniper.replay --ticker AAPL --from D --to D --signals 5m [--signal-config F]` (writes `<db>_signals.md`). Elfo v2 ledger compatibility check: `PYTHONPATH=tests/plugins ../venv/bin/pytest "tests/test_agent_v2_daemon.py::test_eod_end_to_end_and_filelock" -q -s -p ledger_dump_plugin` (sorted-dump SHA-256, compare base and branch).
+
+### IBKR data layer (free plan, read only)
+Every IBKR connection is **read only and data only** (`tests/test_ibkr_readonly.py`, `tests/test_ibkr_no_orders.py` scan every module importing `ib_insync`). Setup, measured facts (no subscription: 10089 on type 1, delayed quotes and ~15-minute-late recent history), commands: `docs/ibkr/IBKR_SETUP.md`; decisions: `docs/ibkr/PROGRESS.md`.
+- **Connection.** `integrations/ibkr/connection.py`: `ibkr_settings()`, `connect_ibkr(client_id)` (sync context manager) and `connect_ibkr_async(client_id)`; `readonly=False` raises. clientIds: `integrations/ibkr/client_ids.py`. Contracts: `integrations/ibkr/contracts.py` (US stocks, `EURUSD=X` → Forex MIDPOINT; other suffixes refused).
+- **Probe.** `python -m integrations.ibkr.probe [--ticker AAPL] [--json]` (clientId 59) → `data/ibkr_capabilities.json`: quotes realtime/delayed (10089/354), delayed quotes, daily/5m history, latency of the last 1-min bar (≤ 120 s realtime, 600–1500 s delayed, else/closed unknown), account masked (`U****8370`); exit 2 if TWS is unreachable. Read by `services/ibkr_capabilities.py` (TTL, `IBKR_REALTIME`).
+- **Archive.** `agent/data/ibkr_archive.py` (not used by Elfo v2: feeding IBKR to the Elfo cache is protocol v4): `python -m agent.data.ibkr_archive pull --tickers AAPL --interval 1m|5m|15m|1h|1d --from D --to D [--no-rth]`, `status`, `export --ticker T --interval I --csv P`. Backward pagination (1 D / 1 W / 2 W / 1 M / 1 Y blocks, UTC endDateTime, formatDate=2, head timestamp), resumable, idempotent, closed bars only, pacing 50 req / 10 min. IBKR TRADES are split-adjusted, not dividend-adjusted: never mix with Yahoo in one series. `ibkr_fetcher` follows the `yf.download` contract; Sniper replay `--data-source yahoo|ibkr` (default yahoo, unchanged).
 
 ---
 
@@ -236,9 +242,13 @@ A signal layer inside the Sniper loop, **no real orders** (IBKR is used for hist
 | `GEMINI_API_KEY` | Google Generative AI key |
 | `GEMINI_MODEL` | Default: `gemini-2.5-flash` |
 | `IBKR_ENABLED` | `true`/`false` |
-| `IBKR_HOST` / `IBKR_PORT` | TWS address (`127.0.0.1:7497`) |
-| `IBKR_CLIENT_ID` | Main app uses **17**; paper-trading jobs use 51/52; reserve **53+** for new IBKR consumers |
+| `IBKR_HOST` / `IBKR_PORT` | TWS address; default `127.0.0.1:7497` (paper), **7496** for the live TWS. Read only by `integrations/ibkr/connection.py` (with `IBKR_CONNECT_TIMEOUT`, default 4 s) |
+| `IBKR_CLIENT_ID` | clientIds come from the registry `integrations/ibkr/client_ids.py`: app **17** (`IBKR_CLIENT_ID`), chain_recorder 51, iv_history 52, Sniper 53, outcome_tracker **54** (`IBKR_OUTCOME_CLIENT_ID`; was 53), archive 55, probe 59; every id overridable, collisions refused |
 | `IBKR_SNIPER_CLIENT_ID` | Intraday Sniper signal bars (historical data only), default **53** |
+| `IBKR_OUTCOME_CLIENT_ID` | outcome tracker, default **54** |
+| `IBKR_REALTIME` | `auto` (default: the probe file decides; no file ⇒ delayed) / `true` / `false` |
+| `IBKR_MARKET_DATA_TYPE` | `auto` (default: 1 when real-time, else 3) or 1..4 |
+| `IBKR_CAPABILITIES_FILE` / `IBKR_ARCHIVE_DB` | probe result (`data/ibkr_capabilities.json`) and historical archive (`data/ibkr_bars.db`), both git-ignored |
 | `EMAIL_SENDER` / `EMAIL_PASSWORD` / `EMAIL_RECIPIENT` | Gmail SMTP alert; use an App Password, not the account password |
 | `MONGO_URL` / `DB_NAME` | MongoDB (watchlist/user data); can be blank to disable |
 | `CORS_ORIGINS` | Comma-separated, default `*` |

@@ -25,6 +25,7 @@ from __future__ import annotations
 import sys
 import math
 import numpy as np
+import pytest
 
 from models.parameter_field import build_parameter_field, ParameterField
 from models.fokker_planck import solve_fokker_planck
@@ -43,6 +44,30 @@ def check(name: str, cond: bool, detail: str = "") -> None:
     print(f"  [{status}] {name}" + (f"  — {detail}" if detail else ""))
     if not cond:
         _failures.append(name)
+
+
+@pytest.fixture(scope="module")
+def _fields():
+    """Builds the (full, degraded) ParameterFields once; same call as main()."""
+    return test_parameter_field()
+
+
+@pytest.fixture
+def field_full(_fields):
+    return _fields[0]
+
+
+@pytest.fixture
+def field_degraded(_fields):
+    return _fields[1]
+
+
+@pytest.fixture(autouse=True)
+def _fail_on_check():
+    """check() only prints; under pytest a failed check must fail the test."""
+    before = len(_failures)
+    yield
+    assert len(_failures) == before, f"failed checks: {_failures[before:]}"
 
 
 def _dx(res):

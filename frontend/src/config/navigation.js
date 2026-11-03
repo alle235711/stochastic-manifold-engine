@@ -96,11 +96,11 @@ export const NAV_ITEMS = {
     regime: { id: "regime", path: "/regime-detection", label: "Regime Detection", short: "HMM · persistenza", icon: Radar, status: "beta" },
 
     // Geometry & algebra
-    clique: { id: "clique", path: "/clique-homology", label: "Clique Complex & Homology", short: "β₀, β₁ · persistent", icon: Spline, status: "mock" },
+    clique: { id: "clique", path: "/clique-homology", label: "Clique Complex & Homology", short: "β₀, β₁ · persistent", icon: Spline, status: "live" },
     sheaf: { id: "sheaf", path: "/sheaf-cohomology", label: "Sheaf Cohomology", short: "H¹(𝒳,ℱ) · obstruction", icon: GitBranch, status: "live" },
-    scheme: { id: "scheme", path: "/affine-scheme", label: "Affine Scheme Microstructure", short: "Spec(R) · singularities", icon: Shapes, status: "mock" },
-    hodge: { id: "hodge", path: "/hodge-decomposition", label: "Hodge Flow Decomposition", short: "grad · curl · harmonic", icon: Workflow, status: "mock" },
-    spectrum: { id: "spectrum", path: "/quantum-graph-spectrum", label: "Quantum Graph Spectrum", short: "RMT · spectral density", icon: AudioWaveform, status: "mock" },
+    scheme: { id: "scheme", path: "/affine-scheme", label: "Affine Scheme Microstructure", short: "Spec(R) · singularities", icon: Shapes, status: "live" },
+    hodge: { id: "hodge", path: "/hodge-decomposition", label: "Hodge Flow Decomposition", short: "grad · curl · harmonic", icon: Workflow, status: "live" },
+    spectrum: { id: "spectrum", path: "/quantum-graph-spectrum", label: "Quantum Graph Spectrum", short: "RMT · spectral density", icon: AudioWaveform, status: "live" },
     "metric-graph": { id: "metric-graph", path: "/spectral/metric-graph", label: "Metric Graph Spectrum", short: "Schrödinger · Kirchhoff", icon: Network, status: "beta" },
 
     // Non-stationary dynamics

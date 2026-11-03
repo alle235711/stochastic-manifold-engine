@@ -95,8 +95,13 @@ describe("dual-mode navigation", () => {
     });
 
     it("the rooms wired to live endpoints are no longer flagged as mock", () => {
-        ["pde", "regime", "wavelet", "rough-vol", "quantum-dynamics"].forEach((id) => {
+        ["pde", "regime", "wavelet", "rough-vol", "quantum-dynamics", "clique", "scheme", "hodge", "spectrum"].forEach((id) => {
             expect(NAV_ITEMS[id].status).not.toBe("mock");
         });
+    });
+
+    it("only the rooms without a real endpoint stay flagged as mock", () => {
+        const mock = Object.values(NAV_ITEMS).filter((i) => i.status === "mock").map((i) => i.id).sort();
+        expect(mock).toEqual(["master", "neighborhoods"]);
     });
 });

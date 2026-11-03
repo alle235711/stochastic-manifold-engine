@@ -151,3 +151,6 @@ backend/data/ibkr_bars.db*
 *.env.*.bak
 .claude/*.lock
 .claude/scheduled_tasks.lock
+
+# Report dello smoke test locale
+backend/data/smoke_report_*.md

@@ -27,7 +27,7 @@ Rimossi 61 file (7.270 righe con i ritocchi a `api.js` e a un test):
 - pagine: `pages/Dashboard.jsx`, `pages/TopologicalAnalysisPage.jsx`;
 - catena che serviva solo a loro: `AssetTabs`, `AnalysisView`, `TopologicalAnalysisView`, `DashboardHero`, `TickerSearch`, `PeriodSelector`, `MetricCard`, `OrderTicket`, `PriceChart`, `SupportMatrixPanel`, `tda/{EnsembleSdeRiskPanel,FnnCharts,GbmFanChart,HeroMapperGraph,InterpretationCard,MapperGraph,TopologicalSkeleton}`, `lib/tdaMock.js`;
 - `lib/sdeBacktest.js`, `dev/mock/index.js`, `dev/mock/geometryMock.js` (solo via `index.js`);
-- 36 file `components/ui/*` senza importatori (accordion … toggle-group, incluse le dipendenze interne `dialog`, `label`, `toast`, `toaster`, `toggle`) e `hooks/use-toast.js` (serviva solo a `toaster`);
+- 37 file `components/ui/*` senza importatori (accordion … toggle-group, incluse le dipendenze interne `dialog`, `label`, `toast`, `toaster`, `toggle`) e `hooks/use-toast.js` (serviva solo a `toaster`);
 - 14 wrapper di `lib/api.js`: `fetchMarketData`, `fetchTdaFnn`, `fetchTdaMapper`, `fetchTdaFull`, `getPaperOrders`, `fetchScreenerBasket`, `fetchScreenerM3`, `postQuantAgentAnalyze`, `fetchAgentExits`, `fetchAgentStatus`, `fetchAgentBooks`, `fetchAgentNav`, `fetchAgentDecisions`, `fetchAgentLlmCalls` (questi ultimi cinque erano chiamati solo da un test, `agentMonitor.test.js`, ridotto al solo test del POST di halt).
 
 Non rimosso: nessun pacchetto da `package.json`; `src/constants/testIds/*` (zero importatori ma non nell'elenco: 3 file minuscoli, da decidere).

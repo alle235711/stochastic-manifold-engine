@@ -2,7 +2,7 @@
 routes.sandbox — backtesting & portfolio sandbox (informational).
 
 Exposes:
-    GET  /api/sandbox/regimes      → quick regime probe (HMM only)
+    POST /api/sandbox/regimes      → quick regime probe (HMM only)
     POST /api/sandbox/backtest     → full 3-strategy backtest payload
 """
 

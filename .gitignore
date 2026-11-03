@@ -145,3 +145,9 @@ backend/data/sniper_replay/
 backend/data/ibkr_capabilities.json
 backend/data/ibkr_capabilities.json.tmp
 backend/data/ibkr_bars.db*
+
+# Backup di file .env e lock di strumenti (non committare mai)
+*.env.bak
+*.env.*.bak
+.claude/*.lock
+.claude/scheduled_tasks.lock

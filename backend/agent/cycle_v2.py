@@ -80,6 +80,19 @@ from models.allocation.risk_gate import run_gate_v2
 
 FINAL = {"done", "halted", "noop_stale", "noop_data_gate"}
 EXIT_BOOKS = ("A", "B", "X", "H")
+
+
+def final_statuses(cfg: AgentConfigV2) -> Set[str]:
+    """Cycle statuses that close a session. Protocol v4
+    (`hardening.noop_stale_retry`): a `noop_stale` session may be run again
+    the same evening (the late bar can arrive); every other status stays
+    final, and without `hardening` the set is the v3 one."""
+    h = cfg.hardening
+    if h is not None and h.noop_stale_retry:
+        return FINAL - {"noop_stale"}
+    return set(FINAL)
+
+
 DESCRIPTIONS = {
     "C": "core: inverse-volatility weights, no signals, no exits",
     "A": "core + deterministic tilt and risk + exits",
@@ -308,6 +321,18 @@ def gate_book(cfg: AgentConfigV2, led: Ledger, run: BookRun, as_of: str,
             "loss_day": res["loss_day"], "records": records}
 
 
+def _stale_attempt(led: Ledger, books, as_of: str) -> int:
+    """Number of `noop_stale` freshness failures already recorded for the
+    session (protocol v4 retry counter, cycles.detail.attempt)."""
+    n = 0
+    for b in books:
+        c = led.cycle(as_of, b)
+        if c is not None and c["status"] == "noop_stale":
+            det = json.loads(c["detail"]) if c["detail"] else {}
+            n = max(n, int(det.get("attempt", 1)))
+    return n
+
+
 def _record_all(led, books, as_of, status, detail, ident):
     for b in books:
         led.record_cycle(as_of, b, status, epoch_id=None,
@@ -458,11 +483,15 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     symbols = list(cfg.symbols)
     books = books_of(cfg)
     ident = epoch_identity_v2(cfg)
+    final = final_statuses(cfg)
     for b in books:
         led.create_book(b, cfg.costs.initial_nav_usd, as_of,
                         description=DESCRIPTIONS[b])
     done = {b: (led.cycle(as_of, b) or {}).get("status") for b in books}
-    if all(done[b] in FINAL for b in books):
+    prior_stale = _stale_attempt(led, books, as_of) \
+        if cfg.hardening is not None and cfg.hardening.noop_stale_retry \
+        else 0
+    if all(done[b] in final for b in books):
         return {"as_of": as_of, "status": "already_done"}
     ts = pd.Timestamp(as_of)
     eid = epoch_id_of(ident)
@@ -473,7 +502,10 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     stale = [s for s in symbols if s not in bars or bars[s].empty
              or bars[s].index[-1] != ts]
     if stale:
-        _record_all(led, books, as_of, "noop_stale", {"stale": stale}, ident)
+        detail: Dict[str, Any] = {"stale": stale}
+        if cfg.hardening is not None and cfg.hardening.noop_stale_retry:
+            detail["attempt"] = _stale_attempt(led, books, as_of) + 1
+        _record_all(led, books, as_of, "noop_stale", detail, ident)
         if deps.review is not None:
             deps.review.emit_eod(as_of, [{"type": "data_quality",
                                           "ticker": t, "held": False,
@@ -487,13 +519,13 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
 
     # 2 — H: the analyst's overrides on yesterday's decision --------------
     h_final = None
-    if "H" in books and done["H"] not in FINAL and not led.is_halted("H"):
+    if "H" in books and done["H"] not in final and not led.is_halted("H"):
         h_final = apply_h_overrides(deps, as_of, eid)
 
     # 3 — settlement at the Open --------------------------------------------
     inputs: Dict[str, CostInputs] = settlement_inputs(cfg, bars, ts)
     for b in books:
-        if done[b] in FINAL:
+        if done[b] in final:
             continue
         if led.is_halted(b) and led.halt_reason(b) != "kill_switch":
             led.cancel_pending(b, "halted")
@@ -559,7 +591,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
     exits: Dict[str, Dict[str, ExitDecision]] = {}
     intraday = _intraday_exits(led, as_of)
     for b in ("A", "B", "X", "H"):
-        if b in books and done[b] not in FINAL and not led.is_halted(b):
+        if b in books and done[b] not in final and not led.is_halted(b):
             exits[b] = evaluate_exits(led, b, as_of, symbols, comp, closes,
                                       p, intraday if b == "X" else set())
 
@@ -580,7 +612,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
                  _sessions_since_rebalance(led, "B")),
         float(ep["params"]["cost_bps"]), cfg.operations.dd_warn)
     elfo = None
-    if done["B"] not in FINAL and not led.is_halted("B"):
+    if done["B"] not in final and not led.is_halted("B"):
         elfo = deps.elfo(ElfoRequest(gov_in, excluded))
         if elfo.interrupted:        # stop before an LLM call: nothing kept
             return {"as_of": as_of, "status": "interrupted", "step": 7}
@@ -595,7 +627,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
         for ev in elfo.risk_events:
             led.record_risk_event(as_of, "B", ev["kind"], ev["subject"],
                                   ev.get("detail"))
-    if elfo is None and done["B"] in FINAL:          # resumed cycle
+    if elfo is None and done["B"] in final:          # resumed cycle
         det = json.loads(led.cycle(as_of, "B")["detail"] or "{}")
         if det.get("stances"):
             elfo = ElfoOutcome(True, det.get("fallback"), det["g_elfo"],
@@ -614,7 +646,7 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
            "h_finalized": h_final}
     b_run: Optional[BookRun] = None
     for b in books:
-        if done[b] in FINAL:
+        if done[b] in final:
             continue
         if led.is_halted(b):
             led.record_cycle(as_of, b, "halted", eid, **_hashes(ident))
@@ -659,6 +691,8 @@ def run_cycle_v2(deps: CycleDepsV2, as_of: str) -> Dict[str, Any]:
             "elfo_summary": elfo.summary if b == "B" else None,
             "stances": elfo.stances if b == "B" else None,
             "excluded": excluded if b == "B" else None}
+        if prior_stale:                 # v4: this run recovered a noop_stale
+            detail["recovered_after_stale_attempts"] = prior_stale
         if b == "H":                    # only H's record carries it
             detail["divergent"] = divergent_assets(
                 elfo.stances, run.target, alloc["w_A"],

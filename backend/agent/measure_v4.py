@@ -762,6 +762,27 @@ def compare_ledgers(a: Path, b: Path) -> Dict[str, Any]:
 
 
 # ═════════════════════════════ epoch assembly ════════════════════════════
+def config_consistency(epoch: Mapping[str, Any], cfg, proto: Mapping[str, Any]
+                       ) -> Dict[str, Any]:
+    """Does the epoch row agree with the current configuration and with the
+    hashes registered in the protocol? The protocol registers the config hash
+    with `pinned_fingerprint: null` (`hashes.config_pre_pin`): the pin is an
+    operational step before the first cycle, the effective hash is the
+    epoch's own."""
+    from agent.config import epoch_config_hash
+
+    def with_pin(fp):
+        return cfg.model_copy(update={"llm": cfg.llm.model_copy(
+            update={"pinned_fingerprint": fp})})
+    pre = epoch_config_hash(with_pin(None))
+    eff = epoch_config_hash(with_pin(epoch.get("model_fingerprint")))
+    reg = (proto.get("hashes") or {}).get("config_pre_pin")
+    return {"protocol_version": proto.get("version"),
+            "config_pre_pin_matches_protocol": pre == reg,
+            "epoch_config_hash_matches_current_config":
+            eff == epoch.get("config_hash")}
+
+
 def _row(eid: str, series: pd.Series, **extra) -> Dict[str, Any]:
     out = mean_test(series.to_numpy())
     out.update(id=eid, **ENDPOINTS.get(eid, {}), **extra)
@@ -774,7 +795,9 @@ def measure_epoch(tab: Dict[str, pd.DataFrame], epoch: Mapping[str, Any],
                   pulse: Optional[Dict[str, pd.DataFrame]] = None,
                   incidents: Optional[Sequence[Mapping[str, Any]]] = None,
                   through: Optional[str] = None,
-                  alpha_td: float = 0.005) -> Dict[str, Any]:
+                  alpha_td: float = 0.005, cfg=None,
+                  proto: Optional[Mapping[str, Any]] = None
+                  ) -> Dict[str, Any]:
     eid = epoch["epoch_id"]
     er = ret[ret.epoch == eid] if len(ret) else ret
     post = er[er.as_of > cutoff] if len(er) else er
@@ -860,6 +883,9 @@ def measure_epoch(tab: Dict[str, pd.DataFrame], epoch: Mapping[str, Any],
                                ("post", post[post.book == b]))}
         for b in BOOKS_V2 if len(er) and (er.book == b).any()}
     out["reliability"] = reliability(tab, epoch, through, pulse, incidents)
+    if cfg is not None and proto is not None:
+        out["reliability"]["identity"]["consistency"] = config_consistency(
+            epoch, cfg, proto)
     return out
 
 
@@ -871,7 +897,9 @@ def build_measure(ledger_path: Path, *, cfg=None, protocol=None,
                   through: Optional[str] = None,
                   closes: Optional[pd.DataFrame] = None) -> Dict[str, Any]:
     from agent.config import load_config_v2
+    from agent.protocol import load_protocol_v2
     cfg = cfg or load_config_v2()
+    proto = protocol or load_protocol_v2(cfg)
     cutoff = str(cfg.protocol.llm_training_cutoff)
     tab = read_ledger_tables(Path(ledger_path))
     ret = book_returns(tab)
@@ -886,6 +914,8 @@ def build_measure(ledger_path: Path, *, cfg=None, protocol=None,
     rep: Dict[str, Any] = {
         "ledger": str(ledger_path),
         "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "protocol": {"version": proto.get("version"),
+                     "hash": _protocol_hash(cfg)},
         "rules": ANALYSIS_RULES,
         "constants": {"alpha": ALPHA, "power": POWER, "ci_level": CI_LEVEL,
                       "bh_q": BH_Q, "t_inferential": T_INFERENTIAL,
@@ -900,7 +930,7 @@ def build_measure(ledger_path: Path, *, cfg=None, protocol=None,
     for e in tab["epochs"].sort_values("opened_as_of").to_dict("records"):
         rep["epochs"].append(measure_epoch(
             tab, e, ret, cutoff, closes, pulse, incidents, through,
-            cfg.pulse.alpha_td))
+            cfg.pulse.alpha_td, cfg, proto))
     rep["reproducibility"] = (
         {**compare_ledgers(Path(ledger_path), Path(repro_ledger)),
          "status": "compared"} if repro_ledger else
@@ -909,6 +939,13 @@ def build_measure(ledger_path: Path, *, cfg=None, protocol=None,
          "how": "re-run on the same frozen inputs and compare: "
                 "python -m agent.measure_v4 reproduce --a L1 --b L2"})
     return rep
+
+
+def _protocol_hash(cfg) -> Optional[str]:
+    from agent.config import file_sha256
+    from agent.protocol import protocol_v2_path
+    path = protocol_v2_path(cfg)
+    return file_sha256(path) if path.exists() else None
 
 
 ANALYSIS_RULES = [

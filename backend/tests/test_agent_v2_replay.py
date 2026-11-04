@@ -72,7 +72,21 @@ def test_replay_v2_smoke_resumable_with_intraday(tmp_path, monkeypatch):
     assert set(ep["books"]) == set(BOOKS6)
     assert set(ep["contrasts"]) == {"B-A", "A-C", "A-A0", "X-B", "H-B"}
     assert ep["primary"]["T"] >= 0 and ep["protocol_hash_ok"]
-    assert "Primario" in render_markdown(rep)
+    # protocol v4: measurement layer on the persisted tables of a real
+    # (synthetic-market) replay ledger, with asset returns from the snapshot
+    rep = build_report_v2(info["paths"]["ledger"], cfg, cache_path=db)
+    md = render_markdown(rep)
+    assert "Livello di misura" in md and "rifiuto" not in md.lower()
+    mv = rep["measure_v4"]["epochs"][0]
+    from agent.measure_v4 import ENDPOINTS
+    assert {e["id"] for e in mv["endpoints"]} == set(ENDPOINTS)
+    assert mv["decomposition"]["status"] == "ok"
+    assert mv["predictive_quality"]["status"] == "ok"
+    assert all(e["regime"] == "descriptive" for e in mv["endpoints"])
+    assert set(mv["books"]) == set(BOOKS6)
+    tr = mv["decomposition"]["books"]["B"]["target_return"]
+    assert tr["T"] >= 5 and tr["mean"] is not None
+    assert mv["reliability"]["completed_sessions"] >= 7
     snap = MarketCache(db, readonly=True)
     assert snap.content_hash()[:16] == sha
     snap.close()

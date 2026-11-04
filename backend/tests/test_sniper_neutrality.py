@@ -14,9 +14,9 @@ from agent.sniper.replay import run_replay
 from agent.sniper.store import SniperStore, protected_paths
 from sniper_helpers import PEERS, SESSIONS, TARGET, populate, sniper_cfg
 
-EPOCH_HASH = "4a1ace25692eee384d2db62c91838b7764ad33c78440b8d1bdedd6c0f715d629"
+EPOCH_HASH = "10991274f144e85a1891cfeebed1d477f3db2baf64bd46cf73213969e7c05bb2"
 V2_FILES = ("agent/agent_config_v2.json",
-            "agent/protocol/elfo_protocol_v3.json", "agent/cycle_v2.py",
+            "agent/protocol/elfo_protocol_v4.json", "agent/cycle_v2.py",
             "agent/governor.py", "agent/prompts/elfo_global_v2.md",
             "agent/prompts/elfo_assets_v2.md", "agent/universe_v2.csv")
 

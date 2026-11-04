@@ -1,0 +1,365 @@
+{
+  "protocol": "elfo_protocol",
+  "version": 4,
+  "frozen": true,
+  "frozen_utc": "2026-11-04T15:01:26+00:00",
+  "registered_before_any_v4_cycle": true,
+  "purpose": "research and knowledge only; no intent of gain; simulated portfolios (paper trading), no real orders",
+  "epoch": "v2",
+  "epoch_note": "the code label of the Elfo DSS v2 family is kept (the literal 'epoch': 'v2' of agent_config_v2.json); the v4 epoch is identified by its epoch id (hash of protocol_hash and config_hash among others), not by this label",
+  "supersedes": {
+    "version": 3,
+    "sha256": "0537a54422cb85cabd734f568eb9dc473fa3a7b0d57de218242c36d2c0718d0a",
+    "rule": "v3 and v4 statistics are never aggregated (different config hash, different protocol hash, different epoch)",
+    "v3_file": "agent/protocol/elfo_protocol_v3.json is left byte for byte untouched"
+  },
+  "inherits": "every section of v3 not restated or amended below applies unchanged: books, start, returns, windows, model identity, eval_v2 record, invariants",
+  "books": {
+    "C": "core: inverse-volatility weights, no signals, no exits (neutral benchmark)",
+    "A": "core + deterministic tilt and risk + exit rules",
+    "B": "A modulated by the Elfo v2 (global call + chunks of 20) + exit rules",
+    "A0": "shadow: A without exit rules",
+    "X": "shadow: B + intraday protective exits at the close of the hourly bar, penalty 10 bps beyond the half spread",
+    "H": "B with the analyst's review choices (a rejected Elfo divergence returns the weight of book A; deadline 09:00 New York of the next session)"
+  },
+  "start": "every book starts from cash (1,000,000 USD); no position is carried over from v1",
+  "returns": "daily NAV return of each book, net of commissions and slippage (ledger nav_snapshots)",
+  "primary_endpoint": {
+    "statistic": "mean of d_t = r_B_t - r_A_t",
+    "hypothesis": "H1: E[d] > 0 (one-sided)",
+    "alpha": 0.05,
+    "standard_error": "Newey-West HAC (statsmodels), Bartlett kernel",
+    "hac_lag": "floor(4 * (T / 100) ** (2 / 9))",
+    "window": "only sessions with as_of > llm_training_cutoff (2024-09-19)",
+    "id": "P1",
+    "unchanged_from_v3": true,
+    "window_note": "every v4 session is after the cutoff (2026-11 > 2024-09-19)"
+  },
+  "secondary_endpoints": [
+    "the primary test on the sessions with as_of <= llm_training_cutoff, marked CONTAMINABLE",
+    "mean of r_A - r_C (deterministic signals), same HAC test",
+    "mean of r_A - r_A0 (exit rules), same HAC test",
+    "mean of r_X - r_B (intraday execution, shadow), same HAC test",
+    "mean of r_H - r_B (analyst contribution), same HAC test",
+    "Sharpe ratio, maximum drawdown and turnover of each book"
+  ],
+  "windows": {
+    "llm_training_cutoff": "2024-09-19",
+    "primary": "as_of > llm_training_cutoff",
+    "epoch": "from the first v2 cycle; statistics per epoch only"
+  },
+  "endpoints": [
+    {
+      "id": "P1",
+      "kind": "primary",
+      "label": "confirmatory",
+      "definition": "mean(r_B - r_A), net, as_of > llm_training_cutoff"
+    },
+    {
+      "id": "S1",
+      "kind": "secondary",
+      "label": "confirmatory",
+      "definition": "mean(r_A - r_C), net (deterministic signals)"
+    },
+    {
+      "id": "S2",
+      "kind": "secondary",
+      "label": "confirmatory",
+      "definition": "mean(r_A - r_A0), net (exit rules)"
+    },
+    {
+      "id": "S3",
+      "kind": "secondary",
+      "label": "confirmatory",
+      "definition": "mean(r_X - r_B), net (intraday execution, shadow)"
+    },
+    {
+      "id": "S4",
+      "kind": "secondary",
+      "label": "confirmatory",
+      "definition": "mean(r_H - r_B), net (analyst contribution)"
+    },
+    {
+      "id": "E1",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean(r_B - r_A), gross of costs"
+    },
+    {
+      "id": "E2",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean(r_B - r_A), net, as_of <= cutoff (CONTAMINABLE)"
+    },
+    {
+      "id": "E3",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "waterfall: contribution of the stance step, B - A"
+    },
+    {
+      "id": "IC:elfo_tilt:h1",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of elfo_tilt with the 1-session forward return"
+    },
+    {
+      "id": "IC:elfo_tilt:h21",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of elfo_tilt with the 21-session forward return"
+    },
+    {
+      "id": "IC:a_tilt:h1",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of a_tilt with the 1-session forward return"
+    },
+    {
+      "id": "IC:a_tilt:h21",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of a_tilt with the 21-session forward return"
+    },
+    {
+      "id": "IC:S_H:h1",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of S_H with the 1-session forward return"
+    },
+    {
+      "id": "IC:S_H:h21",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of S_H with the 21-session forward return"
+    },
+    {
+      "id": "IC:S_C:h1",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of S_C with the 1-session forward return"
+    },
+    {
+      "id": "IC:S_C:h21",
+      "kind": "secondary",
+      "label": "exploratory",
+      "definition": "mean cross-sectional Spearman IC of S_C with the 21-session forward return"
+    }
+  ],
+  "endpoint_rules": [
+    "exactly one primary endpoint (P1)",
+    "S1-S4 are the v3 secondary HAC contrasts, confirmatory (pre-registered in v3)",
+    "E1-E3 and every IC:* endpoint are exploratory (new in v4)",
+    "all secondary endpoints with a p-value form ONE Benjamini-Hochberg family, q = 0.10, on the two-sided p-value",
+    "Sharpe, maximum drawdown, turnover, the waterfall decomposition of each book and step, the reliability counters and the pulse alarm rates are descriptive measures: estimate and interval, no test, not in the BH family"
+  ],
+  "analysis": {
+    "module": "agent/measure_v4.py",
+    "alpha": 0.05,
+    "power": 0.8,
+    "ci_level": 0.95,
+    "bh_q": 0.1,
+    "hac": {
+      "kernel": "Bartlett",
+      "small_sample_correction": false,
+      "lag": "floor(4 * (T / 100) ** (2 / 9)); IC series: max(lag, horizon - 1)",
+      "reference": "N(0,1) for t, as in v3"
+    },
+    "confidence_interval": {
+      "kind": "studentized circular block bootstrap",
+      "block": "ceil(T ** (1 / 3))",
+      "B": 2000,
+      "seed": 20261116,
+      "also_reported": "mean +- 1.96 SE_HAC",
+      "why_studentized": "the percentile block bootstrap under-covers (0.90-0.91 against 0.95 in the Monte Carlo of tests/test_measure_v4.py)"
+    },
+    "mde": "(z_{1-alpha/2} + z_power) * SE_HAC, SE_HAC = sigma_hat_HAC / sqrt(T), alpha 0.05 two-sided, power 0.80",
+    "gross_of_costs": "r_gross_t = r_net_t + (commission_usd + slippage_usd of the fills of session t) / NAV_{t-1}",
+    "waterfall_decomposition": "contribution of step k on session t = sum_i delta_{k,i}(t) * r_i(t -> t+1) from the persisted waterfall rows (never recomputed); close-to-close target-weight attribution before execution frictions, not reconciled with NAV returns",
+    "predictive_quality": {
+      "ic": "cross-sectional Spearman (average ranks, N >= 10) per session, then the HAC mean test",
+      "scores": [
+        "elfo_tilt",
+        "a_tilt",
+        "S_H",
+        "S_C"
+      ],
+      "score_definitions": {
+        "elfo_tilt": "waterfall of book B: value after the stance step minus value after the g step",
+        "a_tilt": "waterfall of book A: value after the g step minus w_core",
+        "S_H": "persisted compiled feature S_H",
+        "S_C": "persisted compiled feature S_C"
+      },
+      "horizons_sessions": [
+        1,
+        21
+      ],
+      "forward_return": "close[t+h] / close[t] - 1 from the market cache",
+      "brier_and_interval_coverage": "functions provided; Elfo v2 persists no probabilistic forecast: not applicable",
+      "pulse_alarm_rates": "events per scored ticker-bar with a Wilson interval next to the configured alpha_td (descriptive)"
+    },
+    "reliability": [
+      "expected and completed sessions by outcome",
+      "noop_stale (max attempt, recoveries)",
+      "noop_data_gate",
+      "discarded partial bars and stale-reference bars of the pulse",
+      "LookAheadError and job failures (incident log)",
+      "LLM calls, invalid responses, timeouts, fallbacks, fingerprint mismatches",
+      "identity of config / prompt / compiler / model fingerprint along the epoch and consistency with this protocol",
+      "reproducibility: deterministic ledger digest of two runs on the same inputs"
+    ],
+    "rules": [
+      "One primary endpoint (P1). Every secondary endpoint carries a confirmatory/exploratory label fixed in the protocol and goes through one Benjamini-Hochberg family (q = 0.10, two-sided p).",
+      "With T < 60 the report is descriptive: it always prints T and the MDE, and no discovery flag is produced.",
+      "No decision to stop or modify the epoch is taken from intermediate results; the epoch ends on the calendar fixed in the protocol.",
+      "There is no success threshold of the project: edge = 0 +- X is a valid result. The measure is the estimate, its interval, T and the MDE."
+    ],
+    "t_inferential": 60,
+    "no_success_threshold": true,
+    "intermediate_results": "no decision to stop or modify the epoch is taken from intermediate results; the epoch runs to the calendar below",
+    "min_cross_section": 10
+  },
+  "hardening": {
+    "V4-1": "model fingerprint pinned before the first cycle (python -m agent.daemon --v2 --repin-model); the daemon refuses to run unpinned (hardening.require_pinned_fingerprint); governor falls back to HOLD on a fingerprint mismatch (unchanged)",
+    "V4-2": "the pulse refuses an EOD reference older than hardening.pulse_reference_max_age_sessions = 1 session: no event, no review item, no fill on X, one pulse_runs row 'stale_reference' per bar",
+    "V4-3": "noop_stale is retried: run_cycle_v2 treats it as not final and the 19:00 recovery re-runs a session whose records are all noop_stale, the same evening only (before the next Open); the attempt is in cycles.detail.attempt, a recovery in cycles.detail.recovered_after_stale_attempts",
+    "V4-4": "a pulse bar with coverage below hardening.pulse_min_bar_coverage = 0.95 is discarded (pulse_runs.status 'partial_discarded', no event, no review item, no fill on X) and looked at again at the next pulse",
+    "parameters": {
+      "require_pinned_fingerprint": true,
+      "noop_stale_retry": true,
+      "pulse_reference_max_age_sessions": 1,
+      "pulse_min_bar_coverage": 0.95
+    },
+    "uncalibrated": [
+      "pulse_min_bar_coverage",
+      "pulse_reference_max_age_sessions"
+    ],
+    "unchanged": "models/allocation, models/pulse, prompts, LookAheadError guards, stop (SIGTERM) handling, agent_config_v2.json parameters other than protocol.file and the hardening block"
+  },
+  "epoch_calendar": {
+    "first_as_of": "2026-11-16",
+    "last_as_of": "2026-12-17",
+    "calendar": "backend/agent/nyse.py",
+    "sessions": [
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17"
+    ],
+    "n_sessions": 23,
+    "closures": [
+      "2026-11-26 (Thanksgiving)"
+    ],
+    "half_days": [
+      "2026-11-27 (13:00 New York close)"
+    ],
+    "return_observations": "at most n_sessions - 1 (a session return needs the previous NAV)",
+    "note": "the epoch is not stopped on results; whether it continues after the last as_of is a decision taken on the calendar, not on the numbers"
+  },
+  "hashes": {
+    "universe": "310cc841711dfc05cbb0f5b3e289bdeeb8cb29e7e12eb7cf6dba6afbc90686bf",
+    "config": "10991274f144e85a1891cfeebed1d477f3db2baf64bd46cf73213969e7c05bb2",
+    "prompt_global": "a8b9f4562bb90e2a3062ad170ff23eefd733274051b6ae1aebea15e36ad27112",
+    "prompt_assets": "5051587b10223ea137f779c4e829f97fd6cde6ae282fd6d5204ca9e5271a2f9c",
+    "modelfile": "f66d5d04987103e95be8fb729221da5c102999085c6cf888b40093a73bd3c7a5",
+    "config_pre_pin": "10991274f144e85a1891cfeebed1d477f3db2baf64bd46cf73213969e7c05bb2",
+    "config_note": "hash of agent_config_v2.json with llm.pinned_fingerprint = null (the state of the repository). The pin is an operational step before the first v4 cycle: it changes the effective epoch config hash, which is recorded in epochs.config_hash; measure_v4 checks both"
+  },
+  "model": {
+    "model": "elfo-qwen2.5-14b",
+    "base_model": "qwen2.5:14b",
+    "fingerprint": null,
+    "note": "null in the repository: the observed fingerprint (digest of the derived model + Ollama version) is pinned locally with `python -m agent.daemon --v2 --repin-model` before the first cycle and recorded in epochs.model_fingerprint; from then on a mismatch makes the Elfo fall back to HOLD (B = A) and is counted"
+  },
+  "eval_v2": {
+    "backend": "mock-rules-v2|mock",
+    "passes": {
+      "schema_validity": true,
+      "rule_compliance": true,
+      "permutation": true,
+      "monotonicity": true,
+      "determinism": true,
+      "chunk_invariance": true,
+      "latency": true,
+      "cycle": true
+    },
+    "metrics": {
+      "schema_validity": 1.0,
+      "rule_compliance": 1.0,
+      "permutation_change": 0.0,
+      "monotonicity": 1.0,
+      "determinism": 1.0,
+      "chunk_invariance_change": 0.0,
+      "latency_p95_s": 0.0,
+      "cycle_100_assets_s": 0.00806572800502181
+    },
+    "real_model": "not evaluated on this machine (no GPU, no Ollama); required before trusting book B: agent.eval.runner_v2 --backend ollama"
+  },
+  "epochs": {
+    "definition": "(epoch v2 family, protocol hash, model fingerprint, prompt hashes, compiler version, config hash, universe hash)",
+    "rule": "statistics are never aggregated across different epochs"
+  },
+  "invariants": [
+    "N1 sentinel neutrality",
+    "N2 advisor neutrality",
+    "N3 analyst neutrality (only H changes)",
+    "N4 parallelism (P=1 vs P=4 identical features)",
+    "F1 waterfall sums within 1e-12",
+    "F2 advisor context equals the persisted records"
+  ],
+  "amendments": "any change is a new protocol version (v5) and opens a new epoch",
+  "amendment_log": [
+    {
+      "version": 3,
+      "date": "2026-09-29",
+      "live_cycles_before": 0,
+      "changes": [
+        "llm.read_timeout_s 180 -> 1800 (per-call timeout of the Elfo)",
+        "compute.task_timeout_s 300 -> 1800 (per-task deadline of the model pool)",
+        "protocol.file -> agent/protocol/elfo_protocol_v3.json",
+        "enabled false -> true (operational switch, outside the epoch hash)"
+      ],
+      "reason": "CPU-only inference of qwen2.5:14b (no GPU): a call takes minutes; with 180 s every call would fall back to HOLD (B = A) and the primary endpoint would measure nothing",
+      "unchanged": "books, start, returns, primary and secondary endpoints, alpha, HAC, windows, llm_training_cutoff, model, Modelfile, prompts, universe, eval_v2 record",
+      "note": "the eval_v2 latency thresholds (p95 <= 60 s per call, cycle <= 600 s) are not attainable on CPU; the real model is still not evaluated"
+    },
+    {
+      "version": 4,
+      "date": "2026-11-04",
+      "live_cycles_before": "not verifiable from the repository (no ledger is committed); the runbook archives the v3 ledger before the first v4 cycle",
+      "changes": [
+        "protocol.file -> agent/protocol/elfo_protocol_v4.json",
+        "new hardening block in agent_config_v2.json (V4-1..V4-4 above)",
+        "measurement layer agent/measure_v4.py: endpoints, intervals, MDE, BH family, analysis rules (above)",
+        "pinned_fingerprint stays null in the repository and is pinned operationally before the first cycle",
+        "daemon: --v2 --repin-model implemented; refusal to run unpinned; incident log next to the ledger"
+      ],
+      "reason": "the v3 epoch could not detect a silent model change, used a days-old EOD reference in the pulse, lost a whole session on one late bar, and marked partially covered pulse bars as done; v3 pre-registered a test but not the uncertainty of the measurement (T, MDE, interval, multiplicity)",
+      "unchanged": "books, start, returns, primary endpoint statistic and alpha, windows, llm_training_cutoff, model, Modelfile, prompts, universe, models/allocation, models/pulse, eval_v2 record",
+      "not_done": [
+        "the research adapters of the M-SSA and non-stationary GP models are NOT wired into the Elfo (never validated; the GP failed its negative control; M-SSA thresholds uncalibrated)",
+        "IBKR is not used for the Elfo cache"
+      ],
+      "note": "the eval_v2 latency thresholds are still unattainable on CPU and the real model is still not evaluated (agent.eval.runner_v2 --backend ollama)"
+    }
+  ]
+}

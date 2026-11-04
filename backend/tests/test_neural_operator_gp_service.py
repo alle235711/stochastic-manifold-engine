@@ -57,9 +57,12 @@ from models.neural_operator_gp.types import (ML_MISSING_REASON, NOGPError,
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-# Frozen files of the Elfo v2 epoch (protocol v3): they must never change.
-FROZEN_V2 = ("backend/agent/agent_config_v2.json",
-             "backend/agent/protocol/elfo_protocol_v3.json",
+# Frozen files of the Elfo v2 epoch: they must never change. The protocol v4
+# amendment (docs/agent_v2/PROTOCOL_V4_DESIGN.md) changed agent_config_v2.json
+# (protocol.file and the hardening block, nothing else: checked by
+# tests/test_agent_v2_protocol_v4.py through the v3 epoch hash) and added
+# elfo_protocol_v4.json; the v3 protocol file stays byte-identical.
+FROZEN_V2 = ("backend/agent/protocol/elfo_protocol_v3.json",
              "backend/agent/prompts/elfo_global_v2.md",
              "backend/agent/prompts/elfo_assets_v2.md",
              "backend/models/allocation", "backend/models/pulse")

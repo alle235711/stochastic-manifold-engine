@@ -571,6 +571,15 @@ class ProtocolV2(_Strict):
     llm_training_cutoff: date
 
 
+class HardeningV4(_Strict):
+    """Protocol v4 operational hardening (docs/agent_v2/PROTOCOL_V4_DESIGN.md).
+    Absent / null in the configuration means the v3 semantics, bit for bit."""
+    require_pinned_fingerprint: bool
+    noop_stale_retry: bool
+    pulse_reference_max_age_sessions: int = Field(ge=1)
+    pulse_min_bar_coverage: float = Field(gt=0.0, le=1.0)
+
+
 class AgentConfigV2(_Strict):
     config_version: Literal[2]
     epoch: Literal["v2"]
@@ -603,6 +612,7 @@ class AgentConfigV2(_Strict):
     email: Email
     books: Books
     v2_decisions: Dict[str, str]
+    hardening: Optional[HardeningV4] = None
 
     @model_validator(mode="after")
     def _cross(self) -> "AgentConfigV2":
@@ -663,4 +673,6 @@ def epoch_config_hash(cfg: AgentConfigV2) -> str:
     dump = cfg.model_dump(mode="json")
     for k in OPERATIONAL_KEYS:
         dump.pop(k, None)
+    if dump.get("hardening") is None:       # v3 semantics: the v3 hash
+        dump.pop("hardening", None)
     return hashlib.sha256(canonical_json(dump).encode("utf-8")).hexdigest()

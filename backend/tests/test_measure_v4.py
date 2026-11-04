@@ -440,3 +440,51 @@ def test_cli_report_writes_json_and_markdown(tmp_path):
     assert m.main(["report", "--ledger", str(p), "--out", str(out)]) == 0
     assert json.loads((out / "measure_v4.json").read_text())["epochs"]
     assert "Livello di misura" in (out / "measure_v4.md").read_text()
+
+
+# ── pre-registration: the protocol file and the module agree ───────────────
+def test_protocol_v4_registers_exactly_the_endpoints_and_rules_of_the_code():
+    from agent.config import load_config_v2
+    from agent.protocol import load_protocol_v2
+    p = load_protocol_v2(load_config_v2())
+    assert p["version"] == 4
+    reg = {e["id"]: e for e in p["endpoints"]}
+    assert set(reg) == set(m.ENDPOINTS)
+    for k, v in m.ENDPOINTS.items():
+        assert (reg[k]["kind"], reg[k]["label"], reg[k]["definition"]) == (
+            v["kind"], v["label"], v["what"])
+    assert [k for k, v in reg.items() if v["kind"] == "primary"] == ["P1"]
+    labels = {v["label"] for v in reg.values()}
+    assert labels <= {"confirmatory", "exploratory"}
+    a = p["analysis"]
+    assert (a["alpha"], a["power"], a["ci_level"], a["bh_q"]) == (
+        m.ALPHA, m.POWER, m.CI_LEVEL, m.BH_Q)
+    assert a["confidence_interval"]["B"] == m.BOOT_B
+    assert a["confidence_interval"]["seed"] == m.BOOT_SEED
+    assert a["t_inferential"] == m.T_INFERENTIAL
+    assert a["predictive_quality"]["scores"] == list(m.IC_SCORES)
+    assert a["predictive_quality"]["horizons_sessions"] == list(
+        m.IC_HORIZONS)
+    assert a["rules"] == m.ANALYSIS_RULES
+    assert a["no_success_threshold"] is True
+    # the primary endpoint is unchanged from v3
+    assert p["primary_endpoint"]["statistic"] == \
+        "mean of d_t = r_B_t - r_A_t"
+    assert p["epoch_calendar"]["n_sessions"] == 23
+    assert p["epoch_calendar"]["sessions"] == m.expected_sessions(
+        "2026-11-16", "2026-12-17")
+    cfg = load_config_v2()
+    assert p["hardening"]["parameters"] == cfg.hardening.model_dump()
+
+
+def test_no_pass_fail_vocabulary_in_the_report(tmp_path):
+    p = tmp_path / "l.db"
+    make_ledger(p, n=80, edge=15 * BPS, seed=12)
+    rep = m.build_measure(p, cfg=_cfg())
+    md = m.render_markdown(rep).lower()
+    for word in ("successo:", "fallito", "passed", "failed", "superato",
+                 "rifiuto h0"):
+        assert word not in md
+    assert all(e["decision"] in ("descriptive", "estimate", "no_discovery",
+                                 "bh_discovery")
+               for ep in rep["epochs"] for e in ep["endpoints"])

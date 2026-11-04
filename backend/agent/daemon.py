@@ -53,6 +53,7 @@ import signal
 import sys
 import threading
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import List, Optional
 
 from agent.config import AgentConfig, load_config, resolve_storage_path
@@ -319,10 +320,13 @@ def run_eod_v2(as_of: Optional[str] = None, cfg=None,
 def run_eod_recovery_v2(cfg=None, stop: Optional[threading.Event] = None,
                         now: Optional[datetime] = None, **eod_kw) -> dict:
     """The 19:00 New York recovery of a session day: the EOD of the session
-    closed this evening is run again only when it left no cycle record at
-    all (the 17:30 job died on an exception, e.g. in the refresh, before
-    recording anything). Any record means the EOD ran and is left alone:
-    retrying a noop_stale session would change the protocol (v4)."""
+    closed this evening is run again when it left no cycle record at all
+    (the 17:30 job died on an exception, e.g. in the refresh, before
+    recording anything). Any other record means the EOD ran and is left
+    alone, with one exception under protocol v4
+    (`hardening.noop_stale_retry`): a session whose records are all
+    `noop_stale` is run again after a new cache refresh, the same evening
+    only (RECOVERY_WINDOW: before the next Open)."""
     from filelock import Timeout
     from agent.config import load_config_v2
     cfg = cfg or load_config_v2()
@@ -335,7 +339,9 @@ def run_eod_recovery_v2(cfg=None, stop: Optional[threading.Event] = None,
         recs = led.cycles_on(str(day))
     finally:
         led.close()
-    if recs:
+    retry = cfg.hardening is not None and cfg.hardening.noop_stale_retry \
+        and all(r["status"] == "noop_stale" for r in recs)
+    if recs and not retry:
         return {"as_of": str(day), "status": "recorded",
                 "records": {r["book"]: r["status"] for r in recs}}
     try:
@@ -417,8 +423,10 @@ def build_scheduler_v2(cfg, stop: threading.Event):
                 res = fn()
                 if res is not None:
                     log.info("%s: %s", name, res)
-            except Exception:                      # never kill the daemon
+            except Exception as exc:               # never kill the daemon
                 log.exception("%s failed", name)
+                if cfg.hardening is not None:
+                    record_incident(cfg, name, exc)
         return job
 
     def heartbeat():
@@ -484,10 +492,62 @@ def serve_v2(cfg) -> int:
     return 0
 
 
+def incident_log_path(cfg) -> Path:
+    """Append-only JSONL of the daemon's job failures (protocol v4), next to
+    the v2 ledger: the measurement layer (agent.measure_v4) counts it."""
+    led = _paths_v2(cfg).ledger
+    return Path(led).with_name(Path(led).stem + ".incidents.jsonl")
+
+
+def record_incident(cfg, job: str, exc: BaseException,
+                    now: Optional[datetime] = None) -> None:
+    """One JSON line per failed job (LookAheadError is its own kind).
+    Never raises: a logging failure must not hide the original one."""
+    import json
+    from agent.providers import LookAheadError
+    try:
+        now = now or datetime.now(timezone.utc)
+        row = {"ts": now.isoformat(timespec="seconds"), "job": job,
+               "kind": "look_ahead_error" if isinstance(exc, LookAheadError)
+               else "job_exception", "type": type(exc).__name__,
+               "message": str(exc)[:500]}
+        path = incident_log_path(cfg)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as fh:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    except Exception:                                  # noqa: BLE001
+        log.exception("could not record the incident of %s", job)
+
+
+def fingerprint_guard_v2(cfg) -> Optional[str]:
+    """Protocol v4 (`hardening.require_pinned_fingerprint`): the reason why
+    the v2 daemon must not run, or None. An unpinned model cannot detect a
+    silent change of weights, and the epoch identity would carry
+    `model_fingerprint: null`."""
+    h = cfg.hardening
+    if h is not None and h.require_pinned_fingerprint \
+            and not cfg.llm.pinned_fingerprint:
+        return ("llm.pinned_fingerprint is null: pin it first with "
+                "`python -m agent.daemon --v2 --repin-model` (protocol v4; "
+                "docs/agent_v2/EPOCH_V4_RUNBOOK.md)")
+    return None
+
+
+def repin_model_v2() -> int:
+    """`--v2 --repin-model`: write the observed fingerprint of the local
+    Ollama model into agent_config_v2.json (llm.pinned_fingerprint). It
+    changes the epoch config hash, hence the epoch id: run it before the
+    first cycle of the epoch. Nothing else is started."""
+    from agent.llm import setup as llm_setup
+    return llm_setup.pin_v2()
+
+
 def main_v2(args) -> int:
     import json
     from agent.config import load_config_v2
     from agent.readonly_v2 import BOOKS_V2
+    if args.repin_model:
+        return repin_model_v2()
     cfg = load_config_v2()
     if args.rearm:
         if args.rearm not in BOOKS_V2:
@@ -507,6 +567,10 @@ def main_v2(args) -> int:
         log.info("agent v2 disabled (agent_config_v2.json enabled=false): "
                  "exit")
         return 0
+    why = fingerprint_guard_v2(cfg)
+    if why is not None:
+        log.error("agent v2 refuses to run: %s", why)
+        return 2
     if args.pulse_once:
         print(json.dumps(run_pulse_v2(cfg), default=str))
         return 0

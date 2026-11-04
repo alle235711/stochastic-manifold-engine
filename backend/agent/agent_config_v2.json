@@ -134,7 +134,7 @@
   },
   "prompt_memory": "book_state_only",
   "protocol": {
-    "file": "agent/protocol/elfo_protocol_v3.json",
+    "file": "agent/protocol/elfo_protocol_v4.json",
     "primary_endpoint": "mean(d_t = r_B - r_A), Newey-West HAC SE, one-sided 5%, sessions with as_of > llm_training_cutoff",
     "llm_training_cutoff": "2024-09-19"
   },
@@ -309,6 +309,12 @@
     "H": {
       "enabled": true
     }
+  },
+  "hardening": {
+    "require_pinned_fingerprint": true,
+    "noop_stale_retry": true,
+    "pulse_reference_max_age_sessions": 1,
+    "pulse_min_bar_coverage": 0.95
   },
   "v2_decisions": {
     "GATE0_universe": "S&P 100 + DEFAULT_BASKET, ADR-09 filters: 107 of 109 admitted (GEV, SNDK: history < 756)",

@@ -14,11 +14,19 @@ from agent.sniper.replay import run_replay
 from agent.sniper.store import SniperStore, protected_paths
 from sniper_helpers import PEERS, SESSIONS, TARGET, populate, sniper_cfg
 
-EPOCH_HASH = "4a1ace25692eee384d2db62c91838b7764ad33c78440b8d1bdedd6c0f715d629"
+EPOCH_HASH = "10991274f144e85a1891cfeebed1d477f3db2baf64bd46cf73213969e7c05bb2"
 V2_FILES = ("agent/agent_config_v2.json",
-            "agent/protocol/elfo_protocol_v3.json", "agent/cycle_v2.py",
+            "agent/protocol/elfo_protocol_v4.json", "agent/cycle_v2.py",
             "agent/governor.py", "agent/prompts/elfo_global_v2.md",
             "agent/prompts/elfo_assets_v2.md", "agent/universe_v2.csv")
+
+
+def _epoch_hash():
+    """Epoch config hash with a null model pin: the local pin
+    (`--v2 --repin-model`) is an operational step after the protocol."""
+    cfg = load_config_v2()
+    return epoch_config_hash(cfg.model_copy(update={
+        "llm": cfg.llm.model_copy(update={"pinned_fingerprint": None})}))
 
 
 def _digest():
@@ -26,7 +34,7 @@ def _digest():
 
 
 def test_sniper_run_leaves_the_v2_epoch_untouched(tmp_path, monkeypatch):
-    before_hash = epoch_config_hash(load_config_v2())
+    before_hash = _epoch_hash()
     before = _digest()
     assert before_hash == EPOCH_HASH
     opened = []
@@ -44,7 +52,7 @@ def test_sniper_run_leaves_the_v2_epoch_untouched(tmp_path, monkeypatch):
                      "none", db, offline=True, peers=list(PEERS))
     assert out["steps"] > 0
     monkeypatch.setattr(sqlite3, "connect", real)
-    assert epoch_config_hash(load_config_v2()) == before_hash == EPOCH_HASH
+    assert _epoch_hash() == before_hash == EPOCH_HASH
     assert _digest() == before
     root = str(tmp_path.resolve())
     paths = [p.replace("file:", "").split("?")[0] for p in opened]

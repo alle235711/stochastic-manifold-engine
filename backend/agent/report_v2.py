@@ -14,7 +14,14 @@ Returns are attributed to the epoch that decided the holdings (as in v1);
 statistics are computed per epoch and never aggregated across epochs, nor
 with v1. The ledger is opened read-only.
 
+Protocol v4 and later: the report adds the measurement layer
+(agent.measure_v4: estimates with HAC SE, bootstrap CI, T and MDE, IC,
+BH family, operational reliability) and the legacy "reject H0" column is not
+printed: there is no pass/fail of the project.
+
 CLI (from backend/): python -m agent.report_v2 --ledger PATH [--out DIR]
+    [--intraday PATH] [--market-cache PATH] [--incidents PATH]
+    [--repro-ledger PATH] [--through DATE]
 """
 
 from __future__ import annotations
@@ -54,7 +61,9 @@ def _exit_fills(path: Path) -> pd.DataFrame:
         conn.close()
 
 
-def build_report_v2(ledger_path: Path, cfg=None) -> Dict[str, Any]:
+def build_report_v2(ledger_path: Path, cfg=None, *, intraday_path=None,
+                    cache_path=None, incidents_path=None, repro_ledger=None,
+                    through=None) -> Dict[str, Any]:
     cfg = cfg or load_config_v2()
     cutoff = str(cfg.protocol.llm_training_cutoff)
     proto = load_protocol_v2(cfg)
@@ -110,10 +119,18 @@ def build_report_v2(ledger_path: Path, cfg=None) -> Dict[str, Any]:
                     "mean_slippage_rel": float(g.slippage_rel.mean())}
                 for (b, intr), g in f.groupby(["book", "intraday"])}
         rep["epochs"].append(entry)
+    if int(proto["version"]) >= 4:
+        from agent.measure_v4 import build_measure
+        rep["measure_v4"] = build_measure(
+            Path(ledger_path), cfg=cfg, protocol=proto,
+            cache_path=cache_path, intraday_path=intraday_path,
+            incidents_path=incidents_path, repro_ledger=repro_ledger,
+            through=through)
     return rep
 
 
 def render_markdown(rep: Dict[str, Any]) -> str:
+    v4 = "measure_v4" in rep
     L = ["# Elfo v2 — report del protocollo", "",
          f"- Ledger: `{rep['ledger']}`",
          f"- Generato: {rep['generated_utc']}",
@@ -134,15 +151,18 @@ def render_markdown(rep: Dict[str, Any]) -> str:
               f"{e['n_post']} dopo il cutoff; hash del protocollo "
               f"{'coincide' if e['protocol_hash_ok'] else 'DIVERSO'}",
               f"- Fingerprint del modello "
-              f"`{e['identity']['model_fingerprint']}`", "", head, sep,
-              _test_row("**Primario** d = r_B − r_A (dopo il cutoff)",
-                        e["primary"]),
-              _test_row("d = r_B − r_A prima del cutoff — CONTAMINABILE",
-                        e["pre_cutoff"])]
-        for k, c in e["contrasts"].items():
-            if k == "B-A":
-                continue
-            L.append(_test_row(f"{c['label']} dopo il cutoff", c["post"]))
+              f"`{e['identity']['model_fingerprint']}`", ""]
+        if not v4:      # protocol v2 / v3: the legacy tests table
+            L += [head, sep,
+                  _test_row("**Primario** d = r_B − r_A (dopo il cutoff)",
+                            e["primary"]),
+                  _test_row("d = r_B − r_A prima del cutoff — CONTAMINABILE",
+                            e["pre_cutoff"])]
+            for k, c in e["contrasts"].items():
+                if k == "B-A":
+                    continue
+                L.append(_test_row(f"{c['label']} dopo il cutoff",
+                                   c["post"]))
         L += ["", "| Book | periodo | T | rendimento | Sharpe | max DD | "
               "turnover (ann.) |", "|---|---|---|---|---|---|---|"]
         for b, per in e["books"].items():
@@ -158,6 +178,9 @@ def render_markdown(rep: Dict[str, Any]) -> str:
                 f"{v['mean_slippage_rel']:+.2%})"
                 for k, v in sorted(e["exit_fills"].items()))]
         L.append("")
+    if v4:
+        from agent.measure_v4 import render_markdown as render_measure
+        L.append(render_measure(rep["measure_v4"]))
     return "\n".join(L)
 
 
@@ -179,11 +202,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Elfo v2 protocol report")
     ap.add_argument("--ledger", required=True)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--intraday", default=None, help="agent_intraday.db")
+    ap.add_argument("--market-cache", default=None, help="market_cache.db")
+    ap.add_argument("--incidents", default=None,
+                    help="<ledger>.incidents.jsonl (default: next to the "
+                    "ledger when it exists)")
+    ap.add_argument("--repro-ledger", default=None,
+                    help="second ledger of a run on the same inputs")
+    ap.add_argument("--through", default=None, help="last as_of considered")
     args = ap.parse_args(argv)
     ledger = Path(args.ledger)
     out = Path(args.out) if args.out else \
         ledger.with_name(ledger.stem + "_report")
-    print(json.dumps(write_outputs(build_report_v2(ledger), out), indent=2))
+    inc = Path(args.incidents) if args.incidents else \
+        ledger.with_name(ledger.stem + ".incidents.jsonl")
+    rep = build_report_v2(
+        ledger, intraday_path=args.intraday and Path(args.intraday),
+        cache_path=args.market_cache and Path(args.market_cache),
+        incidents_path=inc if inc.exists() else None,
+        repro_ledger=args.repro_ledger and Path(args.repro_ledger),
+        through=args.through)
+    print(json.dumps(write_outputs(rep, out), indent=2))
     return 0
 
 

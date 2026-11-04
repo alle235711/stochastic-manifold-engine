@@ -231,30 +231,47 @@ def test_frozen_protocol_matches_the_artefacts():
     from agent.protocol import PROTOCOL_PATH, load_protocol_v2
     cfg = load_config_v2()
     p = load_protocol_v2(cfg)
-    # current protocol: v3 (amendment of 2026-09-30, CPU timeouts)
-    assert p["frozen"] is True and p["version"] == 3
+    # current protocol: v4 (docs/agent_v2/PROTOCOL_V4_DESIGN.md)
+    assert p["frozen"] is True and p["version"] == 4
     assert not pending_parameters(cfg)
     h = p["hashes"]
-    assert h["config"] == epoch_config_hash(cfg)
+    # the pin is an operational step (`--v2 --repin-model`, committed after
+    # the protocol): the registered hash is the one with a null pin
+    unpinned = cfg.model_copy(update={"llm": cfg.llm.model_copy(
+        update={"pinned_fingerprint": None})})
+    assert h["config"] == h["config_pre_pin"] == epoch_config_hash(unpinned)
     assert h["universe"] == cfg.universe.sha256
     assert h["prompt_global"] == file_sha256(PROMPT_V2_PATHS["global"])
     assert h["prompt_assets"] == file_sha256(PROMPT_V2_PATHS["assets"])
     assert h["modelfile"] == file_sha256(BACKEND_DIR / cfg.llm.modelfile)
     assert set(p["books"]) == {"C", "A", "B", "A0", "X", "H"}
     assert all(p["eval_v2"]["passes"].values())
-    # chain v3 -> v2 -> v1, each file byte-identical to what it superseded
+    # chain v4 -> v3 -> v2 -> v1, each file byte-identical to what it
+    # superseded (v3 is never edited)
+    v3_path = BACKEND_DIR / "agent/protocol/elfo_protocol_v3.json"
     v2_path = BACKEND_DIR / "agent/protocol/elfo_protocol_v2.json"
-    assert p["supersedes"] == {**p["supersedes"], "version": 2,
-                               "sha256": file_sha256(v2_path)}
-    assert file_sha256(v2_path) == \
+    assert p["supersedes"]["version"] == 3
+    assert p["supersedes"]["sha256"] == file_sha256(v3_path) == \
+        "0537a54422cb85cabd734f568eb9dc473fa3a7b0d57de218242c36d2c0718d0a"
+    v3 = json.loads(v3_path.read_text())
+    assert v3["frozen"] is True and v3["version"] == 3
+    assert v3["supersedes"]["sha256"] == file_sha256(v2_path) == \
         "ffc74339adbf0e161296a32b0d9440a6012c5c1db13c21cb00c5d266867bb061"
     v2 = json.loads(v2_path.read_text())
     assert v2["frozen"] is True and v2["version"] == 2
     assert v2["supersedes"]["sha256"] == file_sha256(PROTOCOL_PATH) == \
         "51e32ab0cacbea5e461832543c6489beb8669731ee0051c37ec609be49b95023"
     # an amendment may change the config hash only, never the design
-    same = ("books", "start", "returns", "primary_endpoint",
-            "secondary_endpoints", "windows", "eval_v2", "invariants")
-    assert all(p[k] == v2[k] for k in same)
-    assert {k: h[k] for k in h if k != "config"} == \
-        {k: v2["hashes"][k] for k in v2["hashes"] if k != "config"}
+    same = ("books", "start", "returns", "secondary_endpoints", "windows",
+            "eval_v2", "invariants")
+    assert all(p[k] == v2[k] == v3[k] for k in same)
+    pe = {k: v for k, v in p["primary_endpoint"].items()
+          if k not in ("id", "unchanged_from_v3", "window_note")}
+    assert pe == v3["primary_endpoint"] == v2["primary_endpoint"]
+    unchanged = ("universe", "prompt_global", "prompt_assets", "modelfile")
+    assert {k: h[k] for k in unchanged} == {k: v3["hashes"][k]
+                                            for k in unchanged}
+    assert p["model"]["fingerprint"] is None
+    assert p["amendment_log"][:-1] == v3["amendment_log"]
+    assert p["amendment_log"][-1]["version"] == 4
+    assert p["analysis"]["no_success_threshold"] is True

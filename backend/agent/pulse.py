@@ -52,7 +52,9 @@ import pandas as pd
 
 from agent.config import BACKEND_DIR, AgentConfigV2, epoch_config_hash
 from agent.ledger import Ledger, paper_broker_paths
-from agent.nyse import NY, is_session, previous_session, session_close
+from agent.nyse import (
+    NY, is_session, previous_session, session_close, session_ordinal,
+)
 from agent.review import CODE_VERSION, ReviewStore, notify_items
 from models.allocation.compiler import COMPILER_VERSION
 from models.allocation.exits import exit_slippage
@@ -121,8 +123,11 @@ class IntradayStore:
             self._conn.close()
 
     def run_done(self, session: str, bar_end: str) -> bool:
+        """A bar is done once scored. The v4 rows `stale_reference` and
+        `partial_discarded` mean "not scored": the bar is looked at again."""
         return self._conn.execute(
-            "SELECT 1 FROM pulse_runs WHERE session = ? AND bar_end = ?",
+            "SELECT 1 FROM pulse_runs WHERE session = ? AND bar_end = ? "
+            "AND status IN ('done', 'no_calibration')",
             (session, bar_end)).fetchone() is not None
 
     def put_run(self, row: Dict[str, Any]) -> None:
@@ -413,6 +418,11 @@ def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
                              deps.namespace)
     if refs is None:
         return {"session": session, "status": "no_eod_reference"}
+    hard = cfg.hardening
+    if hard is not None:                       # protocol v4: stale reference
+        age = reference_age_sessions(refs.as_of, session)
+        if age > hard.pulse_reference_max_age_sessions:
+            return _stale_reference_run(deps, refs, session, now, close, age)
     refs.basis = intraday_basis(deps.provider, refs, now)
     cal = deps.intraday.calibration(session)
     start = pd.Timestamp(f"{session} 09:30", tz=NY)
@@ -421,7 +431,7 @@ def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
     ends = sorted({e for df in bars.values() for e in df["bar_end"]
                    if e < close})
     cfg_h = epoch_config_hash(cfg)
-    done, total_events = [], 0
+    done, total_events, discarded = [], 0, []
     for end in ends:
         end_s = _utc_iso(end)
         if deps.intraday.run_done(session, end_s):
@@ -432,6 +442,17 @@ def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
             if not row.empty:
                 prices[t] = float(row["Close"].iloc[-1])
                 k = bar_index(row.index[-1])
+        if hard is not None:                   # protocol v4: partial bar
+            cover = len(prices) / max(len(refs.tickers), 1)
+            if cover < hard.pulse_min_bar_coverage:
+                _put_unscored_run(deps, session, end_s, now, "partial_discarded",
+                                  len(prices), refs.as_of, {
+                                      "coverage": cover,
+                                      "min_coverage":
+                                      hard.pulse_min_bar_coverage,
+                                      "n_universe": len(refs.tickers)})
+                discarded.append(end_s)
+                continue
         events = score_bar(refs, cal, prices, k or 0, session, end_s,
                            cfg_h, now)
         n_new = deps.intraday.put_events(events)
@@ -457,10 +478,61 @@ def run_pulse(deps: PulseDeps, now: Optional[datetime] = None
                                   "review_items": len(items)})})
         done.append(end_s)
         total_events += len(events)
-    return {"session": session, "status": "done" if done else "no_new_bar",
-            "bars": done, "events": total_events,
-            "reference_as_of": refs.as_of,
-            "calibration": cal["version"] if cal else None}
+    out = {"session": session, "status": "done" if done else "no_new_bar",
+           "bars": done, "events": total_events,
+           "reference_as_of": refs.as_of,
+           "calibration": cal["version"] if cal else None}
+    if hard is not None:
+        out["partial_discarded"] = discarded
+    return out
+
+
+def reference_age_sessions(reference_as_of: str, session: str) -> int:
+    """NYSE sessions from the EOD reference to the pulse session: 1 when the
+    reference is the EOD of the previous session (the nominal case)."""
+    return session_ordinal(session) - session_ordinal(reference_as_of)
+
+
+def _put_unscored_run(deps: "PulseDeps", session: str, end_s: str,
+                      now: datetime, status: str, n_scored: int,
+                      reference_as_of: str, detail: Dict[str, Any]) -> None:
+    """pulse_runs row of a bar that was looked at but not scored (v4)."""
+    end = pd.Timestamp(end_s, tz="UTC")
+    deps.intraday.put_run({
+        "session": session, "bar_end": end_s,
+        "run_utc": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        "status": status, "n_scored": int(n_scored), "n_events": 0,
+        "calibration_version": None, "reference_as_of": reference_as_of,
+        "delay_s": float((pd.Timestamp(now) - end).total_seconds()),
+        "breadth": None, "detail": json.dumps(detail, sort_keys=True)})
+
+
+def _stale_reference_run(deps: "PulseDeps", refs: References, session: str,
+                         now: datetime, close: pd.Timestamp, age: int
+                         ) -> Dict[str, Any]:
+    """Protocol v4: the EOD reference is older than the previous session
+    (a noop_stale or missed EOD): no event, no review item, no fill on X.
+    One `stale_reference` row per closed bar, so the gap is countable; the
+    bar is looked at again at the next pulse."""
+    start = pd.Timestamp(f"{session} 09:30", tz=NY)
+    bars = deps.provider.intraday(refs.tickers, now,
+                                  since_utc=_utc_iso(start))
+    ends = sorted({e for df in bars.values() for e in df["bar_end"]
+                   if e < close})
+    marked = []
+    for end in ends:
+        end_s = _utc_iso(end)
+        if deps.intraday.run_done(session, end_s):
+            continue
+        _put_unscored_run(deps, session, end_s, now, "stale_reference", 0,
+                          refs.as_of, {
+                              "age_sessions": age, "max_age_sessions":
+                              deps.cfg.hardening.
+                              pulse_reference_max_age_sessions})
+        marked.append(end_s)
+    return {"session": session, "status": "stale_reference",
+            "reference_as_of": refs.as_of, "age_sessions": age,
+            "bars": marked}
 
 
 def execute_book_x(deps: PulseDeps, refs: References,

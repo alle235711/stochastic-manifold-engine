@@ -6,7 +6,8 @@ Shared helpers of the Elfo DSS v2 tests (not a test module).
   in production;
 * v2_config: the approved v2 configuration with a small synthetic universe
   (a CSV in tmp_path, its SHA-256 recorded in the config), optionally with
-  other overrides;
+  other overrides. `hardening` is None (protocol v3 semantics) unless
+  updates={"hardening": {...}} asks for the protocol v4 one;
 * worker suites importable by spawned processes: SleepyModels (sleeps on
   the ticker "SLOW") and CrashModels (os._exit on the ticker "BOOM"); both
   are agent.sim.FakeModels otherwise.
@@ -19,7 +20,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
-from agent.config import AgentConfigV2, file_sha256, load_config_v2
+from agent.config import (
+    AgentConfigV2, HardeningV4, file_sha256, load_config_v2,
+)
 from agent.data.market_cache import MarketCache
 from agent.sim import FakeModels, synthetic_frames
 
@@ -63,9 +66,19 @@ def v2_config(tmp_path: Path, symbols: Sequence[str] = SYMBOLS,
         uni.write_bytes(tmp_uni.read_bytes())
     groups = {"universe": cfg.universe.model_copy(update={
         "file": str(uni), "sha256": file_sha256(uni),
-        "n_symbols": len(symbols), "leverage": {}})}
+        "n_symbols": len(symbols), "leverage": {}}),
+        # the protocol v3 semantics unless a test asks for v4 hardening
+        "hardening": None}
     for g, upd in (updates or {}).items():
-        groups[g] = getattr(cfg, g).model_copy(update=upd)
+        if g == "hardening":
+            base = cfg.hardening or HardeningV4(
+                require_pinned_fingerprint=True, noop_stale_retry=True,
+                pulse_reference_max_age_sessions=1,
+                pulse_min_bar_coverage=0.95)
+            groups[g] = None if upd is None else \
+                base.model_copy(update=upd)
+        else:
+            groups[g] = getattr(cfg, g).model_copy(update=upd)
     return cfg.model_copy(update=groups)
 
 

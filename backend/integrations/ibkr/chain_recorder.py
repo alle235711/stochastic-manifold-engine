@@ -28,14 +28,17 @@ import logging
 import sys
 import time
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from ib_insync import IB, Option, Stock, Ticker
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from connection import connect_ibkr, with_retry  # noqa: E402
+_BACKEND = Path(__file__).resolve().parents[2]
+if str(_BACKEND) not in sys.path:      # run as a script from any directory
+    sys.path.insert(0, str(_BACKEND))
+from integrations.ibkr.client_ids import client_id  # noqa: E402
+from integrations.ibkr.connection import connect_ibkr, with_retry  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("ibkr.chain_recorder")
@@ -44,7 +47,7 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 SNAPSHOT_CSV = DATA_DIR / "chain_snapshots.csv"
 CONFIG_PATH = Path(__file__).resolve().parent / "ibkr_config.json"
 
-CLIENT_ID = 51
+CLIENT_ID_NAME = "chain_recorder"    # clientId from integrations/ibkr/client_ids.py (51)
 
 UNIVERSE = [
     "PLTR", "SOFI", "MARA", "RIOT", "SOXL", "TQQQ", "NVDA", "TSLA", "AMD", "COIN",
@@ -104,7 +107,8 @@ def _extract(ticker: Ticker) -> ContractSnap:
         right=c.right,
         oi=float(oi) if oi == oi and oi >= 0 else None,
         volume=float(vol) if vol == vol and vol >= 0 else None,
-        iv=float(greeks.impliedVol) if greeks and greeks.impliedVol and greeks.impliedVol == greeks.impliedVol else None,
+        iv=(float(greeks.impliedVol)
+            if greeks and greeks.impliedVol and greeks.impliedVol == greeks.impliedVol else None),
         delta=float(greeks.delta) if greeks and greeks.delta == greeks.delta else None,
         gamma=float(greeks.gamma) if greeks and greeks.gamma == greeks.gamma else None,
     )
@@ -156,7 +160,7 @@ def build_contract_list(ib: IB, symbol: str) -> tuple[List[Option], float, List[
 
     if len(contracts) > MAX_CONTRACTS_PER_UNDERLYING:
         warnings.append(f"{symbol}: {len(contracts)} contracts in moneyness band, "
-                         f"capping to {MAX_CONTRACTS_PER_UNDERLYING}")
+                        f"capping to {MAX_CONTRACTS_PER_UNDERLYING}")
         # keep contracts closest to spot first
         contracts.sort(key=lambda o: abs(o.strike - spot))
         contracts = contracts[:MAX_CONTRACTS_PER_UNDERLYING]
@@ -282,7 +286,7 @@ def _append_row(row: Dict[str, Any]) -> None:
 
 def run_once() -> List[Dict[str, Any]]:
     rows = []
-    with connect_ibkr(CLIENT_ID) as ib:
+    with connect_ibkr(client_id(CLIENT_ID_NAME)) as ib:
         for symbol in UNIVERSE:
             if _already_recorded_today(symbol):
                 logger.info("[%s] already recorded today, skipping", symbol)

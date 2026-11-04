@@ -70,6 +70,7 @@ backend/
   backtesting/        # Walk-forward backtest engine
   utils/              # Shared helpers (market_fetch, peer_resolver, etc.)
   tests/              # pytest suite
+  scripts/            # operational tools (smoke_rooms.py)
   .env                # Required — see Environment section
 frontend/
   src/                # React 19 + CRACO (not Vite/Next.js)
@@ -120,7 +121,7 @@ The fire-and-forget journal write is intentional for the live SSE endpoint. In t
 ### Market data: hybrid feed
 `services/market_data.py` — `MarketDataRouter`:
 - **Historical**: yfinance (Yahoo Finance) for OHLCV snapshots, screener closes, model calibration
-- **Live ticks**: IBKR via `ib_insync` (TWS on `127.0.0.1:7497`). Falls back silently to Yahoo Finance if IBKR is unreachable — the WebSocket stream never crashes
+- **Live ticks**: IBKR via `ib_insync`, read-only (`integrations.ibkr.connection`, clientId 17 from the registry). Only with a real-time IBKR subscription (`services/ibkr_capabilities.py`); otherwise — the default, no probe file means delayed — the instant price and the stream come from Yahoo and IBKR delayed quotes are only the reserve. A run-time 10089/354 switches to delayed without raising. Every quote/tick carries `source` and `delayed`. Falls back silently to Yahoo Finance if IBKR is unreachable — the WebSocket stream never crashes
 - `last_price(ticker)` is used by PaperBroker to mark P&L
 
 ### Screener stack (interactive UI, separate from Dislocation Hunter)
@@ -142,6 +143,16 @@ Shared helpers in `routes/_common.py` (TTL cache, symbol validation → 422). En
 | `GET /api/regime/detect` | `routes/regime.py` | `regime_detection_service.detect_regime` — Gaussian HMM (`markov_engine`) + M0/M1 persistence; Wasserstein drift and Naive Bayes are declared `not_implemented` |
 | `GET /api/mssa/analysis` | `routes/mssa.py` | `services/mssa_service.MSSAService` → pure `models/mssa` (M-SSA; see below) |
 | `GET /api/neural-operator-gp/analysis` | `routes/neural_operator_gp.py` | `neural_operator_gp_service.NeuralOperatorGPService.analyze` — inference only from a CLI-trained checkpoint (HG-GFNO + Paciorek–Schervish GP, `nogp.v1`); `degraded` without torch/gpytorch or without a checkpoint, and nothing is downloaded then |
+
+### Convergence and Sandbox (thin routers, rooms `convergence` and `sandbox`)
+
+| Endpoint | Router | Service / model | Frontend room |
+|---|---|---|---|
+| `GET /api/convergence?ticker&days&horizon` | `routes/convergence.py` | `models.convergence.compute_convergence` (5-model synthesis, descriptive only) | `/convergence` (`ConvergencePage`) |
+| `POST /api/sandbox/backtest` | `routes/sandbox.py` | `services.backtester.run_backtest` / `result_to_payload` — 3-strategy backtest, pure computation (Yahoo download + math) | `/sandbox` (`SandboxDashboardPage`) |
+| `POST /api/sandbox/regimes` | `routes/sandbox.py` | `services.markov_engine.detect_current_regime` — HMM probe; **no caller in the frontend** | — |
+
+Warning: `GET /api/convergence` is not side-effect free. When it detects an extreme it calls `alerts.alert_engine.check_auto_thresholds`, which **appends an entry to `journal/entries.json`** (6 h cooldown per ticker) and updates the alert config. Do not poll it from scripts; `scripts/smoke_rooms.py` skips it unless `--with-journal-writes`.
 
 ### HG-GFNO + non-stationary GP (`models/neural_operator_gp/`, `nogp.v1`)
 Descriptive covariance model of a universe (default `agent/universe_v2.csv`): hybrid graph Laplacian $L(t)=I-D^{-1/2}(A_s+\gamma\tilde A(t))D^{-1/2}$ (static kNN∪MST correlation graph + learned adaptive part), Chebyshev graph filter layers (HG-GFNO) → latent $z_i(t)\in\mathbb R^4$ → cross-sectional GP $y_{t+1}\sim\mathcal N(0,K_t+\mathrm{diag}\,\psi_t)$ with a Paciorek–Schervish non-stationary kernel (exact for N ≤ 512, Titsias SGPR beyond). Spec, decisions and results: `docs/neural_operator_gp/` (`NOTES.md`, `PROGRESS.md`, pre-registered `EVAL_PROTOCOL.json`).
@@ -192,7 +203,7 @@ A daemon that manages **simulated** portfolios only (paper trading; it never imp
 ### Elfo DSS v2 (decision support, human in the loop)
 The v2 epoch of the Execution Agent: a decision-support system on **simulated** portfolios (no real orders, no personalised recommendations; the disclaimer is fixed in the UI and in the Advisor's system prompt). Spec: `ELFO_DSS_V2_TASK.md`; reports, protocol draft and progress log: `docs/agent_v2/`.
 
-Stato: chiuso (tag elfo-dss-v2.0)
+Stato: la configurazione `agent/agent_config_v2.json` ha `"enabled": true` dal 2026-09-30; il daemon va avviato a mano (`python -m agent.daemon --v2`) e **lo stato di esecuzione non è tracciato nel repo** (nessun ledger committato, `pinned_fingerprint: null`). Il tag `elfo-dss-v2.0` (2026-09-29) indica la chiusura del lavoro di sviluppo della v2, non un servizio in produzione; il protocollo v4 (pin del fingerprint, guardia sui riferimenti scaduti, retry di `noop_stale`) non esiste ancora.
 
 - **Separate daemon, two clocks, one direction.** `python -m agent.daemon --v2` (config `agent/agent_config_v2.json`, `"enabled": true` since 2026-09-30; CPU-only inference of the 14B model: `llm.read_timeout_s` and `compute.task_timeout_s` = 1800 s; `start_app.sh --with-agent` starts the **v1** daemon, run the v2 one explicitly) runs one `BlockingScheduler` with a `ThreadPoolExecutor(2)`: EOD Mon–Fri 17:30 New York (`agent/cycle_v2.py`, market-cache refresh + cycle under a filelock), EOD recovery Mon–Fri 19:00 (re-runs the EOD only for a session with no cycle record at all; `noop_stale` is final), Fast-Pulse Mon–Fri 10:33–15:33 (`agent/pulse.py`; misfire grace ≤ 3000 s; refuses `now > session_close + grace` and never scores the bar ending at the close), weekly pulse calibration Saturday 10:00, heartbeat; every job is guarded. The EOD session is `nyse.session_of(now, grace)`, the latest session whose close + `pulse.grace_minutes` has passed (half days included); an explicit `--as-of` not yet closed returns `session_not_closed` without writing. `stop` (SIGTERM) is checked between cycle steps and before every Elfo LLM call; anti look-ahead guards raise `LookAheadError` (not `assert`). Daily math (models, Compiler, Allocator, Elfo, Risk Gate, books) uses daily bars only; the intraday layer reads frozen EOD references and writes only its own tables, the review queue and shadow book X. `server.py` schedulers are untouched.
 - **Books** (1,000,000 USD each, v2 ledger `data/agent_ledger_v2.db`): C core, A signals + risk + exits, B = A modulated by the Elfo v2 (primary endpoint B − A), A0 = A without exits, X = B + intraday protective exits (shadow), H = B with the analyst's review choices (deadline 09:00 NY of the next session).
@@ -221,13 +232,24 @@ A signal layer inside the Sniper loop, **no real orders** (IBKR is used for hist
 
 - **Layout.** Pure math `agent/sniper/levels.py` (intraday profile over 20 sessions, EWMA Σ̂ frozen at the open, score z, rules `breakout_z`/`reversion_z`/`s0_filter`, levels, null probabilities: closed-form P∞ and the Cox–Miller series for Pᵀ) and `agent/sniper/outcomes.py` (first touch: gap → Open, both barriers → `ambiguous` resolved SL, time exit at bar k+H; exact Poisson-binomial TP test, HAC mean test, n < 30 → insufficient). Orchestration `agent/sniper/signals.py`, own tables `agent/sniper/signal_store.py` (`signal_bars`, `signal_calibration`, `signals`, `signal_outcomes`, `runner_state` in `agent_sniper.db`). Parameters in **`agent/sniper_signals_config.json`** (not in `sniper_config.json`: the frozen sniper protocol v1 pins that file's hash).
 - **Neutrality.** `--interval 5m|15m` is the signal interval only; the books keep their 15m grid and protocol. The job fires every Δ, the books' step only at their original cron instants and always first; the signal layer writes only its tables (reads `fx`, `decisions`). `tests/test_sniper_neutrality.py` compares every books/Sniper table with signals on vs off.
-- **Data.** `services/intraday_bars.py`: `IbkrBarSource` (only with `IBKR_ENABLED=true`, own clientId `IBKR_SNIPER_CLIENT_ID` = 53, `reqHistoricalData(useRTH=True, whatToShow="TRADES", formatDate=2)`, one request per bar) → `YahooBarSource` (5m/15m 60 days, 1m 7 days) via `FallbackBarSource` (records `disabled`/`unreachable`/`no_permissions`/`error`, never raises). `MarketDataRouter.intraday_bars` is the only addition to `services/market_data.py`.
+- **Data.** `services/intraday_bars.py`: `IbkrBarSource` (only with `IBKR_ENABLED=true`, own clientId `IBKR_SNIPER_CLIENT_ID` = 53, `reqHistoricalData(useRTH=True, whatToShow="TRADES", formatDate=2)`, one request per bar) → `YahooBarSource` (5m/15m 60 days, 1m 7 days) via `FallbackBarSource` (records `disabled`/`unreachable`/`no_permissions`/`error`/`delayed`, never raises; in session — first closed bar to close + 30 min — an IBKR answer ~15 min stale, or a `delayed` capability, falls back to Yahoo with reason `delayed`). `MarketDataRouter.intraday_bars` is the only addition to `services/market_data.py`.
 - **Process.** `services/sniper_supervisor.py` starts `python -m agent.daemon --sniper T --interval Δ --backend none` (own session, log `.logs/sniper_<T>.log`, pidfile `backend/data/sniper/runner.json` under a filelock), stops it (SIGTERM, 30 s, SIGKILL), recognises it only through `/proc/<pid>/cmdline`, adopts it at backend startup (`server.py` calls `adopt_sniper_runner()`; an orphan pidfile → `crashed`). One ticker at a time; Linux only.
 - **API** (`routes/sniper.py`, reads via `services/sniper_query.py` in SQLite `mode=ro`): `GET /api/sniper/{status,signals,stats,bars,log}`, `POST /api/sniper/{activate,deactivate}`; every response carries the fixed `disclaimer` and no NaN; `/log` is loopback-only.
 - **Frontend.** `/sniper` → `pages/quant/IntradaySniperPage.jsx` + `components/sniper/*`, helpers `lib/sniper.js`; fixed disclaimer, polling 15 s on / 60 s off, paused on a hidden tab.
 - **Commands** (from `backend/`): `../venv/bin/python -m agent.daemon --sniper AAPL --interval 5m --backend none`; `../venv/bin/python -m agent.sniper.replay --ticker AAPL --from D --to D --signals 5m [--signal-config F]` (writes `<db>_signals.md`). Elfo v2 ledger compatibility check: `PYTHONPATH=tests/plugins ../venv/bin/pytest "tests/test_agent_v2_daemon.py::test_eod_end_to_end_and_filelock" -q -s -p ledger_dump_plugin` (sorted-dump SHA-256, compare base and branch).
 
+### IBKR data layer (free plan, read only)
+Every IBKR connection is **read only and data only** (`tests/test_ibkr_readonly.py`, `tests/test_ibkr_no_orders.py` scan every module importing `ib_insync`). Setup, measured facts (no subscription: 10089 on type 1, delayed quotes and ~15-minute-late recent history), commands: `docs/ibkr/IBKR_SETUP.md`; decisions: `docs/ibkr/PROGRESS.md`.
+- **Connection.** `integrations/ibkr/connection.py`: `ibkr_settings()`, `connect_ibkr(client_id)` (sync context manager) and `connect_ibkr_async(client_id)`; `readonly=False` raises. clientIds: `integrations/ibkr/client_ids.py`. Contracts: `integrations/ibkr/contracts.py` (US stocks, `EURUSD=X` → Forex MIDPOINT; other suffixes refused).
+- **Probe.** `python -m integrations.ibkr.probe [--ticker AAPL] [--json]` (clientId 59) → `data/ibkr_capabilities.json`: quotes realtime/delayed (10089/354), delayed quotes, daily/5m history, latency of the last 1-min bar (≤ 120 s realtime, 600–1500 s delayed, else/closed unknown), account masked (`U****8370`); exit 2 if TWS is unreachable. Read by `services/ibkr_capabilities.py` (TTL, `IBKR_REALTIME`).
+- **Archive.** `agent/data/ibkr_archive.py` (not used by Elfo v2: feeding IBKR to the Elfo cache is protocol v4): `python -m agent.data.ibkr_archive pull --tickers AAPL --interval 1m|5m|15m|1h|1d --from D --to D [--no-rth]`, `status`, `export --ticker T --interval I --csv P`. Backward pagination (1 D / 1 W / 2 W / 1 M / 1 Y blocks, UTC endDateTime, formatDate=2, head timestamp), resumable, idempotent, closed bars only, pacing 50 req / 10 min. IBKR TRADES are split-adjusted, not dividend-adjusted: never mix with Yahoo in one series. `ibkr_fetcher` follows the `yf.download` contract; Sniper replay `--data-source yahoo|ibkr` (default yahoo, unchanged).
+
 ---
+
+### Local verification: smoke tool and setup guide
+- **`backend/scripts/smoke_rooms.py`** (standard library only; run from `backend/` against a running backend): calls, read-only, the endpoints the frontend uses room by room (catalogue in `build_catalogue`, derived from `frontend/src/lib/api.js` and `NAV_ITEMS`) and writes `backend/data/smoke_report_<date>.md` (git-ignored) with HTTP status, time, `status`/`degraded`/`not_implemented`, NaN/Infinity (invalid JSON) and a class per endpoint: `OK`, `DEGRADED` (reason), `LENTO` (> 30 s), `SOLO-LOCALE` (Yahoo/TWS/Ollama/Gemini/torch unreachable, or HTTP 200 with synthetic/empty fallback data), `ERRORE`. Options: `--base`, `--ticker`, `--timeout`, `--with-gemini` (only `POST /quant-agent/systemic-analysis` without backtest), `--heavy`, `--only room,room`, `--with-journal-writes`. Never called: mutations (`/execute`, `/paper/*`, `/agent/halt`, review-queue actions, `/sniper/activate|deactivate`, journal/alerts/user writes), SSE/LLM streams (the advisor stream writes `journal/entries.json`) and `/api/convergence` (see above). Offline tests of the classification: `tests/test_smoke_rooms.py`.
+- **`docs/ops/LOCAL_SETUP.md`**: step-by-step Ubuntu guide (clone/checkout, `start_app.sh`, `requirements-ml.txt`, the `@emergentbase/visual-edits` yarn caveat, `.env` key names, smoke run and how to read the report, IBKR/TWS read-only setup and the probe).
+- Cleanup log of 2026-11 (what was removed, with proof): `docs/review/CLEANUP_2026-11.md`; audit: `docs/review/AUDIT_2026-11-03.md` (on branch `review/audit-2026-11-03`).
 
 ## Environment (`backend/.env`)
 
@@ -236,9 +258,15 @@ A signal layer inside the Sniper loop, **no real orders** (IBKR is used for hist
 | `GEMINI_API_KEY` | Google Generative AI key |
 | `GEMINI_MODEL` | Default: `gemini-2.5-flash` |
 | `IBKR_ENABLED` | `true`/`false` |
-| `IBKR_HOST` / `IBKR_PORT` | TWS address (`127.0.0.1:7497`) |
-| `IBKR_CLIENT_ID` | Main app uses **17**; paper-trading jobs use 51/52; reserve **53+** for new IBKR consumers |
+| `IBKR_HOST` / `IBKR_PORT` | TWS address; default `127.0.0.1:7497` (paper), **7496** for the live TWS. Read only by `integrations/ibkr/connection.py` (with `IBKR_CONNECT_TIMEOUT`, default 4 s) |
+| `IBKR_CLIENT_ID` | clientIds come from the registry `integrations/ibkr/client_ids.py`: app **17** (`IBKR_CLIENT_ID`), chain_recorder 51, iv_history 52, Sniper 53, outcome_tracker **54** (`IBKR_OUTCOME_CLIENT_ID`; was 53), archive 55, probe 59; every id overridable, collisions refused |
 | `IBKR_SNIPER_CLIENT_ID` | Intraday Sniper signal bars (historical data only), default **53** |
+| `IBKR_CHAIN_RECORDER_CLIENT_ID` / `IBKR_IV_HISTORY_CLIENT_ID` / `IBKR_ARCHIVE_CLIENT_ID` / `IBKR_PROBE_CLIENT_ID` | overrides of the registry ids 51 / 52 / 55 / 59 (they never need to change) |
+| `IBKR_TICK_WAIT` | seconds to wait for a live tick in `MarketDataRouter` (default 1.5) |
+| `IBKR_OUTCOME_CLIENT_ID` | outcome tracker, default **54** |
+| `IBKR_REALTIME` | `auto` (default: the probe file decides; no file ⇒ delayed) / `true` / `false` |
+| `IBKR_MARKET_DATA_TYPE` | `auto` (default: 1 when real-time, else 3) or 1..4 |
+| `IBKR_CAPABILITIES_FILE` / `IBKR_ARCHIVE_DB` | probe result (`data/ibkr_capabilities.json`) and historical archive (`data/ibkr_bars.db`), both git-ignored |
 | `EMAIL_SENDER` / `EMAIL_PASSWORD` / `EMAIL_RECIPIENT` | Gmail SMTP alert; use an App Password, not the account password |
 | `MONGO_URL` / `DB_NAME` | MongoDB (watchlist/user data); can be blank to disable |
 | `CORS_ORIGINS` | Comma-separated, default `*` |

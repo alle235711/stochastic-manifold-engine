@@ -25,11 +25,20 @@ live agent_sniper.db is never touched):
      (the books' steps are exactly those of a run without signals). The
      forward statistics of the resolved signals go to the output.
 
+Data source (--data-source yahoo|ibkr, default yahoo: exactly the path
+above). ibkr reads the bars from the IBKR historical archive
+(agent/data/ibkr_archive.py, read-only connection, clientId "archive"),
+pulling the missing ranges; each request also reaches back to --from minus
+30 days, so the replay window is not limited to the config's 60-session
+history_period. IBKR TRADES bars are split-adjusted but not
+dividend-adjusted (Yahoo adjusts both): the two sources are never mixed in
+one replay database, and the signal bars carry source "ibkr".
+
 CLI (from backend/):
     ../venv/bin/python -m agent.sniper.replay --ticker AAPL \
         --from 2026-07-08 --to 2026-09-30 [--backend none|ollama] \
         [--db PATH] [--offline] [--force] [--peers A,B,...] [--config F] \
-        [--signals 5m|15m]
+        [--signals 5m|15m] [--data-source yahoo|ibkr]
 """
 
 from __future__ import annotations
@@ -102,15 +111,16 @@ def restore_inputs(store: SniperStore, kept: Dict[str, Any]) -> None:
 
 
 def copy_signal_bars(store: SniperStore, sig_store, ticker: str,
-                     interval: str) -> int:
-    """Frozen bars of the target at `interval` -> signal_bars (yahoo)."""
+                     interval: str, source: str = "yahoo") -> int:
+    """Frozen bars of the target at `interval` -> signal_bars (tagged with
+    the replay's data source)."""
     df = store.bars(ticker, interval)
     if df.empty:
         return 0
     out = pd.DataFrame({"open": df["Open"], "high": df["High"],
                         "low": df["Low"], "close": df["Close"],
                         "volume": df["Volume"], "bar_end": df["bar_end"],
-                        "source": "yahoo", "fetched_utc": None},
+                        "source": source, "fetched_utc": None},
                        index=df.index)
     return sig_store.put_bars(ticker, interval, out)
 
@@ -199,7 +209,8 @@ def run_replay(cfg, ticker: str, date_from: str, date_to: str,
                fetcher: Callable = yf_fetcher, backend: Any = None,
                peers: Optional[List[str]] = None,
                progress: Optional[Callable[[str], None]] = None,
-               signals_interval: Optional[str] = None, scfg=None
+               signals_interval: Optional[str] = None, scfg=None,
+               data_source: str = "yahoo"
                ) -> Dict[str, Any]:
     path = Path(db) if db else replay_path(cfg, ticker, date_from, date_to,
                                            backend_name)
@@ -266,7 +277,8 @@ def run_replay(cfg, ticker: str, date_from: str, date_to: str,
             from agent.sniper.signals import SignalEngine
             scfg = scfg or load_signal_config()
             sig_store = SignalStore(path, cfg.storage.busy_timeout_ms)
-            copy_signal_bars(store, sig_store, ticker, signals_interval)
+            copy_signal_bars(store, sig_store, ticker, signals_interval,
+                             source=data_source)
             engine = SignalEngine(cfg, scfg, sig_store, ticker,
                                   signals_interval, source=None)
             engine.calibrate(split["calibration"],
@@ -312,6 +324,19 @@ def run_replay(cfg, ticker: str, date_from: str, date_to: str,
         store.close()
 
 
+DATA_SOURCES = ("yahoo", "ibkr")
+IBKR_LOOKBACK = timedelta(days=30)
+
+
+def ibkr_replay_fetcher(date_from: str) -> Callable:
+    """yf.download look-alike over the IBKR archive, reaching back to
+    date_from - 30 days (features need history before the window)."""
+    from agent.data.ibkr_archive import make_ibkr_fetcher
+    start = datetime.strptime(date_from, "%Y-%m-%d").replace(
+        tzinfo=timezone.utc) - IBKR_LOOKBACK
+    return make_ibkr_fetcher(min_start=start)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(name)s %(message)s")
@@ -336,6 +361,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--signal-config", default=None,
                     help="alternative sniper_signals_config.json (e.g. "
                     "another direction_rule)")
+    ap.add_argument("--data-source", default="yahoo",
+                    choices=DATA_SOURCES,
+                    help="bars from Yahoo (default) or from the IBKR "
+                    "historical archive (agent/data/ibkr_archive.py)")
     args = ap.parse_args(argv)
     cfg = load_sniper_config(Path(args.config) if args.config else None)
     scfg = None
@@ -344,11 +373,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         scfg = load_signal_config(Path(args.signal_config))
     peers = [p.strip().upper() for p in args.peers.split(",")] \
         if args.peers else None
+    extra: Dict[str, Any] = {}
+    if args.data_source == "ibkr":       # yahoo: the default path, untouched
+        extra = {"fetcher": ibkr_replay_fetcher(args.date_from),
+                 "data_source": "ibkr"}
     out = run_replay(cfg, args.ticker.upper(), args.date_from, args.date_to,
                      args.backend, Path(args.db) if args.db else None,
                      args.offline, args.force, peers=peers,
                      progress=log.info, signals_interval=args.signals,
-                     scfg=scfg)
+                     scfg=scfg, **extra)
+    if extra:
+        out["data_source"] = "ibkr"
     if args.signals:
         md = Path(out["db"]).with_name(Path(out["db"]).stem +
                                        "_signals.md")

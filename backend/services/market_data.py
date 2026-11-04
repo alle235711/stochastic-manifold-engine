@@ -16,8 +16,21 @@ The MarketDataRouter unifies both feeds and exposes:
                                               background stream per symbol)
     • last_price(ticker)                    → latest mark (used by the PaperBroker
                                               to fill orders and mark P&L)
-    • get_quote(ticker)                     → on-demand last price (IBKR first,
-                                              then Yahoo fallback)
+    • get_quote(ticker)                     → on-demand last price; every
+                                              quote carries `source` and
+                                              `delayed`
+
+Real-time vs delayed (services/ibkr_capabilities.py): without an IBKR
+real-time API subscription (error 10089 / 354, or the capability probe says
+so, or no probe file at all) the instant price comes from Yahoo and IBKR
+delayed quotes (reqMarketDataType 3) are only the reserve; the live stream
+does not subscribe IBKR ticks. A 10089 / 354 seen at run time switches the
+process to delayed mode in memory, without raising.
+
+Connection: READ ONLY, through integrations.ibkr.connection (host, port,
+timeout) with the "app" clientId of integrations/ibkr/client_ids.py (17,
+IBKR_CLIENT_ID). IBKR_MARKET_DATA_TYPE = auto (default: 1 when real-time,
+else 3) or 1..4.
 
 Everything is async and thread-safe enough for FastAPI's single-loop model.
 """
@@ -28,7 +41,6 @@ import asyncio
 import logging
 import math
 import os
-import random
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
@@ -80,12 +92,10 @@ _FALLBACK_VOL: Dict[str, float] = {
 
 TRADING_SECONDS_PER_YEAR = 252 * 6.5 * 3600
 
-IBKR_HOST = os.environ.get("IBKR_HOST", "127.0.0.1")
-IBKR_PORT = int(os.environ.get("IBKR_PORT", "7497"))  # 7497 = TWS paper
-IBKR_CLIENT_ID = int(os.environ.get("IBKR_CLIENT_ID", "1"))
+# host / port / timeout: integrations.ibkr.connection.ibkr_settings();
+# clientId: integrations/ibkr/client_ids.py ("app");
+# market-data type: services.ibkr_capabilities.market_data_type()
 IBKR_ENABLED = os.environ.get("IBKR_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
-IBKR_CONNECT_TIMEOUT = float(os.environ.get("IBKR_CONNECT_TIMEOUT", "4"))
-IBKR_MARKET_DATA_TYPE = int(os.environ.get("IBKR_MARKET_DATA_TYPE", "1"))
 IBKR_TICK_WAIT = float(os.environ.get("IBKR_TICK_WAIT", "1.5"))
 
 IBKR_CONTRACTS: Dict[str, dict] = {
@@ -159,18 +169,50 @@ def make_ib_contract(ticker: str) -> Contract:
 # ---------------------------------------------------------------------------
 class IBKRConnectionManager:
     """
-    Manages one shared ib_insync connection (localhost:7497, clientId=1).
+    Manages one shared, read-only ib_insync connection (clientId "app").
 
     All live streams and on-demand quotes reuse this connection via
     ib.connectAsync, compatible with FastAPI's asyncio event loop.
     Connection failures are swallowed — callers fall back to Yahoo.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, ib_factory=None, capabilities=None) -> None:
         self._ib: Optional[IB] = None
         self._lock = asyncio.Lock()
         self._md_type_set = False
+        self._md_type: Optional[int] = None
         self._last_error: Optional[str] = None
+        self._ib_factory = ib_factory or IB
+        self._caps = capabilities
+
+    @property
+    def caps(self):
+        if self._caps is None:
+            from services import ibkr_capabilities
+            self._caps = ibkr_capabilities.capabilities
+        return self._caps
+
+    @property
+    def market_data_type(self) -> Optional[int]:
+        return self._md_type
+
+    def _on_error(self, _req_id, code, msg, *_rest) -> None:
+        """A no-real-time error (10089 / 354 ...) switches to delayed."""
+        from services.ibkr_capabilities import NO_REALTIME_CODES
+        try:
+            code = int(code)
+        except (TypeError, ValueError):
+            return
+        if code not in NO_REALTIME_CODES:
+            return
+        self._last_error = f"{code}: {msg}"
+        self.caps.mark_delayed(f"error {code}")
+        if self._ib is not None and self._md_type in (1, 2):
+            try:
+                self._ib.reqMarketDataType(3)
+                self._md_type = 3
+            except Exception:
+                pass
 
     @property
     def is_connected(self) -> bool:
@@ -190,24 +232,19 @@ class IBKRConnectionManager:
                 return True
 
             try:
-                self._ib = IB()
-                await asyncio.wait_for(
-                    self._ib.connectAsync(
-                        IBKR_HOST,
-                        IBKR_PORT,
-                        clientId=IBKR_CLIENT_ID,
-                        timeout=IBKR_CONNECT_TIMEOUT,
-                    ),
-                    timeout=IBKR_CONNECT_TIMEOUT + 2.0,
-                )
+                from integrations.ibkr.client_ids import client_id
+                from integrations.ibkr.connection import connect_ibkr_async
+                cid = client_id("app")
+                self._ib = self._ib_factory()
+                self._ib.errorEvent += self._on_error
+                await connect_ibkr_async(cid, ib=self._ib)
                 if not self._md_type_set:
-                    self._ib.reqMarketDataType(IBKR_MARKET_DATA_TYPE)
+                    self._md_type = self.caps.market_data_type()
+                    self._ib.reqMarketDataType(self._md_type)
                     self._md_type_set = True
                 self._last_error = None
-                logger.info(
-                    "[IBKR] connected host=%s port=%s clientId=%s mdType=%s",
-                    IBKR_HOST, IBKR_PORT, IBKR_CLIENT_ID, IBKR_MARKET_DATA_TYPE,
-                )
+                logger.info("[IBKR] connected read-only clientId=%s mdType=%s",
+                            cid, self._md_type)
                 return True
             except Exception as exc:
                 self._last_error = str(exc)
@@ -290,6 +327,10 @@ class IBKRConnectionManager:
     async def _disconnect_unlocked(self) -> None:
         if self._ib is not None:
             try:
+                self._ib.errorEvent -= self._on_error
+            except Exception:
+                pass
+            try:
                 if self._ib.isConnected():
                     self._ib.disconnect()
             except Exception:
@@ -350,7 +391,9 @@ class IBKRPaperStream:
         self.last_price = seed
         self.connected = True
 
-        if IBKR_ENABLED:
+        # IBKR ticks only with a real-time subscription: delayed ticks are
+        # never streamed as live (services/ibkr_capabilities.py)
+        if IBKR_ENABLED and ibkr_manager.caps.is_realtime_quotes():
             await self._connect_ibkr()
 
         logger.info(
@@ -452,6 +495,7 @@ class IBKRPaperStream:
         change = price - open_px
         change_pct = (change / open_px * 100.0) if open_px else 0.0
 
+        src = source or self.source
         return {
             "type": "tick",
             "ticker": self.ticker,
@@ -465,7 +509,8 @@ class IBKRPaperStream:
             "change": round(change, 6),
             "change_pct": round(change_pct, 4),
             "ts": datetime.now(timezone.utc).isoformat(),
-            "source": source or self.source,
+            "source": src,
+            "delayed": src != "IBKR",
             "ibkr_connected": self.ibkr_connected,
         }
 
@@ -623,7 +668,8 @@ class MarketDataRouter:
             for idx, row in df.iterrows():
                 candles.append(
                     {
-                        "date": idx.strftime("%Y-%m-%d %H:%M") if interval.endswith(("m", "h")) else idx.strftime("%Y-%m-%d"),
+                        "date": (idx.strftime("%Y-%m-%d %H:%M") if interval.endswith(("m", "h"))
+                                 else idx.strftime("%Y-%m-%d")),
                         "open": round(float(row.get("Open", row["Close"])), 6),
                         "high": round(float(row.get("High", row["Close"])), 6),
                         "low": round(float(row.get("Low", row["Close"])), 6),
@@ -676,43 +722,70 @@ class MarketDataRouter:
 
     async def get_quote(self, ticker: str) -> dict:
         """
-        Latest mark: IBKR live (shared connection) → active stream cache → Yahoo.
-        Never raises.
+        Latest mark; never raises. Every quote carries `source` and
+        `delayed`.
+
+        Real-time IBKR quotes: IBKR live (shared connection / active stream)
+        → Yahoo → static fallback.
+        Otherwise (no subscription, the default without a probe file): Yahoo
+        → IBKR delayed snapshot (reserve) → static fallback.
         """
         symbol = normalize(ticker)
+        realtime = IBKR_ENABLED and ibkr_manager.caps.is_realtime_quotes()
 
-        hub = self._hubs.get(symbol)
-        if hub and hub.stream.ibkr_connected:
-            cached = self._last_price.get(symbol)
-            if cached is not None:
-                return {
-                    "ticker": symbol,
-                    "price": cached,
-                    "source": "IBKR",
-                    "ibkr_connected": True,
-                    "delayed": False,
-                }
-
-        if IBKR_ENABLED:
-            try:
-                price, bid, ask = await ibkr_manager.snapshot_price(symbol)
-                if price is not None:
-                    self._cache_price(symbol, price)
+        if realtime:
+            hub = self._hubs.get(symbol)
+            if hub and hub.stream.ibkr_connected:
+                cached = self._last_price.get(symbol)
+                if cached is not None:
                     return {
                         "ticker": symbol,
-                        "price": price,
-                        "bid": bid,
-                        "ask": ask,
+                        "price": cached,
                         "source": "IBKR",
-                        "ibkr_connected": ibkr_manager.is_connected,
+                        "ibkr_connected": True,
                         "delayed": False,
                     }
-            except Exception as exc:
-                logger.debug("[router] IBKR quote failed for %s: %s", symbol, exc)
+            quote = await self._ibkr_quote(symbol)
+            # a 10089 during the request flips the capability: the price, if
+            # any, was then not a real-time one
+            if quote is not None and ibkr_manager.caps.is_realtime_quotes():
+                return quote
+            if quote is not None:
+                return {**quote, "source": "IBKR-delayed", "delayed": True}
+            return await self._yahoo_quote(symbol)
 
-        return await self._yahoo_quote(symbol)
+        px = await self._yahoo_price(symbol)
+        if px is not None:
+            return self._yahoo_payload(symbol, px)
+        if IBKR_ENABLED:
+            quote = await self._ibkr_quote(symbol)
+            if quote is not None:
+                return {**quote, "source": "IBKR-delayed", "delayed": True,
+                        "delay_note": "IBKR delayed market data (about "
+                                      "15–20 min), no real-time API "
+                                      "subscription."}
+        return self._static_payload(symbol)
 
-    async def _yahoo_quote(self, symbol: str) -> dict:
+    async def _ibkr_quote(self, symbol: str) -> Optional[dict]:
+        try:
+            price, bid, ask = await ibkr_manager.snapshot_price(symbol)
+        except Exception as exc:
+            logger.debug("[router] IBKR quote failed for %s: %s", symbol, exc)
+            return None
+        if price is None:
+            return None
+        self._cache_price(symbol, price)
+        return {
+            "ticker": symbol,
+            "price": price,
+            "bid": bid,
+            "ask": ask,
+            "source": "IBKR",
+            "ibkr_connected": ibkr_manager.is_connected,
+            "delayed": False,
+        }
+
+    async def _yahoo_price(self, symbol: str) -> Optional[float]:
         yahoo = resolve_symbol(symbol)
 
         def _pull():
@@ -735,10 +808,11 @@ class MarketDataRouter:
         except Exception as exc:
             logger.debug("[router] Yahoo quote failed for %s: %s", yahoo, exc)
             px = None
-
         if px is None or not math.isfinite(px) or px <= 0:
-            px = _FALLBACK_PRICES.get(symbol, 100.0)
+            return None
+        return float(px)
 
+    def _yahoo_payload(self, symbol: str, px: float) -> dict:
         self._cache_price(symbol, px)
         return {
             "ticker": symbol,
@@ -748,6 +822,25 @@ class MarketDataRouter:
             "delayed": True,
             "delay_note": "Yahoo Finance delayed prices (15–20 min). IBKR unavailable.",
         }
+
+    def _static_payload(self, symbol: str) -> dict:
+        px = _FALLBACK_PRICES.get(symbol, 100.0)
+        self._cache_price(symbol, px)
+        return {
+            "ticker": symbol,
+            "price": px,
+            "source": "static-fallback",
+            "ibkr_connected": False,
+            "delayed": True,
+            "delay_note": "No price source reachable: static placeholder "
+                          "price, not a market quote.",
+        }
+
+    async def _yahoo_quote(self, symbol: str) -> dict:
+        px = await self._yahoo_price(symbol)
+        if px is None:
+            return self._static_payload(symbol)
+        return self._yahoo_payload(symbol, px)
 
     async def intraday_bars(
         self,

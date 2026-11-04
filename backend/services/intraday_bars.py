@@ -14,20 +14,31 @@ BarSource.bars(ticker, interval, lookback_days, now=None) -> DataFrame
     bar_end = min(start + interval, session close) are those of the
     Intraday Sniper (agent.sniper.data.to_bars).
 
-IbkrBarSource   enabled only with IBKR_ENABLED=true; its own connection with
-                clientId IBKR_SNIPER_CLIENT_ID (default 53: CLAUDE.md reserves
-                53+ for new IBKR consumers; the app uses 17, the paper jobs
-                51/52), reqHistoricalData(useRTH=True, whatToShow="TRADES",
-                formatDate=2). Pacing: at most one request per (ticker,
-                interval) per bar of that interval; a second call inside the
-                same bar is served from the previous answer. Each request
-                connects, fetches and disconnects in a private event loop
-                (the sniper process is synchronous).
+IbkrBarSource   enabled only with IBKR_ENABLED=true; its own READ-ONLY
+                connection (integrations.ibkr.connection) with the "sniper"
+                clientId of integrations/ibkr/client_ids.py (53,
+                IBKR_SNIPER_CLIENT_ID), reqHistoricalData(useRTH=True,
+                whatToShow="TRADES", formatDate=2). Pacing: at most one
+                request per (ticker, interval) per bar of that interval; a
+                second call inside the same bar is served from the previous
+                answer. Each request connects, fetches and disconnects in a
+                private event loop (the sniper process is synchronous).
+                Delayed data: without a market-data subscription even the
+                recent historical bars of IBKR lag about 15 minutes. During
+                the session (from the first closed bar to the close + 30
+                min) the newest IBKR bar must end at the expected bar end
+                floor(now - grace) on the interval grid (capped at the
+                close); if it does not, the source raises
+                BarSourceError("delayed") and the fallback serves Yahoo.
+                When services.ibkr_capabilities says the bars are delayed,
+                IBKR is skipped in that window without a request. Outside
+                that window IBKR is used as is (complete history).
 YahooBarSource  yfinance through agent.data.market_cache.fetch_with_retry
                 (three attempts, backoff 1/2/4 s); depth: 5m/15m 60 days,
                 1m 7 days (Yahoo's limits).
 FallbackBarSource  IBKR first, then Yahoo; records why it fell back
-                ("disabled", "unreachable", "no_permissions", "error") and
+                ("disabled", "unreachable", "no_permissions", "delayed",
+                "error") and
                 never raises to the caller: when both fail it returns an
                 empty frame with the reasons in .last.
 """
@@ -55,7 +66,11 @@ COLUMNS = ["open", "high", "low", "close", "volume", "bar_end", "source",
            "fetched_utc"]
 # IBKR error codes that mean "no market-data permission / subscription"
 PERMISSION_CODES = {162, 354, 10089, 10090, 10167, 10168, 10197}
-FALLBACK_REASONS = ("disabled", "unreachable", "no_permissions", "error")
+FALLBACK_REASONS = ("disabled", "unreachable", "no_permissions", "error",
+                    "delayed")
+# the delayed-bar check runs from the first closed bar of the session to
+# the close + this margin (IBKR's delayed history lags ~15-20 minutes)
+DELAY_CHECK_AFTER_CLOSE = timedelta(minutes=30)
 
 
 class BarSourceError(Exception):
@@ -81,6 +96,30 @@ def empty_frame() -> pd.DataFrame:
     df = pd.DataFrame(columns=COLUMNS)
     df.index = pd.DatetimeIndex([], tz="UTC", name="bar_start")
     return df
+
+
+def expected_last_bar_end(interval: str, now, grace: timedelta
+                          ) -> Optional[pd.Timestamp]:
+    """End of the newest bar that must be closed at `now` during the
+    regular session (09:30 open grid, capped at the session close), or None
+    outside the delayed-bar check window (no session, before the first
+    closed bar, later than the close + DELAY_CHECK_AFTER_CLOSE)."""
+    from agent.nyse import NY, is_session, session_close
+    t = pd.Timestamp(now)
+    t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+    day = t.tz_convert(NY).date()
+    if not is_session(day):
+        return None
+    op = pd.Timestamp(datetime(day.year, day.month, day.day, 9, 30),
+                      tz=NY).tz_convert("UTC")
+    cl = pd.Timestamp(session_close(day)).tz_convert("UTC")
+    if t >= cl + DELAY_CHECK_AFTER_CLOSE:
+        return None
+    step = pd.Timedelta(minutes=INTERVAL_MINUTES[interval])
+    k = int((t - pd.Timedelta(grace) - op) // step)
+    if k < 1:
+        return None
+    return min(op + k * step, cl)
 
 
 def normalize_frame(raw: pd.DataFrame, interval: str, now, grace: timedelta,
@@ -168,18 +207,25 @@ class IbkrBarSource(BarSource):
                  timeout: Optional[float] = None,
                  ib_factory: Optional[Callable[[], Any]] = None,
                  contract_factory: Optional[Callable[[str], Any]] = None,
+                 capability: Optional[Callable[[], str]] = None,
                  **kw):
         super().__init__(**kw)
+        from integrations.ibkr.client_ids import client_id as registry_id
+        from integrations.ibkr.connection import ibkr_settings
+        settings = ibkr_settings()
         self.enabled = _env_flag("IBKR_ENABLED") if enabled is None \
             else bool(enabled)
-        self.host = host or os.environ.get("IBKR_HOST", "127.0.0.1")
-        self.port = int(port or os.environ.get("IBKR_PORT", "7497"))
+        self.host = host or settings.host
+        self.port = int(port or settings.port)
         self.client_id = int(client_id if client_id is not None else
-                             os.environ.get("IBKR_SNIPER_CLIENT_ID", "53"))
+                             registry_id("sniper"))
         self.timeout = float(timeout if timeout is not None else
-                             os.environ.get("IBKR_CONNECT_TIMEOUT", "4"))
+                             settings.timeout)
         self.ib_factory = ib_factory
         self.contract_factory = contract_factory
+        if capability is None:
+            from services.ibkr_capabilities import bars_mode as capability
+        self.capability = capability
         self._lock = threading.Lock()
         self._failed: Dict[Tuple[str, str], Tuple[int, BarSourceError]] = {}
         self._paced: Dict[Tuple[str, str],
@@ -208,12 +254,11 @@ class IbkrBarSource(BarSource):
             errors.append((int(code), str(msg)))
         ib.errorEvent += on_error
         try:
+            from integrations.ibkr.connection import connect_ibkr_async
             try:
-                await asyncio.wait_for(
-                    ib.connectAsync(self.host, self.port,
-                                    clientId=self.client_id,
-                                    timeout=self.timeout),
-                    timeout=self.timeout + 2.0)
+                await connect_ibkr_async(self.client_id, ib=ib,
+                                         timeout=self.timeout,
+                                         host=self.host, port=self.port)
             except Exception as exc:
                 raise BarSourceError("unreachable",
                                      f"{type(exc).__name__}: {exc}")
@@ -254,11 +299,16 @@ class IbkrBarSource(BarSource):
         now = now or self.clock()
         key = (ticker, interval)
         slot = self._bar_slot(interval, now)
+        expected = expected_last_bar_end(interval, now, self.grace)
+        if expected is not None and self.capability() != "realtime":
+            raise BarSourceError("delayed", "IBKR bars are delayed "
+                                 "(capability), latest bars from Yahoo")
         with self._lock:
             hit = self._paced.get(key)
             if hit is not None and hit[0] == slot:     # same bar: no request
-                return normalize_frame(hit[1], interval, now, self.grace,
-                                       self.name, hit[2])
+                return self._fresh(normalize_frame(
+                    hit[1], interval, now, self.grace, self.name, hit[2]),
+                    expected)
             bad = self._failed.get(key)
             if bad is not None and bad[0] == slot:     # failed in this bar
                 raise bad[1]
@@ -286,8 +336,29 @@ class IbkrBarSource(BarSource):
         fetched = self.clock()
         with self._lock:
             self._paced[key] = (slot, raw, fetched)
-        return normalize_frame(raw, interval, now, self.grace, self.name,
-                               fetched)
+        try:
+            return self._fresh(normalize_frame(raw, interval, now,
+                                               self.grace, self.name,
+                                               fetched), expected)
+        except BarSourceError as exc:
+            with self._lock:
+                self._failed[key] = (slot, exc)
+                self._paced.pop(key, None)
+            raise
+
+    @staticmethod
+    def _fresh(df: pd.DataFrame, expected: Optional[pd.Timestamp]
+               ) -> pd.DataFrame:
+        """During the session the newest bar must end at `expected`; IBKR
+        without a subscription lags ~15 minutes -> BarSourceError."""
+        if expected is None:
+            return df
+        last = df["bar_end"].max() if not df.empty else None
+        if last is None or pd.isna(last) or pd.Timestamp(last) < expected:
+            raise BarSourceError(
+                "delayed", f"newest IBKR bar ends {last}, expected "
+                f"{expected} (no real-time subscription?)")
+        return df
 
 
 # ── fallback ─────────────────────────────────────────────────────────────

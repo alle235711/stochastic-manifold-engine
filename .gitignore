@@ -139,3 +139,18 @@ backend/journal/entries.json.bak-*
 # Intraday Sniper databases and replays
 backend/data/agent_sniper.db*
 backend/data/sniper_replay/
+
+# IBKR data layer (feature/ibkr-data): capability probe result and the
+# historical bar archive (local data, never committed)
+backend/data/ibkr_capabilities.json
+backend/data/ibkr_capabilities.json.tmp
+backend/data/ibkr_bars.db*
+
+# Backup di file .env e lock di strumenti (non committare mai)
+*.env.bak
+*.env.*.bak
+.claude/*.lock
+.claude/scheduled_tasks.lock
+
+# Report dello smoke test locale
+backend/data/smoke_report_*.md

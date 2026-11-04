@@ -70,6 +70,7 @@ backend/
   backtesting/        # Walk-forward backtest engine
   utils/              # Shared helpers (market_fetch, peer_resolver, etc.)
   tests/              # pytest suite
+  scripts/            # operational tools (smoke_rooms.py)
   .env                # Required — see Environment section
 frontend/
   src/                # React 19 + CRACO (not Vite/Next.js)
@@ -143,6 +144,16 @@ Shared helpers in `routes/_common.py` (TTL cache, symbol validation → 422). En
 | `GET /api/mssa/analysis` | `routes/mssa.py` | `services/mssa_service.MSSAService` → pure `models/mssa` (M-SSA; see below) |
 | `GET /api/neural-operator-gp/analysis` | `routes/neural_operator_gp.py` | `neural_operator_gp_service.NeuralOperatorGPService.analyze` — inference only from a CLI-trained checkpoint (HG-GFNO + Paciorek–Schervish GP, `nogp.v1`); `degraded` without torch/gpytorch or without a checkpoint, and nothing is downloaded then |
 
+### Convergence and Sandbox (thin routers, rooms `convergence` and `sandbox`)
+
+| Endpoint | Router | Service / model | Frontend room |
+|---|---|---|---|
+| `GET /api/convergence?ticker&days&horizon` | `routes/convergence.py` | `models.convergence.compute_convergence` (5-model synthesis, descriptive only) | `/convergence` (`ConvergencePage`) |
+| `POST /api/sandbox/backtest` | `routes/sandbox.py` | `services.backtester.run_backtest` / `result_to_payload` — 3-strategy backtest, pure computation (Yahoo download + math) | `/sandbox` (`SandboxDashboardPage`) |
+| `POST /api/sandbox/regimes` | `routes/sandbox.py` | `services.markov_engine.detect_current_regime` — HMM probe; **no caller in the frontend** | — |
+
+Warning: `GET /api/convergence` is not side-effect free. When it detects an extreme it calls `alerts.alert_engine.check_auto_thresholds`, which **appends an entry to `journal/entries.json`** (6 h cooldown per ticker) and updates the alert config. Do not poll it from scripts; `scripts/smoke_rooms.py` skips it unless `--with-journal-writes`.
+
 ### HG-GFNO + non-stationary GP (`models/neural_operator_gp/`, `nogp.v1`)
 Descriptive covariance model of a universe (default `agent/universe_v2.csv`): hybrid graph Laplacian $L(t)=I-D^{-1/2}(A_s+\gamma\tilde A(t))D^{-1/2}$ (static kNN∪MST correlation graph + learned adaptive part), Chebyshev graph filter layers (HG-GFNO) → latent $z_i(t)\in\mathbb R^4$ → cross-sectional GP $y_{t+1}\sim\mathcal N(0,K_t+\mathrm{diag}\,\psi_t)$ with a Paciorek–Schervish non-stationary kernel (exact for N ≤ 512, Titsias SGPR beyond). Spec, decisions and results: `docs/neural_operator_gp/` (`NOTES.md`, `PROGRESS.md`, pre-registered `EVAL_PROTOCOL.json`).
 
@@ -192,7 +203,7 @@ A daemon that manages **simulated** portfolios only (paper trading; it never imp
 ### Elfo DSS v2 (decision support, human in the loop)
 The v2 epoch of the Execution Agent: a decision-support system on **simulated** portfolios (no real orders, no personalised recommendations; the disclaimer is fixed in the UI and in the Advisor's system prompt). Spec: `ELFO_DSS_V2_TASK.md`; reports, protocol draft and progress log: `docs/agent_v2/`.
 
-Stato: chiuso (tag elfo-dss-v2.0)
+Stato: la configurazione `agent/agent_config_v2.json` ha `"enabled": true` dal 2026-09-30; il daemon va avviato a mano (`python -m agent.daemon --v2`) e **lo stato di esecuzione non è tracciato nel repo** (nessun ledger committato, `pinned_fingerprint: null`). Il tag `elfo-dss-v2.0` (2026-09-29) indica la chiusura del lavoro di sviluppo della v2, non un servizio in produzione; il protocollo v4 (pin del fingerprint, guardia sui riferimenti scaduti, retry di `noop_stale`) non esiste ancora.
 
 - **Separate daemon, two clocks, one direction.** `python -m agent.daemon --v2` (config `agent/agent_config_v2.json`, `"enabled": true` since 2026-09-30; CPU-only inference of the 14B model: `llm.read_timeout_s` and `compute.task_timeout_s` = 1800 s; `start_app.sh --with-agent` starts the **v1** daemon, run the v2 one explicitly) runs one `BlockingScheduler` with a `ThreadPoolExecutor(2)`: EOD Mon–Fri 17:30 New York (`agent/cycle_v2.py`, market-cache refresh + cycle under a filelock), EOD recovery Mon–Fri 19:00 (re-runs the EOD only for a session with no cycle record at all; `noop_stale` is final), Fast-Pulse Mon–Fri 10:33–15:33 (`agent/pulse.py`; misfire grace ≤ 3000 s; refuses `now > session_close + grace` and never scores the bar ending at the close), weekly pulse calibration Saturday 10:00, heartbeat; every job is guarded. The EOD session is `nyse.session_of(now, grace)`, the latest session whose close + `pulse.grace_minutes` has passed (half days included); an explicit `--as-of` not yet closed returns `session_not_closed` without writing. `stop` (SIGTERM) is checked between cycle steps and before every Elfo LLM call; anti look-ahead guards raise `LookAheadError` (not `assert`). Daily math (models, Compiler, Allocator, Elfo, Risk Gate, books) uses daily bars only; the intraday layer reads frozen EOD references and writes only its own tables, the review queue and shadow book X. `server.py` schedulers are untouched.
 - **Books** (1,000,000 USD each, v2 ledger `data/agent_ledger_v2.db`): C core, A signals + risk + exits, B = A modulated by the Elfo v2 (primary endpoint B − A), A0 = A without exits, X = B + intraday protective exits (shadow), H = B with the analyst's review choices (deadline 09:00 NY of the next session).
@@ -235,6 +246,11 @@ Every IBKR connection is **read only and data only** (`tests/test_ibkr_readonly.
 
 ---
 
+### Local verification: smoke tool and setup guide
+- **`backend/scripts/smoke_rooms.py`** (standard library only; run from `backend/` against a running backend): calls, read-only, the endpoints the frontend uses room by room (catalogue in `build_catalogue`, derived from `frontend/src/lib/api.js` and `NAV_ITEMS`) and writes `backend/data/smoke_report_<date>.md` (git-ignored) with HTTP status, time, `status`/`degraded`/`not_implemented`, NaN/Infinity (invalid JSON) and a class per endpoint: `OK`, `DEGRADED` (reason), `LENTO` (> 30 s), `SOLO-LOCALE` (Yahoo/TWS/Ollama/Gemini/torch unreachable, or HTTP 200 with synthetic/empty fallback data), `ERRORE`. Options: `--base`, `--ticker`, `--timeout`, `--with-gemini` (only `POST /quant-agent/systemic-analysis` without backtest), `--heavy`, `--only room,room`, `--with-journal-writes`. Never called: mutations (`/execute`, `/paper/*`, `/agent/halt`, review-queue actions, `/sniper/activate|deactivate`, journal/alerts/user writes), SSE/LLM streams (the advisor stream writes `journal/entries.json`) and `/api/convergence` (see above). Offline tests of the classification: `tests/test_smoke_rooms.py`.
+- **`docs/ops/LOCAL_SETUP.md`**: step-by-step Ubuntu guide (clone/checkout, `start_app.sh`, `requirements-ml.txt`, the `@emergentbase/visual-edits` yarn caveat, `.env` key names, smoke run and how to read the report, IBKR/TWS read-only setup and the probe).
+- Cleanup log of 2026-11 (what was removed, with proof): `docs/review/CLEANUP_2026-11.md`; audit: `docs/review/AUDIT_2026-11-03.md` (on branch `review/audit-2026-11-03`).
+
 ## Environment (`backend/.env`)
 
 | Variable | Purpose |
@@ -245,6 +261,8 @@ Every IBKR connection is **read only and data only** (`tests/test_ibkr_readonly.
 | `IBKR_HOST` / `IBKR_PORT` | TWS address; default `127.0.0.1:7497` (paper), **7496** for the live TWS. Read only by `integrations/ibkr/connection.py` (with `IBKR_CONNECT_TIMEOUT`, default 4 s) |
 | `IBKR_CLIENT_ID` | clientIds come from the registry `integrations/ibkr/client_ids.py`: app **17** (`IBKR_CLIENT_ID`), chain_recorder 51, iv_history 52, Sniper 53, outcome_tracker **54** (`IBKR_OUTCOME_CLIENT_ID`; was 53), archive 55, probe 59; every id overridable, collisions refused |
 | `IBKR_SNIPER_CLIENT_ID` | Intraday Sniper signal bars (historical data only), default **53** |
+| `IBKR_CHAIN_RECORDER_CLIENT_ID` / `IBKR_IV_HISTORY_CLIENT_ID` / `IBKR_ARCHIVE_CLIENT_ID` / `IBKR_PROBE_CLIENT_ID` | overrides of the registry ids 51 / 52 / 55 / 59 (they never need to change) |
+| `IBKR_TICK_WAIT` | seconds to wait for a live tick in `MarketDataRouter` (default 1.5) |
 | `IBKR_OUTCOME_CLIENT_ID` | outcome tracker, default **54** |
 | `IBKR_REALTIME` | `auto` (default: the probe file decides; no file ⇒ delayed) / `true` / `false` |
 | `IBKR_MARKET_DATA_TYPE` | `auto` (default: 1 when real-time, else 3) or 1..4 |

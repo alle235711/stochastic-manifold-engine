@@ -15,11 +15,6 @@ import {
     telemetryStats,
 } from "./agentMonitor";
 import {
-    fetchAgentStatus,
-    fetchAgentBooks,
-    fetchAgentNav,
-    fetchAgentDecisions,
-    fetchAgentLlmCalls,
     postAgentHalt,
 } from "./api";
 
@@ -125,19 +120,8 @@ it("flattens the LLM telemetry and summarizes it", () => {
 });
 
 // ── API client (axios mocked) ───────────────────────────────────────────────
-it("calls the read-only agent endpoints and posts the halt confirmation", async () => {
-    axios.get.mockResolvedValue({ data: [] });
+it("posts the halt confirmation", async () => {
     axios.post.mockResolvedValue({ data: { book: "B", halted: true } });
-    await fetchAgentStatus();
-    await fetchAgentBooks();
-    await fetchAgentNav("B");
-    await fetchAgentDecisions(100);
-    await fetchAgentLlmCalls(10);
-    const urls = axios.get.mock.calls.map((c) => c[0].replace(/^.*\/api/, "/api"));
-    expect(urls).toEqual(["/api/agent/status", "/api/agent/books", "/api/agent/books/B/nav",
-        "/api/agent/decisions", "/api/agent/llm-calls"]);
-    expect(axios.get.mock.calls[3][1].params).toEqual({ limit: 100 });
-    expect(axios.get.mock.calls[4][1].params).toEqual({ limit: 10 });
     const res = await postAgentHalt("B", "HALT");
     expect(res).toEqual({ book: "B", halted: true });
     const [url, body] = axios.post.mock.calls[0];

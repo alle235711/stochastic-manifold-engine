@@ -69,6 +69,8 @@ def _ro(path: Path) -> Optional[sqlite3.Connection]:
 
 
 def _rows(conn, sql: str, args=()) -> List[Dict[str, Any]]:
+    if conn is None:                         # database file does not exist yet
+        return []
     try:
         return [dict(r) for r in conn.execute(sql, args).fetchall()]
     except sqlite3.OperationalError:         # table not created yet

@@ -12,19 +12,6 @@ export const marketStreamUrl = (ticker) =>
     `${WS_BASE}/ws/market-stream/${encodeURIComponent(ticker)}`;
 
 /**
- * Fetch market data + metrics for a given ticker and period.
- * @param {string} ticker  Yahoo Finance ticker symbol
- * @param {"1y"|"2y"|"5y"|"max"} period
- */
-export async function fetchMarketData(ticker, period = "2y") {
-    const { data } = await axios.get(`${API}/market/data`, {
-        params: { ticker, period },
-        timeout: 30000,
-    });
-    return data;
-}
-
-/**
  * Full OHLCV candles + live last price (Yahoo history + hybrid quote).
  */
 export async function fetchMarketOhlc(ticker, period = "2y") {
@@ -107,43 +94,6 @@ export async function fetchSupportMatrix(ticker, period = "2y", params = {}) {
 const TDA_TIMEOUT = 120000; // TDA computations can be heavy
 
 /**
- * FNN / Cao embedding dimension estimation.
- * Returns { status, module, data: { d_recommended, d_star_kennel, d_star_cao,
- *   tau_used, chart_fnn:[{d,fnn_pct,label}], chart_cao:[{d,E1,Estar}],
- *   summary:{interpretation,warning} }, warnings }
- */
-export async function fetchTdaFnn(ticker, period = "1y", { interval = "1d", d_max = 10 } = {}) {
-    const { data } = await axios.get(`${API}/tda/fnn`, {
-        params: { ticker, period, interval, d_max },
-        timeout: TDA_TIMEOUT,
-    });
-    return data;
-}
-
-/**
- * Mapper graph analysis.
- * Returns { status, module, data: { graph:{nodes:[{id,size,color,pts}],edges:[{source,target}]},
- *   meta:{n_nodes,n_edges,filter,d_used,tau_used,color_range:[min,max]},
- *   filter_series:[...] }, warnings }
- */
-export async function fetchTdaMapper(ticker, period = "1y", params = {}) {
-    const {
-        interval = "1d",
-        d = 4,
-        tau = 3,
-        filter_type = "pca1",
-        n_cubes = 10,
-        overlap_pct = 0.5,
-        cluster_algo = "single",
-    } = params;
-    const { data } = await axios.get(`${API}/tda/mapper`, {
-        params: { ticker, period, interval, d, tau, filter_type, n_cubes, overlap_pct, cluster_algo },
-        timeout: TDA_TIMEOUT,
-    });
-    return data;
-}
-
-/**
  * Full TDA pipeline: topology series + persistence diagrams + GBM simulations.
  * Returns { status, module, data: { topology_series:[{t,Pi_H0,Pi_H1,E_H0,E_H1,beta_0,beta_1,eta_0,eta_1,regime}],
  *   persistence_diagrams:[...], simulations:{"t_idx":{paths_summary:{mean,q05,q95,std}}},
@@ -210,15 +160,6 @@ export async function executePaperOrder(order) {
 /** Fetch the live-marked simulated portfolio. */
 export async function getPaperPortfolio() {
     const { data } = await axios.get(`${API}/paper/portfolio`, { timeout: PAPER_TIMEOUT });
-    return data;
-}
-
-/** Recent paper orders (blotter). */
-export async function getPaperOrders(limit = 50) {
-    const { data } = await axios.get(`${API}/paper/orders`, {
-        params: { limit },
-        timeout: PAPER_TIMEOUT,
-    });
     return data;
 }
 
@@ -640,44 +581,15 @@ export async function runAlertChecks() {
     return data;
 }
 
-export async function fetchTdaFull(ticker, period = "1y", params = {}) {
-    const {
-        interval = "1d",
-        d = 4,
-        tau = 3,
-        W = 100,
-        max_dim = 2,
-    } = params;
-    const { data } = await axios.get(`${API}/tda/full`, {
-        params: { ticker, period, interval, d, tau, W, max_dim },
-        timeout: TDA_TIMEOUT,
-    });
-    return data;
-}
-
-
 // ---------------------------------------------------------------------------
 // Topological Quant Screener (Module 3) — exploratory, informational only.
 // ---------------------------------------------------------------------------
 const SCREENER_TIMEOUT = 90000;
 
-export async function fetchScreenerBasket() {
-    const { data } = await axios.get(`${API}/screener/basket`, { timeout: 15000 });
-    return data;
-}
-
 export async function fetchScreenerFull({ basket, lookback_days = 252, top_k = 5 } = {}) {
     const params = { lookback_days, top_k };
     if (basket && basket.length) params.basket = basket.join(",");
     const { data } = await axios.get(`${API}/screener/full`, { params, timeout: SCREENER_TIMEOUT });
-    return data;
-}
-
-export async function fetchScreenerM3({ basket, lookback_days = 252, primary_ticker, rendered = true } = {}) {
-    const params = { lookback_days, rendered };
-    if (basket && basket.length) params.basket = basket.join(",");
-    if (primary_ticker) params.primary_ticker = primary_ticker;
-    const { data } = await axios.get(`${API}/screener/m3`, { params, timeout: SCREENER_TIMEOUT });
     return data;
 }
 
@@ -692,15 +604,6 @@ export async function fetchScreenerTierC({ ticker, lookback_days = 252 } = {}) {
 
 export async function fetchQuantAgentStatus() {
     const { data } = await axios.get(`${API}/quant-agent/status`, { timeout: 10000 });
-    return data;
-}
-
-export async function postQuantAgentAnalyze({ ticker, query, lookback_days = 252, session_id, backtest }) {
-    const { data } = await axios.post(
-        `${API}/quant-agent/analyze`,
-        { ticker, query, lookback_days, session_id, backtest },
-        { timeout: 180000 },
-    );
     return data;
 }
 
@@ -884,40 +787,6 @@ export async function postSandboxBacktest({
 // ---------------------------------------------------------------------------
 const AGENT_TIMEOUT = 15000;
 
-export async function fetchAgentStatus() {
-    const { data } = await axios.get(`${API}/agent/status`, { timeout: AGENT_TIMEOUT });
-    return data;
-}
-
-export async function fetchAgentBooks() {
-    const { data } = await axios.get(`${API}/agent/books`, { timeout: AGENT_TIMEOUT });
-    return data;
-}
-
-export async function fetchAgentNav(book) {
-    const { data } = await axios.get(
-        `${API}/agent/books/${encodeURIComponent(book)}/nav`,
-        { timeout: AGENT_TIMEOUT },
-    );
-    return data;
-}
-
-export async function fetchAgentDecisions(limit = 100) {
-    const { data } = await axios.get(`${API}/agent/decisions`, {
-        params: { limit },
-        timeout: AGENT_TIMEOUT,
-    });
-    return data;
-}
-
-export async function fetchAgentLlmCalls(limit = 10) {
-    const { data } = await axios.get(`${API}/agent/llm-calls`, {
-        params: { limit },
-        timeout: AGENT_TIMEOUT,
-    });
-    return data;
-}
-
 /** Halt one book (the backend rejects anything but confirm === "HALT"). */
 export async function postAgentHalt(book, confirm) {
     const { data } = await axios.post(
@@ -985,14 +854,6 @@ export async function fetchAgentAssetExplain(ticker, { asOf, book = "B" } = {}) 
 export async function fetchAgentPulse(since) {
     const { data } = await axios.get(`${API}/agent/pulse`, {
         params: since ? { since } : {},
-        timeout: AGENT_TIMEOUT,
-    });
-    return data;
-}
-
-export async function fetchAgentExits(book) {
-    const { data } = await axios.get(`${API}/agent/exits`, {
-        params: book ? { book } : {},
         timeout: AGENT_TIMEOUT,
     });
     return data;

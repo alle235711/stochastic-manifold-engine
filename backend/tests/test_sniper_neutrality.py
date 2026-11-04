@@ -21,12 +21,20 @@ V2_FILES = ("agent/agent_config_v2.json",
             "agent/prompts/elfo_assets_v2.md", "agent/universe_v2.csv")
 
 
+def _epoch_hash():
+    """Epoch config hash with a null model pin: the local pin
+    (`--v2 --repin-model`) is an operational step after the protocol."""
+    cfg = load_config_v2()
+    return epoch_config_hash(cfg.model_copy(update={
+        "llm": cfg.llm.model_copy(update={"pinned_fingerprint": None})}))
+
+
 def _digest():
     return {f: file_sha256(BACKEND_DIR / f) for f in V2_FILES}
 
 
 def test_sniper_run_leaves_the_v2_epoch_untouched(tmp_path, monkeypatch):
-    before_hash = epoch_config_hash(load_config_v2())
+    before_hash = _epoch_hash()
     before = _digest()
     assert before_hash == EPOCH_HASH
     opened = []
@@ -44,7 +52,7 @@ def test_sniper_run_leaves_the_v2_epoch_untouched(tmp_path, monkeypatch):
                      "none", db, offline=True, peers=list(PEERS))
     assert out["steps"] > 0
     monkeypatch.setattr(sqlite3, "connect", real)
-    assert epoch_config_hash(load_config_v2()) == before_hash == EPOCH_HASH
+    assert _epoch_hash() == before_hash == EPOCH_HASH
     assert _digest() == before
     root = str(tmp_path.resolve())
     paths = [p.replace("file:", "").split("?")[0] for p in opened]

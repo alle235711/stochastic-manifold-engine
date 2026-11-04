@@ -235,9 +235,11 @@ def test_frozen_protocol_matches_the_artefacts():
     assert p["frozen"] is True and p["version"] == 4
     assert not pending_parameters(cfg)
     h = p["hashes"]
-    # the pin is an operational step: the registered hash has a null pin
-    assert cfg.llm.pinned_fingerprint is None
-    assert h["config"] == h["config_pre_pin"] == epoch_config_hash(cfg)
+    # the pin is an operational step (`--v2 --repin-model`, committed after
+    # the protocol): the registered hash is the one with a null pin
+    unpinned = cfg.model_copy(update={"llm": cfg.llm.model_copy(
+        update={"pinned_fingerprint": None})})
+    assert h["config"] == h["config_pre_pin"] == epoch_config_hash(unpinned)
     assert h["universe"] == cfg.universe.sha256
     assert h["prompt_global"] == file_sha256(PROMPT_V2_PATHS["global"])
     assert h["prompt_assets"] == file_sha256(PROMPT_V2_PATHS["assets"])

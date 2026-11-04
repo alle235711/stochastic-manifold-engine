@@ -46,6 +46,8 @@ def _ny(day, hh, mm, ss=0):
 # ── configuration and the v3 semantics ─────────────────────────────────────
 def test_v3_configuration_reproduces_the_v3_epoch_hash():
     cfg = load_config_v2()
+    cfg = cfg.model_copy(update={"llm": cfg.llm.model_copy(
+        update={"pinned_fingerprint": None})})      # the local pin is operational
     assert cfg.hardening is not None
     v3 = cfg.model_copy(update={
         "hardening": None,
@@ -99,12 +101,14 @@ def _setup_copy(tmp_path):
 
 def test_pin_v2_writes_only_the_fingerprint_and_validates(tmp_path,
                                                           monkeypatch):
+    """Runs on a copy of the config: the repository file is never touched."""
     from agent.llm import setup as llm_setup
     dst = _setup_copy(tmp_path)
     monkeypatch.setattr(llm_setup, "base_model_present",
                         lambda intro, base: True)
     before = json.loads(dst.read_text())
-    assert before["llm"]["pinned_fingerprint"] is None
+    before["llm"]["pinned_fingerprint"] = None
+    dst.write_text(json.dumps(before, indent=2, ensure_ascii=False) + "\n")
     assert llm_setup.pin_v2(_Intro(), dst) == 0
     after = json.loads(dst.read_text())
     assert after["llm"]["pinned_fingerprint"] == "sha256:abc|ollama-0.12.3"
@@ -112,16 +116,22 @@ def test_pin_v2_writes_only_the_fingerprint_and_validates(tmp_path,
     assert after == before                         # nothing else changed
     cfg = load_config_v2(dst)
     assert cfg.llm.pinned_fingerprint == "sha256:abc|ollama-0.12.3"
-    assert epoch_config_hash(cfg) != epoch_config_hash(load_config_v2())
+    assert epoch_config_hash(cfg) != epoch_config_hash(
+        cfg.model_copy(update={"llm": cfg.llm.model_copy(
+            update={"pinned_fingerprint": None})}))
 
 
 def test_pin_v2_layout_round_trip_is_byte_identical(tmp_path):
     from agent.llm.setup import pin_fingerprint_v2
     dst = _setup_copy(tmp_path)
+    raw = json.loads(dst.read_text())
+    raw["llm"]["pinned_fingerprint"] = None
+    dst.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n")
     orig = dst.read_bytes()
     pin_fingerprint_v2("x", dst)
-    pin_fingerprint_v2("null-back", dst)
+    assert dst.read_bytes() != orig
     raw = json.loads(dst.read_text())
+    assert raw["llm"]["pinned_fingerprint"] == "x"
     raw["llm"]["pinned_fingerprint"] = None
     dst.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n")
     assert dst.read_bytes() == orig                # same JSON layout
@@ -162,7 +172,9 @@ def test_repin_flag_is_handled_before_anything_starts(monkeypatch):
 
 def test_daemon_refuses_to_run_unpinned_under_v4(tmp_path, monkeypatch):
     cfg = v2_config(tmp_path, updates={"hardening": {}})
-    assert cfg.llm.pinned_fingerprint is None and cfg.enabled
+    cfg = cfg.model_copy(update={"llm": cfg.llm.model_copy(
+        update={"pinned_fingerprint": None})})
+    assert cfg.enabled
     assert "pinned_fingerprint is null" in daemon.fingerprint_guard_v2(cfg)
     served = []
     monkeypatch.setattr("agent.config.load_config_v2", lambda *a, **k: cfg)

@@ -1005,6 +1005,10 @@ def render_markdown(m: Dict[str, Any]) -> str:
         for ep in e["endpoints"]:
             L.append(_endpoint_row(ep))
         L.append("")
+        if e["predictive_quality"]["status"] != "ok":
+            L += ["Qualità predittiva (IC) e scomposizione della cascata "
+                  "**non calcolate**: servono i rendimenti degli asset "
+                  "(`--market-cache`).", ""]
         rel = e["reliability"]
         L += ["**Affidabilità operativa**", "",
               f"- Sessioni attese {rel['expected_sessions']}, complete "

@@ -272,6 +272,9 @@ def test_frozen_protocol_matches_the_artefacts():
     assert {k: h[k] for k in unchanged} == {k: v3["hashes"][k]
                                             for k in unchanged}
     assert p["model"]["fingerprint"] is None
-    assert p["amendment_log"][:-1] == v3["amendment_log"]
-    assert p["amendment_log"][-1]["version"] == 4
+    n3 = len(v3["amendment_log"])
+    assert p["amendment_log"][:n3] == v3["amendment_log"]
+    # v4 entry + pre-epoch amendments (2026-11-05: S-TIMING), still v4
+    assert len(p["amendment_log"]) > n3
+    assert all(e["version"] == 4 for e in p["amendment_log"][n3:])
     assert p["analysis"]["no_success_threshold"] is True

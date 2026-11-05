@@ -164,3 +164,26 @@ distinguibile da zero: «edge = 0 ± X» è l'esito atteso e valido.
 - `elfo_protocol_v4.json` eredita v3 (che resta byte per byte identico), registra `supersedes`, `amendment_log`, endpoint, regole di analisi, hash.
 - `agent/measure_v4.py` è il livello di misura, richiamato da `report_v2`.
 - Procedura locale: `docs/agent_v2/EPOCH_V4_RUNBOOK.md` (documentata, non automatica).
+
+## Emendamento pre-epoca del 2026-11-05: famiglia S-TIMING (timing vs buy-and-hold)
+
+Solo misura (`agent/measure_timing_v4.py`, chiamato da `report_v2`); nessun file del percorso decisionale è toccato e P1 (B − A) resta l'unico endpoint primario. Registrato in `elfo_protocol_v4.json` (chiave `timing_family`, voce in `amendment_log`; nessuna v5).
+
+**Benchmark.** Buy-and-hold equal-weight (EW-BH) dell'universo congelato: 1/N su ogni titolo alla chiusura precedente la prima seduta dell'epoca, mai ribilanciato (i pesi derivano con i prezzi).
+
+**Definizioni** (aritmetiche, non composte). Seduta t = 1..T, titolo i = 1..N: r_it = rendimento semplice close-to-close dalle chiusure aggiustate della market cache (la stessa fonte di prezzo del NAV); w_bit = q_it · P_i,t−1 / NAV_b,t−1, con q_it la quantità **dopo** i fill dell'apertura di t (somma cumulata dei fill del ledger) — la posizione decisa alla chiusura t−1 che guadagna il rendimento di t; pesi con segno (le posizioni corte sono ammesse). a_it = w_bit − wBH_it, ā_i = media_t a_it, r̄_i = media_t r_it, Ā = media_i ā_i, R̄ = media_i r̄_i.
+
+**Identità esatta.** G = Σ_t Σ_i a_it r_it = ESPOSIZIONE + SELEZIONE + TIMING, con ESPOSIZIONE = T·N·Ā·R̄, SELEZIONE = T·Σ_i (ā_i − Ā)(r̄_i − R̄), TIMING = Σ_t τ_t, τ_t = Σ_i (a_it − ā_i) r_it (poiché Σ_t (a_it − ā_i) = 0).
+
+**Riconciliazione col ledger.** Il ledger esegue all'apertura di t, quindi il NAV non è Σ w r. Esattamente: NAV_t − NAV_t−1 = Σ q_it (P_it − P_i,t−1) + Σ dq_it (P_i,t−1 − open_it) − Σ (commissione + slippage), dove open_it è il prezzo di riferimento registrato del fill (per le uscite intraday del book X, il prezzo intraday). I tre addendi, divisi per NAV_t−1, sono Σ w r, **ESECUZIONE** e **COSTI**; quindi Σ_t (R_bt − R^BH_t) = ESPOSIZIONE + SELEZIONE + TIMING + ESECUZIONE + COSTI (cinque termini; test di riconciliazione a 1e-9). ESECUZIONE e COSTI sono descrittivi e fuori dalla famiglia inferenziale; COSTI = rendimento netto − lordo del ledger (`measure_v4.book_returns`).
+
+**Inferenza.** Endpoint inferenziale = solo TIMING: la serie τ_t di ciascun book con `measure_v4.mean_test` (SE HAC Newey–West, IC bootstrap studentizzato a blocchi, MDE; T < 60 ⇒ descrittivo, nessun flag). Famiglia **S-TIMING** = `TM:B, TM:A, TM:A0, TM:C, TM:X, TM:H`, con la propria correzione Benjamini–Hochberg (q = 0,10, p a due code), separata dalla famiglia secondaria di `measure_v4`. ESPOSIZIONE, SELEZIONE, ESECUZIONE, COSTI, x_b = (Π(1+R_net) − 1) − (Π(1+R_BH) − 1) e la tabella per titolo (`timing_assets.csv`: ā_i, r̄_i, T·ā_i·r̄_i, Σ_t (a_it − ā_i) r_it) sono solo stime puntuali descrittive. Nessun pass/fail.
+
+**Cautele dichiarate.**
+- ā_i è una media sull'intero campione: τ è centrata con una stima (distorsione O(1/T)); con poche sedute TIMING è leggermente sottostimato in modulo.
+- Pesi costanti non implicano a costante, perché l'EW-BH deriva: con w costante TIMING vale meno il «timing» del portafoglio 1/N rispetto alla propria media (piccolo, non zero). TIMING è esattamente 0 quando a_it è costante nel tempo (o il book coincide con l'EW-BH).
+- Il caso «batte il BH senza abilità» (esposizione netta costante del 50 % in un mercato in calo) ha ESPOSIZIONE > 0 e TIMING ≈ 0.
+- Le chiusure sono aggiustate: una ri-aggiustatura durante l'epoca cambia r_it retroattivamente.
+- Il report richiede `--market-cache`; senza, la sezione dichiara «non calcolata».
+
+**Hash.** Il file di protocollo entra nell'identità d'epoca (`protocol_hash` → `epoch_id`), non in `epoch_config_hash` né nel fingerprint pinnato: vedi `EPOCH_V4_RUNBOOK.md` §3.

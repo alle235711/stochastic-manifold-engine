@@ -360,6 +360,90 @@
         "IBKR is not used for the Elfo cache"
       ],
       "note": "the eval_v2 latency thresholds are still unattainable on CPU and the real model is still not evaluated (agent.eval.runner_v2 --backend ollama)"
+    },
+    {
+      "version": 4,
+      "date": "2026-11-05",
+      "kind": "pre-epoch amendment (still v4, no v5)",
+      "live_cycles_before": 0,
+      "changes": [
+        "new secondary family S-TIMING (key timing_family): timing vs equal-weight buy-and-hold with the exact additive decomposition EXPOSURE + SELECTION + TIMING (+ EXECUTION + COSTS descriptive)",
+        "measurement module agent/measure_timing_v4.py called by agent.report_v2; sections in report.md/report.json and timing_assets.csv"
+      ],
+      "reason": "P1 compares B with A only; it does not say whether the book beats simply holding the universe, nor whether any difference comes from net exposure, static selection or timing",
+      "unchanged": "books, start, returns, primary endpoint P1, endpoints list and secondary family of measure_v4, alpha, HAC, windows, model, prompts, universe, agent_config_v2.json, decision path",
+      "note": "the protocol file hash enters the epoch identity (protocol_hash -> epoch_id): the amendment must be merged and pulled before agent.epoch_v2"
     }
-  ]
+  ],
+  "timing_family": {
+    "id": "S-TIMING",
+    "kind": "secondary family",
+    "label": "confirmatory (inferential part: TIMING only)",
+    "registered": "2026-11-05, before any v4 cycle (pre-epoch amendment, see amendment_log)",
+    "module": "agent/measure_timing_v4.py",
+    "benchmark": "equal-weight buy-and-hold of the frozen universe, 1/N in every asset at the close before the first epoch session, never rebalanced (weights drift)",
+    "weights": "w_bit = q_it * P_i,t-1 / NAV_b,t-1 with q_it the quantity after the fills of the open of session t (cumulated ledger fills); signed (shorts allowed)",
+    "returns": "simple close-to-close returns from the adjusted daily closes of the market cache; arithmetic sums over sessions (not compounded)",
+    "identity": "G = sum_t sum_i a_it r_it = EXPOSURE + SELECTION + TIMING; EXPOSURE = T N Abar Rbar; SELECTION = T sum_i (abar_i - Abar)(rbar_i - Rbar); TIMING = sum_t tau_t, tau_t = sum_i (a_it - abar_i) r_it; a_it = w_bit - wBH_it",
+    "ledger_reconciliation": "sum_t (R_net_bt - R_BH_t) = EXPOSURE + SELECTION + TIMING + EXECUTION + COSTS; EXECUTION = sum dq (P_t-1 - fill reference price)/NAV_t-1, COSTS = -(commission + slippage)/NAV_t-1 (ledger records)",
+    "inferential_endpoints": [
+      {
+        "id": "TM:B",
+        "definition": "mean(tau_t) of book B, HAC test, studentized block-bootstrap CI and MDE as in analysis (measure_v4.mean_test)"
+      },
+      {
+        "id": "TM:A",
+        "definition": "mean(tau_t) of book A, HAC test, studentized block-bootstrap CI and MDE as in analysis (measure_v4.mean_test)"
+      },
+      {
+        "id": "TM:A0",
+        "definition": "mean(tau_t) of book A0, HAC test, studentized block-bootstrap CI and MDE as in analysis (measure_v4.mean_test)"
+      },
+      {
+        "id": "TM:C",
+        "definition": "mean(tau_t) of book C, HAC test, studentized block-bootstrap CI and MDE as in analysis (measure_v4.mean_test)"
+      },
+      {
+        "id": "TM:X",
+        "definition": "mean(tau_t) of book X, HAC test, studentized block-bootstrap CI and MDE as in analysis (measure_v4.mean_test)"
+      },
+      {
+        "id": "TM:H",
+        "definition": "mean(tau_t) of book H, HAC test, studentized block-bootstrap CI and MDE as in analysis (measure_v4.mean_test)"
+      }
+    ],
+    "family": {
+      "members": [
+        "TM:B",
+        "TM:A",
+        "TM:A0",
+        "TM:C",
+        "TM:X",
+        "TM:H"
+      ],
+      "bh_q": 0.1,
+      "p": "two-sided",
+      "separate_from": "the secondary family of measure_v4 (own BH correction)"
+    },
+    "descriptive_only": [
+      "EXPOSURE",
+      "SELECTION",
+      "EXECUTION",
+      "COSTS",
+      "net active return",
+      "compounded x_b = (prod(1+R_net)-1) - (prod(1+R_BH)-1)",
+      "per-asset table (static term T*abar_i*rbar_i and timing term)"
+    ],
+    "rules": [
+      "T < 60 is descriptive (no discovery flag; T and MDE always printed)",
+      "no pass/fail and no success threshold",
+      "the primary endpoint P1 (B - A) is unchanged and outside this family",
+      "nothing in the decision path reads this layer"
+    ],
+    "caveats": [
+      "abar_i is a full-sample mean (bias O(1/T) in TIMING)",
+      "EXECUTION is the gap between the previous close and the fill reference on the traded quantity: the ledger fills at the open",
+      "closes are adjusted: a re-adjustment during the epoch changes r_it retroactively"
+    ]
+  }
 }

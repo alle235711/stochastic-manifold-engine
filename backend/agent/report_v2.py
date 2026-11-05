@@ -126,7 +126,34 @@ def build_report_v2(ledger_path: Path, cfg=None, *, intraday_path=None,
             cache_path=cache_path, intraday_path=intraday_path,
             incidents_path=incidents_path, repro_ledger=repro_ledger,
             through=through)
+        rep["timing_v4"] = _timing_section(
+            Path(ledger_path), cfg, cache_path)
     return rep
+
+
+def _timing_section(ledger_path: Path, cfg, cache_path) -> Dict[str, Any]:
+    """S-TIMING (agent.measure_timing_v4): reads the ledger and the market
+    cache read-only, per epoch; descriptive/insufficient without closes."""
+    from agent import measure_v4 as m4
+    from agent.measure_timing_v4 import FILL_COLUMNS, build_timing
+    tab = m4.read_ledger_tables(ledger_path)
+    ret = m4.book_returns(tab)
+    closes = None
+    if cache_path is not None and Path(cache_path).exists():
+        closes = m4.closes_from_cache(Path(cache_path), list(cfg.symbols))
+    cutoff = str(cfg.protocol.llm_training_cutoff)
+    conn = sqlite3.connect(f"file:{ledger_path}?mode=ro", uri=True)
+    try:
+        fills = pd.read_sql_query(
+            "SELECT " + ", ".join(FILL_COLUMNS) + " FROM fills", conn)
+    finally:
+        conn.close()
+    return {"epochs": [
+        {"epoch_id": e["epoch_id"],
+         **build_timing(tab, ret, closes, list(cfg.symbols), e["epoch_id"],
+                        cutoff, fills)}
+        for e in tab["epochs"].sort_values("opened_as_of").to_dict(
+            "records")]}
 
 
 def render_markdown(rep: Dict[str, Any]) -> str:
@@ -181,6 +208,10 @@ def render_markdown(rep: Dict[str, Any]) -> str:
     if v4:
         from agent.measure_v4 import render_markdown as render_measure
         L.append(render_measure(rep["measure_v4"]))
+        from agent.measure_timing_v4 import render_markdown as render_tm
+        for t in rep["timing_v4"]["epochs"]:
+            L.append(f"### Epoca `{t['epoch_id']}` — S-TIMING")
+            L.append(render_tm(t))
     return "\n".join(L)
 
 
@@ -195,6 +226,14 @@ def write_outputs(rep: Dict[str, Any], out_dir: Path) -> Dict[str, str]:
         default=str) + "\n")
     pd.DataFrame(rep["nav"], columns=["as_of", "book", "nav", "epoch"]
                  ).to_csv(paths["nav_csv"], index=False)
+    if "timing_v4" in rep:
+        from agent.measure_timing_v4 import per_asset_rows
+        rows = [r for t in rep["timing_v4"]["epochs"]
+                for r in per_asset_rows(t, t["epoch_id"])]
+        paths["timing_assets_csv"] = out_dir / "timing_assets.csv"
+        pd.DataFrame(rows, columns=[
+            "epoch", "book", "ticker", "abar", "rbar", "static_term",
+            "timing_term"]).to_csv(paths["timing_assets_csv"], index=False)
     return {k: str(v) for k, v in paths.items()}
 
 

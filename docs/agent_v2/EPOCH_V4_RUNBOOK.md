@@ -93,6 +93,14 @@ Dopo la revisione e il merge della PR "protocollo v4" (o dal suo branch):
 ```bash
 git fetch origin && git checkout main && git pull --ff-only
 ```
+
+**Macchina del demone, prima di `agent.epoch_v2`** (il clone è `main` + un commit locale che imposta solo `llm.pinned_fingerprint`): il file di protocollo entra nell'identità d'epoca (`protocol_hash` → `epoch_id`), quindi l'emendamento S-TIMING (2026-11-05) va portato **prima** di aprire l'epoca, mai dopo:
+
+```bash
+cd ~/stochastic-manifold-engine && git status --short && git pull --no-rebase origin main && git log --oneline -3 && grep pinned_fingerprint backend/agent/agent_config_v2.json
+```
+
+Il pin deve essere invariato (`579258e8…|ollama-0.40.14`); se il merge segnala un conflitto su `agent_config_v2.json` qualcosa non va: fermarsi. Il pull non tocca quel file (la PR modifica solo il protocollo, `measure_timing_v4.py`, `report_v2.py`, test e documenti).
 ```bash
 ../venv/bin/pytest tests/test_agent_v2_protocol_v4.py tests/test_measure_v4.py tests/test_agent_v2_elfo.py -q
 ```
@@ -213,7 +221,9 @@ Incidenti dei job (incl. `LookAheadError`): `data/agent_ledger_v2.incidents.json
 ../venv/bin/python -m agent.report_v2 --ledger data/agent_ledger_v2.db --intraday data/agent_intraday.db --market-cache data/market_cache.db
 ```
 
-Scrive `data/agent_ledger_v2_report/{report.md,report.json,nav.csv}`. Il livello
+Scrive `data/agent_ledger_v2_report/{report.md,report.json,nav.csv,timing_assets.csv}`.
+La sezione «S-TIMING» (timing contro buy-and-hold equal-weight; `report.json`:
+`timing_v4`) richiede `--market-cache`; vedi `PROTOCOL_V4_DESIGN.md`. Il livello
 di misura è in `report.md` (sezione «Livello di misura») e in `report.json`
 (`measure_v4`). Si legge così:
 

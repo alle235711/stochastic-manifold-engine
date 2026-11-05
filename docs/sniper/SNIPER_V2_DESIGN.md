@@ -42,9 +42,9 @@ risultato valido e non esistono soglie di successo.
 - **D3.** Una sola chiamata LLM per seduta, prima dell'apertura.
   - Modello `elfo-qwen2.5-14b`, con la stessa versione di Ollama di Elfo.
   - Id anonimi, chiamata a chunk.
-  - Menu chiuso: {breakout, reversion, filter, off}.
+  - Menu chiuso **a {breakout, reversion, off}** (V2-0: `filter_sym` resta nella matrice ombra come book M descrittivo, ma l'LLM non lo può scegliere).
   - Nessuna chiamata LLM durante la seduta.
-- **D4.** Matrice ombra completa titolo × modo, con i book L, R, S, $M_m$ e il riferimento EW-BH.
+- **D4.** Matrice ombra completa titolo × modo, con i book L, R, S (tabella di lookup), $S_{vr}$ (variance ratio), $M_m$ e il riferimento EW-BH.
 - **D5.** Processo, configurazione, database e protocollo propri.
   - Nulla di Elfo v2/v4 cambia.
   - Nessuna chiamata LLM all'ora dell'EOD di Elfo (17:30 NY).
@@ -56,13 +56,19 @@ Le contraddizioni sono segnalate, non risolte in silenzio. Dove serve una scelta
 | # | Contraddizione | Dove | Conseguenza per la v2 |
 |---|---|---|---|
 | C1 | Il `Ledger` è **long-only**: «a sell larger than the position is REJECTED (no shorting)». `Book.allow_short` è `Literal[False]` (DESIGN S7) | `agent/ledger.py:13`, `agent/sniper/config.py` | La v2 non può riusare il Ledger. Serve un simulatore a posizioni con segno, nuovo e in file nuovi (§1.4). Il Ledger resta intatto perché lo usa Elfo |
-| C2 | `s0_filter` e `regime_filter_v1` sono **long/flat per costruzione**: LONG se il rischio è assente, altrimenti FLAT. Non sono una regola direzionale, e «estenderli ai due lati» non è definito | `agent/sniper/levels.py::direction`, `agent/sniper/rules.py` | Propongo `filter_sym` (§1.3), una versione dispari rispetto al riflesso del prezzo. **Domanda H1** |
+| C2 | `s0_filter` e `regime_filter_v1` sono **long/flat per costruzione**: LONG se il rischio è assente, altrimenti FLAT. Non sono una regola direzionale, e «estenderli ai due lati» non è definito | `agent/sniper/levels.py::direction`, `agent/sniper/rules.py` | `filter_sym` (§1.3), una versione dispari rispetto al riflesso del prezzo, vive **solo come book M descrittivo** (V2-0, ex H1): l'LLM non può sceglierlo |
 | C3 | Due convenzioni di fill nel codice. I segnali v1 riempiono a $O_{k+1}$, cioè a latenza zero (`signals.py`: «zero-latency assumption»). I book v1 riempiono all'Open della prima barra da 5m che inizia dopo l'istante di decisione | `signals.py`, `books.py` | La v2 usa **solo il fill causale** dei book, per ogni modo (§1.4) |
 | C4 | Commissione fissa di 2,95 EUR per ordine. Con sleeve di capitale $1/K$ il costo in bps dipende da $K$ e rompe la linearità book = Σ celle | `sniper_config.json: costs` | Commissione proporzionale a un nozionale di riferimento congelato (§D-iii) |
 | C5 | IBKR senza abbonamento: anche le barre storiche recenti arrivano con circa 15 minuti di ritardo. Il clientId 53 è già del runner dei segnali v1 | `CLAUDE.md` (IBKR), `services/intraday_bars.py`, `client_ids.py` | IBKR non è utilizzabile in diretta senza abbonamento. Se scelto, servirebbe un clientId nuovo, non il 53 (§D-ii) |
 | C6 | `CLAUDE.md` descrive l'inferenza di Elfo v2 come «CPU-only» con timeout di 1800 s. La macchina descritta ha una RTX 5060 da 8 GB e misura 11–14 tok/s | `CLAUDE.md` | Innocua: è solo un disallineamento della documentazione. I timeout della v2 sono dimensionati sui numeri misurati (§E) |
-| C7 | `services/local_llm.check_loopback` accetta solo URL di loopback. Con Ollama nativo su Windows e il demone in WSL2 serve la rete **mirrored**, già documentata per TWS in `docs/ibkr/IBKR_SETUP.md` | `services/local_llm.py` | È un prerequisito operativo, non una modifica al codice. **Domanda H7** |
-| C8 | La regola di casa «T < 60 ⇒ descrittivo» e un'epoca che inizia a dicembre: con meno di 60 sedute **nessun** endpoint è inferenziale | `measure_v4.T_INFERENTIAL` | Raccomando un'epoca di 60 sedute (§B.3, §D-iv). **Domanda H2** |
+| C7 | `services/local_llm.check_loopback` accetta solo URL di loopback. Con Ollama nativo su Windows e il demone in WSL2 serve la rete **mirrored**, già documentata per TWS in `docs/ibkr/IBKR_SETUP.md` | `services/local_llm.py` | È un prerequisito operativo, non una modifica al codice; setup confermato dall'utente (V2-0, ex H7): WSL2 mirrored, `OLLAMA_NUM_PARALLEL=1`, Ollama non aggiornato |
+| C8 | La regola di casa «T < 60 ⇒ descrittivo» e un'epoca che inizia a dicembre: con meno di 60 sedute **nessun** endpoint è inferenziale | `measure_v4.T_INFERENTIAL` | Epoca di 60 sedute, decisa (§B.3, §D-iv) |
+
+**Verifiche V2-0 contro il codice** (nessuna contraddizione nuova):
+- **Fingerprint.** `OllamaIntrospection.fingerprint()` = `"<digest del modello derivato>|ollama-<versione>"` (`services/local_llm.py:119`). Dipende dai **contenuti** del modello e dalla stringa di versione, non dall'host: è identico su laptop e su una GPU affittata se digest e versione coincidono. Non cattura GPU, driver CUDA, kernel di quantizzazione o split di offload: sono limiti dichiarati (§E, host LLM).
+- **Endpoint.** `check_loopback` accetta solo URL di loopback. WSL2 con rete mirrored e il tunnel SSH verso la GPU affittata arrivano entrambi su `127.0.0.1`: nessuna modifica al codice. L'URL viene già da `LOCAL_LLM_BASE_URL` / `LOCAL_LLM_NATIVE_URL`.
+- **Calendario.** Conteggio a mano: da lunedì 2026-12-07 a venerdì 2027-03-05 ci sono 13 settimane = 65 giorni feriali, meno 4 festività (12-25, 01-01, 01-18, 02-15) = 61 sedute, meno la mezza giornata 12-24 = **60 sedute intere**. Confermato eseguendo `agent.nyse` (`is_session`, `is_early_close`) su 2026-12-07 → 2027-03-05: 60 sedute intere, mezza giornata solo 2026-12-24.
+- **Profondità di Yahoo.** I 5m di Yahoo coprono 60 sedute: il lookback dell'universo (60 sedute fino a $d_U$) va eseguito **il giorno $d_U$ stesso** e la raccolta delle barre grezze deve partire subito (V2-1), altrimenti le sedute più vecchie escono dalla finestra e la taratura (che richiede fino a 40 sedute di storia EWMA prima di 2026-11-12) non è più ricostruibile.
 
 ---
 
@@ -70,7 +76,7 @@ Le contraddizioni sono segnalate, non risolte in silenzio. Dove serve una scelta
 
 ### 1.1 Universo (D1)
 
-Regola pre-registrata, calcolata una volta al **giorno di riferimento** $d_U$ (proposta: venerdì 2026-11-20). Il risultato è congelato in `backend/agent/sniper_v2_universe.csv`, con il suo SHA-256 nel protocollo.
+Regola pre-registrata: i **primi 50** per liquidità sul pool S&P 500 ∪ Nasdaq-100, **indipendente** da `agent/universe_v2.csv` di Elfo (decisione V2-0, ex H8). Calcolata una volta al **giorno di riferimento** $d_U$ (venerdì 2026-11-20, dopo la chiusura). Il risultato è un file `backend/agent/sniper_v2_universe.csv` che viene **congelato alla data di freeze** (sera 2026-12-04), con il suo SHA-256 nel protocollo; la prova generale usa lo stesso file e fra $d_U$ e il freeze non si ricalcola nulla.
 
 1. **Pool candidato.** Unione dei costituenti di S&P 500 e Nasdaq-100 a $d_U$, da un'istantanea salvata con hash.
    - Restano solo le azioni ordinarie con listing primario NYSE o Nasdaq.
@@ -141,7 +147,7 @@ L'obiettivo di posizione della cella è $\theta_{i,s,k}\in\{-1,0,+1\}$, deciso a
 |---|---|---|
 | `breakout` (= `breakout_z`) | Da flat: $\theta=+1$ se $z\ge z^*$, $-1$ se $z\le -z^*$, 0 altrimenti | TP $=Ee^{\pm a}$, SL $=Ee^{\mp b}$ con $a=k_{tp}S$, $b=k_{sl}S$, $S=\sqrt{\hat\Sigma\sum_{j=k+1}^{k+H}v_j}$ (`levels.make_levels`). Uscita a tempo a fine barra $k+H$; flat alle 15:45 |
 | `reversion` (= `reversion_z`) | Come sopra con il segno invertito | Uguali |
-| `filter` → **`filter_sym`** (proposta, C2) | Direzione di seduta $\delta_{i,s}=\operatorname{sgn}(z_{i,s,k_0})$ alla prima barra decisionale ($k_0$, 09:30–09:45; $z=0$ ⇒ flat tutta la seduta). Si applica la logica di `regime_filter_v1` con LONG sostituito da $\delta$: $\theta=\delta$ se RISK è falso (con `confirm_bars` = 2 per il rientro), $\theta=0$ se RISK è vero | Nessuna barriera (come S0 v1); stop giornaliero della sleeve; flat alle 15:45 |
+| `filter_sym` (C2; **solo book M, non nel menu dell'LLM**) | Direzione di seduta $\delta_{i,s}=\operatorname{sgn}(z_{i,s,k_0})$ alla prima barra decisionale ($k_0$, 09:30–09:45; $z=0$ ⇒ flat tutta la seduta). Si applica la logica di `regime_filter_v1` con LONG sostituito da $\delta$: $\theta=\delta$ se RISK è falso (con `confirm_bars` = 2 per il rientro), $\theta=0$ se RISK è vero | Nessuna barriera (come S0 v1); stop giornaliero della sleeve; flat alle 15:45 |
 | `off` | $\theta\equiv0$ | — |
 
 **RISK** è `rules.risk_flags`. Usa le soglie $\theta_{\text{shock}},\theta_{\text{gap}}$ **per titolo**, tarate come nella v1 (quantili delle feature, mai P&L) sulle 15 sedute di taratura pre-epoca. Ogni titolo ha la propria quantum dynamics sui 10 titoli dell'universo più correlati, scelti sulla stessa finestra e congelati, come `default_peers` della v1.
@@ -155,6 +161,11 @@ L'obiettivo di posizione della cella è $\theta_{i,s,k}\in\{-1,0,+1\}$, deciso a
   - la convenzione dei rendimenti semplici: $e^y-1\ne 1-e^{-y}$ al second'ordine.
 
 Senza C2 risolta, il `filter` long-only della v1 violerebbe D2: $\mathcal R$ manderebbe LONG in LONG.
+
+**Parametri dei segnali v1: verifica di scala (V2-0, preliminare).** I parametri ereditati sono invariati. Lettura di `levels.py`, `rules.py`, `features.py`, `calibrate.py`:
+- **Senza scala di titolo:** $z^*$ (soglia sullo score z), $k_{tp}$ e $k_{sl}$ (moltiplicatori di $S=\sqrt{\hat\Sigma\sum v_j}$), $H_{\max}$, $H_{\min}$ (barre), le finestre in sedute (profilo 20, EWMA 10/40) e $\lambda=0{,}94$. Il profilo $v_k$ e $\hat\Sigma$ sono stimati **per titolo**, quindi lo score è già standardizzato.
+- **Specifici del titolo, già ricalibrati per titolo sulla finestra di taratura:** $\theta_{\text{shock}}$ e $\theta_{\text{gap}}$ (quantili 0,9 / 0,1 delle feature), metà spread (mediana CS) e i 10 peer QD.
+- **Da controllare (V2-3, test dedicato):** (a) la nota in `rules.py` sul punto di massa a zero delle intensità di shock (≈94% delle barre di calibrazione **di AAPL**) è una proprietà del titolo: va riportata per ogni titolo la quota di zeri, e il quantile 0,9 non deve cadere dentro la massa (la condizione `wv_shock_frac > 0` lo evita, ma va verificato che non spenga il flag per tutti i titoli); (b) le bande CWT (shock 3, banda 2–8, cresta ≈34 barre) sono in barre da 15m, non in unità del titolo, ma la loro scelta è stata fatta su AAPL: nessuna ricalibrazione per titolo in questa epoca, solo la verifica descrittiva della quota di barre valide per titolo; (c) il pavimento dello spread (1 bp) è assoluto: va riportato quanti titoli lo toccano. Se un parametro risultasse specifico del titolo, la v2 lo **ricalibra per titolo sulla finestra di taratura** con il pattern v1 (quantili delle feature, mai P&L) e il caso entra nel protocollo come amendment pre-freeze.
 
 ### 1.4 Celle: il simulatore a capitale unitario
 
@@ -175,7 +186,14 @@ La **cella** $(i,m,s)$ è una sleeve di capitale 1 all'inizio della seduta che s
 - *Giornaliero, sulla sleeve:* se il valore della sleeve a una chiusura da 5m è ≤ 0,98, la sleeve va flat all'Open successivo e non apre altro fino a fine seduta. Il livello del 2% è ereditato dalla v1.
 - *Bilancio ordini:* al più 6 ordini per sleeve e per seduta, flat finale compreso. Un ingresso è ammesso solo se ordini + 2 ≤ 6, come in `books.entry_allowed`.
 
-Lo stop è a livello di sleeve, non di book, per preservare la linearità: si veda §D-iii e la **domanda H3**.
+Lo stop è a livello di sleeve, non di book, per preservare la linearità (decisione V2-0, ex H3): si veda §D-iii.
+
+**Dati mancanti (regola deterministica, V2-0).** Una barra da 5m è *valida* per $(i,s)$ se è stata ricevuta con il suo `bar_end` ≤ istante corrente e non è marcata stale (`stale_after_bars` come nella v1).
+- *Titolo con barra decisionale o di fill mancante o stale:* nessun **nuovo ingresso** su quel titolo (per tutti i modi e per tutti i book, uguale per L, R, S, $S_{vr}$, M).
+- *Posizioni aperte su quel titolo:* restano; gli ordini a riposo (TP/SL) si valutano sulle barre che arrivano; al flat forzato delle 15:45 si chiudono al **prezzo valido più recente** ± metà spread, con il flag `flat_last_valid` registrato.
+- *Seduta annullata:* un titolo è «senza dati» in $s$ se la copertura delle barre da 5m ricevute a chiusura + 30 min è < 95% (la stessa soglia del filtro dell'universo) oppure manca la barra delle 09:30 o l'ultima barra prima delle 15:45. Se **più di $X=10\%$ dei 50 titoli** (cioè ≥ 6) sono senza dati, la seduta è **annullata per tutti i book allo stesso modo**: esclusa da $\mathcal E$ e da $T$, registrata in `voided_sessions` con la lista dei titoli e la causa. La regola dipende solo dai dati, mai dal P&L, quindi non può introdurre selezione.
+- *Perché $X=10\%$.* Il filtro dell'universo richiede copertura ≥ 95% nel lookback, quindi un titolo mancante è già un evento raro; i guasti di Yahoo sono quasi sempre tutto-o-niente (un `yf.download` per 50 titoli) e non cadono nella zona 1–5 titoli. Con ≥ 6 titoli mancanti la composizione di $K_s$ e del riferimento EW-BH cambia in modo non trascurabile (> 10% del nozionale) e la riga della seduta non è confrontabile con le altre. Una soglia più stretta (es. 4%, 2 titoli) annullerebbe sedute per un singolo titolo illiquido o un ritardo isolato; una più larga (es. 20%) lascerebbe passare sedute con il 20% del panel degradato. **Valore proposto, da misurare nella prova generale** (frazione osservata di titoli senza dati per seduta) e fissato nel freeze.
+- La gestione precedente «intention-to-treat per i dati mancanti» è sostituita da questa regola; il numero di sedute annullate si riporta e $T$ è il numero di sedute di valutazione **non** annullate.
 
 **Rule 201 (simulata, conservativa).**
 - *Attivazione:* alla fine della prima barra da 5m con $L_{i,s,j}\le 0{,}9\,C_{i,s-1,\text{last}}$.
@@ -194,15 +212,16 @@ La regola reale consente lo short solo sopra il national best bid: «nessun nuov
 
 ### 1.5 Selettori, book e allocazione
 
-All'apertura di $s$ ogni selettore assegna un modo $m_b(i,s)\in\{\text{breakout},\text{reversion},\text{filter\_sym},\text{off}\}$:
+All'apertura di $s$ ogni selettore assegna un modo $m_b(i,s)\in\{\text{breakout},\text{reversion},\text{off}\}$ (i book $M_m$ assegnano $m$ a tutti i titoli, incluso `filter_sym` per $M_{\text{filter}}$). **Il menu di L, S e $S_{vr}$ è chiuso a {breakout, reversion, off}.**
 
 | Book | Selezione | Allocazione per sleeve |
 |---|---|---|
-| **L** (Folletto) | Modo scelto dall'LLM pre-apertura (§E). Ogni fallback è `off` | $u_{L,s}=1/\max(K_s,K_{\min})$, dove $K_s=\#\{i:m_L\ne\text{off}\}$ e $K_{\min}=10$ |
+| **L** (Folletto) | Modo scelto dall'LLM pre-apertura (§E) in {breakout, reversion, off}. Ogni fallback o risposta non valida è `off` | $u_{L,s}=1/\max(K_s,K_{\min})$, dove $K_s=\#\{i:m_L\ne\text{off}\}$ e $K_{\min}=10$ |
 | **R** (casuale) | Assegnazione casuale **iniettiva** del multinsieme di modi realizzato da L (conteggi $n_{m,s}$, quindi stesso $K_s$) a titoli presi uniformemente; seed per seduta $=\mathrm{SHA256}(\texttt{"sniper-v2/R"}\Vert 20261207\Vert s)$ | $u_{L,s}$ |
 | **R̄** (attesa di R, calcolata) | $\mathbb E[R_s\mid n_{\cdot,s}]$: ogni titolo riceve il modo $m$ con probabilità $n_{m,s}/N$ | $u_{L,s}$ |
-| **S** (semplice) | Variance ratio di Lo–MacKinlay ($q=4$) sui rendimenti da 15m standardizzati col profilo, $r_k/\sqrt{v_k}$, delle 5 sedute precedenti, solo dentro la seduta. Con $z_{VR}>1$ breakout, $z_{VR}<-1$ reversion, altrimenti off; non sceglie mai `filter_sym` | $1/\max(K^S_s,K_{\min})$ |
-| **$M_m$**, $m\in$ {breakout, reversion, filter_sym} | Il modo $m$ su tutti i 50 titoli | $1/50$ |
+| **S** (tabella di lookup, V2-0) | Le **stesse feature anonime** del payload dell'LLM (§E) sono discretizzate in bande fisse; ogni riga della tabella assegna un modo in {breakout, reversion, off}. Specifica nel §1.6 | $1/\max(K^S_s,K_{\min})$ |
+| **$S_{vr}$** (controllo descrittivo più semplice) | Variance ratio di Lo–MacKinlay ($q=4$) sui rendimenti da 15m standardizzati col profilo, $r_k/\sqrt{v_k}$, delle 5 sedute precedenti, solo dentro la seduta. Con $z_{VR}>1$ breakout, $z_{VR}<-1$ reversion, altrimenti off (soglia ±1). Il selettore S dell'ex bozza | $1/\max(K^{vr}_s,K_{\min})$ |
+| **$M_m$**, $m\in$ {breakout, reversion, filter_sym} | Il modo $m$ su tutti i 50 titoli. $M_{\text{filter}}$ è un book **descrittivo** a sé (risultati riportati separatamente; l'LLM non lo sceglie) | $1/50$ |
 | **EW-BH** (riferimento) | $1/N$ comprato all'Open di $s=1$ (fill senza attrito), mai ribilanciato, dividendi reinvestiti, tenuto anche overnight fino alla chiusura dell'ultima seduta | pesi in deriva |
 
 **Linearità** (invariante I5). Le sleeve sono indipendenti e ridimensionate a $u_{b,s}\,\mathrm{NAV}_{b,s^-}$ all'inizio di ogni seduta. Lo stop è per sleeve e la commissione è proporzionale, quindi:
@@ -214,6 +233,30 @@ $$
 Il vincolo $\sum_i|w|\le1$ vale **esattamente agli istanti di fill**, perché $|w|\le u$ per sleeve e $Ku\le1$. Tra un fill e l'altro la deriva dei prezzi lo può superare di poco: la sleeve short in perdita è limitata dallo SL o dallo stop del 2%, quindi $\sum|w|\lesssim1{,}04$. Il massimo osservato si riporta.
 
 **NAV di riferimento.** 1 000 000 USD per book, come Elfo. Con $K_{\min}=10$ la sleeve di L vale fino a 100 000 USD, che coincide con $N_{\text{ref}}$.
+
+### 1.6 Book S: tabella di lookup sulle feature dell'LLM (V2-0)
+
+S è una funzione **deterministica** delle stesse feature anonime che vede l'LLM (stessi campi del payload di §E, stesso istante, nessun campo in più). Risponde a: «l'LLM elabora quelle feature meglio di una tabella fissa?».
+
+**Feature e assi.** I campi del payload sono ~12 numeri per titolo. Una tabella con una banda per campo avrebbe migliaia di righe contro ~750 osservazioni di taratura (15 sedute × 50 titoli): non è stimabile. Quindi i campi sono raggruppati **in anticipo, per ruolo e non per P&L**, in tre assi, ciascuno a 3 bande → **27 righe**:
+
+| Asse | Campi (percentili empirici, medi con peso uguale) | Lettura |
+|---|---|---|
+| A, persistenza | $z_{VR}$, AR(1) a 15m su 10 sedute | alto = persistenza |
+| B, evento e volatilità | $\hat\Sigma_s$/mediana RV a 40 sedute, \|rendimento\| e range della seduta precedente in unità di $\sqrt{\hat\Sigma}$, numero di eventi $\lvert z\rvert\ge z^*$ nella seduta precedente | alto = seduta precedente stressata |
+| C, regime spettrale e rischio | `ridge_period_rel`, `ridge_power_rel`, `shock_pctile`, `b28_z`, `1 − qd_gap_pctile`, quota di barre RISK nella seduta precedente | alto = rischio |
+
+**Bande.** Per ogni campo si congela la CDF empirica (101 nodi) sull'insieme (titolo, seduta) della finestra di taratura. Il punteggio di asse è la media dei percentili dei suoi campi; le bande sono i **terzili** del punteggio di asse sulla stessa finestra (due bordi per asse, congelati). Nessun P&L entra in questo passo: è il pattern v1 (quantili delle feature).
+
+**Mappa riga → modo.** Per ogni riga $\rho$ si usano i P&L di cella $\pi_{i,s,m}$ (netti, dal simulatore di cella di V2-3 rigiocato offline) delle sedute della **finestra di taratura**, strettamente anteriori all'epoca: $\bar\pi_{\rho,m}$ è la media su $(i,s)$ della riga. Si pone
+$$
+m(\rho)=\begin{cases}\arg\max_{m\in\{\text{breakout},\text{reversion}\}}\bar\pi_{\rho,m} & \text{se } n_\rho\ge n_{\min}=30\text{ e }\max_m\bar\pi_{\rho,m}>0,\\ \text{off} & \text{altrimenti.}\end{cases}
+$$
+Con 750 osservazioni e 27 righe molte righe avranno $n_\rho<30$ e finiranno in `off`: è atteso e dichiarato, **non** si abbassa $n_{\min}$ dopo aver visto la tabella. Lo scarto dal pattern v1 (la mappa usa il P&L della finestra passata, la v1 solo quantili) è un limite dichiarato e una domanda aperta (H1).
+
+**Congelamento.** La finestra di taratura è **la stessa** delle soglie S0 (15 sedute intere, 2026-11-12 → 2026-12-04, mezza giornata esclusa) e non contiene nessuna seduta dell'epoca. Feature list, CDF, bordi, tabella delle 27 righe, $n_{\min}$ e identificativi delle sedute sono congelati e hashati con il protocollo (`hashes.lookup_table`). Il demone rifiuta una tabella con hash diverso. La stessa tabella vale per tutta l'epoca, senza aggiornamenti. Invariante I13.
+
+**Limite.** La tabella è addestrata in-sample sulla finestra di taratura, l'LLM no: il confronto è comunque **fuori campione** sulle 60 sedute di epoca. Un SEL-S positivo significa che l'LLM batte una regola che ha visto il passato prossimo; un SEL-S nullo non dimostra che l'LLM sia inutile ma solo che non batte la tabella.
 
 ---
 
@@ -298,7 +341,7 @@ Rispetto alla raccomandazione dell'utente (TIMING + EXECUTION + COSTS) concordo,
 
 **Argomenti contro, e come si gestiscono.**
 - Non è il confronto «totale» $G_L$. $G_L$ include il premio di mercato che L per costruzione non prende di notte. Si riporta con il suo intervallo, ma è descrittivo: la sua varianza è dominata dal mercato.
-- Non isola il contributo dell'LLM: $\pi^L$ mescola l'edge delle regole e la selezione. Per questo **SEL-R** e **SEL-S** (§A.4) sono confermativi nella prima famiglia secondaria.
+- Non isola il contributo dell'LLM: $\pi^L$ mescola l'edge delle regole e la selezione. Per questo **SEL-R**, **SEL-S** e **SEL-S$_{vr}$** (§A.4) sono confermativi nella prima famiglia secondaria. P1 resta invariato nella forma: timing intraday netto di L contro EW-BH; cambia solo che L sceglie in {breakout, reversion, off}, e quindi la riga di riferimento della potenza è «L solo breakout/reversion» (§C.3).
 
 Ho valutato l'alternativa di usare L − R̄ come primario e la scarto: misura la selezione dato il menu, ma non risponde a «meglio del buy-and-hold».
 
@@ -318,23 +361,24 @@ con $\bar\pi_{\cdot,s,m}=N^{-1}\sum_i\pi_{i,s,m}$.
 - È l'**abilità di assegnazione dentro il modo**: dato che L ha scelto $n_m$ titoli per il modo $m$, ha scelto quelli in cui $m$ ha reso più della media trasversale dello stesso modo nella stessa seduta?
 - Si usa R̄, cioè $\mathbb E[R\mid n]$, invece della singola estrazione R. Per Rao–Blackwell $\operatorname{Var}(L-\bar R)\le\operatorname{Var}(L-R)$ e lo stimando è lo stesso. Il book R con seed esiste e si riporta come realizzazione operativa (esplorativo).
 
-**L contro S (stesso titolo, stessa seduta, capitale unitario).**
+**L contro S e contro $S_{vr}$ (stesso titolo, stessa seduta, capitale unitario).** Per $c\in\{S,S_{vr}\}$:
 
 $$
-d^{LS}_{i,s}=\pi_{i,s,m_L(i,s)}-\pi_{i,s,m_S(i,s)},\qquad \text{SEL-S}_s=\frac1N\sum_i d^{LS}_{i,s}.
+d^{Lc}_{i,s}=\pi_{i,s,m_L(i,s)}-\pi_{i,s,m_c(i,s)},\qquad \text{SEL-}c_s=\frac1N\sum_i d^{Lc}_{i,s}.
 $$
 
 - La differenza è esattamente 0 dove i modi coincidono.
-- Lo stimando è definito a **capitale unitario per titolo**, con media sui 50 titoli: non mescola l'allocazione diversa dei due book. Il confronto L − S a livello di book (con $u$ diversi) è esplorativo.
-- L'insieme informativo di L contiene quello di S, perché $z_{VR}$ è nel payload (§E). SEL-S misura quindi se l'LLM **elabora** meglio della regola semplice la stessa informazione.
+- Lo stimando è definito a **capitale unitario per titolo**, con media sui 50 titoli: non mescola l'allocazione diversa dei book. I confronti a livello di book (con $u$ diversi) sono esplorativi.
+- L'insieme informativo di L e quello di S coincidono (stesso payload, §1.6): SEL-S misura se l'LLM **elabora** le stesse feature meglio di una tabella fissa. Il payload contiene anche $z_{VR}$, quindi l'insieme di L contiene anche quello di $S_{vr}$: SEL-S$_{vr}$ misura se l'LLM batte la regola più semplice.
+- SEL-S e SEL-S$_{vr}$ sono i due confronti appaiati **confermativi** L − S e L − S$_{vr}$.
 
-**Decomposizioni esatte** (esplorative). Sia $\bar U_s=u_{L,s}K_s\cdot\frac13\sum_m\bar\pi_{\cdot,s,m}$, cioè $K_s$ titoli casuali con modi uniformi. Allora:
+**Decomposizioni esatte** (esplorative). Sia $\bar U_s=u_{L,s}K_s\cdot\frac12\sum_{m\in\{\text{breakout},\text{reversion}\}}\bar\pi_{\cdot,s,m}$, cioè $K_s$ titoli casuali con modi uniformi nel menu. Allora:
 - $L_s-\bar U_s=(L_s-\bar R_s)+(\bar R_s-\bar U_s)$, cioè assegnazione + **composizione** (il mix di modi scelto);
-- SEL-R si scompone per modo: $\text{SEL-R}_s=\sum_m\text{SEL-R}^{(m)}_s$.
+- SEL-R si scompone per modo: $\text{SEL-R}_s=\sum_m\text{SEL-R}^{(m)}_s$, con $m\in\{\text{breakout},\text{reversion}\}$.
 
 ### A.5 Edge delle regole: timing netto dei book $M_m$
 
-$\pi^{M_m}_s$ è definito come $\pi^L_s$ (§A.3), applicato al book $M_m$. Gli stimandi sono RULE-B, RULE-R e RULE-F $=\mathbb E[\pi^{M_m}_s]$. Con $M_m$ sui 50 titoli a pesi $1/50$, rispondono a: «la regola $m$, applicata a tutto l'universo, ha timing netto diverso da zero?». Il test di frequenza di TP contro il nullo di Cox–Miller (`outcomes.tp_frequency_test`) per i due modi z è un diagnostico esplorativo al lordo dei costi.
+$\pi^{M_m}_s$ è definito come $\pi^L_s$ (§A.3), applicato al book $M_m$. Gli stimandi confermativi sono RULE-B e RULE-R $=\mathbb E[\pi^{M_m}_s]$ per $m\in\{\text{breakout},\text{reversion}\}$. Con $M_m$ sui 50 titoli a pesi $1/50$, rispondono a: «la regola $m$, applicata a tutto l'universo, ha timing netto diverso da zero?». **$M_{\text{filter}}$** (`filter_sym`) è un book **descrittivo** con risultati propri, riportati a parte (media, IC, T, MDE, senza p-value in nessuna famiglia): l'LLM non può sceglierlo, quindi non è un'ipotesi sul Folletto. Il test di frequenza di TP contro il nullo di Cox–Miller (`outcomes.tp_frequency_test`) per i due modi z è un diagnostico esplorativo al lordo dei costi.
 
 ### A.6 Famiglie
 
@@ -342,9 +386,11 @@ $\pi^{M_m}_s$ è definito come $\pi^L_s$ (§A.3), applicato al book $M_m$. Gli s
 |---|---|---|---|
 | **P1** | primario | confermativo | $\mathbb E[\pi^L_s]$, timing intraday netto di L contro EW-BH |
 | SEL-R | F1 «selezione LLM» | confermativo | $\mathbb E[L_s-\bar R_s]$ (unità di book L) |
-| SEL-S | F1 | confermativo | $\mathbb E[\text{SEL-S}_s]$ (capitale unitario per titolo, media su N) |
-| RULE-B, RULE-R, RULE-F | F2 «regole» | confermativo | $\mathbb E[\pi^{M_m}_s]$ |
-| E1–E12 | F3 | esplorativo | si veda l'elenco sotto |
+| SEL-S | F1 | confermativo | $\mathbb E[\text{SEL-S}_s]$ (L − S tabella, capitale unitario per titolo, media su N) |
+| SEL-S$_{vr}$ | F1 | confermativo | $\mathbb E[\text{SEL-S}^{vr}_s]$ (L − $S_{vr}$, stesso schema) |
+| RULE-B, RULE-R | F2 «regole» | confermativo | $\mathbb E[\pi^{M_m}_s]$, $m\in$ {breakout, reversion} |
+| $M_{\text{filter}}$ | — | descrittivo | $\mathbb E[\pi^{M_{\text{filter}}}_s]$ con IC, senza p, fuori da ogni famiglia |
+| E1–E13 | F3 | esplorativo | si veda l'elenco sotto |
 
 L'elenco di F3:
 
@@ -355,13 +401,15 @@ L'elenco di F3:
 | E3 | SEL-S al lordo dei costi |
 | E4 | L − R con la singola estrazione del seed |
 | E5 | L − S a livello di book |
-| E6–E8 | SEL-R per modo (tre endpoint) |
+| E6–E7 | SEL-R per modo (breakout, reversion) |
+| E8 | SEL-S$_{vr}$ al lordo dei costi |
+| E13 | L − $S_{vr}$ a livello di book |
 | E9 | composizione $\bar R-\bar U$ |
 | E10 | P1 sulle sole sedute con tutti i chunk validi |
 | E11 | P&L intraday netto grezzo di L ($R^{\mathrm{ID}}_L$, senza togliere la media per titolo) |
 | E12 | STRUCT$_L$ per seduta |
 
-- **Regola BH.** Una procedura di Benjamini–Hochberg con q = 0,10 per **ciascuna** famiglia F1, F2, F3, su p bilaterali (`measure_v4.benjamini_hochberg`). Si separano le famiglie perché le domande scientifiche sono distinte: contributo dell'LLM e edge delle regole. Il primario resta fuori da ogni famiglia.
+- **Regola BH.** Una procedura di Benjamini–Hochberg con q = 0,10 per **ciascuna** famiglia F1 (SEL-R, SEL-S, SEL-S$_{vr}$), F2 (RULE-B, RULE-R), F3, su p bilaterali (`measure_v4.benjamini_hochberg`). Si separano le famiglie perché le domande scientifiche sono distinte: contributo dell'LLM e edge delle regole. Il primario resta fuori da ogni famiglia.
 - **Solo descrittivi, senza p:**
   - $G_b$ e i cinque termini per ogni book, con TIMING scomposto (§A.2);
   - sensibilità dello spread a 1 e 2 bps, la variante ottimistica delle barriere ambigue;
@@ -397,12 +445,12 @@ Il nuovo modulo di misura (slice V2-6) **costruisce soltanto i pannelli** e chia
 
 ### B.3 Numerosità effettiva e regola T < 60
 
-- **Campione effettivo = T sedute di valutazione.** Non $T\times N\times n_b$ barre e nemmeno il numero di trade.
+- **Campione effettivo = T sedute di valutazione** (non annullate, §1.4). Non $T\times N\times n_b$ barre e nemmeno il numero di trade. Letture descrittive a 15, 25, 40 sedute; lettura inferenziale a 60 (decisione V2-0).
 - I trade dei modi z sono pochi. Nella simulazione sotto $H_0$ (§C) sono circa 0,35 per cella per seduta a 15m. Su 40 sedute L con $K=10$ fa circa 140 trade z, raggruppati in 40 cluster.
 - Per le statistiche per trade (hit rate, frequenza di TP) l'effetto di disegno è $1+(\bar m-1)\bar\rho$. Restano descrittive.
 
 **Regola T < 60.** Si potrebbe sostenere un'eccezione: le sedute sono quasi indipendenti per costruzione, quindi un test con lag 0 e riferimento $t_{T-1}$ sarebbe calibrato già a T ≈ 25–40. **Raccomando di non farla**, per tre motivi:
-1. $\pi_s$ ha code pesanti: le sleeve `filter_sym` restano esposte tutta la seduta e i giorni di notizie pesano molto. Con T ≤ 40 HAC e bootstrap hanno copertura incerta.
+1. $\pi_s$ ha code pesanti: i giorni di notizie pesano molto (e $M_{\text{filter}}$, esposto tutta la seduta, ancora di più). Con T ≤ 40 HAC e bootstrap hanno copertura incerta.
 2. La coerenza con le regole di casa evita argomenti ad hoc.
 3. Il problema si risolve allungando l'epoca a 60 sedute (§D-iv).
 
@@ -441,9 +489,9 @@ $$
    - $\hat\Sigma$ oracolo; regole v1 ($z^*=2$, $k_{tp}=2$, $k_{sl}=1$, $H=6$);
    - fill causale (primo Open da 5m dopo $e_k+3$); flat alle 15:45;
    - metà spread 2,5 bps, commissione 0,335 bps per ordine;
-   - `filter_sym` con gate di rischio sempre aperto, che dà il massimo di esposizione;
-   - L sotto $H_0$: 10 titoli casuali, modi casuali;
-   - S: modo casuale con circa 1/3 di `off`;
+   - `filter_sym` con gate di rischio sempre aperto, che dà il massimo di esposizione (ora rilevante solo per il book $M_{\text{filter}}$);
+   - L sotto $H_0$: 10 titoli casuali, modi casuali **in {breakout, reversion}** (le cifre «L misto» della simulazione originale includevano `filter_sym` e restano come riferimento storico);
+   - S e $S_{vr}$: modo casuale con circa 1/3 di `off` (la tabella di lookup non è stata simulata: stessa sd assunta per S, provvisoria);
    - 400 sedute × 3 repliche (seed 1–3).
 
 Le varianze reali saranno **più alte**: code pesanti, volatility clustering, errore di $\hat\Sigma$ (che aumenta i trigger) e notizie macro che sincronizzano i segni. Per questo la tabella MDE include uno scenario di stress.
@@ -458,33 +506,33 @@ Le varianze reali saranno **più alte**: code pesanti, volatility clustering, er
 | Correlazione tra celle dello stesso modo | +0,03…+0,08 | +0,01…+0,07 |
 | Media di una cella z (= −costi) | −1,6…−2,4 | −4,0…−4,9 |
 | $\pi^L$ (solo modi B/R): sd | 11,9–13,4 | 13,3 |
-| $\pi^L$ (B/R/F): sd | 29,6–35,8 | 34,2 |
-| L − R̄: sd (B/R; B/R/F) | 11,4–12,5; 26,3–31,7 | 11,7; 28,3 |
-| SEL-S (capitale unitario, media su N): sd (B/R; B/R/F) | 5,1–5,6; 7,8–8,9 | 4,7; 8,1 |
+| $\pi^L$ (B/R/F, solo storico: L non sceglie più F): sd | 29,6–35,8 | 34,2 |
+| L − R̄: sd (B/R; B/R/F storico) | 11,4–12,5; 26,3–31,7 | 11,7; 28,3 |
+| SEL-S (capitale unitario, media su N): sd (B/R; B/R/F storico) | 5,1–5,6; 7,8–8,9 | 4,7; 8,1 |
 | $M_{\text{breakout}}$, $M_{\text{reversion}}$, $M_{\text{filter}}$: sd | 8,2–8,4; 10,7–10,8; 44–48 | 5,8; 9,7; 46 |
 
 Due conseguenze per il disegno:
-1. La varianza di L è **dominata dalle sleeve `filter_sym`**: per cella è circa 4 volte quella dei modi z, perché restano esposte per l'83% della seduta. Quanto spesso il Folletto sceglie `filter` determina la potenza.
+1. La varianza è **dominata dalle sleeve `filter_sym`**: per cella è circa 4 volte quella dei modi z, perché restano esposte per l'83% della seduta. Con il menu chiuso (V2-0) L non può sceglierle: la varianza di P1 è quella della colonna «B/R» (sd ≈ 13 bps) e il caso misto è ora solo il riferimento per il book $M_{\text{filter}}$.
 2. A 5m i trade per cella raddoppiano (0,76 contro 0,34) e i costi per seduta salgono di circa 2,5 volte, senza ridurre la varianza (§D-i).
 
 ### C.3 MDE (α = 0,05 bilaterale, potenza 0,80; MDE = 2,8016·sd/√T)
 
 | Endpoint (sd di riferimento, bps/seduta) | T = 15 | T = 25 | T = 40 | T = 60 |
 |---|---|---|---|---|
-| **P1, L solo B/R** (13) | 9,4 | 7,3 | 5,8 | 4,7 |
-| **P1, L misto B/R/F** (35) | 25,3 | 19,6 | 15,5 | 12,7 |
-| **P1, stress** (50) | 36,2 | 28,0 | 22,1 | 18,1 |
-| SEL-R, B/R (12) | 8,7 | 6,7 | 5,3 | 4,3 |
-| SEL-R, B/R/F (30) | 21,7 | 16,8 | 13,3 | 10,9 |
-| SEL-S, capitale unitario (5 / 9) | 3,6 / 6,5 | 2,8 / 5,0 | 2,2 / 4,0 | 1,8 / 3,3 |
+| **P1, L solo breakout/reversion (riga di riferimento)** (13) | 9,4 | 7,3 | 5,8 | **4,7** |
+| P1, stress su L breakout/reversion (50) | 36,2 | 28,0 | 22,1 | 18,1 |
+| SEL-R (12) | 8,7 | 6,7 | 5,3 | 4,3 |
+| SEL-S e SEL-S$_{vr}$, capitale unitario (5; scenario sfavorevole 9) | 3,6 / 6,5 | 2,8 / 5,0 | 2,2 / 4,0 | 1,8 / 3,3 |
 | RULE-B (8) | 5,8 | 4,5 | 3,5 | 2,9 |
 | RULE-R (11) | 8,0 | 6,2 | 4,9 | 4,0 |
-| RULE-F (48) | 34,7 | 26,9 | 21,3 | 17,4 |
+| **Book M-filter** (descrittivo; sd 48 per $M_{\text{filter}}$, ex «P1 con filter» 35 per L misto: 25,3 / 19,6 / 15,5 / 12,7) | 34,7 | 26,9 | 21,3 | 17,4 |
 | lag HAC | 2 | 2 | 3 | 3 |
+
+La colonna **T = 60** è la colonna già presente nelle cifre esistenti: MDE $=2{,}8016\cdot sd/\sqrt T$, quindi scala come $1/\sqrt T$ (es. P1: $9{,}4\sqrt{15/60}=4{,}7$). Resta **provvisoria** fino ai dati della prova generale. Il lag HAC è quello di $\lfloor4(T/100)^{2/9}\rfloor$. **Riga di testa:** P1, L solo breakout/reversion, **MDE = 4,7 bps/seduta a T = 60** (stress: 18,1).
 
 **Lettura.**
 - Sotto $H_0$ il valore atteso di L è tra −1 e −6 bps per seduta: sono i soli costi.
-- A T = 40 l'MDE di P1 va da 6 bps (scenario B/R) a 22 bps (stress). Un'abilità reale dell'ordine dei costi si distingue da zero solo nello scenario favorevole.
+- A T = 60 l'MDE di P1 va da 4,7 bps (riga di riferimento) a 18 bps (stress); a T = 40 da 5,8 a 22. Un'abilità reale dell'ordine dei costi (1–6 bps) si distingue da zero solo nello scenario favorevole.
 - A T = 15 nessun effetto plausibile è rilevabile: è una lettura descrittiva.
 - Questi valori sono **provvisori**. Lo slice V2-7 li ricalcola sulle barre reali della prova generale e sulle sedute di taratura (replay con LLM mock), e li scrive nel protocollo prima del congelamento.
 
@@ -505,22 +553,18 @@ Due conseguenze per il disegno:
 
 Si scarica solo la serie da 5m. La barra da 15m è l'aggregazione deterministica di tre barre da 5m: una sola sorgente e nessuna incoerenza tra intervalli.
 
-### D(ii) Sorgente dati dell'epoca → **raccomando Yahoo**, unica per tutta l'epoca, taratura pre-epoca compresa
+### D(ii) Sorgente dati dell'epoca → **decisa: Yahoo**, unica per tutta l'epoca, taratura pre-epoca compresa
 
-| Sorgente | Pro | Contro |
-|---|---|---|
-| **Yahoo** (yfinance, 5m) | Prezzi consolidati; gratuita; un `yf.download` per tutti i 50 titoli ogni 5 min, quindi nessun vincolo di pacing; 60 giorni di 5m coprono riscaldamento (20 sedute di profilo, fino a 40 di EWMA) e taratura (15 sedute); già usata dalla v1 con grace 3 min | API non ufficiale (rischio 429 o cambi di formato); barre occasionalmente riviste; latenza non garantita |
-| IBKR storico (clientId **nuovo**, non il 53: C5) | Dati di qualità, TRADES consolidati | **Senza abbonamento real-time le barre recenti arrivano circa 15 min in ritardo** (CLAUDE.md, IBKR_SETUP): inutilizzabile per decisioni a 15m. Pacing di circa 60 richieste storiche ogni 10 min: 50 titoli × una richiesta per barra da 15m = 33 ogni 10 min (al limite), a 5m impossibile senza `keepUpToDate` (50 linee di market data). Gli split sono aggiustati, i dividendi no |
-| Alpaca free (IEX) | Real-time | **Solo IEX**, circa 2,5–3% del volume: H/L compressi (meno stampe), quindi tocchi di barriera mancati, CS distorto, Open diversi dal consolidato. Nuova dipendenza e chiavi API |
+IBKR e Alpaca sono **fuori ambito per questa epoca** (decisione V2-0, ex H5). Motivazione in una riga: senza abbonamento real-time IBKR serve barre recenti con ~15 min di ritardo (C5) e Alpaca free è solo IEX (~3% del volume, H/L e Open diversi dal consolidato); Yahoo è consolidata, gratuita, senza pacing per i 50 titoli e già usata dalla v1.
 
-**Regole qualunque sia la sorgente.**
+Rischi accettati di Yahoo: API non ufficiale (429, cambi di formato), barre occasionalmente riviste, latenza non garantita.
+
+**Regole.**
 - Una sola sorgente per epoca, mai mescolata.
-- Barre grezze (`auto_adjust=False`) in tabella append-only con `fetched_utc` e versione: la prima ricezione è quella usata per decidere, le revisioni sono conservate per audit.
+- Barre grezze (`auto_adjust=False`) in tabella append-only con **timestamp di ricezione** (`fetched_utc`) e versione: la prima ricezione è quella usata per decidere, le revisioni sono conservate per audit.
 - Una decisione usa solo le barre ricevute prima del suo istante (registrato).
-- **Barra decisionale mancante:** nessun nuovo ingresso e posizioni mantenute; le barriere si valutano quando la barra arriva (gli ordini a riposo sono simulati come vivi).
-- **Barra di fill mancante:** si sostituisce con la successiva, come l'evento `fill_bar_substituted` della v1.
-
-Se l'utente acquista un abbonamento real-time IBKR (**domanda H5**), IBKR diventa preferibile, ma solo come sorgente unica di un'epoca nuova e con un clientId dedicato.
+- **Dati mancanti:** regola deterministica del §1.4 (nessun nuovo ingresso sul titolo, posizioni aperte chiuse al flat forzato con l'ultimo prezzo valido + flag, seduta annullata per tutti i book se più del 10% dei 50 titoli è senza dati).
+- **Barra di fill mancante:** si applica la stessa regola (niente sostituzione con la barra successiva: sostituisce il comportamento `fill_bar_substituted` della v1).
 
 ### D(iii) Capitale e allocazione in L/R/S → **raccomando $u_s=1/\max(K_s,10)$**, sleeve con stop propri, commissione proporzionale
 
@@ -530,12 +574,12 @@ Se l'utente acquista un abbonamento real-time IBKR (**domanda H5**), IBKR divent
 | $K$ fisso (es. 10) | I chunk non si vedono tra loro, quindi imporre esattamente 10 richiede un campo di priorità o un troncamento: un campo in più nel menu chiuso, oppure un troncamento arbitrario |
 | **$1/\max(K_s,K_{\min})$, con $K_{\min}=10$** | Nessun campo aggiuntivo, deterministica, $\sum|w|\le1$, al massimo 10% per titolo. Con $K_s<10$ la parte non usata resta in cassa, e questo è parte della decisione «off». R usa lo stesso $u$ (stesso $K_s$); S usa $1/\max(K^S_s,10)$ |
 
-- **Stop giornaliero per sleeve, non per book.** È l'unico modo di mantenere $R_{b,s}=u\sum_i\pi_{i,s,m}$ esatta. Senza, R̄ e i confronti appaiati non sarebbero esatti. Uno stop di book al 2% del NAV si può riportare come **book di sensibilità** «L-bs» (esplorativo), non sui book primari. **Domanda H3.**
+- **Stop giornaliero per sleeve, non per book** (deciso, ex H3). È l'unico modo di mantenere $R_{b,s}=u\sum_i\pi_{i,s,m}$ esatta. Senza, R̄ e i confronti appaiati non sarebbero esatti. Uno stop di book al 2% del NAV si può riportare come **book di sensibilità** «L-bs» (esplorativo), non sui book primari.
 - **Commissione proporzionale.** $c=$ 2,95 EUR × EURUSD / 100 000 USD per ordine (circa 0,34 bps), con EURUSD congelato prima dell'epoca. Approssima la tariffa fissa della v1 alla dimensione della sleeve di L ($u\cdot$NAV ≤ 100 000). Per i book $M_m$ (sleeve da 20 000 USD) sottostima la commissione reale di circa 1,3 bps per ordine: lo si dichiara, ed è comunque piccola rispetto alla metà dello spread.
 
-### D(iv) Inizio e lunghezza dell'epoca → **raccomando l'inizio lunedì 2026-12-07 e 60 sedute**, fino al 2027-03-05
+### D(iv) Inizio e lunghezza dell'epoca → **decisi: prova generale 2026-11-30 → 2026-12-04, freeze del protocollo, epoca dal lunedì 2026-12-07 per 60 sedute fino al 2027-03-05**
 
-Calendario verificato con `agent.nyse`.
+Calendario: liste di festività e mezze giornate da `agent.nyse`, ricontrollate il 2026-11-05 (60 sedute intere, §0.3).
 - **Festività:** 2026-11-26, 2026-12-25, 2027-01-01, 2027-01-18, 2027-02-15, 2027-03-26.
 - **Mezze giornate:** 2026-11-27 e 2026-12-24.
 
@@ -550,7 +594,7 @@ Calendario verificato con `agent.nyse`.
 Le alternative considerate:
 - *Inizio dopo la fine dell'epoca Elfo (2026-12-18):* 60 sedute portano al 2027-03-18. La prima settimana cadrebbe nelle sedute natalizie, poco liquide e atipiche, che in un'epoca corta pesano molto.
 - *Sovrapposizione con Elfo (7–17 dicembre):* è sicura per costruzione, grazie alle finestre LLM disgiunte e agli invarianti N1–N5 di §F.
-- *Stop a 40 sedute (2027-02-04):* resta tutto descrittivo (**domanda H2**).
+- *Stop a 40 sedute (2027-02-04):* resta tutto descrittivo; scartata (60 sedute decise, ex H2).
 
 ---
 
@@ -577,7 +621,9 @@ Le alternative considerate:
   - `qd_gap_pctile`;
   - quota di barre RISK nella seduta precedente;
   - numero di eventi $|z|\ge z^*$ nella seduta precedente.
-- **Esclusi:** P&L passati della matrice (track record dei modi), per evitare un selettore che insegue i vincitori recenti e per tenere $\mathcal I_L\supseteq\mathcal I_S$ con differenza solo nell'elaborazione. **Domanda H6.**
+- **Esclusi (deciso, ex H6):** P&L passati della matrice (track record dei modi), per evitare un selettore che insegue i vincitori recenti e per tenere gli insiemi informativi di L e S uguali, con differenza solo nell'elaborazione. Aggiungerlo è una **possibile v3**.
+- **Output (schema chiuso):** `{"decisions": [{"id", "mode", "reason_code"}]}` con **esattamente** gli id del chunk, `mode` ∈ {`breakout`, `reversion`, `off`}, `reason_code` in un enum chiuso. Una risposta con `mode` fuori menu (compreso `filter`) viola lo schema e vale `off` per il chunk.
+- **Prompt:** nuovo file `agent/prompts/sniper_v2_morning.md` (V2-5): descrive solo i due modi e `off`; non nomina `filter_sym`.
 - Formato: una riga di intestazione e una riga CSV per titolo, invece di `key: value` per titolo come nella v1.
 
 **Token e tempi** per chunk da 10 titoli (raccomandato al posto di 20: un fallimento spegne 10 titoli invece di 20 e il budget resta ampio).
@@ -612,7 +658,15 @@ Le alternative considerate:
 - guardia di contesto;
 - chiamata fuori finestra.
 
-Non c'è mai un tentativo di riparazione del contenuto, come nella v1. Un **fingerprint diverso** da quello pinnato manda `off` su tutti i 50 titoli e registra un incidente. Il fingerprint è (digest del modello, versione di Ollama) ed è uguale a quello di Elfo (D3).
+Non c'è mai un tentativo di riparazione del contenuto, come nella v1. Un **fingerprint diverso** da quello pinnato manda `off` su tutti i 50 titoli e registra un incidente. Il fingerprint è `"<digest del modello>|ollama-<versione>"` ed è uguale a quello di Elfo (D3).
+
+**Host dell'LLM (V2-0, ex H7).**
+- *Endpoint = valore di configurazione, mai hardcoded* (`LOCAL_LLM_BASE_URL` / `LOCAL_LLM_NATIVE_URL`, già letti da `services/local_llm.py`; l'URL non entra nell'hash del protocollo, il fingerprint sì).
+- *Fino al 2026-12-17:* laptop Windows (Ollama nativo su Windows, demone in WSL2 con `networkingMode=mirrored`, `OLLAMA_NUM_PARALLEL=1`, aggiornamenti di Ollama disattivati).
+- *Dal 2026-12-18:* **può** essere una GPU affittata raggiunta con il tunnel SSH esistente (resta su `127.0.0.1`, quindi `check_loopback` non cambia).
+- *Requisiti.* Stesso digest del modello e stessa versione di Ollama: il fingerprint è **indipendente dall'host** perché contiene solo digest e versione, non GPU, driver, kernel o split di offload. Le differenze numeriche tra GPU diverse sono un **limite dichiarato**: con temperatura 0 l'uscita non è garantita identica bit per bit.
+- *Replay esatto di L.* Ogni mattina si persistono prompt hash, risposta grezza, token, latenza, fingerprint e host id (etichetta, non URL) in `llm_calls`; L si ricalcola **solo** dalle scelte persistite, mai richiamando l'LLM. Il test N7 lo verifica.
+- *Cambio host.* Avviene a un confine non di trading (dopo il 16:20 NY e prima delle 08:15, fuori dalla finestra 17:15–21:00 per i job pesanti; es. sera del 2026-12-17 dopo l'EOD di Elfo, o un fine settimana) ed è registrato come **evento dichiarato** `llm_host_change` (data, host id, digest, versione), non come modifica di protocollo. La prima mattina sul nuovo host passa dal controllo del fingerprint.
 
 **Conseguenze del fallback.**
 - R usa i conteggi **realizzati** di L, fallback compresi, quindi SEL-R non è distorto dai fallback.
@@ -624,7 +678,7 @@ Non c'è mai un tentativo di riparazione del contenuto, come nella v1. Un **fing
 **Valutazione pre-epoca con backend mock**, come `agent.eval.runner_v2`. Controlla:
 - validità dello schema;
 - **invarianza per assegnazione ai chunk**: lo stesso titolo con compagni diversi deve cambiare modo in ≤ 2% dei casi, come in Elfo, misurata con Ollama nella prova generale;
-- distribuzione dei modi.
+- distribuzione dei modi (solo `breakout`, `reversion`, `off`).
 
 ---
 
@@ -644,12 +698,15 @@ Non c'è mai un tentativo di riparazione del contenuto, come nella v1. Un **fing
 | **I10 Identità** | $\lvert G_b-(\mathrm{E}+\mathrm{S}+\mathrm{T}+\mathrm{X}+\mathrm{C})\rvert\le10^{-10}$; TIMING = T^ID + T^ON + STRUCT entro $10^{-10}$ | Pannelli sintetici e un replay |
 | **I11 Fallback deterministico** | La mappa (risposta registrata) → modi è pura; ogni violazione dà `off` per il chunk | Tabella di casi |
 | **I12 Anonimato** | Nessun ticker, nome, prezzo o data nei messaggi LLM | Regex sull'universo e sulle date |
+| **I13 Tabella S pura** | Le scelte di S sono funzione solo delle feature del payload e della tabella congelata (hash nel protocollo); nessuna dipendenza da P&L dell'epoca; il demone rifiuta una tabella con hash diverso | Perturbazione di P&L e barre future ⇒ scelte identiche; tabella modificata ⇒ rifiuto |
+| **I14 Dati mancanti** | La regola di §1.4 è una funzione pura dei dati ricevuti: stesso input ⇒ stesse sedute annullate e stessi flag; una seduta annullata è esclusa da tutti i book allo stesso modo e da $T$ | Tabella di casi + replay con barre rimosse |
 | **N1 Neutralità di Elfo** | `epoch_config_hash(load_config_v2())` invariato; SHA-256 invariati della lista `FROZEN_V2`, di `elfo_protocol_v4.json` e di `agent/ledger.py`. Il processo v2 apre solo i propri DB e rifiuta i path di Elfo v1/v2, PaperBroker e Sniper v1 | Spia su `sqlite3.connect`, come `test_sniper_neutrality.py` |
 | **N2 Neutralità della v1** | `python -m agent.sniper.protocol --check` passa; gli hash dei moduli v1 elencati nel protocollo v1 restano invariati | Test |
 | **N3 Identità del modello** | Fingerprint a ogni mattina = valore pinnato nel protocollo v2 = valore pinnato in locale da Elfo (lettura del file di configurazione, mai scrittura) | Test con introspezione finta |
 | **N4 Nessun ordine** | `tests/test_sniper_no_orders.py` copre i file v2. Se stanno sotto `agent/sniper/v2/` la copertura è automatica via `rglob` | Esistente + asserzione di copertura |
 | **N5 Neutralità della matrice** | Il payload e le scelte di L sono identici con il calcolo della matrice, di R, di S e di M acceso o spento | Replay doppio |
 | **N6 Finestra di calcolo** | Nessun job v2 di calcolo pesante tra 17:15 e 21:00 NY (EOD e recovery di Elfo) | Ispezione dello scheduler |
+| **N7 Replay di L e host** | (a) L, ricalcolata dalle sole scelte persistite (`llm_calls`), coincide con il book registrato (digest deterministico del ledger); (b) un `llm_host_change` è ammesso solo fuori da 08:15–16:20 NY di una seduta, è registrato con digest e versione, e il fingerprint della prima mattina sul nuovo host è uguale a quello pinnato; (c) nessun URL di endpoint nel codice o nell'hash del protocollo | Replay con backend spia che solleva se chiamato; scansione AST/regex per URL hardcoded; test con due host finti |
 
 ---
 
@@ -663,16 +720,16 @@ Vale per tutti gli slice:
 
 | Slice | Modello · effort | Contenuto | File | Test |
 |---|---|---|---|---|
-| **V2-0** | Opus 5.5 · medium | Aggiornare questo documento e la bozza JSON con le risposte a §H (nessun codice) | `docs/sniper/SNIPER_V2_DESIGN.md`, `agent/protocol/sniper_protocol_v2.draft.json` | — |
-| **V2-1** | Sonnet 5.5 · medium | Configurazione strict (pydantic, extra vietati, hash canonico), store proprio (WAL, rifiuta i path di Elfo, PaperBroker e v1), dati Yahoo 5m append-only con `fetched_utc` e versione, aggregazione 5m→15m, tabella delle azioni societarie | `agent/sniper_v2_config.json`, `agent/sniper/v2/{config,store,data}.py` | Regola della barra chiusa, append-only con revisioni, aggregazione, rifiuto dei path esterni, N1 (spia sqlite) |
+| **V2-0** | Sonnet 5.5 · low | Aggiornare questo documento e la bozza JSON con le decisioni dell'utente (nessun codice) | `docs/sniper/SNIPER_V2_DESIGN.md`, `agent/protocol/sniper_protocol_v2.draft.json` | — |
+| **V2-1** | Sonnet 5.5 · medium | Configurazione strict (pydantic, extra vietati, hash canonico), store proprio (WAL, rifiuta i path di Elfo, PaperBroker e v1), dati Yahoo 5m append-only con `fetched_utc` e versione (la raccolta parte subito: §0.3, profondità di Yahoo), aggregazione 5m→15m, tabella delle azioni societarie, regola dei dati mancanti (§1.4) | `agent/sniper_v2_config.json`, `agent/sniper/v2/{config,store,data}.py` | Regola della barra chiusa, append-only con revisioni, aggregazione, rifiuto dei path esterni, N1 (spia sqlite), I14 |
 | **V2-2** | Sonnet 5.5 · medium | Costruttore dell'universo (§1.1, puro) + CLI `python -m agent.sniper.v2.universe build --as-of D` → CSV + manifest | `agent/sniper/v2/universe.py` | Ranking, deduplica delle classi, filtri, spareggi, determinismo su dati sintetici |
-| **V2-3** | Sonnet 5.5 · **high** (revisione Opus della parte formale) | Modi simmetrici (riuso di `levels.py`, `rules.py`, `outcomes.py` per import, senza modificarli) e simulatore di cella: fill causali, barriere, stop di sleeve, bilancio ordini, Rule 201, costi; pesi per intervallo e $x$, $c$ | `agent/sniper/v2/{modes,cells}.py` | I3, I4, I8, I9, chiusura costi = $-$costi sotto $H_0$ (Monte Carlo a seed), casi di gap e ambigui |
-| **V2-4** | Sonnet 5.5 · medium | Selettori S (VR robusto), R (permutazione a seed), allocazione $u_s$, aggregazione lineare dei book | `agent/sniper/v2/{selectors,books}.py` | I5, I6, I7 |
-| **V2-5** | Sonnet 5.5 · high | Chiamata mattutina: payload anonimo, prompt nuovo, schema chiuso, chunk da 10, finestra e scadenza, retry solo di trasporto, fallback `off`, guardia del fingerprint; runner di valutazione mock | `agent/prompts/sniper_v2_morning.md`, `agent/sniper/v2/{morning,eval_morning}.py` | I1, I2, I11, I12, N3; nessun import di `services.local_llm` con `--no-llm` (spia su `sys.modules`) |
-| **V2-6** | **Opus 5.5 · high** | Misura: griglia con overnight, EW-BH total-return, identità a cinque termini + raffinamento ID/ON/STRUCT, $\pi_s$, R̄, SEL-S, famiglie F1–F3 e BH, riuso di `measure_v4.mean_test` e di `measure_timing_v4.decompose` | `agent/sniper/v2/measure.py` | I10 (pannelli sintetici con soluzione nota), invarianza TIMING+X alla convenzione entro $O(\#\text{fill}/J)$, R̄ = media Monte Carlo di R, regola T < 60 |
-| **V2-7** | Sonnet 5.5 · high | Demone (`BlockingScheduler` proprio, filelock, job 08:15/08:35/08:40, passi da 5m a fine barra + 3 min, decisioni da 15m a :03/:18/:33/:48, chiusura 16:20, nessun job 17:15–21:00), replay offline con LLM mock e digest deterministico, ricalcolo dell'MDE sulle barre reali | `agent/sniper/v2/{daemon,replay}.py` | N1, N2, N5, N6, replay ripetuto ⇒ digest identico |
-| **V2-8** | Sonnet 5.5 · medium | Report markdown + JSON (primario, famiglie, cinque termini, affidabilità, MDE, regime descrittivo/inferenziale) | `agent/sniper/v2/report.py` | Rendering, nessun NaN, etichette delle famiglie |
-| **V2-9** | Opus 5.5 · medium | Congelamento: dalla bozza a `sniper_protocol_v2.json` con hash di config, prompt, universo, taratura e moduli, più il fingerprint; `--check`; il demone rifiuta le differenze | `agent/protocol/sniper_protocol_v2.json`, `agent/sniper/v2/protocol.py` | Rifiuto di una configurazione o di un prompt modificati, `--check` |
+| **V2-3** | Sonnet 5.5 · **high** (nessuna revisione Opus) | Modi simmetrici (riuso di `levels.py`, `rules.py`, `outcomes.py` per import, senza modificarli) e simulatore di cella: fill causali, barriere, stop di sleeve, bilancio ordini, Rule 201, costi; pesi per intervallo e $x$, $c$. **Verifica di scala dei parametri v1** (§1.3): quota di zeri dello shock e di titoli sul pavimento dello spread per titolo; se un parametro risulta specifico del titolo, ricalibrazione per titolo sulla finestra di taratura | `agent/sniper/v2/{modes,cells}.py` | I3, I4, I8, I9, chiusura costi = $-$costi sotto $H_0$ (Monte Carlo a seed), casi di gap e ambigui |
+| **V2-4** | Sonnet 5.5 · medium | Selettori $S_{vr}$ (VR robusto), S (tabella di lookup §1.6: CDF, bordi, righe, hash), R (permutazione a seed), allocazione $u_s$, aggregazione lineare dei book | `agent/sniper/v2/{selectors,books}.py` | I5, I6, I7, I13 |
+| **V2-5** | Sonnet 5.5 · high | Chiamata mattutina: payload anonimo, prompt nuovo, schema chiuso a {breakout, reversion, off}, chunk da 10, finestra e scadenza, retry solo di trasporto, fallback `off`, guardia del fingerprint, endpoint da configurazione, persistenza delle scelte, evento `llm_host_change`; runner di valutazione mock | `agent/prompts/sniper_v2_morning.md`, `agent/sniper/v2/{morning,eval_morning}.py` | I1, I2, I11, I12, N3, N7; nessun import di `services.local_llm` con `--no-llm` (spia su `sys.modules`) |
+| **V2-6** | Sonnet 5.5 · high (identità esatta già dimostrata nel doc, il test a $10^{-12}$ la protegge; scalare a **Opus solo** se un test d'identità fallisce senza spiegazione) | Misura: griglia con overnight, EW-BH total-return, identità a cinque termini + raffinamento ID/ON/STRUCT, $\pi_s$, R̄, SEL-S e SEL-S$_{vr}$, sedute annullate, famiglie F1–F3 e BH, riuso di `measure_v4.mean_test` e di `measure_timing_v4.decompose` | `agent/sniper/v2/measure.py` | I10 (pannelli sintetici con soluzione nota), invarianza TIMING+X alla convenzione entro $O(\#\text{fill}/J)$, R̄ = media Monte Carlo di R, regola T < 60 |
+| **V2-7** | Sonnet 5.5 · high | Demone (`BlockingScheduler` proprio, filelock, job 08:15/08:35/08:40, passi da 5m a fine barra + 3 min, decisioni da 15m a :03/:18/:33/:48, chiusura 16:20, nessun job 17:15–21:00), replay offline con LLM mock e digest deterministico, ricalcolo dell'MDE sulle barre reali. **Misura dell'host del loop di regole (15:30–22:00 Roma, lun–ven; ancora NON deciso):** CPU time e RAM di picco per ogni passo da 15 minuti per 50 titoli su (a) laptop 8 GB (i5-1035G1) e (b) setup WSL2 da 12 GB. **Criterio:** si accetta un host se il tempo di passo è < 20% dell'intervallo della barra (< 3 min su 15m) al 95° percentile **e** la RAM di picco lascia ≥ 25% di margine rispetto alla memoria disponibile al processo. **Fallback:** piccolo server affittato (CPU-only, nessuna GPU: il loop di regole non usa l'LLM) | `agent/sniper/v2/{daemon,replay}.py` | N1, N2, N5, N6, replay ripetuto ⇒ digest identico; rapporto di misura (CPU, RAM, percentili) nella prova generale |
+| **V2-8** | Sonnet 5.5 · medium | Report markdown + JSON (primario, famiglie, cinque termini, affidabilità, sedute annullate, MDE, regime descrittivo/inferenziale; $M_{\text{filter}}$ a parte) | `agent/sniper/v2/report.py` | Rendering, nessun NaN, etichette delle famiglie |
+| **V2-9** | Sonnet 5.5 · low | Congelamento: dalla bozza a `sniper_protocol_v2.json` con hash di config, prompt, universo, tabella di lookup, taratura e moduli, più il fingerprint; `--check`; il demone rifiuta le differenze | `agent/protocol/sniper_protocol_v2.json`, `agent/sniper/v2/protocol.py` | Rifiuto di una configurazione o di un prompt modificati, `--check` |
 
 Un'interfaccia utente non è necessaria per l'epoca: il report basta. Un'eventuale stanza `/sniper-v2` in sola lettura verrebbe dopo l'epoca.
 
@@ -682,11 +739,29 @@ Un'interfaccia utente non è necessaria per l'epoca: il report basta. Un'eventua
 
 | # | Domanda | Raccomandazione |
 |---|---|---|
-| H1 | **Modo `filter` simmetrico (C2).** Il `filter` della v1 è long/flat e non è simmetrico. Accetti `filter_sym` (direzione = segno di $z$ alla prima barra da 15m, mantenuta finché il gate di rischio S0 è chiuso)? L'alternativa è tenere `filter` long-only come eccezione dichiarata a D2 | `filter_sym`. Nota: nella simulazione domina la varianza di L |
-| H2 | **Lunghezza dell'epoca.** Accetti 60 sedute (fino al 2027-03-05), così P1 diventa inferenziale secondo la regola di casa? Con 40 sedute (2027-02-04) tutto resta descrittivo | 60 sedute |
-| H3 | **Stop giornaliero per sleeve (2% della sleeve) invece che per book.** È necessario per la linearità esatta book = Σ celle; lo stop di book resterebbe solo come book di sensibilità | Per sleeve |
-| H4 | **Allocazione e soglie.** Confermi $u_s=1/\max(K_s,10)$, cioè $K_{\min}=10$? Confermi i parametri dei segnali ereditati senza modifiche ($z^*=2$, $k_{tp}=2$, $k_{sl}=1$, $H=6$) e la regola di S ($z_{VR}=\pm1$)? | Sì a entrambe |
-| H5 | **Dati.** Un abbonamento real-time IBKR è un'opzione? Senza abbonamento la scelta è Yahoo per tutta l'epoca | Yahoo |
-| H6 | **Payload LLM.** Confermi l'esclusione del track record dei modi (P&L passati della matrice) dal payload? | Escludere |
-| H7 | **Macchina.** Puoi confermare tre cose: WSL2 in modalità `networkingMode=mirrored` (altrimenti `check_loopback` rifiuta l'URL di Ollama su Windows), `OLLAMA_NUM_PARALLEL=1`, e che Ollama non verrà aggiornato fino al 2027-03-05 (il fingerprint è condiviso con Elfo)? | — |
-| H8 | **Pool dell'universo.** S&P 500 ∪ Nasdaq-100 a $d_U$ (raccomandato), oppure il file congelato di Elfo `agent/universe_v2.csv` (107 titoli, già con hash, ma più ristretto)? | S&P 500 ∪ Nasdaq-100 |
+Le ex H1 (filter_sym), H2 (60 sedute), H3 (stop per sleeve), H4 (u, $K_{\min}$, parametri v1, ±1), H5 (Yahoo), H6 (payload senza P&L), H7 (macchina) e H8 (universo) sono **chiuse** dalle decisioni V2-0 (vedi Changelog). Restano aperte solo queste:
+
+| # | Domanda / verifica ancora aperta | Raccomandazione |
+|---|---|---|
+| H1 | **Tabella di lookup di S (§1.6).** (a) Confermi il raggruppamento in tre assi (persistenza, evento/volatilità, regime spettrale) e le 27 righe, dato che una banda per campo non è stimabile con ~750 osservazioni? (b) Confermi che la mappa riga → modo usi il P&L di cella della **finestra di taratura passata** (la v1 usava solo quantili) con $n_{\min}=30$ e `off` altrimenti? | Sì a entrambe; molte righe saranno `off` |
+| H2 | **Soglia $X$ delle sedute annullate (§1.4).** $X=10\%$ (≥ 6 titoli su 50 senza dati) è una proposta: si fissa al freeze dopo aver misurato la frazione osservata nella prova generale | 10% |
+| H3 | **Host del loop di regole (15:30–22:00 Roma).** Non deciso. Si decide in V2-7 con il criterio «passo < 20% dell'intervallo di barra» misurato su laptop 8 GB e WSL2 12 GB; fallback: piccolo server affittato | Misurare, poi decidere |
+| H4 | **GPU affittata dal 2026-12-18.** Passare o restare sul laptop? Se sì, quale fornitore e quale data di cambio (confine non di trading), con digest e versione identici | Restare sul laptop se la latenza della finestra mattutina regge; altrimenti passare |
+| H5 | **Verifica di scala dei parametri v1 (V2-3).** Da eseguire: confermare che nessun parametro sia specifico di AAPL (vedi §1.3); se uno lo è, ricalibrazione per titolo sulla finestra di taratura | Eseguire in V2-3 |
+
+---
+
+## Changelog V2-0 (2026-11-05)
+
+Solo documentazione; nessun codice, configurazione o protocollo esistente toccato.
+
+- **Menu di L chiuso** a {breakout, reversion, off}; `filter_sym` resta book M descrittivo (§0.2, §0.3 C2, §1.3, §1.5, A.5, A.6, E).
+- **S = tabella di lookup** sulle stesse feature del payload, calibrata su finestra passata e congelata con hash (§1.6, I13); il vecchio selettore a variance ratio diventa **S_vr** (descrittivo). SEL-S e SEL-S_vr confermativi in F1 (A.4, A.6).
+- **Epoca:** prova generale 2026-11-30 → 12-04, freeze, 60 sedute dal 2026-12-07 al 2027-03-05; letture descrittive a 15/25/40, inferenziale a 60. Tabella MDE: riga di testa «L solo breakout/reversion», colonna T = 60 con scala 1/sqrt(T), relabel del caso «con filter» in book M-filter (B.3, C.3, D(iv)).
+- **Stop per sleeve**, $u=1/\max(K,10)$, $K_{\min}=10$, parametri v1 invariati, soglia VR ±1; nuova verifica di scala dei parametri v1 (§1.3, V2-3).
+- **Dati:** solo Yahoo per tutta l'epoca, IBKR/Alpaca fuori ambito; regola deterministica per i dati mancanti e sedute annullate con $X=10\%$ proposto (§1.4, D(ii), I14).
+- **Payload senza P&L passati** (possibile v3) (E).
+- **Host LLM** da configurazione, fingerprint indipendente dall'host, scelte persistite, cambio host come evento dichiarato (§0.3, E, N7).
+- **Universo** top 50 indipendente da `universe_v2.csv`, file congelato al freeze (§1.1).
+- **Slice V2-7:** misura CPU/RAM del loop di regole con criterio e fallback. **Modelli degli slice** aggiornati (G).
+- **Sezione H** ridotta alle sole domande ancora aperte.

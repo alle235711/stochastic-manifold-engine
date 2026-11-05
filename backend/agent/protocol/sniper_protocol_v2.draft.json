@@ -10,12 +10,14 @@
   "relates_to": "sniper_protocol_v1 (untouched; v2 is a separate experiment with its own files)",
   "scope": "Intraday Sniper v2 ('Folletto'): simulated multi-ticker long/short intraday books (no real orders), separate process, config, database and protocol; nothing in Elfo v2 / protocol v4 changes",
   "research_question": "Does the agent trade intraday better than an equal-weight buy-and-hold of the same stocks? Numbers with confidence intervals; no success threshold ('edge = 0 +- X' is a valid result).",
-  "open_questions_ref": "design doc section H (H1-H8): every value marked 'proposed' depends on them",
+  "open_questions_ref": "design doc section H (H1-H5, after V2-0): values marked 'proposed' depend on them",
+  "v2_0_update": "2026-11-05: user decisions applied (closed L menu, lookup-table S, S_vr, 60-session epoch, Yahoo only, missing-data rule, LLM host rule, universe independent from Elfo); see design doc changelog",
   "hashes": {
     "sniper_v2_config_file": null,
     "sniper_v2_config_canonical": null,
     "morning_prompt": null,
     "universe_file": null,
+    "lookup_table": null,
     "calibration": null,
     "code": {},
     "note": "filled only by the freeze step (slice V2-9), after the dress rehearsal"
@@ -23,9 +25,12 @@
   "universe": {
     "size": 50,
     "file": "agent/sniper_v2_universe.csv",
-    "as_of": "2026-11-20 (proposed)",
+    "as_of": "2026-11-20",
+    "frozen_at": "freeze date (evening of 2026-12-04); the rehearsal uses the same file; no recomputation in between",
+    "independent_from": "agent/universe_v2.csv (Elfo)",
     "lookback_sessions": 60,
-    "candidate_pool": "S&P 500 union Nasdaq-100 constituents at as_of, snapshot stored with hash (proposed, H8); common stocks with NYSE/Nasdaq primary listing; no ETFs/ETNs/funds/ADRs/preferreds; one share class per issuer (highest dollar volume)",
+    "must_run_on_as_of": "Yahoo 5m depth is 60 sessions: build the universe on as_of itself and start storing raw bars immediately",
+    "candidate_pool": "S&P 500 union Nasdaq-100 constituents at as_of, snapshot stored with hash (decided); common stocks with NYSE/Nasdaq primary listing; no ETFs/ETNs/funds/ADRs/preferreds; one share class per issuer (highest dollar volume)",
     "hard_filters": {
       "median_price_usd_min": 10.0,
       "bar_coverage_5m_min": 0.95,
@@ -37,12 +42,19 @@
     "delisting_or_merger": "incident; the stock stays in the grid with w = 0 from the event on"
   },
   "data": {
-    "source": "yahoo (proposed, H5); one source for the whole epoch including the pre-epoch calibration; never mixed",
+    "source": "yahoo (decided); one source for the whole epoch including the pre-epoch calibration; never mixed",
+    "out_of_scope": "IBKR (delayed ~15 min without a real-time subscription) and Alpaca free (IEX only, ~3% of volume) are out of scope for this epoch",
     "bars": "5m raw (auto_adjust = false), regular session only; 15m decision bars are the deterministic aggregation of three 5m bars",
-    "storage": "append-only raw bars with fetched_utc and version; the first received version is the one used for decisions; revisions kept for audit",
+    "storage": "append-only raw bars with fetched_utc (receive timestamp) and version; the first received version is the one used for decisions; revisions kept for audit",
     "corporate_actions": "own daily table (dividends, splits), frozen at the end of the epoch; used only on the overnight interval",
-    "missing_decision_bar": "no new entry, positions kept; barriers evaluated when the bar arrives",
-    "missing_fill_bar": "next closed 5m bar of the session (event fill_bar_substituted)"
+    "missing_data_rule": {
+      "stock_level": "stale/missing decision or fill bar -> no new entries for that stock (all modes, all books); open positions stay and are closed at the forced flat at the last valid price +- half spread with flag flat_last_valid",
+      "stock_without_data": "5m coverage received by close + 30 min < 0.95, or the 09:30 bar missing, or the last bar before 15:45 missing",
+      "void_threshold_pct": 10,
+      "void_threshold_status": "proposed (open question H2): fixed at freeze after the rehearsal measurement",
+      "void_rule": "more than X% of the 50 stocks without data (>= 6) -> session voided for ALL books equally, excluded from T and from the inferential series, logged in voided_sessions",
+      "depends_only_on": "received data, never on P&L"
+    }
   },
   "grid": {
     "measurement": "per session s: interval j = 0 overnight (close of s-1 -> Open 09:30 of s), then j = 1..n_b 5m bars (78; 42 on half days)",
@@ -58,10 +70,11 @@
     "rule_201": "after the first 5m bar with Low <= 0.9 x previous regular close: no new short in that stock for the rest of the session and the next one (conservative simplification of the alternative uptick rule)"
   },
   "modes": {
-    "menu": ["breakout", "reversion", "filter", "off"],
+    "menu": ["breakout", "reversion", "off"],
+    "menu_note": "closed menu for L, S and S_vr; filter_sym exists only as the descriptive book M_filter and the LLM cannot choose it",
     "breakout": "levels.direction('breakout_z'): from flat, LONG if z >= z*, SHORT if z <= -z*",
     "reversion": "levels.direction('reversion_z'): the opposite sign",
-    "filter": "filter_sym (proposed, H1): session direction delta = sign(z) at the first decision bar (z = 0 -> flat all session); regime_filter_v1 logic with LONG replaced by delta (theta = delta when RISK is clear, re-entry after confirm_bars = 2 clear bars; theta = 0 when RISK); no barriers",
+    "filter_sym": "(book M_filter only, not in the LLM menu) session direction delta = sign(z) at the first decision bar (z = 0 -> flat all session); regime_filter_v1 logic with LONG replaced by delta (theta = delta when RISK is clear, re-entry after confirm_bars = 2 clear bars; theta = 0 when RISK); no barriers",
     "off": "theta = 0",
     "signal_parameters": {
       "inherited_from": "agent/sniper_signals_config.json (unchanged, declared uncalibrated hypotheses)",
@@ -73,7 +86,8 @@
       "profile_sessions": 20,
       "ewma_lambda": 0.94,
       "ewma_init_sessions": 10,
-      "ewma_max_sessions": 40
+      "ewma_max_sessions": 40,
+      "scale_free_verification": "pending (slice V2-3): z_star, k_tp, k_sl, h_*, profile/EWMA windows are scale-free; shock/gap thresholds, half spread and peers are per stock; to check: per-stock share of zero shock intensities, stocks at the 1 bp spread floor, CWT bands fixed in 15m bars; any ticker-specific parameter is recalibrated per stock on the calibration window (feature quantiles only) via a pre-freeze amendment"
     },
     "risk_gate": {
       "rule": "agent.sniper.rules.risk_flags with per-stock frozen thresholds",
@@ -92,7 +106,7 @@
     "fill_scheduled": "time exits and the 15:45 flat: Open of the 5m bar starting at the scheduled time, +- half spread",
     "barriers": "resting TP / SL from the fill on; first touch on 5m bars from the fill bar included (agent.sniper.outcomes.first_touch_arrays): gap -> Open; both touched -> SL (optimistic variant kept); exit price barrier -+ half spread",
     "per_trade_stop": "the SL barrier (breakout, reversion)",
-    "daily_stop": "sleeve value <= 0.98 at a 5m close -> flat at the next Open, no new entry for the session (sleeve level, proposed, H3)",
+    "daily_stop": "sleeve value <= 0.98 at a 5m close -> flat at the next Open, no new entry for the session (per sleeve, not per book: decided)",
     "max_orders_per_session": 6,
     "order_budget_rule": "an entry is accepted only if orders + 2 <= 6 (it reserves its exit)",
     "quantities": "fractional; signed positions; no use of agent.ledger (long-only)"
@@ -107,19 +121,43 @@
   "selectors_and_books": {
     "nav_usd": 1000000.0,
     "K_min": 10,
-    "L": "LLM morning choice per stock; any fallback -> off; u_s = 1 / max(K_s, K_min), K_s = number of non-off choices",
+    "L": "LLM morning choice per stock in {breakout, reversion, off}; any fallback or invalid answer -> off; u_s = 1 / max(K_s, K_min), K_s = number of non-off choices",
     "R": "random injective assignment of L's realised mode multiset to uniformly drawn stocks; per-session seed SHA256('sniper-v2/R' | 20261207 | session); u = u_s of L",
     "R_bar": "E[R | L's mode counts]: stock i gets mode m with probability n_{m,s} / N (computed, used by SEL-R)",
-    "S": "Lo-MacKinlay variance ratio (q = 4) of profile-standardised 15m returns of the 5 previous sessions (within-session only): z_VR > 1 breakout, z_VR < -1 reversion, else off; never filter; u = 1 / max(K^S_s, K_min)",
-    "M": "one book per mode m in {breakout, reversion, filter}: mode m on all 50 stocks, u = 1/50",
+    "S": "deterministic lookup table on the same anonymous payload features the LLM sees; see lookup_table; menu {breakout, reversion, off}; u = 1 / max(K^S_s, K_min)",
+    "S_vr": "descriptive simple control: Lo-MacKinlay variance ratio (q = 4) of profile-standardised 15m returns of the 5 previous sessions (within-session only): z_VR > 1 breakout, z_VR < -1 reversion, else off; u = 1 / max(K^vr_s, K_min)",
+    "M": "one book per mode m in {breakout, reversion, filter_sym}: mode m on all 50 stocks, u = 1/50; M_filter is descriptive, reported separately, outside every family",
     "EW_BH": "reference: 1/N bought at the Open of the first epoch session (frictionless), never rebalanced, dividends reinvested, held overnight to the close of the last session",
     "linearity": "R_{b,s} = u_{b,s} sum_i pi_{i,s,m_b(i,s)} (exact; sleeves re-sized to u x NAV at every session start)",
     "gross_constraint": "sum_i |w| <= 1 exactly at fill instants; between fills the drift is reported (max sum|w|)"
   },
+  "lookup_table": {
+    "status": "specification only; table values are produced by slice V2-4 on the calibration window and frozen/hashed at slice V2-9",
+    "features": "the same anonymous payload fields as the LLM (llm.payload), same instant, no extra field",
+    "axes": {
+      "A_persistence": ["z_VR", "AR1_15m_10_sessions"],
+      "B_event_volatility": ["sigma_ratio_40_sessions", "abs_prev_session_return_sigma", "prev_session_range_sigma", "prev_session_count_abs_z_ge_z_star"],
+      "C_spectral_risk": ["ridge_period_rel", "ridge_power_rel", "shock_pctile", "b28_z", "1_minus_qd_gap_pctile", "prev_session_risk_share"]
+    },
+    "bands": "per field a frozen empirical CDF (101 knots) on the calibration window; axis score = mean percentile of its fields; 3 bands per axis by the terciles of the axis score on the same window; 27 rows; no P&L in this step",
+    "row_to_mode": "argmax over {breakout, reversion} of the mean net cell P&L of the row on the calibration window if n_row >= n_min and the max is > 0; otherwise off",
+    "n_min": 30,
+    "calibration_window": "same 15 sessions as the S0 thresholds (2026-11-12 .. 2026-12-04, half day excluded), strictly before the epoch; open question H1 on the use of P&L in the row-to-mode step",
+    "frozen_and_hashed": "features, CDFs, edges, 27-row table, n_min, window ids; hash in hashes.lookup_table; the daemon refuses a different table; no update during the epoch",
+    "limit": "trained in-sample on the calibration window, evaluated out-of-sample on the epoch; many rows expected to be off (about 750 observations for 27 rows)"
+  },
   "llm": {
     "model": "elfo-qwen2.5-14b (same as Elfo v2)",
     "pinned_fingerprint": null,
-    "fingerprint_rule": "(model digest, Ollama version) must equal the value pinned at freeze time and the locally pinned Elfo v2 value; mismatch -> all 50 stocks off for the session + incident",
+    "fingerprint_rule": "'<model digest>|ollama-<version>' (services.local_llm.OllamaIntrospection.fingerprint) must equal the value pinned at freeze time and the locally pinned Elfo v2 value; mismatch -> all 50 stocks off for the session + incident; the fingerprint is host-independent (digest and version only; GPU, driver, kernels and offload split are not captured)",
+    "host": {
+      "endpoint": "configuration value (LOCAL_LLM_BASE_URL / LOCAL_LLM_NATIVE_URL), never hardcoded, not part of the protocol hash",
+      "until_2026-12-17": "Windows laptop: Ollama native on Windows, daemon in WSL2 with networkingMode=mirrored, OLLAMA_NUM_PARALLEL=1, Ollama updates disabled",
+      "from_2026-12-18": "MAY be a rented GPU through the existing SSH tunnel (stays on 127.0.0.1; services.local_llm.check_loopback unchanged)",
+      "requirements": "same model digest and same Ollama version; numerical differences across GPUs are a declared limitation",
+      "replay": "every morning's prompt hash, raw answer, tokens, latency, fingerprint and host id are persisted; book L is replayable exactly from the stored choices, never by calling the LLM again",
+      "host_change": "on a non-trading boundary (outside 08:15-16:20 New York of a session); logged as the declared event llm_host_change (date, host id, digest, version), not a protocol change; first morning on the new host passes the fingerprint check"
+    },
     "calls_per_session": "one morning round, chunked; no call during the session",
     "window_new_york": {
       "features": "08:15",
@@ -132,8 +170,9 @@
     "chunk_size": 10,
     "chunk_order": "anonymous ids SHA256(salt | session | ticker)[:4], sorted",
     "salt": null,
-    "payload": "about 10 normalised features per stock from sessions < s (z_VR, AR(1), sigma ratio, previous-session return and range in sigma units, CWT ridge/shock features and qd_gap_pctile at the previous close, previous-session RISK share, previous-session |z| >= z* count); no ticker, name, price or date; no past P&L of the matrix (proposed, H6)",
-    "output_schema": "{\"decisions\": [{\"id\", \"mode\" in menu, \"reason_code\" in a closed enum}]} with exactly the chunk's ids",
+    "payload": "about 10 normalised features per stock from sessions < s (z_VR, AR(1), sigma ratio, previous-session return and range in sigma units, CWT ridge/shock features and qd_gap_pctile at the previous close, previous-session RISK share, previous-session |z| >= z* count); no ticker, name, price or date; no past P&L of the matrix (decided; adding it is a possible v3)",
+    "output_schema": "{\"decisions\": [{\"id\", \"mode\" in {breakout, reversion, off}, \"reason_code\" in a closed enum}]} with exactly the chunk's ids; a mode outside the menu (including filter) is a schema violation -> off for the chunk",
+    "prompt_file": "agent/prompts/sniper_v2_morning.md (slice V2-5): describes only breakout, reversion and off",
     "num_ctx": 8192,
     "temperature": 0.0,
     "seed": 20260928,
@@ -155,7 +194,7 @@
   "process": {
     "entry_point": "python -m agent.sniper.v2.daemon (new; agent/daemon.py untouched)",
     "database": "data/agent_sniper_v2.db (env AGENT_SNIPER_V2_DB), refuses Elfo, PaperBroker and Sniper v1 paths",
-    "machine": "Windows laptop, Ollama native, daemon in WSL2 (mirrored networking, H7), RTX 5060 8 GB",
+    "machine": "LLM: see llm.host. Rules loop (15:30-22:00 Rome, Mon-Fri): host UNDECIDED (open question H3); slice V2-7 measures CPU time and peak RAM per 15-minute step for 50 tickers on an 8 GB laptop (i5-1035G1) and on the 12 GB WSL2 setup; criterion: step time < 20% of the bar interval (p95) and >= 25% RAM headroom; fallback: small rented CPU server",
     "quiet_window_new_york": ["17:15", "21:00"],
     "no_llm_outside": "the morning window"
   },
@@ -164,9 +203,10 @@
     "calibration_sessions": ["2026-11-12", "2026-12-04", 15],
     "dress_rehearsal": ["2026-11-30", "2026-12-04", "separate database, not evaluated"],
     "freeze": "after the dress rehearsal, before 2026-12-07 09:30 New York, outside the Elfo EOD window",
-    "epoch_start": "2026-12-07 (proposed)",
+    "epoch_start": "2026-12-07",
     "planned_evaluation_sessions": 60,
-    "planned_end": "2027-03-05 (proposed, H2)",
+    "planned_end": "2027-03-05",
+    "calendar_check": "hand count: 13 weeks x 5 = 65 weekdays - 4 holidays (2026-12-25, 2027-01-01, 2027-01-18, 2027-02-15) = 61 sessions - half day 2026-12-24 = 60 full sessions; confirmed with agent.nyse on 2026-11-05",
     "descriptive_reads_at": [15, 25, 40],
     "descriptive_read_dates": ["2026-12-29", "2027-01-13", "2027-02-04"],
     "holidays_in_range": ["2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26"],
@@ -178,10 +218,11 @@
     "timing_refinement": "TIMING = TIMING_ID + TIMING_ON + STRUCT, STRUCT = (J_ID J_ON / J) sum_i (abar_i^ID - abar_i^ON)(rbar_i^ID - rbar_i^ON) (exact)",
     "pi_session": "pi_{b,s} = sum_{j>=1} sum_i (a_{b,i,s,j} - abar_{b,i}^ID) r_{i,s,j} + sum_{j>=1} (x_{b,s,j} - c_{b,s,j})",
     "SEL_R_session": "L_s - Rbar_s = u_{L,s} sum_i [pi_{i,s,m_L(i,s)} - sum_m (n_{m,s}/N) pi_{i,s,m}]",
-    "SEL_S_session": "(1/N) sum_i [pi_{i,s,m_L(i,s)} - pi_{i,s,m_S(i,s)}] (unit capital per stock)"
+    "SEL_S_session": "(1/N) sum_i [pi_{i,s,m_L(i,s)} - pi_{i,s,m_S(i,s)}] (unit capital per stock), S = lookup table",
+    "SEL_Svr_session": "(1/N) sum_i [pi_{i,s,m_L(i,s)} - pi_{i,s,m_Svr(i,s)}] (unit capital per stock), S_vr = variance ratio +-1"
   },
   "endpoints": {
-    "unit": "one value per evaluation session (full sessions of the epoch; half days excluded; sessions with data problems kept, intention to treat)",
+    "unit": "one value per evaluation session (full sessions of the epoch; half days excluded; sessions voided by the missing-data rule excluded from T for all books equally and logged)",
     "primary": {
       "id": "P1",
       "label": "confirmatory",
@@ -193,7 +234,8 @@
         "bh_q": 0.10,
         "endpoints": {
           "SEL-R": {"label": "confirmatory", "what": "mean(L_s - Rbar_s), L book units"},
-          "SEL-S": {"label": "confirmatory", "what": "mean of SEL_S_session, unit capital per stock averaged over N"}
+          "SEL-S": {"label": "confirmatory", "what": "mean of SEL_S_session (L - S lookup table), unit capital per stock averaged over N"},
+          "SEL-Svr": {"label": "confirmatory", "what": "mean of SEL_Svr_session (L - S_vr), unit capital per stock averaged over N"}
         }
       },
       "F2": {
@@ -201,8 +243,7 @@
         "bh_q": 0.10,
         "endpoints": {
           "RULE-B": {"label": "confirmatory", "what": "mean pi_{M_breakout,s}"},
-          "RULE-R": {"label": "confirmatory", "what": "mean pi_{M_reversion,s}"},
-          "RULE-F": {"label": "confirmatory", "what": "mean pi_{M_filter,s}"}
+          "RULE-R": {"label": "confirmatory", "what": "mean pi_{M_reversion,s}"}
         }
       },
       "F3": {
@@ -213,10 +254,11 @@
           "E2": {"label": "exploratory", "what": "SEL-R gross of costs"},
           "E3": {"label": "exploratory", "what": "SEL-S gross of costs"},
           "E4": {"label": "exploratory", "what": "L - R with the seeded draw"},
-          "E5": {"label": "exploratory", "what": "L - S at book level"},
+          "E5": {"label": "exploratory", "what": "L - S (lookup table) at book level"},
           "E6": {"label": "exploratory", "what": "SEL-R component of mode breakout"},
           "E7": {"label": "exploratory", "what": "SEL-R component of mode reversion"},
-          "E8": {"label": "exploratory", "what": "SEL-R component of mode filter"},
+          "E8": {"label": "exploratory", "what": "SEL-Svr gross of costs"},
+          "E13": {"label": "exploratory", "what": "L - S_vr at book level"},
           "E9": {"label": "exploratory", "what": "composition Rbar_s - Ubar_s"},
           "E10": {"label": "exploratory", "what": "P1 on sessions with every chunk valid"},
           "E11": {"label": "exploratory", "what": "raw intraday net P&L of L (no per-stock demeaning)"},
@@ -225,6 +267,7 @@
       }
     },
     "descriptive_only": [
+      "book M_filter (filter_sym): mean, CI, T, MDE, reported separately, no p-value in any family",
       "G_b and the five terms per book, TIMING split into ID / ON / STRUCT",
       "spread sensitivity (1 bp, 2 bps), optimistic resolution of ambiguous barriers",
       "turnover, costs, Rule 201 events, max sum|w|",
@@ -250,19 +293,21 @@
     "assumptions": "martingale 1-minute paths, 50 stocks, one factor (return correlation 0.35), U-shaped profile, lognormal intraday sd (median 160 bps), oracle Sigma, v1 signal parameters, causal fill, half spread 2.5 bps, commission 0.335 bps, filter_sym with the risk gate always clear",
     "sd_bps_per_session": {
       "P1_L_breakout_reversion_only": 13,
-      "P1_L_mixed_with_filter": 35,
+      "P1_M_filter_reference_historical_L_mixed": 35,
       "P1_stress": 50,
-      "SEL_R": [12, 30],
-      "SEL_S_unit_capital": [5, 9],
+      "SEL_R": 12,
+      "SEL_S_and_SEL_Svr_unit_capital": [5, 9],
       "RULE_B": 8,
       "RULE_R": 11,
-      "RULE_F": 48
+      "M_filter_descriptive": 48
     },
+    "t60_note": "T = 60 scales as 1/sqrt(T) from the existing figures (MDE = 2.8016 * sd / sqrt(T)); provisional until the dress-rehearsal data",
+    "headline_row": "P1_headline = P1 of L with menu {breakout, reversion, off} (sd 13 bps); MDE 4.7 bps per session at T = 60 (stress: 18.1)",
     "table_bps": [
-      {"sessions": 15, "hac_lag": 2, "P1_low": 9.4, "P1_mid": 25.3, "P1_stress": 36.2, "SEL_R": [8.7, 21.7], "SEL_S": [3.6, 6.5], "RULE_B": 5.8, "RULE_R": 8.0, "RULE_F": 34.7},
-      {"sessions": 25, "hac_lag": 2, "P1_low": 7.3, "P1_mid": 19.6, "P1_stress": 28.0, "SEL_R": [6.7, 16.8], "SEL_S": [2.8, 5.0], "RULE_B": 4.5, "RULE_R": 6.2, "RULE_F": 26.9},
-      {"sessions": 40, "hac_lag": 3, "P1_low": 5.8, "P1_mid": 15.5, "P1_stress": 22.1, "SEL_R": [5.3, 13.3], "SEL_S": [2.2, 4.0], "RULE_B": 3.5, "RULE_R": 4.9, "RULE_F": 21.3},
-      {"sessions": 60, "hac_lag": 3, "P1_low": 4.7, "P1_mid": 12.7, "P1_stress": 18.1, "SEL_R": [4.3, 10.9], "SEL_S": [1.8, 3.3], "RULE_B": 2.9, "RULE_R": 4.0, "RULE_F": 17.4}
+      {"sessions": 15, "hac_lag": 2, "P1_headline": 9.4, "P1_stress": 36.2, "SEL_R": 8.7, "SEL_S_and_Svr": [3.6, 6.5], "RULE_B": 5.8, "RULE_R": 8.0, "M_filter_descriptive": 34.7},
+      {"sessions": 25, "hac_lag": 2, "P1_headline": 7.3, "P1_stress": 28.0, "SEL_R": 6.7, "SEL_S_and_Svr": [2.8, 5.0], "RULE_B": 4.5, "RULE_R": 6.2, "M_filter_descriptive": 26.9},
+      {"sessions": 40, "hac_lag": 3, "P1_headline": 5.8, "P1_stress": 22.1, "SEL_R": 5.3, "SEL_S_and_Svr": [2.2, 4.0], "RULE_B": 3.5, "RULE_R": 4.9, "M_filter_descriptive": 21.3},
+      {"sessions": 60, "hac_lag": 3, "P1_headline": 4.7, "P1_stress": 18.1, "SEL_R": 4.3, "SEL_S_and_Svr": [1.8, 3.3], "RULE_B": 2.9, "RULE_R": 4.0, "M_filter_descriptive": 17.4}
     ]
   },
   "invariants": {
@@ -278,12 +323,15 @@
     "I10": "five-term identity and the TIMING refinement within 1e-10",
     "I11": "recorded answer -> modes is a pure map; violations -> off for the chunk",
     "I12": "no ticker, name, price or date in the LLM messages",
+    "I13": "S depends only on the payload features and the frozen lookup table (hash in the protocol); no dependence on epoch P&L; a different table is refused",
+    "I14": "the missing-data rule is a pure function of the received data; voided sessions are excluded from all books and from T equally",
     "N1": "Elfo neutrality: epoch_config_hash and FROZEN_V2 / protocol v4 / ledger hashes unchanged; v2 opens only its own databases",
     "N2": "Sniper v1 neutrality: agent.sniper.protocol --check passes; v1 module hashes unchanged",
     "N3": "model fingerprint identical to the pinned v2 value and to Elfo's",
     "N4": "tests/test_sniper_no_orders.py covers every v2 module",
     "N5": "L's payload and choices identical with the matrix / R / S / M computation on or off",
-    "N6": "no heavy v2 job in the quiet window 17:15-21:00 New York"
+    "N6": "no heavy v2 job in the quiet window 17:15-21:00 New York",
+    "N7": "book L recomputed from the persisted choices only equals the recorded book; an llm_host_change happens outside 08:15-16:20 New York, is logged with digest and version, and the first fingerprint on the new host equals the pinned one; no endpoint URL in code or in the protocol hash"
   },
   "amendment_log": []
 }

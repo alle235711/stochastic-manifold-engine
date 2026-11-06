@@ -1,0 +1,261 @@
+{
+  "name": "reader_protocol",
+  "version": 1,
+  "status": "draft",
+  "frozen": false,
+  "frozen_utc": null,
+  "drafted": "2026-11-06",
+  "design_doc": "docs/reader/READER_DESIGN.md",
+  "supersedes": null,
+  "relates_to": "independent study; elfo_protocol_v2/v3/v4 and sniper_protocol_v1/v2 untouched",
+  "scope": "Folletto Lettore: LLM scores of company news headlines, US small/mid caps, daily horizon; simulated books only (no real orders); own process, config, databases and protocol; nothing in Elfo v4 changes",
+  "research_question": "Does trading on LLM news scores, from the first executable price after the news to a fixed horizon, beat an equal-weight buy-and-hold of the same universe net of costs? Numbers with confidence intervals; no success threshold ('edge = 0 +- X' is a valid result).",
+  "reference_design": {
+    "paper": "Lopez-Lira & Tang, arXiv 2304.07619 v6",
+    "differences": "design doc section 1.4"
+  },
+  "verification_status_ref": "design doc section 0.2 (V1-V15); every item marked 'to_verify' must be resolved or declared before the stage-2 freeze",
+  "hashes": {
+    "design_doc": null,
+    "reader_config": null,
+    "score_prompt": null,
+    "headline_filters": null,
+    "lm_dictionary": null,
+    "universe_snapshots": null,
+    "random_score_cdf": null,
+    "code": {},
+    "elfo_v4_untouched": {
+      "agent_config_v2_json": null,
+      "elfo_prompts_v2": null,
+      "modelfile_elfo": null,
+      "elfo_protocols_v2_v3_v4": null,
+      "git_tree_models_allocation": null,
+      "git_tree_models_pulse": null
+    },
+    "note": "filled only by the freeze steps: 'stage2' (before any return-based evaluation) and 'live' (slice R7, after the dress rehearsal)"
+  },
+  "funnel": {
+    "stage1": "pre-registration: this file + design doc; frozen as 'stage2' state (hashes recorded in the trial registry) before any return-based statistic",
+    "stage2": {
+      "safe_start": "2025-07-01",
+      "safe_start_rule": "after the later of the declared knowledge cutoff and the stable release date of every scorer (gemini-2.5-flash: cutoff 2025-01, release 2025-06-17, from official-page extracts; qwen2.5 release date to verify)",
+      "development": {"from": "2025-07-01", "to": "2025-12-31", "sessions": 128, "rule": "positions must exit by 2025-12-31"},
+      "holdout": {"from": "2026-01-02", "to": "2026-10-30", "sessions": 209, "rule": "positions must enter on or after 2026-01-02"},
+      "quarantine": {"from": "2026-11-02", "to": "2026-12-17", "sessions": 33, "use": "live archive, latency and timestamp checks, dress rehearsal; no return statistic"},
+      "scoring_allowed_before_unlock": true,
+      "holdout_lock": {
+        "module": "research/holdout_lock.py",
+        "rule": "any function joining scores with returns inside the holdout raises HoldoutLockedError while locked; 'open' requires the frozen stage2 state and the list of config hashes; writes holdout_report.json once, refuses if it or the registry event exists; report hash committed in docs/reader/HOLDOUT_RECEIPT.md",
+        "nature": "mechanical, not cryptographic (declared)"
+      },
+      "trial_registry": {
+        "module": "research/trial_registry.py",
+        "db": "data/research/trials.db",
+        "append_only": "SQLite triggers abort UPDATE and DELETE; hash chain prev_hash -> row_hash",
+        "trial_definition": "every evaluation of a return-dependent statistic on development data for a distinct canonical configuration (scorer, prompt hash, filters, deadlines, delta, h, cost model, universe rule); repeats are logged",
+        "reusable": "study_id and abstract unit ('nyse_session' | 'utc_day'); no news-specific code"
+      },
+      "multiple_testing": {
+        "deflated_sharpe": "Bailey & Lopez de Prado (2014); N = raw trial count (conservative), N_eff from hierarchical clustering of trial series (distance sqrt((1-rho)/2), threshold 0.5) as sensitivity; per-session SR, skewness, kurtosis (not excess)",
+        "families": "Benjamini-Hochberg q = 0.10, two-sided p"
+      },
+      "routing_to_stage3": {
+        "status": "proposed (open question J6)",
+        "rule": "the single pre-registered primary configuration goes live iff the holdout point estimate of P1 > 0; otherwise report 'edge = 0 +- X' and do not start stage 3",
+        "not_a_verdict": true,
+        "no_new_configs": "no configuration chosen by looking at the holdout enters stage 3"
+      }
+    },
+    "stage3": {
+      "first_session": "2026-12-18",
+      "milestones": {"T20": "2027-01-19", "T60": "2027-03-17", "T120": "2027-06-11"},
+      "conventions": "Elfo v4: frozen protocol file with hashes, T and MDE always printed, T < 60 descriptive, no stopping or editing on interim results, model-version changes are declared events",
+      "books": ["P (gemini, primary)", "Q (qwen shadow)", "LM (dictionary shadow)", "RND (random shadow)", "LO (long-only gemini, sensitivity)"],
+      "orders": "none: paper only"
+    }
+  },
+  "universe": {
+    "pool": "S&P MidCap 400 union S&P SmallCap 600, point-in-time at the first session of each month (membership at the previous month-end close)",
+    "membership_source": "to_verify: current lists + change history, cross-checked with iShares IJH/IJR dated holdings (alternative: Russell 2000 via IWM, open question J11)",
+    "filters_on_sessions_before_d": {
+      "prev_close_usd_min": 5.0,
+      "median_dollar_volume_20d_usd_min": 5000000,
+      "median_half_spread_ar_20d_bps_max": 25,
+      "min_history_sessions": 60
+    },
+    "filters_status": "proposed",
+    "size": "<= 1000; after filters to be measured in R2",
+    "size_split_for_SR1": "S&P 600 members = smaller, S&P 400 members = larger"
+  },
+  "news": {
+    "primary": "alpaca_news (Benzinga): same source and timestamp semantics for history and live",
+    "cross_check": "sec_edgar_8k acceptance timestamps (lag distribution of matching Benzinga items within +-24 h)",
+    "rejected": {
+      "finnhub": "free history 1 year: insufficient depth for development",
+      "newswire_rss": "no history",
+      "gdelt": "no ticker mapping"
+    },
+    "edgar_user_agent": null,
+    "edgar_user_agent_rule": "config value set by the user locally; the EDGAR loader refuses to run while null; never hardcoded",
+    "raw_store": "data/reader/news_raw.db, append-only: source, source_id, created_at, updated_at, received_utc, historical flag, symbols, headline, summary, raw JSON, sha256; revisions are new rows; first received version is used live",
+    "filters": {
+      "relevance": "items with <= 3 symbols; roundup channels excluded (list built on development data as a registered trial)",
+      "price_movement": "frozen regex excluding headlines describing the stock move (shares higher/lower/up/down, jumps, falls, surges, plunges, rallies, slides, soars, tumbles, gaps, 52-week, movers, trading halted); excluded share reported; residual leakage declared",
+      "dedup": "same ticker and auction, normalized OSA similarity > 0.6 (as the paper): keep the earliest"
+    },
+    "expected_volume": "estimate to measure: 20-60 ticker-auctions with news per session, 100-400 raw headlines per session"
+  },
+  "prices": {
+    "source": "one source for the whole study, chosen in R2 before any trial: Alpaca SIP daily bars if the free plan gives SIP history and delisted symbols (to_verify), else yfinance (auto_adjust = false)",
+    "bars": "daily OHLCV unadjusted + own split/dividend table, applied only on the overnight interval",
+    "auction_prices": "daily Open and Close used as opening/closing auction prices (official-auction semantics of the source to verify; declared limitation)",
+    "survivorship": "share phi of news ticker-auctions on unpriced tickers reported per window; positions on a ticker that stops trading closed at the last available Close with a flag; not corrected"
+  },
+  "timing": {
+    "auctions": "OPEN(d), CLOSE(d) of NYSE sessions (agent.nyse, half days included)",
+    "decision_deadlines_ny": {"OPEN": "09:00", "CLOSE": "15:30", "CLOSE_half_day": "12:30"},
+    "delta_minutes": 5,
+    "assignment": "headline j goes to the first auction a with deadline(a) >= t_eff(j) + delta",
+    "t_eff": {"stage2": "source created_at", "stage3": "max(created_at, received_utc)"},
+    "cases": {
+      "pre_open_before_0855": "OPEN(d)",
+      "0855_to_0930": "CLOSE(d)",
+      "intraday_0930_to_1525": "CLOSE(d)",
+      "1525_to_close": "OPEN(d+1)",
+      "after_close_weekend_holiday": "OPEN(next session)"
+    },
+    "fills": "only at auction prices (interval boundaries): EXECUTION term identically 0",
+    "paper_comparison": "same 9:00 cutoff; paper enters intraday news 15 minutes after release, we enter at the close auction (declared loss of the 15-minute-to-close drift)"
+  },
+  "scores": {
+    "per_headline": "YES/NO/UNKNOWN -> +1/-1/0; invalid or missing -> 0 and counted",
+    "aggregate": "S_{i,a} = mean of headline scores assigned to (ticker i, auction a); signal = sign(S)",
+    "scorers": {
+      "gemini": {
+        "model": "gemini-2.5-flash",
+        "service": "services/quant_agent.py additional mode (additions only); no second Gemini service; no journal writes",
+        "generation": {"temperature": 0, "output": "json", "thinking": "off or budget 0 if the SDK supports it (to_verify)"},
+        "batch_size": 25,
+        "batch_fallback": "5 if Cohen kappa batch-vs-single < 0.8 on 2000 development headlines (registered trial)",
+        "log": "every request/response persisted with prompt sha256, usage, latency, returned model_version; a change is a declared event",
+        "availability_rule": "no substitution inside an epoch; unscored sessions -> signal 0"
+      },
+      "qwen": {
+        "model": "elfo-qwen2.5-14b",
+        "service": "services/local_llm.py reused unchanged",
+        "fingerprint": "digest|ollama-version, pinned at freeze",
+        "host": "never the Elfo laptop during the v4 epoch (open question J4)"
+      },
+      "lm_dictionary": {"version": null, "rule": "sign(P - N) over headline tokens; 0 if equal"},
+      "random": {"rule": "inverse empirical CDF of development Gemini scores at u = sha256(source_id || seed) in [0,1)", "seed": 20261218}
+    },
+    "prompt_file": "agent/prompts/reader_score_v1.md",
+    "prompt_inputs": ["id", "ticker", "company", "headline"],
+    "prompt_forbidden": "any price, return, volume or post-news market field"
+  },
+  "trading_rule": {
+    "cohort": "tickers with signal != 0 assigned to auction a; long leg = +1, short leg = -1",
+    "exit": "close auction of the h-th fully held session: OPEN(d) -> CLOSE(d+h-1), CLOSE(d) -> CLOSE(d+h); no rebalancing while held",
+    "capital": "book capital 1; each cohort gets 1/m_h at entry, m_h = 2h; within a cohort each leg gets half, equal weight inside the leg; empty leg -> cash at 0",
+    "horizons": {"primary": 1, "secondary": [2, 5]},
+    "variants": {"long_only": "E1", "borrow_10pct": "E2"}
+  },
+  "costs": {
+    "half_spread": "Abdi-Ranaldo (2017) on 21 daily pairs ending at d-1, max(0, .), floor 2 bps (proposed); Corwin-Schultz (2012) cross-check; charged on every fill although fills are at auctions (conservative, declared)",
+    "commission": "0.0035 USD/share (assumption, to_verify)",
+    "borrow": {"base_annual": 0.03, "sensitivity_annual": 0.10, "accrual": "calendar days / 360"},
+    "short_exclusions": "NYSE/Nasdaq Reg SHO threshold list of the previous session if history is obtainable (to_verify), else none (declared)",
+    "rule_201": {
+      "trigger": "low <= 0.9 x previous close (to_verify), rest of session and next session",
+      "OPEN_cohort": "no new short if restricted from a trigger on d-1",
+      "CLOSE_cohort": "no new short if L_d <= 0.9 C_{d-1} or restricted from d-1 (uses the full-day low: conservative direction)"
+    },
+    "participation_cap": "position notional <= 1% of 20-session median dollar volume; excess to cash",
+    "book_size_usd": {"h1": 200000, "h2": 400000, "h5": 1000000, "rule": "K_h = 2 m_h x 0.01 x dollar-volume floor; status proposed (J7)"},
+    "market_impact": "ignored below 1% ADV (declared assumption)"
+  },
+  "measurement": {
+    "grid": "two intervals per session: ON(d) = [CLOSE(d-1), OPEN(d)], ID(d) = [OPEN(d), CLOSE(d)]; total-return with splits/dividends on ON only",
+    "weights": "post-fill quantities valued at the interval start price (= auction price)",
+    "benchmark": "EW-BH of the monthly universe: 1/N_m at the first session of the month, drifting within the month, reconstituted at month change (reconstitution costs not charged, declared); passed explicitly as WBH",
+    "decomposition": "agent.measure_timing_v4.decompose(W, R, WBH) unchanged; net active = EXPOSURE + SELECTION + TIMING + COSTS, EXECUTION = 0",
+    "session_series": "nu_d = sum over {ON(d), ID(d)} of tau_l + kappa_d (session costs)",
+    "estimators": "agent.measure_v4.mean_test (Newey-West HAC lag floor(4(T/100)^(2/9)), studentized circular block bootstrap B = 2000, 95%, two-sided p, MDE = (z_0.975 + z_0.80) SE_HAC), spearman_ic, benjamini_hochberg; imported unchanged",
+    "bootstrap_seed": 20261218,
+    "windows_never_pooled": ["development", "holdout", "live"]
+  },
+  "primary_endpoint": {
+    "id": "P1",
+    "definition": "mean over sessions of nu_d for the Gemini scorer, h = 1, net of costs, cohort book vs EW-BH (TIMING + COSTS)",
+    "estimated_in": ["holdout", "live"],
+    "label": "primary"
+  },
+  "secondary_family": {
+    "id": "SR",
+    "q": 0.10,
+    "p": "two-sided",
+    "members": {
+      "SR1": {"definition": "nu^600_d - nu^400_d (separate books on S&P 600 and S&P 400 members)", "hypothesis": "H2 size", "label": "confirmatory"},
+      "SR2": {"definition": "[-(r_S - r_U)] - [r_L - r_U] per session, net leg contributions in excess of the EW universe return", "hypothesis": "H3 negative news", "label": "confirmatory"},
+      "SR3a": {"definition": "nu_gemini - nu_qwen", "hypothesis": "H4 capability", "label": "confirmatory"},
+      "SR3b": {"definition": "nu_qwen - nu_lm", "hypothesis": "H4 capability", "label": "confirmatory"},
+      "SR3c": {"definition": "nu_lm - nu_random", "hypothesis": "H4 capability", "label": "confirmatory"},
+      "SR4": {"definition": "nu_gemini at h = 2", "hypothesis": "H5 drift", "label": "confirmatory"},
+      "SR5": {"definition": "nu_gemini at h = 5", "hypothesis": "H5 drift", "label": "confirmatory"},
+      "SR6": {"definition": "daily Spearman IC of S_{i,a} vs holding return, h = 1, cross-section >= 10", "hypothesis": "H6", "label": "confirmatory"}
+    }
+  },
+  "exploratory": {
+    "E1": "long-only vs EW-BH",
+    "E2": "costs: spread x 2; borrow 10% annual",
+    "E3": "delta = 15 min; auction deadlines +-30 min",
+    "E4": "OPEN cohort vs CLOSE cohort",
+    "E5": "reaction baseline (sign of the non-tradable initial reaction) paired with Gemini",
+    "E6": "batch-vs-single agreement (Cohen kappa)",
+    "E7": "sum aggregation instead of mean",
+    "E8": "P1 by quarter (decay, descriptive)",
+    "E9": "EXPOSURE, SELECTION, per-asset table",
+    "E10": "Gemini model_version events",
+    "E11": "initial-reaction hit rate (paper metric, not tradable)"
+  },
+  "analysis_rules": [
+    "exactly one primary endpoint; no pass/fail anywhere; estimate, SE, CI, T and MDE always printed",
+    "T < 60 => descriptive, no discovery flag (house rule, measure_v4.T_INFERENTIAL)",
+    "no stopping or modification of an epoch from interim results",
+    "development, holdout and live windows are never pooled",
+    "every development evaluation is a registered trial; the holdout is opened once"
+  ],
+  "power": {
+    "formula": "MDE = 2.8016 sigma / sqrt(T)",
+    "sigma_bps_per_session": {"base": 100, "low": 70, "high": 150, "status": "assumption; re-estimated on development data (variance only) and frozen before the holdout opens"},
+    "mde_bps": {
+      "T20": [43.9, 62.6, 94.0],
+      "T60": [25.3, 36.2, 54.3],
+      "T120": [17.9, 25.6, 38.4],
+      "holdout_T209": [13.6, 19.4, 29.1],
+      "order": "sigma = 70, 100, 150"
+    },
+    "ic_mde_holdout": 0.048,
+    "context": "paper-implied gross effect ~17 bps per unit gross capital (full sample), ~7 bps (2024); net of costs likely <= 0-10 bps"
+  },
+  "invariants": ["I1-I15 in design doc section F"],
+  "infrastructure": {
+    "elfo_host": "no API keys, no reader process, Ollama reserved to Elfo during the v4 epoch",
+    "reader_host": "user laptop or small VPS (open question J5)",
+    "secrets": "env file outside the repository (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY, GEMINI_API_KEY of a separate project), read only by the reader daemon",
+    "process": "python -m agent.reader.daemon, own BlockingScheduler and filelock; nothing added to server.py",
+    "config": "backend/agent/reader_config.json (strict pydantic)",
+    "databases": ["data/reader/news_raw.db", "data/reader/scores.db", "data/reader/reader_ledger.db", "data/research/trials.db"]
+  },
+  "calendar": {
+    "R1_archive_live": "2026-11-09",
+    "stage2_freeze": "2026-12-04",
+    "holdout_open": "2026-12-07",
+    "dress_rehearsal": "2026-12-14 -> 2026-12-17",
+    "live_protocol_freeze": "2026-12-17",
+    "epoch_start": "2026-12-18",
+    "slip_rule": "if the holdout is not opened by 2026-12-07 the live epoch slips; it never starts before the holdout is opened"
+  },
+  "open_questions_ref": "design doc section J (J1-J11)",
+  "amendment_log": []
+}

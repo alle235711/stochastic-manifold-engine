@@ -60,8 +60,8 @@
         "families": "Benjamini-Hochberg q = 0.10, two-sided p"
       },
       "routing_to_stage3": {
-        "status": "proposed (open question J6)",
-        "rule": "the single pre-registered primary configuration goes live iff the holdout point estimate of P1 > 0; otherwise report 'edge = 0 +- X' and do not start stage 3",
+        "status": "decided 2026-11-06",
+        "rule": "the single pre-registered primary configuration (gemini, h = 5) goes live iff the holdout point estimate of P1 net of costs is > 0 (significance not required); otherwise document the null ('edge = 0 +- X' with MDE and CI) and close the study",
         "not_a_verdict": true,
         "no_new_configs": "no configuration chosen by looking at the holdout enters stage 3"
       }
@@ -70,13 +70,13 @@
       "first_session": "2026-12-18",
       "milestones": {"T20": "2027-01-19", "T60": "2027-03-17", "T120": "2027-06-11"},
       "conventions": "Elfo v4: frozen protocol file with hashes, T and MDE always printed, T < 60 descriptive, no stopping or editing on interim results, model-version changes are declared events",
-      "books": ["P (gemini, primary)", "Q (qwen shadow)", "LM (dictionary shadow)", "RND (random shadow)", "LO (long-only gemini, sensitivity)"],
+      "books": ["P (gemini, h = 5, primary, 1,000,000 USD)", "P1d (gemini, h = 1, secondary, 200,000 USD)", "P2d (gemini, h = 2, secondary, 400,000 USD)", "Q (qwen shadow)", "LM (dictionary shadow)", "RND (random shadow)", "LO (long-only gemini, sensitivity)"],
       "orders": "none: paper only"
     }
   },
   "universe": {
     "pool": "S&P MidCap 400 union S&P SmallCap 600, point-in-time at the first session of each month (membership at the previous month-end close)",
-    "membership_source": "to_verify: current lists + change history, cross-checked with iShares IJH/IJR dated holdings (alternative: Russell 2000 via IWM, open question J11)",
+    "membership_source": "to_verify: current lists + change history, cross-checked with iShares IJH/IJR dated holdings (Russell 2000 alternative rejected 2026-11-06)",
     "filters_on_sessions_before_d": {
       "prev_close_usd_min": 5.0,
       "median_dollar_volume_20d_usd_min": 5000000,
@@ -96,8 +96,8 @@
       "gdelt": "no ticker mapping"
     },
     "edgar_user_agent": null,
-    "edgar_user_agent_rule": "config value set by the user locally; the EDGAR loader refuses to run while null; never hardcoded",
-    "raw_store": "data/reader/news_raw.db, append-only: source, source_id, created_at, updated_at, received_utc, historical flag, symbols, headline, summary, raw JSON, sha256; revisions are new rows; first received version is used live",
+    "edgar_user_agent_rule": "null in the repo; the user sets it on the Reader host (environment variable READER_EDGAR_USER_AGENT, which overrides the file value); EDGAR is disabled while null and the other sources keep running; never hardcoded",
+    "raw_store": "data/reader_news.db, append-only: source, source_id, created_at, updated_at, received_utc, historical flag, symbols, headline, summary, raw JSON, sha256; revisions are new rows; first received version is used live",
     "filters": {
       "relevance": "items with <= 3 symbols; roundup channels excluded (list built on development data as a registered trial)",
       "price_movement": "frozen regex excluding headlines describing the stock move (shares higher/lower/up/down, jumps, falls, surges, plunges, rallies, slides, soars, tumbles, gaps, 52-week, movers, trading halted); excluded share reported; residual leakage declared",
@@ -133,6 +133,9 @@
     "scorers": {
       "gemini": {
         "model": "gemini-2.5-flash",
+        "billing": "enabled on a SEPARATE Google project with a spending cap; key only on the Reader host (environment variable); whether the cap is hard or only an alert: to verify",
+        "free_tier_limits_user_reported_to_verify": {"rpm": "10-15", "tpm": 250000, "rpd": "250-1000", "reset": "daily", "weekly_monthly_caps": "none"},
+        "account_availability": "to confirm: gemini-2.5-flash availability for this account",
         "service": "services/quant_agent.py additional mode (additions only); no second Gemini service; no journal writes",
         "generation": {"temperature": 0, "output": "json", "thinking": "off or budget 0 if the SDK supports it (to_verify)"},
         "batch_size": 25,
@@ -144,12 +147,12 @@
         "model": "elfo-qwen2.5-14b",
         "service": "services/local_llm.py reused unchanged",
         "fingerprint": "digest|ollama-version, pinned at freeze",
-        "host": "never the Elfo laptop during the v4 epoch (open question J4)"
+        "host": "rented GPU (decided 2026-11-06); never the Elfo laptop during the v4 epoch; provider and GPU type: open item J4'"
       },
       "lm_dictionary": {"version": null, "rule": "sign(P - N) over headline tokens; 0 if equal"},
       "random": {"rule": "inverse empirical CDF of development Gemini scores at u = sha256(source_id || seed) in [0,1)", "seed": 20261218}
     },
-    "prompt_file": "agent/prompts/reader_score_v1.md",
+    "prompt_file": "reader/prompts/reader_score_v1.md",
     "prompt_inputs": ["id", "ticker", "company", "headline"],
     "prompt_forbidden": "any price, return, volume or post-news market field"
   },
@@ -157,7 +160,9 @@
     "cohort": "tickers with signal != 0 assigned to auction a; long leg = +1, short leg = -1",
     "exit": "close auction of the h-th fully held session: OPEN(d) -> CLOSE(d+h-1), CLOSE(d) -> CLOSE(d+h); no rebalancing while held",
     "capital": "book capital 1; each cohort gets 1/m_h at entry, m_h = 2h; within a cohort each leg gets half, equal weight inside the leg; empty leg -> cash at 0",
-    "horizons": {"primary": 1, "secondary": [2, 5]},
+    "calendar_time_series": "one book return per session; for h > 1 holding windows overlap (up to m_h live cohorts); primary inference uses this series with HAC lag max(floor(4(T/100)^(2/9)), h - 1); non-overlapping block sums are sensitivity E12",
+    "long_short": "primary; long-only is variant E1",
+    "horizons": {"primary": 5, "secondary": [1, 2], "primary_rationale": "chosen 2026-11-06 from the cost analysis (design doc section C.5: round trip 8-32 bps vs implied gross 7-17 bps at h = 1), before any return data was seen"},
     "variants": {"long_only": "E1", "borrow_10pct": "E2"}
   },
   "costs": {
@@ -170,8 +175,8 @@
       "OPEN_cohort": "no new short if restricted from a trigger on d-1",
       "CLOSE_cohort": "no new short if L_d <= 0.9 C_{d-1} or restricted from d-1 (uses the full-day low: conservative direction)"
     },
-    "participation_cap": "position notional <= 1% of 20-session median dollar volume; excess to cash",
-    "book_size_usd": {"h1": 200000, "h2": 400000, "h5": 1000000, "rule": "K_h = 2 m_h x 0.01 x dollar-volume floor; status proposed (J7)"},
+    "participation_cap": "position notional <= 1% of 20-session median dollar volume, applied to the aggregate gross notional per ticker across live cohorts; excess to cash (newest cohort reduced)",
+    "book_size_usd": {"h1": 200000, "h2": 400000, "h5": 1000000, "primary": 1000000, "rule": "K_h = 2 m_h x 0.01 x dollar-volume floor (5,000,000 USD); h = 5 book = what the cap allows; status decided 2026-11-06"},
     "market_impact": "ignored below 1% ADV (declared assumption)"
   },
   "measurement": {
@@ -186,7 +191,7 @@
   },
   "primary_endpoint": {
     "id": "P1",
-    "definition": "mean over sessions of nu_d for the Gemini scorer, h = 1, net of costs, cohort book vs EW-BH (TIMING + COSTS)",
+    "definition": "mean over sessions of nu_d for the Gemini scorer, h = 5, net of costs, cohort book (1,000,000 USD) vs EW-BH (TIMING + COSTS); HAC lag max(floor(4(T/100)^(2/9)), 4) on the calendar-time (overlapping) series",
     "estimated_in": ["holdout", "live"],
     "label": "primary"
   },
@@ -195,14 +200,15 @@
     "q": 0.10,
     "p": "two-sided",
     "members": {
-      "SR1": {"definition": "nu^600_d - nu^400_d (separate books on S&P 600 and S&P 400 members)", "hypothesis": "H2 size", "label": "confirmatory"},
+      "SR1": {"horizon": "h = 5", "definition": "nu^600_d - nu^400_d (separate books on S&P 600 and S&P 400 members)", "hypothesis": "H2 size", "label": "confirmatory"},
       "SR2": {"definition": "[-(r_S - r_U)] - [r_L - r_U] per session, net leg contributions in excess of the EW universe return", "hypothesis": "H3 negative news", "label": "confirmatory"},
       "SR3a": {"definition": "nu_gemini - nu_qwen", "hypothesis": "H4 capability", "label": "confirmatory"},
       "SR3b": {"definition": "nu_qwen - nu_lm", "hypothesis": "H4 capability", "label": "confirmatory"},
       "SR3c": {"definition": "nu_lm - nu_random", "hypothesis": "H4 capability", "label": "confirmatory"},
-      "SR4": {"definition": "nu_gemini at h = 2", "hypothesis": "H5 drift", "label": "confirmatory"},
-      "SR5": {"definition": "nu_gemini at h = 5", "hypothesis": "H5 drift", "label": "confirmatory"},
-      "SR6": {"definition": "daily Spearman IC of S_{i,a} vs holding return, h = 1, cross-section >= 10", "hypothesis": "H6", "label": "confirmatory"}
+      "SR4": {"definition": "nu_gemini at h = 1 (book 200,000 USD)", "hypothesis": "H5 drift profile", "label": "confirmatory"},
+      "SR5": {"definition": "nu_gemini at h = 2 (book 400,000 USD)", "hypothesis": "H5 drift profile", "label": "confirmatory"},
+      "SR6": {"definition": "daily Spearman IC of S_{i,a} vs holding return, h = 5, cross-section >= 10", "hypothesis": "H6", "label": "confirmatory"},
+      "SR7": {"definition": "daily Spearman IC of S_{i,a} vs holding return, h = 1, cross-section >= 10", "hypothesis": "H6", "label": "confirmatory"}
     }
   },
   "exploratory": {
@@ -216,7 +222,8 @@
     "E8": "P1 by quarter (decay, descriptive)",
     "E9": "EXPOSURE, SELECTION, per-asset table",
     "E10": "Gemini model_version events",
-    "E11": "initial-reaction hit rate (paper metric, not tradable)"
+    "E11": "initial-reaction hit rate (paper metric, not tradable)",
+    "E12": "P1 on the non-overlapping series (sums of 5 consecutive sessions, T_b = floor(T/5)); mean per session = sum/5"
   },
   "analysis_rules": [
     "exactly one primary endpoint; no pass/fail anywhere; estimate, SE, CI, T and MDE always printed",
@@ -226,26 +233,31 @@
     "every development evaluation is a registered trial; the holdout is opened once"
   ],
   "power": {
-    "formula": "MDE = 2.8016 sigma / sqrt(T)",
-    "sigma_bps_per_session": {"base": 100, "low": 70, "high": 150, "status": "assumption; re-estimated on development data (variance only) and frozen before the holdout opens"},
+    "formula": "MDE = 2.8016 sigma / sqrt(T) (uncorrelated case); the calendar-time series at h = 5 has overlapping holding windows, so mean_test uses the actual HAC SE; stress row = SE x 1.3 (assumption)",
+    "horizon": "h = 5 (primary)",
+    "sigma_bps_per_session": {"base": 60, "low": 45, "high": 100, "status": "assumption (idiosyncratic scaling 100/sqrt(5) = 45 as floor, no diversification = 100); re-estimated on development data (variance only) and frozen before the holdout opens"},
     "mde_bps": {
-      "T20": [43.9, 62.6, 94.0],
-      "T60": [25.3, 36.2, 54.3],
-      "T120": [17.9, 25.6, 38.4],
-      "holdout_T209": [13.6, 19.4, 29.1],
-      "order": "sigma = 70, 100, 150"
+      "T20": [28.2, 37.6, 62.6],
+      "T60": [16.3, 21.7, 36.2],
+      "T120": [11.5, 15.3, 25.6],
+      "dev_T128": [11.1, 14.9, 24.8],
+      "holdout_T209": [8.7, 11.6, 19.4],
+      "holdout_T209_se_x1.3": [11.3, 15.1, 25.2],
+      "order": "sigma = 45, 60, 100"
     },
+    "nonoverlapping_sensitivity_E12": {"holdout_blocks": 41, "mde_bps_per_session": [8.8, 11.7, 19.6]},
+    "secondary_h1": {"sigma_bps_per_session": [70, 100, 150], "mde_bps_holdout_T209": [13.6, 19.4, 29.1]},
     "ic_mde_holdout": 0.048,
-    "context": "paper-implied gross effect ~17 bps per unit gross capital (full sample), ~7 bps (2024); net of costs likely <= 0-10 bps"
+    "context": "paper-implied gross effect ~17 bps per unit gross capital at h = 1 (~7 bps in 2024); napkin at h = 5 (assumption, decay 34 -> 19 bps not re-read): gross 5-11 bps per session (2-5 at the 2024 level), costs 1.6-6.4 bps per session, net -1 to +9 (-4 to +3 at the 2024 level), below the holdout MDE"
   },
   "invariants": ["I1-I15 in design doc section F"],
   "infrastructure": {
     "elfo_host": "no API keys, no reader process, Ollama reserved to Elfo during the v4 epoch",
-    "reader_host": "user laptop or small VPS (open question J5)",
-    "secrets": "env file outside the repository (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY, GEMINI_API_KEY of a separate project), read only by the reader daemon",
-    "process": "python -m agent.reader.daemon, own BlockingScheduler and filelock; nothing added to server.py",
-    "config": "backend/agent/reader_config.json (strict pydantic)",
-    "databases": ["data/reader/news_raw.db", "data/reader/scores.db", "data/reader/reader_ledger.db", "data/research/trials.db"]
+    "reader_host": "small always-on Linux VPS (decided 2026-11-06)",
+    "secrets": "environment variables on the Reader host only (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY, GEMINI_API_KEY of a separate billed project, READER_EDGAR_USER_AGENT); never in the repo",
+    "process": "python -m reader.daemon (live book, slice R6) and python -m reader.archiver (slice R1), own processes; nothing added to server.py; no import from agent/",
+    "config": "backend/reader/reader_config.json (strict pydantic)",
+    "databases": ["data/reader_news.db (READER_NEWS_DB)", "data/reader_scores.db", "data/reader_ledger.db", "data/research/trials.db"]
   },
   "calendar": {
     "R1_archive_live": "2026-11-09",
@@ -256,6 +268,7 @@
     "epoch_start": "2026-12-18",
     "slip_rule": "if the holdout is not opened by 2026-12-07 the live epoch slips; it never starts before the holdout is opened"
   },
-  "open_questions_ref": "design doc section J (J1-J11)",
+  "open_questions_ref": "design doc section J (remaining open items only: J1' J2' J3' J4' J5' J10' J12 J13)",
+  "decision_log_pre_freeze": ["2026-11-06: primary horizon h = 5 (h = 1, 2 secondary); stage-3 routing rule decided; Gemini billing on separate project; Qwen on rented GPU; Reader host = VPS; long/short primary; universe S&P 400 u 600 monthly; EDGAR user agent set by the user on the host; see design doc changelog"],
   "amendment_log": []
 }

@@ -5,16 +5,17 @@
   "frozen": false,
   "frozen_utc": null,
   "drafted": "2026-11-06",
+  "revised": "2026-11-06 (b)",
   "design_doc": "docs/reader/READER_DESIGN.md",
   "supersedes": null,
   "relates_to": "independent study; elfo_protocol_v2/v3/v4 and sniper_protocol_v1/v2 untouched",
-  "scope": "Folletto Lettore: LLM scores of company news headlines, US small/mid caps, daily horizon; simulated books only (no real orders); own process, config, databases and protocol; nothing in Elfo v4 changes",
+  "scope": "Folletto Lettore: LLM scores of company news headlines, US large/mid/small caps, daily horizon; simulated books only (no real orders); own process, config, databases and protocol; nothing in Elfo v4 changes",
   "research_question": "Does trading on LLM news scores, from the first executable price after the news to a fixed horizon, beat an equal-weight buy-and-hold of the same universe net of costs? Numbers with confidence intervals; no success threshold ('edge = 0 +- X' is a valid result).",
   "reference_design": {
     "paper": "Lopez-Lira & Tang, arXiv 2304.07619 v6",
     "differences": "design doc section 1.4"
   },
-  "verification_status_ref": "design doc section 0.2 (V1-V15); every item marked 'to_verify' must be resolved or declared before the stage-2 freeze",
+  "verification_status_ref": "design doc section 0.2 (V1-V16); every item marked 'to_verify' must be resolved or declared before the stage-2 freeze",
   "hashes": {
     "design_doc": null,
     "reader_config": null,
@@ -38,7 +39,7 @@
     "stage1": "pre-registration: this file + design doc; frozen as 'stage2' state (hashes recorded in the trial registry) before any return-based statistic",
     "stage2": {
       "safe_start": "2025-07-01",
-      "safe_start_rule": "after the later of the declared knowledge cutoff and the stable release date of every scorer (gemini-2.5-flash: cutoff 2025-01, release 2025-06-17, from official-page extracts; qwen2.5 release date to verify)",
+      "safe_start_rule": "after the declared knowledge cutoff of every stage-2 scorer plus a margin of at least 5 months (decision 2026-11-06 b; release/GA date is NOT part of the rule): gemini-3.1-flash-lite cutoff 2025-01 per model card (user-cited, not re-read) => 2025-07-01; the holdout (2026-01-02) starts 11 months after the cutoff; qwen2.5 cutoff/release to verify; gemini-3.8-flash (cutoff 2026-03, partial) is never used in stage 2",
       "development": {"from": "2025-07-01", "to": "2025-12-31", "sessions": 128, "rule": "positions must exit by 2025-12-31"},
       "holdout": {"from": "2026-01-02", "to": "2026-10-30", "sessions": 209, "rule": "positions must enter on or after 2026-01-02"},
       "quarantine": {"from": "2026-11-02", "to": "2026-12-17", "sessions": 33, "use": "live archive, latency and timestamp checks, dress rehearsal; no return statistic"},
@@ -70,13 +71,15 @@
       "first_session": "2026-12-18",
       "milestones": {"T20": "2027-01-19", "T60": "2027-03-17", "T120": "2027-06-11"},
       "conventions": "Elfo v4: frozen protocol file with hashes, T and MDE always printed, T < 60 descriptive, no stopping or editing on interim results, model-version changes are declared events",
-      "books": ["P (gemini, h = 5, primary, 1,000,000 USD)", "P1d (gemini, h = 1, secondary, 200,000 USD)", "P2d (gemini, h = 2, secondary, 400,000 USD)", "Q (qwen shadow)", "LM (dictionary shadow)", "RND (random shadow)", "LO (long-only gemini, sensitivity)"],
+      "books": ["P (gemini = gemini-3.1-flash-lite, h = 5, primary, 1,000,000 USD)", "P1d (gemini, h = 1, secondary, 200,000 USD)", "P2d (gemini, h = 2, secondary, 400,000 USD)", "Q (qwen shadow)", "LM (dictionary shadow)", "RND (random shadow)", "LO (long-only gemini, sensitivity)", "G38 (gemini-3.8-flash shadow, h = 5, live only; not in P1 nor in the routing rule)"],
       "orders": "none: paper only"
     }
   },
   "universe": {
-    "pool": "S&P MidCap 400 union S&P SmallCap 600, point-in-time at the first session of each month (membership at the previous month-end close)",
-    "membership_source": "to_verify: current lists + change history, cross-checked with iShares IJH/IJR dated holdings (Russell 2000 alternative rejected 2026-11-06)",
+    "pool": "S&P 500 union Nasdaq-100 union S&P MidCap 400 union S&P SmallCap 600, point-in-time at the first session of each month (membership at the previous month-end close), rebuilt monthly (decision 2026-11-06 b; was S&P 400 u 600)",
+    "pool_size_estimate": "about 1,500-1,550 tickers before filters (estimate, to measure in R2; was <= 1,000)",
+    "membership_source": "to_verify: current lists + change history, cross-checked with iShares IVV/IJH/IJR and QQQ dated holdings",
+    "size_buckets": {"large": "S&P 500 or Nasdaq-100", "mid": "S&P 400", "small": "S&P 600", "priority": "large > mid > small", "nature": "index membership as ordinal label, not a market-cap threshold; dimension of H2 (small >= mid >= large)"},
     "filters_on_sessions_before_d": {
       "prev_close_usd_min": 5.0,
       "median_dollar_volume_20d_usd_min": 5000000,
@@ -84,8 +87,8 @@
       "min_history_sessions": 60
     },
     "filters_status": "proposed",
-    "size": "<= 1000; after filters to be measured in R2",
-    "size_split_for_SR1": "S&P 600 members = smaller, S&P 400 members = larger"
+    "size": "after filters about 1,200-1,470 (large ~500-520, mid+small ~700-950; estimate, to measure in R2; was 700-950)",
+    "size_split_for_SR1": "SR1a = small minus mid (S&P 600 vs S&P 400 books), SR1b = mid minus large; E13 = small minus large"
   },
   "news": {
     "primary": "alpaca_news (Benzinga): same source and timestamp semantics for history and live",
@@ -103,7 +106,7 @@
       "price_movement": "frozen regex excluding headlines describing the stock move (shares higher/lower/up/down, jumps, falls, surges, plunges, rallies, slides, soars, tumbles, gaps, 52-week, movers, trading halted); excluded share reported; residual leakage declared",
       "dedup": "same ticker and auction, normalized OSA similarity > 0.6 (as the paper): keep the earliest"
     },
-    "expected_volume": "estimate to measure: 20-60 ticker-auctions with news per session, 100-400 raw headlines per session"
+    "expected_volume": "estimate to measure (assumption per bucket): mid+small 20-60 ticker-auctions per session, large 40-100, total 60-160 (was 20-60); 5-7 raw headlines per ticker-auction => 300-1,100 raw headlines per session (was 100-400)"
   },
   "prices": {
     "source": "one source for the whole study, chosen in R2 before any trial: Alpaca SIP daily bars if the free plan gives SIP history and delisted symbols (to_verify), else yfinance (auto_adjust = false)",
@@ -132,16 +135,27 @@
     "aggregate": "S_{i,a} = mean of headline scores assigned to (ticker i, auction a); signal = sign(S)",
     "scorers": {
       "gemini": {
-        "model": "gemini-2.5-flash",
+        "model": "gemini-3.1-flash-lite",
+        "model_note": "stable GA id; knowledge cutoff January 2025 per model card (user-cited); callable with the user's key, verified by the user on 2026-11-06; gemini-2.5-flash is NOT available to the key (HTTP 404, no longer available to new users) and is not used by the Reader; same scorer for stage 2 and stage 3; GA date not verified and not part of the safe-start rule",
         "billing": "enabled on a SEPARATE Google project with a spending cap; key only on the Reader host (environment variable); whether the cap is hard or only an alert: to verify",
-        "free_tier_limits_user_reported_to_verify": {"rpm": "10-15", "tpm": 250000, "rpd": "250-1000", "reset": "daily", "weekly_monthly_caps": "none"},
-        "account_availability": "to confirm: gemini-2.5-flash availability for this account",
-        "service": "services/quant_agent.py additional mode (additions only); no second Gemini service; no journal writes",
+        "rate_limits": "to verify in AI Studio for gemini-3.1-flash-lite on the separate paid project; the earlier free-tier numbers referred to gemini-2.5-flash and no longer apply",
+        "account_availability": "gemini-3.1-flash-lite: callable, verified by the user 2026-11-06; announced retirement date (if any) must fall after T120 (2027-06-11): to verify; SDK support for JSON/thinking in google-generativeai 0.8.6: to verify in R3",
+        "service": "services/quant_agent.py additional mode (additions only), model passed as a call parameter; no second Gemini service; no journal writes",
         "generation": {"temperature": 0, "output": "json", "thinking": "off or budget 0 if the SDK supports it (to_verify)"},
         "batch_size": 25,
         "batch_fallback": "5 if Cohen kappa batch-vs-single < 0.8 on 2000 development headlines (registered trial)",
+        "volume_and_cost": {"live_requests_per_day": "12-44 (was 4-16)", "historical_headlines": "101k-371k (was 34k-135k)", "historical_requests": "4.0k-14.8k", "historical_tokens_M": "9-33", "cost_placeholder_note": "2.5 Flash prices as placeholder (3.1 Flash-Lite prices to verify)", "historical_batch_usd": "2.7-9.8 one-off", "live_usd_per_month_per_model": "about 1.2", "margin_10x": "< 100 USD one-off, < 12 USD per month"},
         "log": "every request/response persisted with prompt sha256, usage, latency, returned model_version; a change is a declared event",
         "availability_rule": "no substitution inside an epoch; unscored sessions -> signal 0"
+      },
+      "gemini_38": {
+        "model": "gemini-3.8-flash",
+        "role": "LIVE-only secondary scorer for the capability-threshold hypothesis (H4, SR3d = nu_g38 - nu_gemini, paired); never used in stage 2",
+        "cutoff": "2026-03, partial per model card (V16)",
+        "why_not_stage2": "cutoff falls inside the holdout (2026-01 -> 2026-10): historical scores would be contaminated; no development trial may cite it (invariant I16)",
+        "same_as_primary": "prompt, schema, service mode, persistence (distinct scorer_id), batch size fixed on gemini-3.1-flash-lite; E6 not repeated",
+        "book": "G38 shadow at h = 5; not in P1, not in the stage-3 routing rule",
+        "availability": "key access and prices to verify (V16, J2'); if unavailable at the dress rehearsal, G38 and SR3d do not exist: no substitution"
       },
       "qwen": {
         "model": "elfo-qwen2.5-14b",
@@ -166,6 +180,7 @@
     "variants": {"long_only": "E1", "borrow_10pct": "E2"}
   },
   "costs": {
+    "round_trip_bps_h1": "6-32 (was 8-32; spread floor 2 bps for large caps)",
     "half_spread": "Abdi-Ranaldo (2017) on 21 daily pairs ending at d-1, max(0, .), floor 2 bps (proposed); Corwin-Schultz (2012) cross-check; charged on every fill although fills are at auctions (conservative, declared)",
     "commission": "0.0035 USD/share (assumption, to_verify)",
     "borrow": {"base_annual": 0.03, "sensitivity_annual": 0.10, "accrual": "calendar days / 360"},
@@ -175,6 +190,7 @@
       "OPEN_cohort": "no new short if restricted from a trigger on d-1",
       "CLOSE_cohort": "no new short if L_d <= 0.9 C_{d-1} or restricted from d-1 (uses the full-day low: conservative direction)"
     },
+    "capacity_note_2026_11_06_b": "DV floor (5,000,000 USD) and K_h unchanged: binding name is the least liquid admitted (small/mid); cap not binding for large caps; primary book stays 1,000,000 USD; per-bucket K is a possible variant, not adopted",
     "participation_cap": "position notional <= 1% of 20-session median dollar volume, applied to the aggregate gross notional per ticker across live cohorts; excess to cash (newest cohort reduced)",
     "book_size_usd": {"h1": 200000, "h2": 400000, "h5": 1000000, "primary": 1000000, "rule": "K_h = 2 m_h x 0.01 x dollar-volume floor (5,000,000 USD); h = 5 book = what the cap allows; status decided 2026-11-06"},
     "market_impact": "ignored below 1% ADV (declared assumption)"
@@ -199,12 +215,15 @@
     "id": "SR",
     "q": 0.10,
     "p": "two-sided",
+    "family_composition": "members present in the window: ten in the holdout, eleven in the live epoch (SR3d)",
     "members": {
-      "SR1": {"horizon": "h = 5", "definition": "nu^600_d - nu^400_d (separate books on S&P 600 and S&P 400 members)", "hypothesis": "H2 size", "label": "confirmatory"},
+      "SR1a": {"horizon": "h = 5", "definition": "nu^small_d - nu^mid_d (separate books on S&P 600 and S&P 400 members, capital 1 each)", "hypothesis": "H2 size", "label": "confirmatory"},
+      "SR1b": {"horizon": "h = 5", "definition": "nu^mid_d - nu^large_d (separate books on S&P 400 members and large = S&P 500 or Nasdaq-100)", "hypothesis": "H2 size", "label": "confirmatory"},
       "SR2": {"definition": "[-(r_S - r_U)] - [r_L - r_U] per session, net leg contributions in excess of the EW universe return", "hypothesis": "H3 negative news", "label": "confirmatory"},
       "SR3a": {"definition": "nu_gemini - nu_qwen", "hypothesis": "H4 capability", "label": "confirmatory"},
       "SR3b": {"definition": "nu_qwen - nu_lm", "hypothesis": "H4 capability", "label": "confirmatory"},
       "SR3c": {"definition": "nu_lm - nu_random", "hypothesis": "H4 capability", "label": "confirmatory"},
+      "SR3d": {"definition": "nu_g38 - nu_gemini (gemini-3.8-flash minus gemini-3.1-flash-lite, paired on the same auctions)", "hypothesis": "H4 capability", "label": "confirmatory", "window": "live only"},
       "SR4": {"definition": "nu_gemini at h = 1 (book 200,000 USD)", "hypothesis": "H5 drift profile", "label": "confirmatory"},
       "SR5": {"definition": "nu_gemini at h = 2 (book 400,000 USD)", "hypothesis": "H5 drift profile", "label": "confirmatory"},
       "SR6": {"definition": "daily Spearman IC of S_{i,a} vs holding return, h = 5, cross-section >= 10", "hypothesis": "H6", "label": "confirmatory"},
@@ -223,7 +242,8 @@
     "E9": "EXPOSURE, SELECTION, per-asset table",
     "E10": "Gemini model_version events",
     "E11": "initial-reaction hit rate (paper metric, not tradable)",
-    "E12": "P1 on the non-overlapping series (sums of 5 consecutive sessions, T_b = floor(T/5)); mean per session = sum/5"
+    "E12": "P1 on the non-overlapping series (sums of 5 consecutive sessions, T_b = floor(T/5)); mean per session = sum/5",
+    "E13": "extreme size contrast nu^small - nu^large and effect/cost ratio per bucket"
   },
   "analysis_rules": [
     "exactly one primary endpoint; no pass/fail anywhere; estimate, SE, CI, T and MDE always printed",
@@ -235,22 +255,24 @@
   "power": {
     "formula": "MDE = 2.8016 sigma / sqrt(T) (uncorrelated case); the calendar-time series at h = 5 has overlapping holding windows, so mean_test uses the actual HAC SE; stress row = SE x 1.3 (assumption)",
     "horizon": "h = 5 (primary)",
-    "sigma_bps_per_session": {"base": 60, "low": 45, "high": 100, "status": "assumption (idiosyncratic scaling 100/sqrt(5) = 45 as floor, no diversification = 100); re-estimated on development data (variance only) and frozen before the holdout opens"},
+    "sigma_bps_per_session": {"base": 48, "low": 27, "high": 100, "status": "assumption: sigma^2 = idio^2 + common^2; with 60-160 ticker-auctions per session (was 20-60, factor ~2.75) idio falls from 45 to 27 (large-cap lower vol ignored: prudent), common stays 40 => 48; high = no diversification gain; was 60 / 45 / 100; re-estimated on development data (variance only) and frozen before the holdout opens"},
     "mde_bps": {
-      "T20": [28.2, 37.6, 62.6],
-      "T60": [16.3, 21.7, 36.2],
-      "T120": [11.5, 15.3, 25.6],
-      "dev_T128": [11.1, 14.9, 24.8],
-      "holdout_T209": [8.7, 11.6, 19.4],
-      "holdout_T209_se_x1.3": [11.3, 15.1, 25.2],
-      "order": "sigma = 45, 60, 100"
+      "T20": [16.9, 30.1, 62.6],
+      "T60": [9.8, 17.4, 36.2],
+      "T120": [6.9, 12.3, 25.6],
+      "dev_T128": [6.7, 11.9, 24.8],
+      "holdout_T209": [5.2, 9.3, 19.4],
+      "holdout_T209_se_x1.3": [6.8, 12.1, 25.2],
+      "order": "sigma = 27, 48, 100"
     },
-    "nonoverlapping_sensitivity_E12": {"holdout_blocks": 41, "mde_bps_per_session": [8.8, 11.7, 19.6]},
-    "secondary_h1": {"sigma_bps_per_session": [70, 100, 150], "mde_bps_holdout_T209": [13.6, 19.4, 29.1]},
-    "ic_mde_holdout": 0.048,
-    "context": "paper-implied gross effect ~17 bps per unit gross capital at h = 1 (~7 bps in 2024); napkin at h = 5 (assumption, decay 34 -> 19 bps not re-read): gross 5-11 bps per session (2-5 at the 2024 level), costs 1.6-6.4 bps per session, net -1 to +9 (-4 to +3 at the 2024 level), below the holdout MDE"
+    "nonoverlapping_sensitivity_E12": {"holdout_blocks": 41, "mde_bps_per_session": [5.3, 9.4, 19.6]},
+    "secondary_h1": {"sigma_bps_per_session": [55, 68, 100], "mde_bps_holdout_T209": [10.7, 13.2, 19.4], "mde_bps_live_sigma68": {"T20": 42.6, "T60": 24.6, "T120": 17.4}, "note": "was sigma 70/100/150"},
+    "size_contrasts_SR1a_SR1b": {"sigma_diff_bps": {"SR1a_small_minus_mid": 90, "SR1b_mid_minus_large": 72}, "mde_bps_holdout_T209": {"SR1a": 17, "SR1b": 14}, "status": "assumption (common component cancels, idiosyncratic independent; ~20 ticker-auctions per small and mid bucket, ~70 large)"},
+    "ic_mde_holdout": 0.037,
+    "ic_sd_assumption": "0.19 (null Spearman ~ 1/sqrt(n-1), n ~ 30 per auction; was 0.25); ties and cross-correlation not included",
+    "context": "paper-implied gross effect ~17 bps per unit gross capital at h = 1 (~7 bps in 2024); napkin at h = 5 (assumption, decay 34 -> 19 bps not re-read): gross 5-11 bps per session (2-5 at the 2024 level; probably a ceiling since about two thirds of ticker-auctions are large caps where H2 predicts a smaller effect), costs 1.2-6.4 bps per session, net -1 to +10 (-4 to +4 at the 2024 level); central net (~+4) below the holdout MDE of 9.3 bps, only the optimistic end reaches it"
   },
-  "invariants": ["I1-I15 in design doc section F"],
+  "invariants": ["I1-I16 in design doc section F (I16: gemini-3.8-flash never scores before the live start 2026-12-18)"],
   "infrastructure": {
     "elfo_host": "no API keys, no reader process, Ollama reserved to Elfo during the v4 epoch",
     "reader_host": "small always-on Linux VPS (decided 2026-11-06)",
@@ -268,7 +290,7 @@
     "epoch_start": "2026-12-18",
     "slip_rule": "if the holdout is not opened by 2026-12-07 the live epoch slips; it never starts before the holdout is opened"
   },
-  "open_questions_ref": "design doc section J (remaining open items only: J1' J2' J3' J4' J5' J10' J12 J13)",
-  "decision_log_pre_freeze": ["2026-11-06: primary horizon h = 5 (h = 1, 2 secondary); stage-3 routing rule decided; Gemini billing on separate project; Qwen on rented GPU; Reader host = VPS; long/short primary; universe S&P 400 u 600 monthly; EDGAR user agent set by the user on the host; see design doc changelog"],
+  "open_questions_ref": "design doc section J (remaining open items only: J1' J2' J3' J4' J5' J10' J12 J13 J14)",
+  "decision_log_pre_freeze": ["2026-11-06: primary horizon h = 5 (h = 1, 2 secondary); stage-3 routing rule decided; Gemini billing on separate project; Qwen on rented GPU; Reader host = VPS; long/short primary; universe S&P 400 u 600 monthly; EDGAR user agent set by the user on the host; see design doc changelog (a)", "2026-11-06 (b): primary scorer gemini-3.1-flash-lite (cutoff 2025-01; gemini-2.5-flash unavailable to the key), safe start kept at 2025-07-01 under the cutoff-plus-5-months rule; gemini-3.8-flash live-only secondary; universe S&P 500 u Nasdaq-100 u S&P 400 u S&P 600 monthly point-in-time with size buckets; universe size, volume, capacity, costs and MDE recomputed; J14 Advisor model check opened (no code change); see design doc changelog (b)"],
   "amendment_log": []
 }

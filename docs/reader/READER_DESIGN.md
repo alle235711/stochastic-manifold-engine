@@ -1,14 +1,16 @@
-# Folletto Lettore — design dello studio (notizie → rendimenti, small/mid cap USA, orizzonte giornaliero)
+# Folletto Lettore — design dello studio (notizie → rendimenti, azioni USA large/mid/small cap, orizzonte giornaliero)
 
-Data: 2026-11-06. Base: `origin/main` @ `552c361` (PR #14 inclusa).
+Data: 2026-11-06. Base: `origin/main` @ `8844dd9` (PR #15, design del Lettore, e PR #16, archiviatore R1, incluse).
 Stato: **bozza, solo documentazione**. Nessun codice, nessuna configurazione e nessun
 protocollo esistente sono stati toccati. La bozza del protocollo è
 `backend/agent/protocol/reader_protocol_v1.draft.json` (`status: "draft"`, senza hash).
 Scopo: solo ricerca. Tutti i book sono simulati; nessun ordine reale.
 
-**Aggiornamento 2026-11-06.** Decisioni dell'utente applicate (elenco in «Changelog 2026-11-06», in fondo): orizzonte primario **h = 5 sedute** (h = 1 e h = 2 secondari), regola pre-registrata di accesso allo Stadio 3, Gemini a pagamento su progetto separato, Qwen su GPU a noleggio, host del Lettore = VPS, universo S&P 400 ∪ 600 ricostruito ogni mese. Stato invariato: bozza, senza hash.
+**Aggiornamento 2026-11-06.** Decisioni dell'utente applicate (elenco in «Changelog 2026-11-06 (a)», in fondo): orizzonte primario **h = 5 sedute** (h = 1 e h = 2 secondari), regola pre-registrata di accesso allo Stadio 3, Gemini a pagamento su progetto separato, Qwen su GPU a noleggio, host del Lettore = VPS, universo S&P 400 ∪ 600 ricostruito ogni mese. Stato invariato: bozza, senza hash.
 
-**Domanda di ricerca.** Un LLM che legge i titoli delle notizie di una small/mid cap USA
+**Aggiornamento 2026-11-06 (b).** Scorer primario **`gemini-3.1-flash-lite`** (cutoff gennaio 2025) per Stadio 2 e Stadio 3, perché `gemini-2.5-flash` non è disponibile per la chiave dell'utente (V3); **`gemini-3.8-flash`** (cutoff marzo 2026, parziale) solo come scorer secondario **live**; universo allargato a **S&P 500 ∪ Nasdaq-100 ∪ S&P 400 ∪ S&P 600** (point-in-time, ricostruito ogni mese) con il bucket di taglia large/mid/small come dimensione di H2; nuova voce aperta J14 sull'Advisor dell'app. Ricalcolati dimensione dell'universo, volume di notizie, capacità, costi, MDE e costo di scoring. Elenco in «Changelog 2026-11-06 (b)». Stato invariato: bozza, senza hash.
+
+**Domanda di ricerca.** Un LLM che legge i titoli delle notizie di un'azione USA (large, mid o small cap)
 produce, *dopo* il primo prezzo eseguibile, un rendimento netto migliore del buy-and-hold
 delle stesse azioni sullo stesso periodo? La risposta è un numero con il suo intervallo
 di confidenza. Uno zero misurato bene è un risultato valido. Non esistono soglie di successo.
@@ -49,10 +51,10 @@ Nessun limite, profondità o prezzo è stato indovinato.
 | # | Fatto | Valore | Stato | Fonte |
 |---|---|---|---|---|
 | V1 | Paper di riferimento | Lopez-Lira & Tang, arXiv 2304.07619 v6 (28-10-2025) | verificato (abstract e HTML v6) | arxiv.org |
-| V2 | Cutoff di `gemini-2.5-flash` | gennaio 2025; rilascio stabile 2025-06-17 | da estratto | pagina modello Gemini API; model card Gemini 2.5 Flash; pagina deprecazioni |
-| V3 | Stato di servizio di `gemini-2.5-flash` | nota di rilascio 2026-09-18: modelli 2.5 «not deprecated», serviti «until further notice», accesso limitato a chi li ha già usati; per progetti nuovi si consigliano modelli 3.x | da estratto | changelog e deprecazioni Gemini API |
-| V4 | Limiti free tier di `gemini-2.5-flash` | la pagina ufficiale non riporta numeri (rimanda ad AI Studio). **Riportati dall'utente da AI Studio (user-reported, to verify):** RPM 10–15, TPM 250k, RPD 250–1000, reset giornaliero, nessun limite settimanale o mensile. I forum riportavano da 20 a 250 RPD, in conflitto. Non rilevanti per il progetto del Lettore, che ha la fatturazione attiva (tier a pagamento, limiti da leggere in AI Studio) | **da verificare** (in AI Studio, sul progetto dell'utente e sul nuovo progetto) | rate-limits Gemini API; AI Studio (utente) |
-| V5 | Prezzi `gemini-2.5-flash` (USD / 1M token) | standard 0,30 input testo, 2,50 output (thinking incluso); Batch 0,15 / 1,25; Batch senza free tier | da estratto | pricing Gemini API |
+| V2 | Scorer primario `gemini-3.1-flash-lite` (id stabile, GA) | cutoff delle conoscenze **gennaio 2025** (model card, citata dall'utente); chiamabile con la chiave dell'utente, **verificato dall'utente il 2026-11-06**. La data GA non è stata verificata ed è irrilevante per la finestra sicura (§2.2) | riferito dall'utente (model card e prova di chiamata non rilette da me; URL della model card da inserire) | model card Gemini 3.1 Flash-Lite; prova dell'utente |
+| V3 | `gemini-2.5-flash` | **non disponibile per la chiave dell'utente**: HTTP 404, «no longer available to new users» (verificato dall'utente il 2026-11-06). Sostituisce l'assunzione precedente («servito until further notice»). Il modello resta il default dell'Advisor dell'app (J14) | riferito dall'utente | prova dell'utente |
+| V4 | Limiti di frequenza | i numeri RPM/TPM/RPD riportati in precedenza valevano per il free tier di `gemini-2.5-flash` e **non si applicano** a `gemini-3.1-flash-lite` né al progetto a pagamento; i limiti di quest'ultimo vanno letti in AI Studio | **da verificare** (AI Studio, progetto separato) | AI Studio (utente) |
+| V5 | Prezzi (USD / 1M token) | di `gemini-3.1-flash-lite` e di `gemini-3.8-flash`: **da verificare**. Come **segnaposto** di costo si usano ancora quelli di 2.5 Flash (da estratto): standard 0,30 input testo, 2,50 output (thinking incluso); Batch 0,15 / 1,25. Il margine di 10× in §D.1 copre una differenza di prezzo di quell'ordine | segnaposto, **da verificare** | pricing Gemini API |
 | V6 | Uso dei dati, servizi non pagati | input e output usati per migliorare i prodotti Google; revisori umani dopo la disconnessione dall'account; con un account di fatturazione attivo tutto l'uso diventa "Paid Service" | da estratto | Gemini API Additional Terms |
 | V7 | Restrizioni per utenti nello SEE/UK/CH sui servizi non pagati | — | **da verificare** (l'utente è in Italia) | Gemini API Additional Terms |
 | V8 | Cutoff di Qwen2.5 | il report tecnico (arXiv 2412.15115, v1 19-12-2024) **non dichiara** un cutoff; la data di rilascio dei pesi non è stata letta | **da verificare** (model card HF) | arxiv.org |
@@ -63,6 +65,7 @@ Nessun limite, profondità o prezzo è stato indovinato.
 | V13 | Liste storiche S&P 400/600, holdings iShares IJH/IJR/IWM con data, liste Reg SHO threshold storiche | — | **da verificare** | — |
 | V14 | Licenza del dizionario Loughran–McDonald | — | **da verificare** | — |
 | V15 | Cutoff degli auction MOO/MOC di NYSE e Nasdaq | — | **da verificare** (§A.3 usa scadenze più prudenti) | — |
+| V16 | `gemini-3.8-flash` | cutoff **marzo 2026, parziale** (model card); usato solo live, mai nello Stadio 2 (§D.1b). Disponibilità per la chiave dell'utente e prezzi: **da verificare** | da estratto (model card non letta per intero) | model card Gemini 3.8 Flash |
 
 ---
 
@@ -88,10 +91,10 @@ prevedere il drift. Il paper di riferimento (§1.3) aggiunge tre predizioni:
 
 | Id | Ipotesi | Meccanismo | Endpoint (§A) |
 |---|---|---|---|
-| **H1 (primaria)** | Il punteggio dell'LLM di frontiera (Gemini) sui titoli delle notizie prevede il rendimento dal **primo prezzo eseguibile** dopo la notizia fino all'orizzonte fisso **h = 5 sedute**. Il book long/short netto batte l'EW-BH nel termine TIMING + COSTI | sottoreazione (drift) | **P1** |
-| H2 | L'effetto è più forte nei titoli più piccoli (S&P 600 contro S&P 400) | limiti all'arbitraggio | SR1 |
+| **H1 (primaria)** | Il punteggio di Gemini (`gemini-3.1-flash-lite`) sui titoli delle notizie prevede il rendimento dal **primo prezzo eseguibile** dopo la notizia fino all'orizzonte fisso **h = 5 sedute**. Il book long/short netto batte l'EW-BH nel termine TIMING + COSTI | sottoreazione (drift) | **P1** |
+| H2 | L'effetto è più forte nei titoli più piccoli, ordinato per bucket di taglia: piccoli (S&P 600) ≥ medi (S&P 400) ≥ grandi (S&P 500 ∪ Nasdaq-100) | limiti all'arbitraggio | SR1a, SR1b |
 | H3 | L'effetto è più forte dopo notizie negative (gamba short contro gamba long) | vincoli allo short, sottoreazione asimmetrica | SR2 |
-| H4 | Soglia di capacità: Gemini > Qwen2.5-14B locale > dizionario LM ≥ controllo casuale | capacità di lettura emergente | SR3a, SR3b, SR3c |
+| H4 | Soglia di capacità: Gemini 3.8 Flash (solo live) ≥ Gemini 3.1 Flash-Lite > Qwen2.5-14B locale > dizionario LM ≥ controllo casuale. 3.1 Flash-Lite è il livello leggero della famiglia, non il più capace: l'ordine rispetto a Qwen non è garantito ed è il contenuto del test (a due code) | capacità di lettura emergente | SR3a, SR3b, SR3c, SR3d (live) |
 | H5 | Profilo del drift: l'effetto a h = 1 e h = 2 rispetto al primario h = 5 | assorbimento lento | SR4 (h = 1), SR5 (h = 2) |
 | H6 | IC di Spearman giornaliero positivo a h = 5 (e a h = 1) | stessa di H1, senza vincolo di portafoglio | SR6 (h = 5), SR7 (h = 1) |
 
@@ -132,9 +135,9 @@ standard ≈ 91 bps/giorno. Il decadimento del 2024 porta questo valore a **≈ 
 | Punto | Paper | Noi | Effetto atteso |
 |---|---|---|---|
 | Fonte delle notizie | RavenPack + scraping, relevance = 100 | Benzinga via Alpaca, filtro di pertinenza proprio (§B.1) | più rumore per impresa; filtro meno fine |
-| Modello | `gpt-4-0314` | `gemini-2.5-flash` (classe frontier del 2025, non del 2026), Qwen2.5-14B, LM, casuale | capacità diversa, non confrontabile 1:1 |
+| Modello | `gpt-4-0314` | `gemini-3.1-flash-lite` (livello leggero, cutoff gennaio 2025); solo live anche `gemini-3.8-flash`; Qwen2.5-14B, LM, casuale | capacità diversa e più bassa del modello di punta: non confrontabile 1:1; la previsione di H1 è più debole |
 | Periodo | 2021-10 → 2024-05 | sviluppo 2025-07 → 2025-12, holdout 2026-01 → 2026-10, live da 2026-12-18 | adozione degli LLM molto più alta: la previsione di H1 è più debole (decadimento) |
-| Universo | tutto CRSP (codici 10/11) | S&P 400 ∪ S&P 600, filtri di prezzo, liquidità e spread | meno titoli microcap, dove il paper trova più effetto |
+| Universo | tutto CRSP (codici 10/11) | S&P 500 ∪ Nasdaq-100 ∪ S&P 400 ∪ S&P 600 (≈ 1.500–1.550 titoli, point-in-time mensile), filtri di prezzo, liquidità e spread | niente microcap, dove il paper trova più effetto; circa due terzi dei titolo-asta sono large cap, dove l'effetto atteso è minore (H2) |
 | Notizie intraday | ingresso dopo 15 minuti | ingresso all'**asta di chiusura** dello stesso giorno (§A.3) | si perde il tratto 15' → chiusura (Tab. 3 del paper: coefficiente 0,189) |
 | Notizie 9:00–9:30 | regola non visibile nel testo letto | asta di chiusura | prudente |
 | Costi | round-trip fisso 5/10/20 bps, nessuno spread (aste) | metà spread per titolo + commissione + prestito; Rule 201 (§C) | più severi |
@@ -288,15 +291,17 @@ Note.
 
 Si stima nell'**holdout** (Stadio 2) e nell'**epoca live** (Stadio 3), mai aggregando le due finestre.
 
-**Famiglia secondaria SR** (BH, q = 0,10, p a due code, etichette pre-registrate). SR1–SR3 sono a **h = 5**, l'orizzonte primario; SR4–SR7 variano l'orizzonte:
+**Famiglia secondaria SR** (BH, q = 0,10, p a due code, etichette pre-registrate). SR1a–SR3d sono a **h = 5**, l'orizzonte primario; SR4–SR7 variano l'orizzonte. I membri della famiglia sono quelli presenti nella finestra: dieci nell'holdout, undici nell'epoca live (SR3d esiste solo lì):
 
 | Id | Stimando (serie per seduta, media con `mean_test`) | Etichetta |
 |---|---|---|
-| SR1 | $\nu^{600}_d-\nu^{400}_d$: book separati sui membri S&P 600 e S&P 400 (stessa regola, capitale 1 ciascuno) | confermativa |
+| SR1a | $\nu^{\text{small}}_d-\nu^{\text{mid}}_d$: book separati sui membri S&P 600 (small) e S&P 400 (mid) (stessa regola, capitale 1 ciascuno) | confermativa |
+| SR1b | $\nu^{\text{mid}}_d-\nu^{\text{large}}_d$: book separati sui membri S&P 400 (mid) e large (S&P 500 ∪ Nasdaq-100) | confermativa |
 | SR2 | $\big[-(\bar r_{S,d}-\bar r_{U,d})\big]-\big[\bar r_{L,d}-\bar r_{U,d}\big]$: contributo netto della gamba short meno quello della gamba long, ciascuno in eccesso sul rendimento EW dell'universo nello stesso intervallo | confermativa |
 | SR3a | $\nu_{d,\text{Gemini}}-\nu_{d,\text{Qwen}}$ | confermativa |
 | SR3b | $\nu_{d,\text{Qwen}}-\nu_{d,\text{LM}}$ | confermativa |
 | SR3c | $\nu_{d,\text{LM}}-\nu_{d,\text{rand}}$ | confermativa |
+| SR3d (solo live) | $\nu_{d,\text{G3.8}}-\nu_{d,\text{Gemini}}$: `gemini-3.8-flash` meno `gemini-3.1-flash-lite`, appaiati sulle stesse aste | confermativa, solo Stadio 3 |
 | SR4 | $\nu_{d,\text{Gemini}}$ a h = 1 (book da 200k USD, §C.3) | confermativa |
 | SR5 | $\nu_{d,\text{Gemini}}$ a h = 2 (book da 400k USD) | confermativa |
 | SR6 | $IC_{d,\text{Gemini}}$ con rendimento di detenzione a h = 5 | confermativa |
@@ -318,6 +323,7 @@ Si stima nell'**holdout** (Stadio 2) e nell'**epoca live** (Stadio 3), mai aggre
 | E10 | Eventi di versione del modello Gemini (§D.5) |
 | E11 | Hit rate della reazione iniziale (stessa misura del paper, non negoziabile) |
 | E12 | P1 sulla serie non sovrapposta (somme di blocchi di 5 sedute consecutive, $T_b=\lfloor T/5\rfloor$; media per seduta = somma/5), con lo stesso bootstrap a blocchi |
+| E13 | Contrasto estremo $\nu^{\text{small}}_d-\nu^{\text{large}}_d$ e rapporto effetto/costo per bucket |
 
 **Confronti appaiati con le baseline.** Sono le differenze per seduta SR3a–c ed E5, sullo **stesso** universo, le stesse aste e la stessa regola; cambia solo $\sigma$. Le serie appaiate eliminano il rumore comune di mercato.
 
@@ -346,15 +352,21 @@ Prima di ogni misura su dati di rendimento si congela lo **stato "stage2"** dell
 
 ### 2.2 Stadio 2 — test storico dopo il cutoff
 
-**Finestra sicura.** Inizia dopo il più tardo fra il cutoff dichiarato e il rilascio stabile di ogni scorer (un modello non può conoscere fatti successivi al proprio snapshot):
+**Finestra sicura.** Inizia **dopo il cutoff dichiarato** di ogni scorer dello Stadio 2, con un margine di almeno 5 mesi (un modello non può conoscere fatti successivi ai propri dati di addestramento). La data GA o di rilascio **non** entra nella regola (decisione 2026-11-06 (b)): la contaminazione dipende dai dati di addestramento, non dalla data di pubblicazione:
 
 | Scorer | Cutoff dichiarato | Rilascio | Inizio sicuro proposto |
 |---|---|---|---|
-| `gemini-2.5-flash` | 2025-01 (V2, da estratto) | 2025-06-17 | **2025-07-01** |
+| `gemini-3.1-flash-lite` | 2025-01 (V2, model card riferita dall'utente) | GA non verificata, irrilevante | **2025-07-01** |
+| `gemini-3.8-flash` (solo live) | 2026-03, parziale (V16) | — | non usato nello Stadio 2; l'epoca live (dal 2026-12-18) è posteriore al cutoff |
 | `elfo-qwen2.5-14b` (base `qwen2.5:14b`) | non dichiarato (V8) | da verificare | ≤ 2025-07-01 se il rilascio è anteriore (da verificare in R3) |
 | Loughran–McDonald, casuale | — | — | — |
 
-La finestra comune parte quindi il **2025-07-01**: un cutoff più tardo di Gemini (aggiornamenti silenziosi dello snapshot) è un rischio dichiarato, mitigato dal margine di 5 mesi fra cutoff dichiarato e rilascio e dal test di E8, che cerca un decadimento anomalo all'inizio del campione, come la nota del paper su GPT-4.
+La finestra comune parte quindi il **2025-07-01** (cutoff gennaio 2025 + 6 mesi: il mese di cutoff e i 5 mesi seguenti restano fuori). Giustificazione:
+1. con la regola del 2026-11-06 (b) il margine si calcola sul cutoff dichiarato, che è la grandezza rilevante;
+2. un cutoff effettivo più tardo di quello dichiarato (rischio dichiarato: la model card è riferita dall'utente e non riletta) è coperto dai 5 mesi;
+3. la finestra inferenziale, l'holdout, inizia il 2026-01-02, cioè 11 mesi dopo il cutoff: una contaminazione residua nei primi mesi di sviluppo non tocca l'endpoint;
+4. E8 cerca comunque un decadimento anomalo all'inizio del campione, come la nota del paper su GPT-4;
+5. non si posticipa l'inizio: 128 sedute di sviluppo sono già poche.
 
 **Partizione** (sedute contate con `agent.nyse`):
 
@@ -446,7 +458,7 @@ Si applicano le convenzioni di Elfo v4:
 - nessuno stop né modifica sui risultati intermedi;
 - un evento di versione del modello è registrato, non corretto.
 
-Book in carta: primario Gemini a h = 5 (1 mln USD), secondario Gemini a h = 1 (200k USD) e h = 2 (400k USD), ombre Qwen, LM, casuale, solo-long. Nessun ordine reale.
+Book in carta: primario Gemini a h = 5 (1 mln USD), secondario Gemini a h = 1 (200k USD) e h = 2 (400k USD), ombre Qwen, LM, casuale, solo-long, più l'ombra `gemini-3.8-flash` (G38, h = 5, **solo live**, §D.1b). G38 non entra in P1 né nella regola di instradamento di §2.4. Nessun ordine reale.
 
 ---
 
@@ -483,7 +495,10 @@ Le revisioni sono righe nuove. La prima versione ricevuta è quella usata per le
 
 **Volume atteso** (stima da misurare in R1–R2, non un fatto).
 - Il paper ha circa 197 impresa-giorno al giorno su circa 4.100 imprese (105.742 + 26.109 osservazioni su circa 670 sedute), cioè circa il 4,8% delle imprese per giorno.
-- Le small/mid cap hanno copertura minore. Per circa 900 titoli si pianificano **20–60 titolo-asta con notizie per seduta** e **100–400 titoli di notizia grezzi per seduta** prima dei filtri.
+- Le small/mid cap hanno copertura minore, le large cap maggiore. Ipotesi per bucket, sul pool filtrato di §B.3:
+  - **mid + small** (≈ 700–950 titoli): invariato, **20–60 titolo-asta con notizie per seduta** (2,2%–6,7% dei titoli);
+  - **large** (≈ 500–520 titoli): **40–100 titolo-asta** (8%–20%; ipotesi: copertura Benzinga più densa, dopo i filtri di pertinenza e di movimento di prezzo);
+  - **totale 60–160 titolo-asta per seduta** e, con 5–7 titoli grezzi per titolo-asta (il rapporto 100/20–400/60 della stima precedente), **300–1.100 titoli di notizia grezzi per seduta** prima dei filtri (prima: 100–400).
 - Il primo numero determina la dimensione delle gambe e la varianza (§E).
 
 ### B.2 Prezzi
@@ -492,24 +507,25 @@ Le revisioni sono righe nuove. La prima versione ricevuta è quella usata per le
   - **candidata preferita:** barre giornaliere SIP di Alpaca (stesso account delle notizie). Dipende da due verifiche: (a) che il piano free dia lo storico SIP oltre il ritardo di 15 minuti; (b) che i **titoli delistati** siano presenti;
   - **alternativa:** yfinance (`auto_adjust=False`, azioni societarie da `actions`), la sorgente di casa, senza delistati.
 - **OHLCV giornaliero con Open.** Le barre **non aggiustate** più una tabella propria di split e dividendi; gli aggiustamenti si applicano solo all'intervallo ON (§A.5). Una ri-aggiustatura retroattiva della sorgente non tocca i dati già archiviati.
-- **Distorsione da sopravvivenza.** yfinance non ha i delistati. Nel periodo 2025-07 → 2026-10 i membri S&P 400/600 usciti per fusione o delisting sono quasi tutti target di acquisizione.
+- **Distorsione da sopravvivenza.** yfinance non ha i delistati. Nel periodo 2025-07 → 2026-10 i membri dei quattro indici usciti per fusione o delisting sono quasi tutti target di acquisizione (più rari fra le large cap).
   - **Mitigazione:** universo point-in-time (§B.3) e la sorgente con delistati se R2 la conferma.
   - **Limite dichiarato:** quota $\phi$ degli impresa-asta con notizie che cadono su titoli senza prezzi, riportata per finestra; una posizione aperta su un titolo che smette di quotare si chiude all'ultimo Close disponibile, con flag.
   - **Effetto atteso piccolo:** dopo l'annuncio di un'acquisizione il prezzo si ancora al prezzo dell'offerta (drift ≈ 0), ma l'annuncio stesso è una notizia fortemente positiva che il book comprerebbe. La direzione della distorsione non è nota a priori; si dichiara $\phi$ e non si corregge.
 
 ### B.3 Universo
 
-- **Pool:** S&P MidCap 400 ∪ S&P SmallCap 600, al più 1.000 titoli, **point-in-time al primo giorno di ogni mese** (appartenenza alla chiusura del mese precedente).
-  - **Ricostruzione proposta:** liste correnti + cronologia dei cambi (pagine "selected changes", **da verificare** in completezza) controllate con le holdings iShares IJH/IJR a più date, se scaricabili con data (V13).
-  - **Alternativa:** Russell 2000 (holdings IWM), scartata il 2026-11-06 (universo deciso: S&P 400 ∪ 600).
+- **Pool:** S&P 500 ∪ Nasdaq-100 ∪ S&P MidCap 400 ∪ S&P SmallCap 600, **point-in-time al primo giorno di ogni mese** (appartenenza alla chiusura del mese precedente), ricostruito ogni mese.
+  - **Dimensione del pool** (ordine di grandezza, da misurare in R2): S&P 500 ≈ 500 titoli; Nasdaq-100 ≈ 100, in gran parte già nell'S&P 500, con ≈ 15–25 titoli in più (stima); S&P 400 = 400; S&P 600 = 600 ⇒ unione **≈ 1.500–1.550 titoli** (prima: ≤ 1.000). Le liste S&P 500/400/600 sono per costruzione disgiunte; la sovrapposizione del Nasdaq-100 con S&P 400/600 è rara e si risolve con la priorità del bucket.
+  - **Ricostruzione proposta:** liste correnti + cronologia dei cambi (pagine "selected changes", **da verificare** in completezza) controllate con le holdings iShares IVV, IJH, IJR e QQQ a più date, se scaricabili con data (V13).
   - Lo snapshot mensile si salva con hash.
+- **Bucket di taglia** (dimensione di H2), assegnato nello snapshot mensile con questa priorità: **large** = S&P 500 o Nasdaq-100; **mid** = S&P 400; **small** = S&P 600. È l'appartenenza all'indice, non una soglia di capitalizzazione: un'etichetta ordinale (H2: small ≥ mid ≥ large).
 - **Filtri,** calcolati sulle sedute ≤ $d-1$, mai sul futuro:
   - Close precedente ≥ 5 USD;
   - dollar volume mediano a 20 sedute ≥ **5 mln USD** (proposto; fissa la capacità, §C.3);
   - metà spread Abdi–Ranaldo mediana a 20 sedute ≤ **25 bps** (proposto; cap di spread);
   - ≥ 60 sedute di storia.
-- **Dimensione:** ≤ 1.000; dopo i filtri, **da misurare** in R2 (ordine atteso 700–950: stima, non un fatto).
-- **Ruolo dell'appartenenza all'indice:** distingue i sottoinsiemi di SR1 (S&P 600 = "più piccoli").
+- **Dimensione dopo i filtri:** da misurare in R2. Ordine atteso: large ≈ 500–520 (passano quasi tutti), mid + small ≈ 700–950 (stima invariata) ⇒ **≈ 1.200–1.470 titoli** (prima: 700–950; stime, non fatti).
+- **Ruolo dell'appartenenza all'indice:** definisce i book per bucket di SR1a e SR1b.
 
 ### B.4 Quarantena e latenza
 
@@ -566,7 +582,7 @@ $$
 
 **Limite del garantito a h = 5.** La condizione sopra vale per ogni posizione di *coorte*. A h = 5 lo stesso titolo può avere notizie in sedute consecutive e comparire in fino a 10 coorti vive: il nozionale aggregato per titolo può arrivare a 10 × 50.000 = 500.000 USD, cioè fino al 10% di un DV di 5 mln. Il cap si applica quindi **sul nozionale aggregato per titolo** (|lungo| + |corto| sulle coorti vive): la posizione della coorte più recente è ridotta e l'eccesso resta in cassa. Si riporta la quota di posizioni ridotte (invariante da aggiungere in R4: nessun titolo supera l'1% del DV a 20 sedute in nessun intervallo).
 
-I rendimenti in frazione di $K$ sono indipendenti da $K$ sotto il modello di costo proporzionale. La commissione per azione è quasi proporzionale. L'impatto di mercato sotto l'1% dell'ADV è **ignorato**: è un'ipotesi dichiarata.
+**Effetto dell'universo allargato (2026-11-06 (b)).** Il pavimento del dollar volume (5 mln USD) e quindi $K_h$ **non cambiano**: il vincolo binding è il titolo meno liquido ammesso, che resta del bucket small/mid. Per le large cap l'1% del DV è molto più grande (ipotesi: DV a 20 sedute tipicamente ≥ 100 mln USD, cioè ≥ 1 mln USD per posizione) e il cap non è mai binding a 50.000 USD per posizione-coorte. La capacità aggregata che la strategia potrebbe assorbire sale (le large cap assorbono molto di più), ma il book primario resta a 1 mln USD: non cambia la definizione di P1 e il risultato non è dominato dal bucket large. Book per bucket con $K$ proporzionali al loro DV sono una variante possibile, non adottata. Con 60–160 titolo-asta per seduta (contro 20–60) il nozionale medio per posizione scende a circa un terzo, quindi il cap ridurrà meno posizioni.
 
 I rendimenti in frazione di $K$ sono indipendenti da $K$ sotto il modello di costo proporzionale. La commissione per azione è quasi proporzionale. L'impatto di mercato sotto l'1% dell'ADV è **ignorato**: è un'ipotesi dichiarata.
 
@@ -580,18 +596,19 @@ Fino alla verifica di V12 si usa la regola letta: attivazione a $L\le 0{,}9\,C_{
 
 ### C.5 Costo atteso contro effetto atteso (napkin)
 
-- **Orizzonte h = 1.** Round trip per posizione ≈ $2h_i$ + 2 commissioni. Con $h_i$ fra 3 e 15 bps (da misurare) sono **8–32 bps**, pagati ogni seduta (turnover ≈ 2 per unità di capitale lorda al giorno), contro un effetto lordo implicito nel paper di **7–17 bps**. Il paper perde tutto a 20 bps round trip. Netto plausibile a h = 1: da −25 a +9 bps, cioè **vicino a zero o negativo**.
-- **Orizzonte h = 5 (primario dal 2026-11-06).** Lo stesso round trip è ripartito su 5 sedute: **1,6–6,4 bps per seduta** per unità di capitale lorda (turnover ≈ 0,4). La scelta di h = 5 deriva da questa analisi dei costi ed è stata fatta **prima di vedere alcun dato di rendimento**.
-- **Napkin del lordo a h = 5** (ipotesi, non misura). Si assume 17 bps al giorno lordi nella prima seduta (§1.3) e, dal decadimento dopo 2 giorni citato in §E (34 → 19 bps; **non riletto in questa sessione**), 17 · 19/34 ≈ 9,5 bps nella seconda; terza–quinta seduta fra 0 e 9,5. Il lordo medio per seduta nella finestra di detenzione è allora **5–11 bps** sull'intero campione e **2–5 bps** al livello decaduto del 2024 (fattore 7/17). Netto: **da −1 a +9 bps** (intero campione), **da −4 a +3 bps** (livello 2024).
-- **Confronto con la potenza (§E).** Questi netti stanno sotto l'MDE dell'holdout (≈ 9–19 bps): la lettura onesta resta «edge = 0 ± X». h = 1 e h = 2 restano come secondari (SR4, SR5) per misurare il profilo del drift.
+- **Orizzonte h = 1.** Round trip per posizione ≈ $2h_i$ + 2 commissioni. Con $h_i$ fra 2 (pavimento, large cap) e 15 bps (da misurare) sono **6–32 bps**, pagati ogni seduta (turnover ≈ 2 per unità di capitale lorda al giorno), contro un effetto lordo implicito nel paper di **7–17 bps**. Il paper perde tutto a 20 bps round trip. Netto plausibile a h = 1: da −25 a +11 bps, cioè **vicino a zero o negativo**.
+- **Orizzonte h = 5 (primario dal 2026-11-06).** Lo stesso round trip è ripartito su 5 sedute: **1,2–6,4 bps per seduta** per unità di capitale lorda (turnover ≈ 0,4). La scelta di h = 5 deriva da questa analisi dei costi ed è stata fatta **prima di vedere alcun dato di rendimento**.
+- **Napkin del lordo a h = 5** (ipotesi, non misura). Si assume 17 bps al giorno lordi nella prima seduta (§1.3) e, dal decadimento dopo 2 giorni citato in §E (34 → 19 bps; **non riletto in questa sessione**), 17 · 19/34 ≈ 9,5 bps nella seconda; terza–quinta seduta fra 0 e 9,5. Il lordo medio per seduta nella finestra di detenzione è allora **5–11 bps** sull'intero campione e **2–5 bps** al livello decaduto del 2024 (fattore 7/17). Netto: **da −1 a +10 bps** (intero campione), **da −4 a +4 bps** (livello 2024). Questo lordo è probabilmente un **tetto**: è tarato su CRSP intero, mentre circa due terzi dei titolo-asta sono large cap, dove H2 prevede un effetto minore.
+- **Confronto con la potenza (§E).** Il netto centrale del napkin (≈ +4 bps, intervallo −1…+10) sta sotto l'MDE di base dell'holdout (9,3 bps; 5–19 secondo σ) e solo l'estremo ottimistico lo raggiunge: la lettura onesta resta «edge = 0 ± X». h = 1 e h = 2 restano come secondari (SR4, SR5) per misurare il profilo del drift.
 
 ---
 
 ## D. Scorer
 
-### D.1 Gemini (classe frontier), tramite il servizio unico esistente
+### D.1 Gemini (`gemini-3.1-flash-lite`), tramite il servizio unico esistente
 
-- **Dove.** Un **modo aggiuntivo** di `services/quant_agent.QuantAgentService`, sul modello di `elfo_explain_stream`, solo aggiunte. Si chiamerà per esempio `score_headlines(items, *, prompt_version)`, con la costante `NEWS_SCORER_SYSTEM_INSTRUCTION`. Nessun secondo servizio Gemini.
+- **Modello.** Scorer primario `gemini-3.1-flash-lite` (id stabile, GA), **lo stesso** per Stadio 2 (storico) e Stadio 3 (live). Cutoff delle conoscenze **gennaio 2025** secondo la model card (citata dall'utente; V2): 5 mesi prima dell'inizio dello sviluppo e 11 prima dell'holdout (§2.2). Chiamabile con la chiave dell'utente, verificato dall'utente il 2026-11-06. `gemini-2.5-flash`, previsto in origine, **non è disponibile** per la chiave (V3) e il Lettore non lo usa.
+- **Dove.** Un **modo aggiuntivo** di `services/quant_agent.QuantAgentService`, sul modello di `elfo_explain_stream`, solo aggiunte. Si chiamerà per esempio `score_headlines(items, *, model, prompt_version)`, con la costante `NEWS_SCORER_SYSTEM_INSTRUCTION`. Il modello è un parametro della chiamata (oggi il servizio lo fissa per istanza: è un'aggiunta, da verificare in R3). Nessun secondo servizio Gemini.
 - **Isolamento.**
   - Nessuna scrittura su `journal/entries.json`;
   - nessun contesto dell'Oraculum;
@@ -600,24 +617,32 @@ Fino alla verifica di V12 si usa la regola letta: attivazione a $L\le 0{,}9\,C_{
   - `temperature = 0`;
   - output JSON;
   - `max_output_tokens` limitato;
-  - thinking disattivato o a budget 0 se l'SDK `google-generativeai 0.8.6` lo consente. È **da verificare** in R3; il SDK `google-genai 2.2.0` è già nei requirements. Il thinking si fattura come output (V5).
+  - thinking disattivato o a budget 0, se il modello lo consente. Sono **da verificare** in R3 la configurazione di thinking di 3.1 Flash-Lite e se `google-generativeai 0.8.6` accetta l'id e i parametri del modello 3.x; l'alternativa `google-genai 2.2.0` (già nei requirements) resterebbe dentro `services/quant_agent.py` (I12). Il thinking si fattura come output (V5).
 - **Prompt** (`reader/prompts/reader_score_v1.md`, con hash). È il testo del paper adattato:
   - *«Is this headline good or bad for the stock price of {company} ({ticker}) in the short term?»*;
   - risposta YES / NO / UNKNOWN in JSON per `id`;
   - nessuna spiegazione richiesta: riduce i token, ed è una differenza dichiarata dal paper, che chiedeva una frase.
 - **Lotti di 25 titoli per richiesta**, con ordine casuale a seed fisso.
-  - **E6:** su 2.000 titoli di sviluppo estratti a seed, il punteggio singolo contro quello a lotto: concordanza e κ di Cohen. Se κ < 0,8 i lotti scendono a 5 (trial registrato).
-- **Throughput.** Ipotesi di 60 token di input e 12 di output per titolo, più circa 400 token di istruzioni per richiesta.
-  - **Live:** 100–400 titoli al giorno → **4–16 richieste al giorno** in due finestre (prima delle 09:00 e delle 15:30). Entra in qualunque tier, compresi i limiti free riportati dall'utente (RPM 10–15, RPD 250–1000).
-  - **Storico:** sviluppo + holdout = 337 sedute → con 100–400 titoli per seduta servono 34k–135k titoli, cioè 1,3k–5,4k richieste (≈ 2.000 token ciascuna, ≈ 12 M token in tutto). Ai limiti free riportati (RPM 10, TPM 250k, RPD 250) servirebbero da 5 a 22 giorni e almeno ~50 minuti di sola banda TPM; sul tier a pagamento, o con il Batch, il vincolo sparisce.
-- **Alternativa a pagamento** (prezzi V5, da estratto). Calcolo per 135k titoli: input ≈ 135k × 60 + 5,4k × 400 ≈ 10,3 M token; output ≈ 1,6 M token.
-  - **Batch:** ≈ 10,3 × 0,15 + 1,6 × 1,25 ≈ **3,6 USD** una tantum.
-  - **Live a prezzo standard:** ≤ 400 titoli × 21 sedute ≈ 8,4k titoli al mese → ≈ 0,7 M input + 0,1 M output ≈ **0,5 USD al mese**.
-  - Anche con un margine di 10× restano sotto i 40 USD una tantum e i 5 USD al mese.
-- **Decisione 2026-11-06: fatturazione abilitata su un progetto Google SEPARATO con tetto di spesa; la chiave sta solo sull'host del Lettore** (variabile d'ambiente `GEMINI_API_KEY` di quell'host; il resto dell'app, sull'host di Elfo, non ha questa chiave). Con la fatturazione il progetto passa al tier a pagamento: i limiti free riportati dall'utente da AI Studio (**RPM 10–15, TPM 250k, RPD 250–1000, reset giornaliero, nessun limite settimanale o mensile — user-reported, to verify**) non valgono per questo progetto; i suoi limiti vanno letti in AI Studio. **Da verificare:** (a) se il «tetto di spesa» è un blocco rigido o solo un avviso (i budget di Google Cloud di norma avvisano e non bloccano); (b) **disponibilità di `gemini-2.5-flash` per questo account** (V3: servito «until further notice» e solo a chi l'ha già usato): ancora da confermare.
-  - Con la fatturazione l'uso diventa "Paid Service" per i termini sui dati (V6). Sul free tier gli input possono essere letti da revisori umani: i titoli sono pubblici, ma la licenza Benzinga sull'invio a terzi è **da verificare** (J3′).
-- **Disponibilità.** I modelli 2.5 sono serviti "until further notice" e solo a chi li ha già usati (V3). Se `gemini-2.5-flash` venisse ritirato durante l'epoca, l'evento è registrato e i giorni senza punteggio valgono $\sigma=0$ (nessuna posizione). **Nessuna sostituzione con un altro modello dentro l'epoca**: sarebbe un'epoca nuova.
-- **Perché non un Gemini 3.x più recente.** Un cutoff più tardo (per esempio marzo 2026 dichiarato per 3.8 Flash, da estratto) accorcerebbe la finestra sicura a pochi mesi e lascerebbe un holdout troppo corto.
+  - **E6:** su 2.000 titoli di sviluppo estratti a seed, il punteggio singolo contro quello a lotto: concordanza e κ di Cohen. Se κ < 0,8 i lotti scendono a 5 (trial registrato; con lotti da 5 le richieste storiche salgono a 20k–74k, da riverificare contro i limiti).
+- **Throughput** (ricalcolato per l'universo allargato). Ipotesi di 60 token di input e 12 di output per titolo, più circa 400 token di istruzioni per richiesta.
+  - **Live:** 300–1.100 titoli grezzi al giorno (prima 100–400) → **12–44 richieste al giorno** (prima 4–16) in due finestre (prima delle 09:00 e delle 15:30).
+  - **Storico:** sviluppo + holdout = 337 sedute → **101k–371k titoli** (prima 34k–135k), cioè **4,0k–14,8k richieste** (≈ 9–33 M token: input 7,7–28,2 M, output 1,2–4,5 M).
+  - **Limiti di frequenza:** quelli di `gemini-3.1-flash-lite` sul progetto a pagamento non sono noti (V4) e vanno letti in AI Studio prima di R3. Il Batch è l'opzione per lo storico se i limiti sincroni fossero stretti (disponibilità per questo modello: da verificare).
+- **Costo** (segnaposto V5, prezzi di 2.5 Flash; quelli di 3.1 Flash-Lite sono da verificare).
+  - **Storico, Batch:** da 7,7 M × 0,15 + 1,2 M × 1,25 ≈ **2,7 USD** a 28,2 M × 0,15 + 4,5 M × 1,25 ≈ **9,8 USD** una tantum.
+  - **Live, prezzo standard:** ≤ 1.100 titoli × 21 sedute ≈ 23k titoli al mese → ≈ 1,8 M token di input e 0,28 M di output ≈ **1,2 USD al mese** per modello.
+  - Con un margine di 10× restano sotto i 100 USD una tantum e i 12 USD al mese (prima 40 e 5).
+- **Decisione 2026-11-06: fatturazione abilitata su un progetto Google SEPARATO con tetto di spesa; la chiave sta solo sull'host del Lettore** (variabile d'ambiente `GEMINI_API_KEY` di quell'host; il resto dell'app, sull'host di Elfo, non ha questa chiave). Con la fatturazione il progetto passa al tier a pagamento e l'uso diventa "Paid Service" per i termini sui dati (V6); i suoi limiti vanno letti in AI Studio (V4). **Da verificare:** se il «tetto di spesa» è un blocco rigido o solo un avviso (i budget di Google Cloud di norma avvisano e non bloccano). Sul free tier gli input possono essere letti da revisori umani: i titoli sono pubblici, ma la licenza Benzinga sull'invio a terzi è **da verificare** (J3′).
+- **Disponibilità.** Se `gemini-3.1-flash-lite` venisse ritirato durante l'epoca, l'evento è registrato e i giorni senza punteggio valgono $\sigma=0$ (nessuna posizione). **Nessuna sostituzione con un altro modello dentro l'epoca**: sarebbe un'epoca nuova. La data di ritiro annunciata, se esiste, deve cadere dopo T = 120 (2027-06-11): da verificare (J2′).
+- **Perché non un modello con cutoff più tardo nello Stadio 2.** `gemini-3.8-flash` (cutoff marzo 2026, parziale, V16) renderebbe contaminati i primi mesi dell'holdout (2026-01 → 2026-03 cadrebbe prima del cutoff) o lo accorcerebbe; per questo è usato solo live (§D.1b).
+
+### D.1b `gemini-3.8-flash` (secondario, solo live)
+
+- **Scopo.** Ipotesi di soglia di capacità (H4): il modello più capace della famiglia, confrontato in coppia con 3.1 Flash-Lite sulle stesse aste (SR3d, solo Stadio 3).
+- **Solo live, mai nello Stadio 2.** Il cutoff di marzo 2026 (parziale, V16) cade dentro l'holdout (2026-01 → 2026-10): un punteggio storico sarebbe contaminato. Non si punteggia nessuno storico con questo modello e non esistono trial di sviluppo per esso (guardia: invariante I16). Nell'epoca live (dal 2026-12-18) il cutoff è anteriore di 9 mesi.
+- **Stesso prompt, schema, modo del servizio e persistenza** (I13, `scorer_id` distinto), nessun adattamento del prompt. La dimensione dei lotti è quella fissata sul 3.1 Flash-Lite: E6 non viene ripetuto per 3.8 (dichiarato).
+- **Ombra.** Book G38 con h = 5 e le stesse regole; non entra in P1 né nella regola di accesso allo Stadio 3 (§2.4). Il controllo casuale resta tarato sulla distribuzione di sviluppo di 3.1 Flash-Lite.
+- **Disponibilità e prezzi** per la chiave dell'utente: **da verificare** (V16, J2′). Se il modello non è disponibile alla prova generale, G38 e SR3d non esistono: nessuna sostituzione. Il costo live raddoppia circa (≈ 1,2 USD al mese al segnaposto V5; prezzo di 3.8 non noto).
 
 ### D.2 `elfo-qwen2.5-14b` locale ("sotto soglia")
 
@@ -626,8 +651,8 @@ Fino alla verifica di V12 si usa la regola letta: attivazione a $L\le 0{,}9\,C_{
 - Fingerprint `digest|ollama-versione` registrato e pinnato nel protocollo.
 - Il modello derivato non va ricreato né aggiornato: lo usa Elfo.
 - **Throughput.** Misura citata in `SNIPER_V2_DESIGN.md`: 11–14 tok/s di generazione su RTX 5060 8 GB.
-  - Con 12 token di output per titolo e l'elaborazione del prompt a lotti: circa 1–1,5 s per titolo → **34k–135k titoli in 10–55 ore di GPU**;
-  - live: 100–400 titoli in 2–10 minuti.
+  - Con 12 token di output per titolo e l'elaborazione del prompt a lotti: circa 1–1,5 s per titolo → **101k–371k titoli in 28–155 ore di GPU** (prima 10–55);
+  - live: 300–1.100 titoli in 5–28 minuti. Il caso alto è al limite della finestra di 30 minuti prima delle 09:00: la GPU a noleggio deve essere più veloce della RTX 5060 (da misurare, J4′), altrimenti Qwen salta la coorte ($\sigma=0$, contata).
 - **Dove gira (decisione 2026-11-06).** Su una **GPU a noleggio** (pod), sia per lo storico sia per il live; **mai sul laptop di Elfo** durante l'epoca v4 (2026-11-16 → 2026-12-17; job alle 10:33–15:33 e alle 17:30/19:00 NY, `OLLAMA_NUM_PARALLEL=1`). Il throughput di 11–14 tok/s sopra è quello della RTX 5060 locale; quello della GPU a noleggio è **da misurare** (fornitore e tipo di GPU: J4′).
 
 ### D.3 Loughran–McDonald
@@ -660,8 +685,9 @@ Mantiene le dimensioni delle gambe e non usa informazione.
 
 | Scorer | Richieste/giorno | Tempo | Costo |
 |---|---|---|---|
-| Gemini | 4–16 (lotti da 25) | < 2 min | 0 (free, se disponibile) o < 0,05 USD |
-| Qwen 14B | 4–16 | 2–10 min di GPU | elettricità o ore del pod |
+| Gemini 3.1 Flash-Lite | 12–44 (lotti da 25) | < 2 min | ≈ 0,06 USD al giorno (segnaposto V5) |
+| Gemini 3.8 Flash (ombra) | 12–44 | < 2 min | prezzo da verificare (V16) |
+| Qwen 14B | 12–44 | 5–28 min di GPU | elettricità o ore del pod |
 | LM, casuale | — | < 1 s | 0 |
 
 ---
@@ -670,22 +696,26 @@ Mantiene le dimensioni delle gambe e non usa informazione.
 
 **Metodo.** È lo stesso di `measure_v4`: $\text{MDE}=(z_{0,975}+z_{0,80})\,\mathrm{SE}_{\text{HAC}}=2{,}8016\,\hat\sigma/\sqrt T$ nel caso di serie incorrelata, con $\hat\sigma$ deviazione standard per seduta di $\nu_d$. **A h = 5 la serie è in tempo di calendario con finestre di detenzione sovrapposte** (§A.2): `mean_test` usa il lag $\max(\lfloor 4(T/100)^{2/9}\rfloor,4)$ e l'SE HAC può superare quello incorrelato. La tabella usa la formula incorrelata e una riga di stress con SE × 1,3 (ipotesi).
 
-**Ipotesi su σ a h = 5.** Il caso h = 1 di partenza era σ = 100 bps (il paper implica ≈ 91 bps per unità di capitale lordo con 20+ titoli per gamba). A h = 5 il capitale è ripartito su ~5 volte più posizioni contemporanee (fino a 10 coorti vive): la componente idiosincratica scala come $1/\sqrt h$ (100/√5 ≈ 45 bps), mentre la componente comune (gambe vuote ⇒ esposizione netta, mercato, rendimenti ON delle posizioni tenute) non si diversifica. Si usano **σ = 60 bps** come caso base, **45** (solo scala idiosincratica) e **100** (nessun guadagno di diversificazione) come estremi. **Sono ipotesi**: σ verrà ristimata sullo sviluppo; la ristima è permessa perché usa la varianza e non la media, e l'MDE viene congelato prima dell'apertura del lucchetto.
+**Ipotesi su σ a h = 5.** Il caso h = 1 di partenza era σ = 100 bps (il paper implica ≈ 91 bps per unità di capitale lordo con 20+ titoli per gamba). Si modella $\sigma^2=\sigma_{\text{idio}}^2+\sigma_{\text{com}}^2$. A h = 5 il capitale è ripartito su ~5 volte più posizioni contemporanee (fino a 10 coorti vive): la componente idiosincratica scala come $1/\sqrt h$; la componente comune (gambe vuote ⇒ esposizione netta, mercato, rendimenti ON delle posizioni tenute) non si diversifica. Con 20–60 titolo-asta per seduta (versione precedente) si assumevano $\sigma_{\text{idio}}=45$ (=100/√5) e $\sigma_{\text{com}}\approx40$, cioè σ ≈ 60.
 
-| Finestra | T | MDE (σ = 45) | MDE (σ = 60) | MDE (σ = 100) |
+**Con l'universo allargato** i titolo-asta per seduta sono 60–160 (punto medio ≈ 110 contro ≈ 40, fattore ≈ 2,75): $\sigma_{\text{idio}}$ scende di $\sqrt{2{,}75}\approx1{,}66$ a ≈ 27 bps (si ignora la minore volatilità delle large cap: direzione prudente), $\sigma_{\text{com}}$ resta 40, quindi $\sigma\approx\sqrt{27^2+40^2}\approx48$. Casi: **σ = 48** base, **27** (solo scala idiosincratica) e **100** (nessun guadagno di diversificazione: estremo prudente, invariato; prima 45 / 60 / 100). **Sono ipotesi**: σ verrà ristimata sullo sviluppo; la ristima è permessa perché usa la varianza e non la media, e l'MDE viene congelato prima dell'apertura del lucchetto.
+
+| Finestra | T | MDE (σ = 27) | MDE (σ = 48) | MDE (σ = 100) |
 |---|---|---|---|---|
-| Live | 20 | 28,2 | 37,6 | 62,6 |
-| Live | 60 | 16,3 | 21,7 | 36,2 |
-| Live | 120 | 11,5 | 15,3 | 25,6 |
-| Sviluppo (riferimento) | 128 | 11,1 | 14,9 | 24,8 |
-| **Holdout** | **209** | **8,7** | **11,6** | **19,4** |
-| Holdout, stress SE × 1,3 | 209 | 11,3 | 15,1 | 25,2 |
+| Live | 20 | 16,9 | 30,1 | 62,6 |
+| Live | 60 | 9,8 | 17,4 | 36,2 |
+| Live | 120 | 6,9 | 12,3 | 25,6 |
+| Sviluppo (riferimento) | 128 | 6,7 | 11,9 | 24,8 |
+| **Holdout** | **209** | **5,2** | **9,3** | **19,4** |
+| Holdout, stress SE × 1,3 | 209 | 6,8 | 12,1 | 25,2 |
 
-Valori in bps per seduta (per unità di capitale del book), α = 0,05 a due code, potenza 0,80. Serie non sovrapposta (E12): con blocchi di 5 sedute, $T_b=41$ nell'holdout, $\sigma_b\approx\sqrt5\,\sigma$ e MDE per seduta 8,8 / 11,7 / 19,6 bps (stessi valori della tabella se i rendimenti giornalieri sono incorrelati, ma con soli 41 punti l'SE è meno preciso).
+Valori in bps per seduta (per unità di capitale del book), α = 0,05 a due code, potenza 0,80. Serie non sovrapposta (E12): con blocchi di 5 sedute, $T_b=41$ nell'holdout, $\sigma_b\approx\sqrt5\,\sigma$ e MDE per seduta 5,3 / 9,4 / 19,6 bps (stessi valori della tabella se i rendimenti giornalieri sono incorrelati, ma con soli 41 punti l'SE è meno preciso).
 
-**Book secondario h = 1** (SR4), σ = 70 / 100 / 150: MDE holdout 13,6 / 19,4 / 29,1 bps; live T = 20 / 60 / 120: 43,9 / 25,3 / 17,9 bps con σ = 70 (62,6 / 36,2 / 25,6 con σ = 100).
+**Book secondario h = 1** (SR4). Stesso modello ($\sigma_{\text{idio}}\approx91{,}7/1{,}66\approx55$, $\sigma_{\text{com}}=40$ ⇒ 68), σ = 55 / 68 / 100 (prima 70 / 100 / 150; l'estremo prudente 100 è il vecchio caso base): MDE holdout 10,7 / 13,2 / 19,4 bps; live T = 20 / 60 / 120: 42,6 / 24,6 / 17,4 bps con σ = 68 (62,6 / 36,2 / 25,6 con σ = 100).
 
-**IC (SR6, SR7).** Con sd giornaliera dell'IC ipotizzata a 0,25, l'MDE nell'holdout è 2,8016 · 0,25/√209 ≈ **0,048**. Il rendimento di detenzione a h = 5 sovrappone le osservazioni di sedute vicine: l'SE dell'IC usa lo stesso lag HAC.
+**Contrasti di taglia SR1a e SR1b** (a h = 5, differenza fra due book per bucket; si assume che la componente comune si cancelli e che le idiosincratiche siano indipendenti). Con ≈ 10–30 titolo-asta per seduta nei bucket small e mid (punto medio 20) e ≈ 40–100 nel large (punto medio 70): $\sigma_{\text{idio}}\approx45\sqrt{40/20}\approx64$ (small, mid) e $45\sqrt{40/70}\approx34$ (large), da cui σ delle differenze ≈ 90 (small − mid) e ≈ 72 (mid − large). MDE nell'holdout ≈ **17 e 14 bps** (ipotesi). Potenza bassa: un contrasto di taglia plausibile (pochi bps) non è rilevabile; l'esito atteso è «= 0 ± ~15 bps».
+
+**IC (SR6, SR7).** Con sd giornaliera dell'IC ipotizzata a 0,19 (nulla di Spearman ≈ $1/\sqrt{n-1}$ con n ≈ 30 titoli per asta, il limite basso dell'intervallo 60–160 titolo-asta per seduta; legami e correlazione trasversale non inclusi; prima 0,25 con una sezione più piccola), l'MDE nell'holdout è 2,8016 · 0,19/√209 ≈ **0,037**. Il rendimento di detenzione a h = 5 sovrappone le osservazioni di sedute vicine: l'SE dell'IC usa lo stesso lag HAC.
 
 **Fonti di varianza.**
 1. Rumore idiosincratico di poche posizioni (dominante; ridotto a h = 5).
@@ -695,10 +725,10 @@ Valori in bps per seduta (per unità di capitale del book), α = 0,05 a due code
 5. Variabilità dei costi.
 6. Variabilità del numero di notizie (stagione degli utili contro agosto e dicembre).
 
-**Lettura onesta.** Effetti lordi impliciti nel paper: 17 bps (intero periodo) e 7 bps (2024) a h = 1; a h = 5 il napkin di §C.5 dà **netti da −4 a +9 bps per seduta**. L'MDE dell'holdout a h = 5 è **≈ 9–19 bps (11,6 con σ = 60)**:
-- la finestra rileva solo un edge netto ≥ ~12 bps per seduta (fino a ~19 se σ = 100);
-- un edge della taglia del paper decaduto non è distinguibile da zero né nell'holdout né in 120 sedute live (MDE 11–26 bps);
-- «edge = 0 ± ~12 bps» è l'esito più probabile ed è un risultato valido.
+**Lettura onesta.** Effetti lordi impliciti nel paper: 17 bps (intero periodo) e 7 bps (2024) a h = 1; a h = 5 il napkin di §C.5 dà **netti da −4 a +10 bps per seduta**, con il lordo probabilmente un tetto (due terzi dei titolo-asta sono large cap). L'MDE dell'holdout a h = 5 è **≈ 5–19 bps (9,3 con σ = 48)**:
+- la finestra rileva solo un edge netto ≥ ~9 bps per seduta (da ~5 a ~19 secondo σ);
+- un edge della taglia del paper decaduto non è distinguibile da zero né nell'holdout né in 120 sedute live (MDE 7–26 bps);
+- «edge = 0 ± ~9 bps» è l'esito più probabile ed è un risultato valido.
 
 h = 5 ha costi per seduta ~5 volte minori di h = 1 e una σ più bassa per la diversificazione; il paper ne mostra però il decadimento dopo 2 giorni (34 → 19 bps).
 
@@ -723,6 +753,7 @@ h = 5 ha costi per seduta ~5 volte minori di h = 1 e una σ più bassa per la di
 | I13 | Ogni punteggio ha `scorer_id`, `prompt_sha256`, il modello richiesto e la `model_version` restituita; nessun punteggio è sovrascritto; un cambio di `model_version` genera un evento | test sullo store |
 | I14 | Il controllo casuale è una funzione pura di (`source_id`, seed) | test di determinismo |
 | I15 | Il protocollo congelato rifiuta configurazione, prompt, filtri, dizionario, snapshot d'universo o fingerprint diversi (`--check`) | come `test_sniper_protocol.py` |
+| I16 | `gemini-3.8-flash` non punteggia mai una voce con data anteriore all'inizio dell'epoca live (2026-12-18) e non compare in nessuna finestra di sviluppo o holdout; nessun trial di sviluppo lo cita | test sulla guardia di finestra; scansione del registro dei trial |
 
 ---
 
@@ -757,7 +788,7 @@ Vale per tutti gli slice:
 |---|---|---|---|---|
 | **R1** (subito) | Sonnet 5.5 · medium | Archiviatore live **implementato su `feat/reader-archiver`**: stream WebSocket Alpaca News + polling REST per il recupero dei buchi a ogni (ri)connessione; poller EDGAR 8-K (disabilitato finché lo User-Agent è `null`); store SQLite WAL append-only (`source_timestamp`, `receive_timestamp`, simboli, `raw_json`, sha256), tabella a parte per eventi di connessione e buchi; configurazione strict; segreti solo da ambiente; CLI `python -m reader.archiver run\|backfill\|status`; unità systemd utente | `reader/archiver/{alpaca_news,edgar,store,__main__}.py`, `reader/reader_config.json`, `deploy/systemd/reader-archiver.service`, `docs/reader/OPERATIONS.md` | I1 (timestamp), I10; append-only; riconnessione + backfill; nessuna chiave nei log |
 | **R2** | Sonnet 5.5 · medium | Loader storico 2025-07-01 → 2026-10-30 (paginazione, limiti di frequenza); EDGAR 8-K con User-Agent da configurazione (rifiuto se `null`); snapshot mensili dell'universo point-in-time; sorgente di prezzo unica (test di presenza dei delistati) + azioni societarie; spread AR/CS; report di sopravvivenza $\phi$; filtri di pertinenza, movimento di prezzo e deduplica | `reader/{news_history,edgar,universe,prices,costs,filters,dedup}.py` | I2, I3, I4 (filtro); determinismo dell'universo; AR/CS su serie sintetiche |
-| **R3** | Sonnet 5.5 · high | Scorer: modo aggiuntivo Gemini in `quant_agent` (temperatura 0, JSON, thinking off, `model_version`); Qwen via `local_llm` (fingerprint); LM; casuale; prompt v1; persistenza di richieste e risposte; lotti + E6; punteggio storico (sviluppo + holdout: solo punteggi) | `services/quant_agent.py` (solo aggiunte), `reader/prompts/reader_score_v1.md`, `reader/{scorers,score_store}.py` | I4, I12, I13, I14; mock dell'SDK; nessuna scrittura sul journal |
+| **R3** | Sonnet 5.5 · high | Scorer: modo aggiuntivo Gemini in `quant_agent` (modello come parametro: 3.1 Flash-Lite; 3.8 Flash solo live, rifiutato su finestre storiche; temperatura 0, JSON, thinking off se possibile, `model_version`); Qwen via `local_llm` (fingerprint); LM; casuale; prompt v1; persistenza di richieste e risposte; lotti + E6; punteggio storico (sviluppo + holdout: solo punteggi) | `services/quant_agent.py` (solo aggiunte), `reader/prompts/reader_score_v1.md`, `reader/{scorers,score_store}.py` | I4, I12, I13, I14; mock dell'SDK; nessuna scrittura sul journal |
 | **R4** | Sonnet 5.5 · high | Harness: mappa di timing, coorti, book a capitale 1, costi (spread, commissione, prestito, Rule 201, esclusioni dallo short), cap di partecipazione; registro dei trial e lucchetto generici | `reader/{timing,book,harness}.py`, `research/{trial_registry,holdout_lock}.py` | I2, I5, I6, I7; casi di Rule 201 e di gambe vuote |
 | **R5** | **Opus 5.5 · high** (parte formale) | Misura: pannello a intervalli → `decompose(W,R,WBH)`, $\nu_d$, P1, famiglia SR con BH, esplorativi, DSR con $N$ e $N_{\text{eff}}$, MDE, IC; report markdown + JSON; `holdout_report.json` | `research/{interval_panel,dsr}.py`, `reader/{measure,report}.py` | I8; DSR contro valori di riferimento calcolati a mano; T < 60 descrittivo |
 | **R6** | Sonnet 5.5 · high | Demone live in carta (finestre 08:45/09:00 e 15:20/15:30 NY, EOD dopo le 18:00 NY), ledger proprio, prova generale; replay deterministico con digest | `reader/{daemon,live_book}.py` | I1, I5, I9, I10; replay ⇒ digest identico |
@@ -790,22 +821,23 @@ Vale per tutti gli slice:
 
 ## J. Questioni ancora aperte
 
-Le decisioni del 2026-11-06 hanno chiuso J1 (progetto Gemini separato), J4 (Qwen su GPU a noleggio), J5 (VPS), J6 (regola di accesso allo Stadio 3), J7 (book da 1 mln a h = 5, 200k a h = 1, pavimento 5 mln), J8 (long/short primario, solo long come variante), J9 (`gemini-2.5-flash`) e J11 (S&P 400 ∪ 600, ricostruito ogni mese). Restano solo le voci seguenti.
+Le decisioni del 2026-11-06 hanno chiuso J1 (progetto Gemini separato), J4 (Qwen su GPU a noleggio), J5 (VPS), J6 (regola di accesso allo Stadio 3), J7 (book da 1 mln a h = 5, 200k a h = 1, pavimento 5 mln), J8 (long/short primario, solo long come variante), J9 (modello Gemini: `gemini-2.5-flash`, sostituito il 2026-11-06 (b) da `gemini-3.1-flash-lite`) e J11 (universo: ampliato il 2026-11-06 (b) a S&P 500 ∪ Nasdaq-100 ∪ S&P 400 ∪ S&P 600, ricostruito ogni mese). Restano solo le voci seguenti.
 
 | # | Voce ancora aperta | Chi | Nota |
 |---|---|---|---|
-| J1′ | **Tetto di spesa** del progetto Google separato: blocco rigido o solo avviso? | utente | Verificare nella console. Fino ad allora il limite reale è il costo atteso (< 40 USD una tantum per lo storico, < 5 USD al mese live; §D.1) |
-| J2′ | **Disponibilità di `gemini-2.5-flash` per questo account** e limiti del tier a pagamento del nuovo progetto; limiti free riportati dall'utente (RPM 10–15, TPM 250k, RPD 250–1000, reset giornaliero) da confermare; restrizioni SEE/UK/CH sui servizi non pagati (V7) irrilevanti solo se la fatturazione è attiva (da confermare) | utente | Prima di R3. Se il modello non fosse disponibile, lo studio non passa a un altro modello (nuova epoca) |
+| J1′ | **Tetto di spesa** del progetto Google separato: blocco rigido o solo avviso? | utente | Verificare nella console. Fino ad allora il limite reale è il costo atteso (< 100 USD una tantum per lo storico, < 12 USD al mese live per modello, con margine 10×; §D.1) |
+| J2′ | **`gemini-3.1-flash-lite`:** model card (URL; cutoff gennaio 2025 da rileggere), limiti di frequenza e prezzi del progetto a pagamento (V4, V5), data di ritiro annunciata (deve cadere dopo T = 120, 2027-06-11), supporto di JSON e thinking nell'SDK `google-generativeai 0.8.6`. **`gemini-3.8-flash`:** disponibilità per la chiave, prezzi, cutoff (V16). Restrizioni SEE/UK/CH sui servizi non pagati (V7) irrilevanti solo se la fatturazione è attiva (da confermare) | utente | Prima di R3. Se un modello non fosse disponibile, lo studio non passa a un altro modello (nuova epoca); per 3.8 il book G38 semplicemente non si apre |
 | J3′ | **Account Alpaca** in apertura. **Termini Benzinga/Alpaca da controllare**, perché i titoli sono inviati a Google (Gemini), a un LLM su GPU a noleggio e archiviati a tempo indeterminato. Le clausole non sono state lette (documentazione non raggiungibile); le quattro da individuare nel contratto dati Alpaca / nei termini di Benzinga sono: (1) *ambito d'uso consentito* (personale/non commerciale/interno contro uso professionale o «non-display»); (2) **divieto di ridistribuzione, ritrasmissione o ripubblicazione a terzi** («further dissemination»), che riguarda l'invio dei titoli all'API di Google e al pod GPU; (3) **divieto o limiti sull'uso dei contenuti con sistemi di intelligenza artificiale / dati derivati** (addestramento, elaborazione da parte di terzi); (4) **conservazione dell'archivio oltre la durata dell'abbonamento** e pubblicazione di risultati derivati (l'archivio è append-only e non si cancella) | utente | Se (2) o (3) lo vietano: ripiego EDGAR-only (solo 8-K, timestamp ufficiali). L'archiviatore R1 non invia i titoli a nessuno: la verifica serve prima di R3 |
 | J4′ | **GPU a noleggio** per Qwen 14B: fornitore, tipo di GPU, costo orario; data di rilascio e cutoff dei pesi Qwen2.5 (V8) | utente | Prima di R3. Mai sul laptop di Elfo durante l'epoca v4 |
 | J5′ | **VPS**: fornitore e dimensione (Ubuntu LTS, fuso UTC); installazione secondo `docs/reader/OPERATIONS.md` | utente | Serve entro il 2026-11-09 per avviare R1 |
 | J10′ | **User-Agent di EDGAR** (nome + contatto): l'utente lo imposta sull'host in `READER_EDGAR_USER_AGENT` (o nella configurazione locale); `null` nel repo, EDGAR disabilitato finché è `null` | utente | — |
 | J12 | **σ a h = 5 e numero di posizioni per seduta**: ipotesi (§E), da misurare in R1–R2 e sullo sviluppo | Claude (R2, R5) | L'MDE si congela prima dell'apertura del lucchetto |
-| J13 | **Verifiche esterne V12–V15 e le restanti «da verificare» di §0.2** (Rule 201, liste storiche S&P e holdings iShares, licenza Loughran–McDonald, cutoff MOO/MOC) | Claude (R2) | Da risolvere o dichiarare prima del freeze «stage2» |
+| J13 | **Verifiche esterne V12–V15 e le restanti «da verificare» di §0.2** (Rule 201, liste storiche S&P 500/400/600 e Nasdaq-100, holdings iShares (IVV, IJH, IJR) e QQQ, licenza Loughran–McDonald, cutoff MOO/MOC) | Claude (R2) | Da risolvere o dichiarare prima del freeze «stage2» |
+| J14 | **Advisor dell'app** (`services/quant_agent.py`): il default è `gemini-2.5-flash` (`_DEFAULT_MODEL_NAME`; override con `GEMINI_MODEL`), che per la chiave dell'utente non è disponibile (V3). **Da controllare** se la `GEMINI_API_KEY` del backend (host di Elfo; non quella del progetto separato del Lettore) ha ancora accesso al modello, senza stampare la chiave: `curl -s -o /dev/null -w '%{http_code}\n' -H "x-goog-api-key: $GEMINI_API_KEY" https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash` (200 = accessibile, 404 = no). **Se non lo ha, PR separata e futura** con il cambio minimo: o sola configurazione (`GEMINI_MODEL=gemini-3.1-flash-lite` in `backend/.env`, nessun codice), o la costante `_DEFAULT_MODEL_NAME` più le righe che citano il default (`CLAUDE.md` righe 114 e 270, `docs/ops/LOCAL_SETUP.md`, `.claude/skills/sme-architecture/SKILL.md`) dopo aver controllato che `google-generativeai` accetti l'id. Resta il vincolo «non passare ai modelli Pro» (fatturazione dell'app non abilitata). **Nessun codice cambia ora.** Il cambio non riguarda il Lettore (modello passato per parametro, §D.1) ma cambia il modello che scrive le previsioni del journal: va annotata la continuità di `journal/advisor_verification.py` | utente (controllo), Claude (PR) | Indipendente dal calendario del Lettore |
 
 ---
 
-## Changelog 2026-11-06
+## Changelog 2026-11-06 (a)
 
 Decisioni dell'utente applicate a questo documento e a `reader_protocol_v1.draft.json` (stato invariato: bozza, senza hash):
 
@@ -822,6 +854,25 @@ Decisioni dell'utente applicate a questo documento e a `reader_protocol_v1.draft
 
 ---
 
+## Changelog 2026-11-06 (b)
+
+Decisioni dell'utente applicate a questo documento e a `reader_protocol_v1.draft.json` (stato invariato: bozza, senza hash). Base: `origin/main` con PR #15 e #16.
+
+1. **Scorer primario `gemini-3.1-flash-lite`** (id stabile GA; cutoff gennaio 2025 secondo la model card, citata dall'utente; chiamabile con la chiave dell'utente, verificato dall'utente il 2026-11-06), lo stesso per Stadio 2 e Stadio 3. `gemini-2.5-flash` **non è disponibile** per la chiave (HTTP 404, «no longer available to new users»): sostituito ovunque nel Lettore (V2–V5, §1.4, §2.2, §D.1, J2′).
+2. **Finestra storica:** inizio invariato al **2025-07-01**. La regola passa da «dopo il più tardo fra cutoff e rilascio» a «dopo il cutoff dichiarato, con almeno 5 mesi di margine»; la data GA non è richiesta. Giustificazione in §2.2 (margine di 5 mesi sul cutoff dichiarato, holdout a 11 mesi dal cutoff, E8). Sviluppo (128 sedute), holdout (209), quarantena e date live invariati.
+3. **`gemini-3.8-flash`** (cutoff marzo 2026, parziale) **solo come scorer secondario live** (book ombra G38, SR3d, invariante I16), mai nello Stadio 2 perché il cutoff cade dentro l'holdout; fuori da P1 e dalla regola di accesso allo Stadio 3 (§D.1b).
+4. **Universo:** S&P 500 ∪ Nasdaq-100 ∪ S&P 400 ∪ S&P 600, point-in-time, ricostruito ogni mese (§B.3). **Bucket di taglia** large (S&P 500 o Nasdaq-100) / mid (S&P 400) / small (S&P 600) come dimensione di H2: SR1 diventa **SR1a** (small − mid) e **SR1b** (mid − large); E13 (small − large). La famiglia BH ha dieci membri nell'holdout e undici nel live.
+5. **Ricalcoli** (tutte stime e ipotesi dichiarate, da misurare in R2/R5):
+   - pool ≈ 1.500–1.550 titoli (prima ≤ 1.000); dopo i filtri ≈ 1.200–1.470 (prima 700–950);
+   - titolo-asta con notizie 60–160 per seduta (prima 20–60); titoli grezzi 300–1.100 per seduta (prima 100–400);
+   - richieste Gemini: live 12–44 al giorno (prima 4–16); storico 101k–371k titoli e 4,0k–14,8k richieste (prima 34k–135k); costo al segnaposto V5 ≈ 2,7–9,8 USD una tantum e ≈ 1,2 USD al mese (prima ≈ 3,6 e 0,5); Qwen 28–155 ore di GPU storiche (prima 10–55), 5–28 minuti al giorno live;
+   - capacità: pavimento di DV e book primario (1 mln USD) invariati; cap non binding per le large cap; costi di round trip 6–32 bps (prima 8–32), 1,2–6,4 bps per seduta a h = 5; netto del napkin −1…+10 bps (prima −1…+9), con il lordo probabilmente un tetto;
+   - MDE: σ a h = 5 da 45 / 60 / 100 a **27 / 48 / 100** (più titoli per coorte, componente comune invariata); holdout T = 209: **5,2 / 9,3 / 19,4 bps** (prima 8,7 / 11,6 / 19,4); live T = 60 e 120 con σ = 48: 17,4 e 12,3 bps; book h = 1: σ 55 / 68 / 100; IC: 0,037 (prima 0,048); SR1a ≈ 17 bps e SR1b ≈ 14 bps (nuove stime).
+6. **Voce aperta J14:** l'Advisor dell'app (`services/quant_agent.py`) ha ancora `gemini-2.5-flash` come default; controllare se la chiave del backend vi accede; in caso contrario, PR separata e futura con il cambio minimo. **Nessun codice è stato modificato.**
+7. Rimosso un paragrafo duplicato in §C.3 (nessun cambio di contenuto).
+
+---
+
 ## Fonti esterne
 
 - Lopez-Lira, A., Tang, Y., *Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models*, arXiv:2304.07619 v6 — https://arxiv.org/abs/2304.07619
@@ -829,7 +880,7 @@ Decisioni dell'utente applicate a questo documento e a `reader_protocol_v1.draft
 - Abdi, F., Ranaldo, A. (2017), *A Simple Estimation of Bid-Ask Spreads from Daily Close, High, and Low Prices*, RFS 30(12); Corwin, S., Schultz, P. (2012), JF 67(2).
 - Loughran, T., McDonald, B. (2011), *When Is a Liability Not a Liability?*, JF 66(1).
 - Qwen Team, *Qwen2.5 Technical Report*, arXiv:2412.15115 — https://arxiv.org/abs/2412.15115
-- Gemini API (da estratti, pagine non lette per intero): [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [pricing](https://ai.google.dev/gemini-api/docs/pricing), [terms](https://ai.google.dev/gemini-api/terms), [modello 2.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash), [deprecazioni](https://ai.google.dev/gemini-api/docs/deprecations), [changelog](https://ai.google.dev/gemini-api/docs/changelog), [model card 2.5 Flash](https://storage.googleapis.com/model-cards/documents/gemini-2.5-flash.pdf), [model card 3.8 Flash](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf).
+- Gemini API (da estratti, pagine non lette per intero): [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [pricing](https://ai.google.dev/gemini-api/docs/pricing), [terms](https://ai.google.dev/gemini-api/terms), [modello 2.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash), [deprecazioni](https://ai.google.dev/gemini-api/docs/deprecations), [changelog](https://ai.google.dev/gemini-api/docs/changelog), [model card 2.5 Flash](https://storage.googleapis.com/model-cards/documents/gemini-2.5-flash.pdf), [model card 3.8 Flash](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf). Gemini 3.1 Flash-Lite: model card citata dall'utente (cutoff gennaio 2025; URL da inserire) e prova di chiamata dell'utente del 2026-11-06, non rilette in questa sessione. Le pagine di 2.5 Flash restano come storico (modello non disponibile per la chiave, V3).
 - Alpaca (da estratti): [Historical News Data](https://docs.alpaca.markets/us/docs/historical-news-data), [Real-time News](https://docs.alpaca.markets/in-giftcity/docs/streaming-real-time-news), [blog di lancio](https://alpaca.markets/blog/introducing-news-api-for-real-time-fiancial-news/), [market data](https://alpaca.markets/data), [forum: buchi 2015–2016](https://forum.alpaca.markets/t/historical-news-data-missing-for-2016/13576).
 - Finnhub (da estratti): [pricing](https://api.finnhub.io/pricing), [market news](https://finnhub.io/docs/api/market-news).
 - SEC (da estratti): [Accessing EDGAR data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data), [developer resources](https://www.sec.gov/about/developer-resources), [webmaster FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions).

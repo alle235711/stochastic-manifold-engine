@@ -1,0 +1,26 @@
+# Folletto Lettore, slice R1 - live news archiver (Alpaca News stream + REST backfill, SEC EDGAR 8-K).
+# READ ONLY: collects news, never places orders. User unit for the always-on Reader VPS
+# (docs/reader/OPERATIONS.md). Secrets live ONLY in the environment file below (chmod 600),
+# never in the repository:
+#   ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY, READER_EDGAR_USER_AGENT
+# Do NOT install this unit on the Elfo machine.
+[Unit]
+Description=Reader news archiver (read only, no orders)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+# "-" = the unit still starts if the file is missing: the sources then report "disabled" instead of crashing.
+EnvironmentFile=-%h/.config/quantdesk-reader/env
+WorkingDirectory=%h/stochastic-manifold-engine/backend
+ExecStart=%h/stochastic-manifold-engine/venv/bin/python -m reader.archiver run
+Restart=always
+RestartSec=10
+# SIGTERM: sources stop between messages and write a "stop" event; SQLite WAL is crash-safe either way.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

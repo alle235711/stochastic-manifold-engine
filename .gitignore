@@ -154,3 +154,6 @@ backend/data/ibkr_bars.db*
 
 # Report dello smoke test locale
 backend/data/smoke_report_*.md
+
+# Reader (R1) raw news archive
+backend/data/reader_news.db*

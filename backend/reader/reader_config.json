@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "db_path": null,
+  "log_level": "INFO",
+  "alpaca": {
+    "enabled": true,
+    "stream_url": "wss://stream.data.alpaca.markets/v1beta1/news",
+    "rest_url": "https://data.alpaca.markets/v1beta1/news",
+    "rest_page_limit": 50,
+    "rest_max_pages": 400,
+    "rest_timeout_s": 30.0,
+    "rest_max_attempts": 4,
+    "backoff_base_s": 1.0,
+    "backoff_max_s": 60.0,
+    "stable_after_s": 60.0,
+    "auth_retry_s": 900.0,
+    "alive_event_interval_s": 300.0,
+    "backfill_overlap_s": 300.0,
+    "max_backfill_lookback_hours": 72.0,
+    "first_run_lookback_minutes": 60.0,
+    "safety_poll_interval_s": 300.0,
+    "safety_poll_window_minutes": 20.0,
+    "degraded_poll_interval_s": 60.0
+  },
+  "edgar": {
+    "enabled": true,
+    "user_agent": null,
+    "feed_url": "https://www.sec.gov/cgi-bin/browse-edgar",
+    "tickers_url": "https://www.sec.gov/files/company_tickers.json",
+    "form_type": "8-K",
+    "page_size": 100,
+    "max_pages": 5,
+    "poll_interval_s": 60.0,
+    "min_request_interval_s": 0.25,
+    "request_timeout_s": 30.0,
+    "tickers_refresh_hours": 24.0,
+    "backoff_max_s": 900.0
+  }
+}

@@ -5,7 +5,7 @@
   "frozen": false,
   "frozen_utc": null,
   "drafted": "2026-11-06",
-  "revised": "2026-11-06 (b)",
+  "revised": "2026-11-07",
   "design_doc": "docs/reader/READER_DESIGN.md",
   "supersedes": null,
   "relates_to": "independent study; elfo_protocol_v2/v3/v4 and sniper_protocol_v1/v2 untouched",
@@ -91,7 +91,13 @@
     "size_split_for_SR1": "SR1a = small minus mid (S&P 600 vs S&P 400 books), SR1b = mid minus large; E13 = small minus large"
   },
   "news": {
-    "primary": "alpaca_news (Benzinga): same source and timestamp semantics for history and live",
+    "primary": "alpaca_news (Benzinga), items with raw_json.source == 'benzinga' only: same source and timestamp semantics for history and live",
+    "primary_source_filter": {"field": "raw_json.source", "accept": "benzinga (exact match)", "rule": "P1, stage 2 and primary live cohorts use only these items; items with source '' (before ~2024, outside the window) or any other value are archived and counted, never used in P1", "invariant": "I17"},
+    "secondary_streams": {"fiscal.ai": "separate descriptive shadow stream (appears Oct-Nov 2026); own latency and timestamp measurement; never mixed into S_{i,a} of the primary; outside the confirmatory BH family until pre-registered"},
+    "new_source_rule": "a source value never seen before (or a change of semantics of an existing one) is a declared event: recorded in the trial registry with date and count, excluded from the primary until a pre-registered amendment admits it; for the live epoch such an amendment opens a new epoch; no retroactive reclassification",
+    "content": "empty in 500/500 sampled items (user measurement 2026-11-07): only headline + summary exist",
+    "measured_2026_11_07": {"free_plan_includes_news": true, "history_reaches": "at least 2016", "source_values": {"before_2024": "''", "from_2024": "benzinga", "oct_nov_2026": "fiscal.ai appears (latest AAPL item 2026-11-06 is fiscal.ai; ACLS Oct 2026: 5 benzinga + 4 fiscal.ai)"}, "coverage_gap_example": "ACLS: 0 items in 2025-07, 9 in 2024-06, 9 in 2026-10", "status": "reported by the user, not re-run by the assistant (design doc V17)"},
+    "coverage_quality_step": {"slice": "R2", "design_doc": "section B.5", "window": "2025-07 -> today (current month flagged partial)", "unit": "(ticker, calendar month) of the point-in-time pool, benzinga items only, before relevance/price-move/dedup filters", "explained_zeros": ["not listed or not in pool", "halted or delisted", "partial month"], "flag_rules_uncalibrated": {"Z1": "n=0 with n>=1 in both adjacent months", "Z2": "n=0 with ticker median over other months >= 3", "Z3": "month-level: total items or share of zero tickers deviates > 50% from the median month"}, "hole_handling": "a flagged (ticker, month) is excluded from the universe for that ticker-month, in the book and in the EW-BH benchmark; never imputed, never filled from another source", "bias_note": "ex post exclusion depends on absence of news (J15); sensitivity E14", "output": "coverage report plus coverage_stock_month.csv; hash of the counts frozen with the protocol; run before any return-based statistic"},
     "cross_check": "sec_edgar_8k acceptance timestamps (lag distribution of matching Benzinga items within +-24 h)",
     "rejected": {
       "finnhub": "free history 1 year: insufficient depth for development",
@@ -144,7 +150,7 @@
         "generation": {"temperature": 0, "output": "json", "thinking": "off or budget 0 if the SDK supports it (to_verify)"},
         "batch_size": 25,
         "batch_fallback": "5 if Cohen kappa batch-vs-single < 0.8 on 2000 development headlines (registered trial)",
-        "volume_and_cost": {"live_requests_per_day": "12-44 (was 4-16)", "historical_headlines": "101k-371k (was 34k-135k)", "historical_requests": "4.0k-14.8k", "historical_tokens_M": "9-33", "cost_placeholder_note": "2.5 Flash prices as placeholder (3.1 Flash-Lite prices to verify)", "historical_batch_usd": "2.7-9.8 one-off", "live_usd_per_month_per_model": "about 1.2", "margin_10x": "< 100 USD one-off, < 12 USD per month"},
+        "volume_and_cost": {"live_requests_per_day": "12-44 (was 4-16)", "historical_headlines": "101k-371k (was 34k-135k)", "historical_requests": "4.0k-14.8k", "input_tokens_assumption": "150 per item (headline + summary; was 60 for headline only; summary length not measured) + about 400 per request", "historical_tokens_M": "18-66 (was 9-33)", "cost_placeholder_note": "2.5 Flash prices as placeholder (3.1 Flash-Lite prices to verify)", "historical_batch_usd": "4.0-14.9 one-off (was 2.7-9.8)", "live_usd_per_month_per_model": "about 1.9 (was 1.2)", "margin_10x": "< 150 USD one-off, < 20 USD per month"},
         "log": "every request/response persisted with prompt sha256, usage, latency, returned model_version; a change is a declared event",
         "availability_rule": "no substitution inside an epoch; unscored sessions -> signal 0"
       },
@@ -167,7 +173,8 @@
       "random": {"rule": "inverse empirical CDF of development Gemini scores at u = sha256(source_id || seed) in [0,1)", "seed": 20261218}
     },
     "prompt_file": "reader/prompts/reader_score_v1.md",
-    "prompt_inputs": ["id", "ticker", "company", "headline"],
+    "prompt_inputs": ["id", "ticker", "company", "headline", "summary"],
+    "input_text": "headline + summary only (no body; content is empty)",
     "prompt_forbidden": "any price, return, volume or post-news market field"
   },
   "trading_rule": {
@@ -243,7 +250,8 @@
     "E10": "Gemini model_version events",
     "E11": "initial-reaction hit rate (paper metric, not tradable)",
     "E12": "P1 on the non-overlapping series (sums of 5 consecutive sessions, T_b = floor(T/5)); mean per session = sum/5",
-    "E13": "extreme size contrast nu^small - nu^large and effect/cost ratio per bucket"
+    "E13": "extreme size contrast nu^small - nu^large and effect/cost ratio per bucket",
+    "E14": "coverage sensitivity: P1 with and without the exclusion of flagged (ticker, month) pairs, and with Z3 only"
   },
   "analysis_rules": [
     "exactly one primary endpoint; no pass/fail anywhere; estimate, SE, CI, T and MDE always printed",
@@ -272,7 +280,7 @@
     "ic_sd_assumption": "0.19 (null Spearman ~ 1/sqrt(n-1), n ~ 30 per auction; was 0.25); ties and cross-correlation not included",
     "context": "paper-implied gross effect ~17 bps per unit gross capital at h = 1 (~7 bps in 2024); napkin at h = 5 (assumption, decay 34 -> 19 bps not re-read): gross 5-11 bps per session (2-5 at the 2024 level; probably a ceiling since about two thirds of ticker-auctions are large caps where H2 predicts a smaller effect), costs 1.2-6.4 bps per session, net -1 to +10 (-4 to +4 at the 2024 level); central net (~+4) below the holdout MDE of 9.3 bps, only the optimistic end reaches it"
   },
-  "invariants": ["I1-I16 in design doc section F (I16: gemini-3.8-flash never scores before the live start 2026-12-18)"],
+  "invariants": ["I1-I17 in design doc section F (I16: gemini-3.8-flash never scores before the live start 2026-12-18; I17: only source == 'benzinga' enters the primary)"],
   "infrastructure": {
     "elfo_host": "no API keys, no reader process, Ollama reserved to Elfo during the v4 epoch",
     "reader_host": "small always-on Linux VPS (decided 2026-11-06)",
@@ -291,6 +299,6 @@
     "slip_rule": "if the holdout is not opened by 2026-12-07 the live epoch slips; it never starts before the holdout is opened"
   },
   "open_questions_ref": "design doc section J (remaining open items only: J1' J2' J3' J4' J5' J10' J12 J13 J14)",
-  "decision_log_pre_freeze": ["2026-11-06: primary horizon h = 5 (h = 1, 2 secondary); stage-3 routing rule decided; Gemini billing on separate project; Qwen on rented GPU; Reader host = VPS; long/short primary; universe S&P 400 u 600 monthly; EDGAR user agent set by the user on the host; see design doc changelog (a)", "2026-11-06 (b): primary scorer gemini-3.1-flash-lite (cutoff 2025-01; gemini-2.5-flash unavailable to the key), safe start kept at 2025-07-01 under the cutoff-plus-5-months rule; gemini-3.8-flash live-only secondary; universe S&P 500 u Nasdaq-100 u S&P 400 u S&P 600 monthly point-in-time with size buckets; universe size, volume, capacity, costs and MDE recomputed; J14 Advisor model check opened (no code change); see design doc changelog (b)"],
+  "decision_log_pre_freeze": ["2026-11-06: primary horizon h = 5 (h = 1, 2 secondary); stage-3 routing rule decided; Gemini billing on separate project; Qwen on rented GPU; Reader host = VPS; long/short primary; universe S&P 400 u 600 monthly; EDGAR user agent set by the user on the host; see design doc changelog (a)", "2026-11-06 (b): primary scorer gemini-3.1-flash-lite (cutoff 2025-01; gemini-2.5-flash unavailable to the key), safe start kept at 2025-07-01 under the cutoff-plus-5-months rule; gemini-3.8-flash live-only secondary; universe S&P 500 u Nasdaq-100 u S&P 400 u S&P 600 monthly point-in-time with size buckets; universe size, volume, capacity, costs and MDE recomputed; J14 Advisor model check opened (no code change); see design doc changelog (b)", "2026-11-07: user measurements (design doc V17): primary and stage 2 use source == 'benzinga' only, fiscal.ai separate secondary stream (I17, new-source rule); scoring input = headline + summary (content empty), token and cost estimates recomputed; R2 gets a news coverage data-quality step (B.5, E14); see design doc changelog 2026-11-07"],
   "amendment_log": []
 }

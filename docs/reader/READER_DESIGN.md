@@ -66,6 +66,7 @@ Nessun limite, profondità o prezzo è stato indovinato.
 | V14 | Licenza del dizionario Loughran–McDonald | — | **da verificare** | — |
 | V15 | Cutoff degli auction MOO/MOC di NYSE e Nasdaq | — | **da verificare** (§A.3 usa scadenze più prudenti) | — |
 | V16 | `gemini-3.8-flash` | cutoff **marzo 2026, parziale** (model card); usato solo live, mai nello Stadio 2 (§D.1b). Disponibilità per la chiave dell'utente e prezzi: **da verificare** | da estratto (model card non letta per intero) | model card Gemini 3.8 Flash |
+| V17 | **Misure dell'utente del 2026-11-07** (chiave gratuita di un account paper Alpaca, News REST v1beta1) | (1) il piano gratuito include l'endpoint news e lo storico arriva ad almeno il 2016; (2) il campo `source` vale `""` prima del ~2024, `"benzinga"` dal 2024, e compare `"fiscal.ai"` in ott–nov 2026 (ultima voce AAPL, 2026-11-06, è fiscal.ai; ACLS in ott 2026: 5 benzinga + 4 fiscal.ai); (3) `content` è vuoto in tutte le 500 voci campionate: **sono disponibili solo titolo e sommario**; (4) buchi di copertura possibili: ACLS ha 0 voci in luglio 2025, 9 in giugno 2024 e 9 in ottobre 2026 | misurato dall'utente (non rieseguito da me) | prova dell'utente |
 
 ---
 
@@ -486,7 +487,17 @@ Book in carta: primario Gemini a h = 5 (1 mln USD), secondario Gemini a h = 1 (2
 
 Le revisioni sono righe nuove. La prima versione ricevuta è quella usata per le decisioni live.
 
+**Sorgente e flussi (misure V17, 2026-11-07).** Il campo `source` della singola voce (dentro `raw_json`; la colonna `news_raw.source` dell'archivio vale invece `alpaca_news`) distingue chi ha prodotto il testo.
+- L'archiviatore memorizza **ogni** voce grezza, qualunque sia `source` (già così).
+- **Flusso primario:** solo le voci con `source == "benzinga"` (uguaglianza esatta). Vale per l'endpoint primario P1, per tutto lo Stadio 2 (sviluppo, holdout) e per le coorti live dei book primari. Le voci con `source == ""` (precedenti al ~2024, quindi fuori dalla finestra che parte il 2025-07-01) e qualunque altro valore sono contate e riportate, mai usate in P1.
+- **Flusso secondario:** `source == "fiscal.ai"` è un flusso **separato** (book ombra, solo descrittivo, fuori dalla famiglia BH dei confermativi finché non pre-registrato), con timestamp e latenza misurati a parte. Non si mescola mai nei punteggi aggregati $S_{i,a}$ del primario.
+- **Una nuova sorgente che compare a studio avviato** (altro valore di `source`, o cambio di semantica di un valore esistente) è un **evento dichiarato**: il rapporto settimanale di copertura (§B.5) conta le voci per valore di `source`; la comparsa è registrata nel registro dei trial con data e conteggio; la sorgente è **esclusa dal primario** finché un emendamento pre-registrato non la ammette (e, per l'epoca live, un emendamento che la ammetta apre una nuova epoca). Nessuna riclassificazione retroattiva di voci già archiviate.
+- **Rischio da misurare (J16):** se fiscal.ai sostituisce Benzinga per i titoli dell'universo (l'ultima voce AAPL è fiscal.ai), il flusso primario live si assottiglia senza che nulla si rompa. Misura in R2: per settimana e per bucket, quota di voci benzinga e fiscal.ai da ottobre 2026. Se la quota benzinga cala in modo duraturo, la regola di slittamento del calendario (§I) e la decisione su un'epoca live con altra sorgente tornano all'utente.
+
+**Contenuto del testo.** `content` è vuoto (V17): l'ingresso dello scorer è **solo titolo + sommario**. Il corpo non è mai disponibile e non entra in nessun costo o stima.
+
 **Filtri pre-registrati** (versionati, con hash):
+0. **Sorgente.** `source == "benzinga"` per il flusso primario (vedi sopra).
 1. **Pertinenza.**
    - Si tengono le voci con al più 3 simboli totali: le voci con molti simboli sono rassegne di mercato (soglia proposta).
    - Si scartano i canali di Benzinga che sono rassegne. L'elenco dei canali è da costruire in R2 sui dati di sviluppo; è un trial registrato.
@@ -535,6 +546,23 @@ Dal giorno in cui R1 è attivo fino al 2026-12-17 l'archivio live registra $t^{r
 - le revisioni.
 
 Se il ritardo mediano supera $\delta$, la $\delta$ dello Stadio 2 viene alzata **prima** dell'apertura del lucchetto (trial registrato).
+
+### B.5 Controllo di qualità della copertura delle notizie (slice R2, prima di qualunque statistica sui rendimenti)
+
+Motivo (V17): ACLS ha 0 voci in luglio 2025 contro 9 in giugno 2024 e 9 in ottobre 2026; i buchi di copertura esistono e uno zero può essere un buco del fornitore, non assenza di notizie.
+
+**Procedura** (`reader/news_history.py`, rapporto in `docs/reader/COVERAGE_<data>.md` più `coverage_stock_month.csv`; i conteggi sono su voci con `source == "benzinga"`, prima di pertinenza, movimento di prezzo e deduplica):
+1. Per ogni titolo del pool point-in-time (§B.3) e per ogni mese di calendario dal **2025-07 a oggi** (il mese corrente è parziale e marcato), il numero $n_{i,m}$ di voci il cui `symbols` contiene il ticker, con `created_at` nel mese (UTC). Una riga per coppia (titolo, mese) in cui il titolo è nel pool.
+2. **Zeri spiegati** (non segnalati): titolo non quotato o non nel pool nel mese; titolo sospeso/delistato; mese parziale.
+3. **Zeri non spiegati** (segnalati), tre regole **proposte, non calibrate**:
+   - Z1: $n_{i,m}=0$ con $n_{i,m-1}\ge1$ e $n_{i,m+1}\ge1$ (buco isolato);
+   - Z2: $n_{i,m}=0$ con mediana mensile del titolo sugli altri mesi della finestra $\ge 3$;
+   - Z3 (a livello di mese, tutto l'universo): totale mensile di voci o quota di titoli con $n=0$ che si discosta di più del 50% dalla mediana dei mesi; segnala un buco del fornitore (o un cambio di `source`, §B.1).
+4. Il rapporto riporta, per mese e per bucket (large/mid/small): numero di titoli nel pool, quota con $n=0$, quota segnalata, conteggio per valore di `source`, e la lista dei titoli e dei mesi segnalati.
+
+**Trattamento dei buchi.** Una coppia (titolo, mese) segnalata è **esclusa dall'universo per quel titolo-mese**, nel book **e** nel benchmark EW-BH (stesso universo per entrambi, altrimenti TIMING e COSTI non sono confrontabili). **Mai imputazione**: non si inventano voci, non si interpola, non si usa un'altra sorgente per riempire. La regola vale per lo Stadio 2 (storico); la lista è fissata prima dello Stadio 2 e congelata col protocollo (hash dei conteggi).
+
+**Avvertenza sul bias (J15).** L'esclusione dipende da un fatto che non è noto ex ante (l'assenza di notizie nel mese), perciò è una scelta ex post: per costruzione i titoli-mese esclusi non avrebbero avuto posizioni, ma escluderli dal benchmark può cambiare il confronto. Sensibilità registrata (E14): P1 con e senza l'esclusione, e con l'esclusione limitata a Z3. Nel live l'archiviatore (`check`, `gaps`) segnala i buchi del fornitore e le coppie interessate sono contrassegnate; la regola non è applicabile ex ante.
 
 ---
 
@@ -620,18 +648,18 @@ Fino alla verifica di V12 si usa la regola letta: attivazione a $L\le 0{,}9\,C_{
   - thinking disattivato o a budget 0, se il modello lo consente. Sono **da verificare** in R3 la configurazione di thinking di 3.1 Flash-Lite e se `google-generativeai 0.8.6` accetta l'id e i parametri del modello 3.x; l'alternativa `google-genai 2.2.0` (già nei requirements) resterebbe dentro `services/quant_agent.py` (I12). Il thinking si fattura come output (V5).
 - **Prompt** (`reader/prompts/reader_score_v1.md`, con hash). È il testo del paper adattato:
   - *«Is this headline good or bad for the stock price of {company} ({ticker}) in the short term?»*;
-  - risposta YES / NO / UNKNOWN in JSON per `id`;
+  - l'ingresso è **titolo + sommario** (nessun corpo: `content` è vuoto, V17); risposta YES / NO / UNKNOWN in JSON per `id`;
   - nessuna spiegazione richiesta: riduce i token, ed è una differenza dichiarata dal paper, che chiedeva una frase.
 - **Lotti di 25 titoli per richiesta**, con ordine casuale a seed fisso.
   - **E6:** su 2.000 titoli di sviluppo estratti a seed, il punteggio singolo contro quello a lotto: concordanza e κ di Cohen. Se κ < 0,8 i lotti scendono a 5 (trial registrato; con lotti da 5 le richieste storiche salgono a 20k–74k, da riverificare contro i limiti).
-- **Throughput** (ricalcolato per l'universo allargato). Ipotesi di 60 token di input e 12 di output per titolo, più circa 400 token di istruzioni per richiesta.
+- **Throughput** (ricalcolato per l'universo allargato). Ipotesi di **150 token di input** (titolo + sommario; prima 60, assunti per il solo titolo; la lunghezza dei sommari non è stata misurata) e 12 di output per voce, più circa 400 token di istruzioni per richiesta. Il corpo non è disponibile, quindi non entra nelle stime.
   - **Live:** 300–1.100 titoli grezzi al giorno (prima 100–400) → **12–44 richieste al giorno** (prima 4–16) in due finestre (prima delle 09:00 e delle 15:30).
-  - **Storico:** sviluppo + holdout = 337 sedute → **101k–371k titoli** (prima 34k–135k), cioè **4,0k–14,8k richieste** (≈ 9–33 M token: input 7,7–28,2 M, output 1,2–4,5 M).
+  - **Storico:** sviluppo + holdout = 337 sedute → **101k–371k titoli** (prima 34k–135k), cioè **4,0k–14,8k richieste** (≈ 18–66 M token, prima 9–33: input 16,8–61,6 M, prima 7,7–28,2 M; output 1,2–4,5 M).
   - **Limiti di frequenza:** quelli di `gemini-3.1-flash-lite` sul progetto a pagamento non sono noti (V4) e vanno letti in AI Studio prima di R3. Il Batch è l'opzione per lo storico se i limiti sincroni fossero stretti (disponibilità per questo modello: da verificare).
 - **Costo** (segnaposto V5, prezzi di 2.5 Flash; quelli di 3.1 Flash-Lite sono da verificare).
-  - **Storico, Batch:** da 7,7 M × 0,15 + 1,2 M × 1,25 ≈ **2,7 USD** a 28,2 M × 0,15 + 4,5 M × 1,25 ≈ **9,8 USD** una tantum.
-  - **Live, prezzo standard:** ≤ 1.100 titoli × 21 sedute ≈ 23k titoli al mese → ≈ 1,8 M token di input e 0,28 M di output ≈ **1,2 USD al mese** per modello.
-  - Con un margine di 10× restano sotto i 100 USD una tantum e i 12 USD al mese (prima 40 e 5).
+  - **Storico, Batch:** da 16,8 M × 0,15 + 1,2 M × 1,25 ≈ **4,0 USD** a 61,6 M × 0,15 + 4,5 M × 1,25 ≈ **14,9 USD** una tantum (prima 2,7–9,8).
+  - **Live, prezzo standard:** ≤ 1.100 titoli × 21 sedute ≈ 23k titoli al mese → ≈ 3,8 M token di input (prima 1,8 M) e 0,28 M di output ≈ **1,9 USD al mese** per modello (prima 1,2).
+  - Con un margine di 10× restano sotto i 150 USD una tantum e i 20 USD al mese (prima 100 e 12).
 - **Decisione 2026-11-06: fatturazione abilitata su un progetto Google SEPARATO con tetto di spesa; la chiave sta solo sull'host del Lettore** (variabile d'ambiente `GEMINI_API_KEY` di quell'host; il resto dell'app, sull'host di Elfo, non ha questa chiave). Con la fatturazione il progetto passa al tier a pagamento e l'uso diventa "Paid Service" per i termini sui dati (V6); i suoi limiti vanno letti in AI Studio (V4). **Da verificare:** se il «tetto di spesa» è un blocco rigido o solo un avviso (i budget di Google Cloud di norma avvisano e non bloccano). Sul free tier gli input possono essere letti da revisori umani: i titoli sono pubblici, ma la licenza Benzinga sull'invio a terzi è **da verificare** (J3′).
 - **Disponibilità.** Se `gemini-3.1-flash-lite` venisse ritirato durante l'epoca, l'evento è registrato e i giorni senza punteggio valgono $\sigma=0$ (nessuna posizione). **Nessuna sostituzione con un altro modello dentro l'epoca**: sarebbe un'epoca nuova. La data di ritiro annunciata, se esiste, deve cadere dopo T = 120 (2027-06-11): da verificare (J2′).
 - **Perché non un modello con cutoff più tardo nello Stadio 2.** `gemini-3.8-flash` (cutoff marzo 2026, parziale, V16) renderebbe contaminati i primi mesi dell'holdout (2026-01 → 2026-03 cadrebbe prima del cutoff) o lo accorcerebbe; per questo è usato solo live (§D.1b).
@@ -651,14 +679,14 @@ Fino alla verifica di V12 si usa la regola letta: attivazione a $L\le 0{,}9\,C_{
 - Fingerprint `digest|ollama-versione` registrato e pinnato nel protocollo.
 - Il modello derivato non va ricreato né aggiornato: lo usa Elfo.
 - **Throughput.** Misura citata in `SNIPER_V2_DESIGN.md`: 11–14 tok/s di generazione su RTX 5060 8 GB.
-  - Con 12 token di output per titolo e l'elaborazione del prompt a lotti: circa 1–1,5 s per titolo → **101k–371k titoli in 28–155 ore di GPU** (prima 10–55);
+  - Con 12 token di output per titolo e l'elaborazione del prompt a lotti: circa 1–1,5 s per titolo → **101k–371k titoli in 28–155 ore di GPU** (prima 10–55); con il sommario il prefill cresce: stima non ricalcolata, da misurare in R3;
   - live: 300–1.100 titoli in 5–28 minuti. Il caso alto è al limite della finestra di 30 minuti prima delle 09:00: la GPU a noleggio deve essere più veloce della RTX 5060 (da misurare, J4′), altrimenti Qwen salta la coorte ($\sigma=0$, contata).
 - **Dove gira (decisione 2026-11-06).** Su una **GPU a noleggio** (pod), sia per lo storico sia per il live; **mai sul laptop di Elfo** durante l'epoca v4 (2026-11-16 → 2026-12-17; job alle 10:33–15:33 e alle 17:30/19:00 NY, `OLLAMA_NUM_PARALLEL=1`). Il throughput di 11–14 tok/s sopra è quello della RTX 5060 locale; quello della GPU a noleggio è **da misurare** (fornitore e tipo di GPU: J4′).
 
 ### D.3 Loughran–McDonald
 
 - Dizionario Master (anno e file da fissare, hash; licenza da verificare, V14).
-- Si tokenizza il titolo in maiuscolo, $P$ e $N$ sono i conteggi di parole positive e negative; $S=\operatorname{sgn}(P-N)$; 0 se $P=N$.
+- Si tokenizza il testo di ingresso (titolo + sommario, lo stesso dello scorer) in maiuscolo, $P$ e $N$ sono i conteggi di parole positive e negative; $S=\operatorname{sgn}(P-N)$; 0 se $P=N$.
 - Deterministico.
 
 ### D.4 Controllo casuale
@@ -741,7 +769,7 @@ h = 5 ha costi per seduta ~5 volte minori di h = 1 e una σ più bassa per la di
 | I1 | Ogni riga grezza ha `created_at` tz-aware in UTC e `received_utc`. Nel live, una voce con `received_utc` > $D(a)-\delta$ non entra mai nella coorte $a$ | voce sintetica arrivata 1 s dopo la scadenza: assente dalla coorte |
 | I2 | La mappa $a(j)$ è monotona, rispetta le mezze giornate (scadenza 12:30), weekend, festivi e i **cambi d'ora** (marzo e novembre: date note per US/Eastern contro UTC) | tabella di casi, compresi 2025-11-02 e 2026-03-08 |
 | I3 | Nessun titolo con $t_j<$ `safe_start` (2025-07-01) entra in un campione valutato | iniezione di una voce del 2025-06-30 |
-| I4 | Il costruttore del prompt accetta solo (`ticker`, `company`, `headline`, `id`); nessun campo numerico di prezzo o rendimento esiste nel suo tipo d'ingresso; i titoli che soddisfano il filtro dei movimenti di prezzo sono esclusi | verifica di tipo e firma; test sull'espressione regolare con casi positivi e negativi |
+| I4 | Il costruttore del prompt accetta solo (`ticker`, `company`, `headline`, `summary`, `id`); nessun campo numerico di prezzo o rendimento esiste nel suo tipo d'ingresso; i titoli che soddisfano il filtro dei movimenti di prezzo sono esclusi | verifica di tipo e firma; test sull'espressione regolare con casi positivi e negativi |
 | I5 | Decisioni, universo, spread e ADV di $d$ dipendono solo da sedute $<d$ e da notizie con $D(a)$ superata. Perturbare i prezzi da $d$ in poi lascia identici coorti e pesi | test di neutralità (come N1 di Elfo) |
 | I6 | Con il lucchetto chiuso, ogni funzione che unisce rendimenti all'holdout solleva `HoldoutLockedError`; `open` riesce una volta; il secondo `open` viene rifiutato; il registro ha esattamente un evento `holdout_open` | test sul lucchetto |
 | I7 | Il registro è append-only (trigger su `UPDATE`/`DELETE` → abort), la catena di hash si verifica, ogni valutazione scrive la riga prima di restituire la statistica | test sul registro |
@@ -754,6 +782,7 @@ h = 5 ha costi per seduta ~5 volte minori di h = 1 e una σ più bassa per la di
 | I14 | Il controllo casuale è una funzione pura di (`source_id`, seed) | test di determinismo |
 | I15 | Il protocollo congelato rifiuta configurazione, prompt, filtri, dizionario, snapshot d'universo o fingerprint diversi (`--check`) | come `test_sniper_protocol.py` |
 | I16 | `gemini-3.8-flash` non punteggia mai una voce con data anteriore all'inizio dell'epoca live (2026-12-18) e non compare in nessuna finestra di sviluppo o holdout; nessun trial di sviluppo lo cita | test sulla guardia di finestra; scansione del registro dei trial |
+| I17 | Solo le voci con `raw_json.source == "benzinga"` entrano in coorti, punteggi aggregati $S_{i,a}$ e P1; `"fiscal.ai"`, `""` e ogni altro valore sono archiviati, contati, mai mescolati al primario; un valore di `source` mai visto genera un evento nel registro e resta escluso finché un emendamento non lo ammette. Nessuna coppia (titolo, mese) segnalata da §B.5 entra nell'universo | voci sintetiche con `source` benzinga / fiscal.ai / `""` / nuovo: solo la prima nella coorte; evento alla comparsa del valore nuovo; coppia segnalata assente dall'universo |
 
 ---
 
@@ -787,7 +816,7 @@ Vale per tutti gli slice:
 | Slice | Modello · effort | Contenuto | File | Test |
 |---|---|---|---|---|
 | **R1** (subito) | Sonnet 5.5 · medium | Archiviatore live **implementato su `feat/reader-archiver`**: stream WebSocket Alpaca News + polling REST per il recupero dei buchi a ogni (ri)connessione; poller EDGAR 8-K (disabilitato finché lo User-Agent è `null`); store SQLite WAL append-only (`source_timestamp`, `receive_timestamp`, simboli, `raw_json`, sha256), tabella a parte per eventi di connessione e buchi; configurazione strict; segreti solo da ambiente; CLI `python -m reader.archiver run\|backfill\|status`; unità systemd utente | `reader/archiver/{alpaca_news,edgar,store,__main__}.py`, `reader/reader_config.json`, `deploy/systemd/reader-archiver.service`, `docs/reader/OPERATIONS.md` | I1 (timestamp), I10; append-only; riconnessione + backfill; nessuna chiave nei log |
-| **R2** | Sonnet 5.5 · medium | Loader storico 2025-07-01 → 2026-10-30 (paginazione, limiti di frequenza); EDGAR 8-K con User-Agent da configurazione (rifiuto se `null`); snapshot mensili dell'universo point-in-time; sorgente di prezzo unica (test di presenza dei delistati) + azioni societarie; spread AR/CS; report di sopravvivenza $\phi$; filtri di pertinenza, movimento di prezzo e deduplica | `reader/{news_history,edgar,universe,prices,costs,filters,dedup}.py` | I2, I3, I4 (filtro); determinismo dell'universo; AR/CS su serie sintetiche |
+| **R2** | Sonnet 5.5 · medium | Loader storico 2025-07-01 → 2026-10-30 (paginazione, limiti di frequenza); EDGAR 8-K con User-Agent da configurazione (rifiuto se `null`); snapshot mensili dell'universo point-in-time; sorgente di prezzo unica (test di presenza dei delistati) + azioni societarie; spread AR/CS; report di sopravvivenza $\phi$; filtri di sorgente (`benzinga`), pertinenza, movimento di prezzo e deduplica; **controllo di qualità della copertura 2025-07 → oggi (§B.5)**: conteggi per titolo-mese e per valore di `source`, zeri non spiegati, esclusioni, rapporto | `reader/{news_history,edgar,universe,prices,costs,filters,dedup}.py` | I2, I3, I4 (filtro), I17; determinismo dell'universo; AR/CS su serie sintetiche; copertura su pannello sintetico con buchi iniettati (Z1, Z2, Z3) |
 | **R3** | Sonnet 5.5 · high | Scorer: modo aggiuntivo Gemini in `quant_agent` (modello come parametro: 3.1 Flash-Lite; 3.8 Flash solo live, rifiutato su finestre storiche; temperatura 0, JSON, thinking off se possibile, `model_version`); Qwen via `local_llm` (fingerprint); LM; casuale; prompt v1; persistenza di richieste e risposte; lotti + E6; punteggio storico (sviluppo + holdout: solo punteggi) | `services/quant_agent.py` (solo aggiunte), `reader/prompts/reader_score_v1.md`, `reader/{scorers,score_store}.py` | I4, I12, I13, I14; mock dell'SDK; nessuna scrittura sul journal |
 | **R4** | Sonnet 5.5 · high | Harness: mappa di timing, coorti, book a capitale 1, costi (spread, commissione, prestito, Rule 201, esclusioni dallo short), cap di partecipazione; registro dei trial e lucchetto generici | `reader/{timing,book,harness}.py`, `research/{trial_registry,holdout_lock}.py` | I2, I5, I6, I7; casi di Rule 201 e di gambe vuote |
 | **R5** | **Opus 5.5 · high** (parte formale) | Misura: pannello a intervalli → `decompose(W,R,WBH)`, $\nu_d$, P1, famiglia SR con BH, esplorativi, DSR con $N$ e $N_{\text{eff}}$, MDE, IC; report markdown + JSON; `holdout_report.json` | `research/{interval_panel,dsr}.py`, `reader/{measure,report}.py` | I8; DSR contro valori di riferimento calcolati a mano; T < 60 descrittivo |
@@ -834,6 +863,8 @@ Le decisioni del 2026-11-06 hanno chiuso J1 (progetto Gemini separato), J4 (Qwen
 | J12 | **σ a h = 5 e numero di posizioni per seduta**: ipotesi (§E), da misurare in R1–R2 e sullo sviluppo | Claude (R2, R5) | L'MDE si congela prima dell'apertura del lucchetto |
 | J13 | **Verifiche esterne V12–V15 e le restanti «da verificare» di §0.2** (Rule 201, liste storiche S&P 500/400/600 e Nasdaq-100, holdings iShares (IVV, IJH, IJR) e QQQ, licenza Loughran–McDonald, cutoff MOO/MOC) | Claude (R2) | Da risolvere o dichiarare prima del freeze «stage2» |
 | J14 | **Advisor dell'app** (`services/quant_agent.py`): il default è `gemini-2.5-flash` (`_DEFAULT_MODEL_NAME`; override con `GEMINI_MODEL`), che per la chiave dell'utente non è disponibile (V3). **Da controllare** se la `GEMINI_API_KEY` del backend (host di Elfo; non quella del progetto separato del Lettore) ha ancora accesso al modello, senza stampare la chiave: `curl -s -o /dev/null -w '%{http_code}\n' -H "x-goog-api-key: $GEMINI_API_KEY" https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash` (200 = accessibile, 404 = no). **Se non lo ha, PR separata e futura** con il cambio minimo: o sola configurazione (`GEMINI_MODEL=gemini-3.1-flash-lite` in `backend/.env`, nessun codice), o la costante `_DEFAULT_MODEL_NAME` più le righe che citano il default (`CLAUDE.md` righe 114 e 270, `docs/ops/LOCAL_SETUP.md`, `.claude/skills/sme-architecture/SKILL.md`) dopo aver controllato che `google-generativeai` accetti l'id. Resta il vincolo «non passare ai modelli Pro» (fatturazione dell'app non abilitata). **Nessun codice cambia ora.** Il cambio non riguarda il Lettore (modello passato per parametro, §D.1) ma cambia il modello che scrive le previsioni del journal: va annotata la continuità di `journal/advisor_verification.py` | utente (controllo), Claude (PR) | Indipendente dal calendario del Lettore |
+| J15 | **Esclusione ex post dei titolo-mese con zeri non spiegati** (§B.5): dipende dall'assenza di notizie, non nota ex ante; effetto su P1 da misurare (E14) | Claude (R2) | Regola e soglie Z1–Z3 sono proposte non calibrate; da congelare prima dello Stadio 2 |
+| J16 | **Transizione Benzinga → fiscal.ai** (V17): quota per settimana e bucket da ottobre 2026; se il flusso primario live si assottiglia, decisione dell'utente su sorgente e calendario | utente, Claude (R2) | Nessuna sorgente nuova entra nel primario senza emendamento (§B.1, I17) |
 
 ---
 
@@ -870,6 +901,18 @@ Decisioni dell'utente applicate a questo documento e a `reader_protocol_v1.draft
    - MDE: σ a h = 5 da 45 / 60 / 100 a **27 / 48 / 100** (più titoli per coorte, componente comune invariata); holdout T = 209: **5,2 / 9,3 / 19,4 bps** (prima 8,7 / 11,6 / 19,4); live T = 60 e 120 con σ = 48: 17,4 e 12,3 bps; book h = 1: σ 55 / 68 / 100; IC: 0,037 (prima 0,048); SR1a ≈ 17 bps e SR1b ≈ 14 bps (nuove stime).
 6. **Voce aperta J14:** l'Advisor dell'app (`services/quant_agent.py`) ha ancora `gemini-2.5-flash` come default; controllare se la chiave del backend vi accede; in caso contrario, PR separata e futura con il cambio minimo. **Nessun codice è stato modificato.**
 7. Rimosso un paragrafo duplicato in §C.3 (nessun cambio di contenuto).
+
+---
+
+## Changelog 2026-11-07
+
+Misure dell'utente (V17) applicate a questo documento, a `reader_protocol_v1.draft.json` (stato invariato: bozza, senza hash) e a `docs/reader/OPERATIONS.md`. Nessun codice modificato.
+
+1. **Sorgente.** Primario, Stadio 2 e coorti live usano solo `source == "benzinga"`; `fiscal.ai` è un flusso secondario separato, mai mescolato in P1; nuova invariante **I17**; regola per una sorgente che compare a studio avviato (evento dichiarato, esclusa dal primario finché non pre-registrata) in §B.1. Voci aperte J15, J16.
+2. **Ingresso dello scorer = titolo + sommario** (`content` vuoto in 500/500 voci). Ricalcolo con 150 token di input per voce (prima 60, assunti per il solo titolo; ipotesi, sommari non misurati): storico 18–66 M token (prima 9–33), Batch ≈ 4,0–14,9 USD (prima 2,7–9,8), live ≈ 1,9 USD al mese per modello (prima 1,2); margini 10×: 150 USD e 20 USD al mese. Qwen: prefill più lungo, non ricalcolato. I4 aggiornata (campo `summary`); LM sullo stesso testo.
+3. **Slice R2: controllo di qualità della copertura** per titolo e mese 2025-07 → oggi (§B.5): zeri non spiegati, regole Z1–Z3 non calibrate; i buchi si escludono dall'universo per quel titolo-mese (book e benchmark), **mai imputati**; sensibilità E14.
+4. **OPERATIONS.md:** nuova sezione «Run on the user's Linux laptop (no VPS yet)»; corretti i comandi non allineati al codice (ramo `feat/reader-archiver` già in `main`, ecc.).
+5. V17 aggiunta a §0.2 (misure dell'utente, non rieseguite da me).
 
 ---
 

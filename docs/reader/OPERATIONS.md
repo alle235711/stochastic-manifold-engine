@@ -1,9 +1,9 @@
 # Archiviatore live del Lettore (slice R1) — operazioni sul VPS
 
-Data: 2026-11-06. Design: `docs/reader/READER_DESIGN.md`. Codice: `backend/reader/archiver/`.
+Data: 2026-11-06 (sezione 10 aggiunta il 2026-11-07). Design: `docs/reader/READER_DESIGN.md`. Codice: `backend/reader/archiver/`.
 L'archiviatore **legge soltanto** (stream e REST delle notizie, feed EDGAR): non invia ordini,
 non chiama alcun endpoint di trading e non importa codice di `agent/`.
-**Non va installato sul laptop di Elfo** (epoca v4 fino al 2026-12-17): solo sul VPS del Lettore.
+Obiettivo: il VPS del Lettore. **Finché il VPS non esiste** (decisione dell'utente, 2026-11-07) si può far girare sul laptop Linux dell'utente seguendo la sezione 10; il laptop è anche quello di Elfo (epoca v4 fino al 2026-12-17), quindi valgono le cautele lì elencate.
 
 ## 0. Che cosa fa
 
@@ -54,14 +54,12 @@ git clone https://github.com/alle235711/stochastic-manifold-engine.git ~/stochas
 ```
 
 ```bash
-cd ~/stochastic-manifold-engine && git checkout feat/reader-archiver
+cd ~/stochastic-manifold-engine && git checkout main
 ```
 
 ```bash
 python3 -m venv venv && ./venv/bin/pip install pydantic==2.13.4 websockets==16.0 httpx==0.28.1
 ```
-
-(Dopo il merge in `main`, `git checkout main` al posto del ramo.)
 
 ## 2. Segreti: solo variabili d'ambiente, file con permessi 600
 
@@ -240,3 +238,83 @@ Poi copiare il file prodotto altrove (`scp`, storage a oggetti). Una volta al gi
   (`status` e `check` mostrano subito se i timestamp o i ticker non tornano).
 - Nessun test è stato eseguito contro i server reali: tutti i test usano falsi in memoria.
 - I termini d'uso dei dati Benzinga (J3′ nel design) riguardano le fasi successive, non questa raccolta in locale.
+
+## 10. Run on the user's Linux laptop (no VPS yet)
+
+Stato: provvisorio, fino all'arrivo del VPS (J5′). Tutti i comandi partono dalla **radice del repository** (la cartella che contiene `backend/`, `docs/`, `deploy/`) e sono stati controllati contro `--help` e il codice; quelli che richiedono la rete e le chiavi (stream, REST) **non** sono stati eseguiti contro Alpaca: la prima esecuzione reale li conferma.
+
+**Cautele (laptop di Elfo, epoca v4).** L'archiviatore usa pochissima CPU/RAM, nessuna GPU, nessun Ollama, un proprio database (`backend/data/reader_news.db`, ignorato da git) e non importa codice di `agent/`; non tocca i database di Elfo. La guardia di host prevista dall'invariante I11 (`READER_HOST_ROLE`) **non è ancora implementata**: nessun controllo automatico, la responsabilità è dell'utente. Non avviarlo mentre una prova a intervalli lunghi di Elfo è in corso e non si può tollerare un processo in più.
+
+**Quali simboli sottoscrive.** Nessuna lista: all'autenticazione l'archiviatore invia `{"action":"subscribe","news":["*"]}`, cioè il **carattere jolly**: tutte le notizie, per tutti i simboli (`STREAM_SUBSCRIBE` in `alpaca_news.py`). Anche il REST (backfill e polling di sicurezza) non passa il parametro `symbols`, quindi scarica tutto. L'archivio è grezzo e senza perdite per progetto: il filtro sull'universo (S&P 500 ∪ Nasdaq-100 ∪ S&P 400 ∪ S&P 600) si applica **in lettura** (R2) su `news_raw.symbols`, mai in archiviazione. La lista predefinita quindi **non è l'universo**, ed è voluto; non esiste una chiave di configurazione per restringerla (servirebbe una modifica al codice, sconsigliata). Che il server accetti il jolly è da documentazione, non verificato: dopo la prima connessione l'evento `subscribed` in `status` deve mostrare `{"news": ["*"]}`. Il volume e lo spazio su disco non sono misurati: guardare `items` in `status` dopo un giorno.
+
+**1. Pacchetti e ambiente Python** (un venv separato, `.venv/`, ignorato da git; non toccare `venv/` di `start_app.sh`):
+
+```bash
+sudo apt-get update && sudo apt-get install -y git python3 python3-venv sqlite3 tmux
+```
+
+```bash
+git checkout main && git pull origin main
+```
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install pydantic==2.13.4 websockets==16.0 httpx==0.28.1
+```
+
+Orologio (il `receive_timestamp` dipende da esso): `timedatectl status | grep "System clock synchronized"` deve dire `yes`.
+
+**2. Avvio in tmux, con le chiavi digitate a mano.** Le chiavi vivono solo nella memoria di quella shell: nessun file, nessuna riga nella cronologia.
+
+```bash
+tmux new -s reader
+```
+
+Dentro tmux (bash; `read -rs` non mostra quanto digiti):
+
+```bash
+read -rs -p "ALPACA_API_KEY_ID: " ALPACA_API_KEY_ID; echo; read -rs -p "ALPACA_API_SECRET_KEY: " ALPACA_API_SECRET_KEY; echo; export ALPACA_API_KEY_ID ALPACA_API_SECRET_KEY
+```
+
+```bash
+PYTHONPATH=backend .venv/bin/python -m reader.archiver run
+```
+
+Nei log: `source alpaca_news: enabled (...)`, `source sec_edgar_8k: DISABLED (...)` (normale: senza `READER_EDGAR_USER_AGENT` EDGAR resta spento; per attivarlo, esportarlo prima allo stesso modo con `read -r`). Staccarsi: `Ctrl-b` poi `d`; tornare: `tmux attach -t reader`; fermare in modo pulito: `Ctrl-c` nel pannello. Se il laptop si riavvia la sessione tmux sparisce: rifare i passi di questa sezione (le chiavi vanno digitate di nuovo).
+
+**3. Vedere lo stato** (in un'altra finestra di tmux, `Ctrl-b c`, o in un altro terminale). Le nuove finestre **non** ereditano le chiavi esportate nel pannello di `run`: `status` e `check` leggono solo il database e funzionano ugualmente; la riga «DISABLED in this environment» che `status` stampa si riferisce solo alla shell in cui lo lanci, non al processo `run`.
+
+```bash
+PYTHONPATH=backend .venv/bin/python -m reader.archiver status
+```
+
+Per ogni sorgente stampa: `items` (righe in `news_raw`), `revisions`, `gap windows` (e quante `not filled`), ultimo `source_timestamp` e ultimo `receive_timestamp` con età in secondi (e ora di New York), poi gli ultimi 5 eventi (`connect`, `authenticated`, `subscribed`, `alive` ogni 5 minuti, `poll_ok`, `backfill_start`/`backfill_done`, `disconnect`, `backoff`). Se ci sono, elenca le finestre in cui lo stream aveva perso notizie. Su un database vuoto (verificato): `items: 0 ... last source timestamp : never`. Variante `status --json`. Sano = `alive` o `poll_ok` negli ultimi ~5 minuti e `last receive timestamp` recente nelle ore di mercato.
+
+```bash
+PYTHONPATH=backend .venv/bin/python -m reader.archiver check
+```
+
+Stampa `integrity check <ora>: N rows, E errors, W warnings`, una riga per ogni problema (`ERROR`/`WARN`, codice, messaggio) e le notizie per giorno di New York degli ultimi 7. Codice di uscita `0` ok, `2` almeno un ERROR (con `--strict`, `1` per i soli WARN). Su un database vuoto (verificato): `0 rows, 0 errors, 0 warnings`. Con il laptop spento a lungo compare `process_silent` o l'assenza di notizie da più di 12 h: è atteso e non è un errore dei dati. `check --expect-configured` ha senso solo nella shell con le chiavi esportate; altrimenti controlla zero sorgenti.
+
+**4. Laptop spento o sospeso: come si recuperano le ore perse.** Mentre il processo non gira lo stream non arriva. Al riavvio (e a ogni riconnessione) l'archiviatore calcola la finestra dall'ultima attività registrata meno 5 minuti fino a ora e la scarica dal REST (idempotente: ciò che c'è già non si duplica). Limiti, dal codice (`gap_window`):
+- recupero automatico fino a **72 ore** indietro (`max_backfill_lookback_hours`); oltre, la finestra è troncata e la riga in `gaps` ha `status = truncated`: ripetere a mano la parte mancante, per esempio dopo un weekend lungo o più giorni di spegnimento:
+
+  ```bash
+  read -rs -p "ALPACA_API_KEY_ID: " ALPACA_API_KEY_ID; echo; read -rs -p "ALPACA_API_SECRET_KEY: " ALPACA_API_SECRET_KEY; echo; export ALPACA_API_KEY_ID ALPACA_API_SECRET_KEY
+  ```
+
+  ```bash
+  PYTHONPATH=backend .venv/bin/python -m reader.archiver backfill --from 2026-11-09 --to 2026-11-10
+  ```
+
+  (giorni UTC, estremi inclusi; stampa `fetched`, `new`, `revisions`, `pages`, `complete`; codice 0 se completo, 1 se no, 2 senza chiavi);
+- **prima esecuzione in assoluto:** recupera solo gli ultimi 60 minuti (`first_run_lookback_minutes`); lo storico precedente non lo scarica `run`, è compito del loader di R2;
+- le righe recuperate hanno `origin = rest_backfill` e `receive_timestamp` = momento del recupero, **non** quello della pubblicazione: servono per l'archivio, ma **non** per misurare la latenza in quarantena (§B.4 del design) né per decisioni live (design §A.3 usa `max(source, receive)`);
+- sospensione del laptop = spegnimento (lo stream cade), con lo stesso recupero al risveglio.
+
+Dopo un periodo di spegnimento controllare `status`: la finestra recuperata compare in «gap windows», e la query SQL della sezione 5 mostra `status` e `new_items`.
+
+**5. Dati e copia di sicurezza.** Valgono le sezioni 5 e 7 (la query sui buchi usa `backend/data/reader_news.db`; il backup con `sqlite3 -readonly ... ".backup ..."`, non `cp`). Il valore di `source` di ogni voce (`benzinga`, `fiscal.ai`) sta dentro `raw_json`, non nella colonna `news_raw.source` (che vale `alpaca_news`): per contare per fonte, dalla radice del repository:
+
+```bash
+sqlite3 -readonly backend/data/reader_news.db "SELECT json_extract(raw_json,'$.source') AS src, count(*) FROM news_raw WHERE source='alpaca_news' GROUP BY 1;"
+```

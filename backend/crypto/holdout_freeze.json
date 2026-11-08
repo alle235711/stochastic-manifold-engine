@@ -1,0 +1,4 @@
+{
+  "holdout_start": "2026-08-01",
+  "note": "Frozen on 2026-11-08 (C0 start). The guard uses min(rolling start, this date), so the holdout never shrinks. Change = deliberate, reviewed edit."
+}

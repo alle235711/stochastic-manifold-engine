@@ -163,3 +163,6 @@ backend/data/reader_history/
 backend/data/reader_explore/
 backend/data/research/
 backend/data/lm/
+
+# crypto research (C0): scan outputs, bulk-history cache, event-study outputs, live recorder files
+backend/data/crypto/

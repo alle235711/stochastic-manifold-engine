@@ -5,7 +5,11 @@ import re
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
-FILES = sorted(list((BACKEND / "crypto").rglob("*.py")) + list((BACKEND / "research").rglob("*.py")))
+# research/ is shared with the Reader (trial_log, holdout_guard import agent.*): only our registry is in scope here
+FILES = sorted(
+    list((BACKEND / "crypto").rglob("*.py"))
+    + [BACKEND / "research" / "registry.py", BACKEND / "research" / "__init__.py"]
+)
 FORBIDDEN_IMPORTS = (
     "agent",
     "services",

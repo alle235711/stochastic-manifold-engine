@@ -157,3 +157,6 @@ backend/data/smoke_report_*.md
 
 # Reader (R1) raw news archive
 backend/data/reader_news.db*
+
+# crypto research (C0): scan outputs, bulk-history cache, event-study outputs, live recorder files
+backend/data/crypto/

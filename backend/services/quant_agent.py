@@ -310,6 +310,68 @@ ordini reali e non fornisce raccomandazioni personalizzate.
 """  # noqa: E501  (verbatim text of the specification)
 
 
+# ──────────────────────────────────────────────────────────────────────────
+# Reader study (news → returns), slice R3 — ADDITIONAL MODE of this single
+# Gemini service: batched headline scoring. Additions only; the Advisor, the
+# Oraculum and the Elfo explain modes (system instructions, defaults, journal
+# writes) are untouched. The mode:
+#   * reads its key from READER_GEMINI_API_KEY AT CALL TIME (never stored, never
+#     logged, never in the persisted request) — NOT GEMINI_API_KEY, which the
+#     Advisor uses;
+#   * calls the REST ``generateContent`` endpoint directly (httpx) so it controls
+#     temperature, the thinking config and sees ``modelVersion``/``usageMetadata``
+#     without touching the global ``genai.configure`` state of the Advisor;
+#   * takes the model, the system instruction and the generation parameters as
+#     ARGUMENTS (the prompt text is versioned and hashed by the caller);
+#   * never touches journal/entries.json and injects no Oraculum context.
+# The REST shape follows the documented v1beta API as known when this was written
+# and was NOT re-read (docs not reachable from the development environment).
+# ──────────────────────────────────────────────────────────────────────────
+NEWS_SCORER_KEY_ENV = "READER_GEMINI_API_KEY"
+NEWS_SCORER_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+class NewsScorerNotConfigured(RuntimeError):
+    """READER_GEMINI_API_KEY is not set in the environment."""
+
+
+class NewsScorerRequestError(RuntimeError):
+    """The request failed. ``retryable`` is True for 429/5xx/network errors after the attempts ran out."""
+
+    def __init__(self, message: str, *, http_status: Optional[int] = None, retryable: bool = False,
+                 attempts: int = 1) -> None:
+        super().__init__(message)
+        self.http_status = http_status
+        self.retryable = retryable
+        self.attempts = attempts
+
+
+def build_news_scorer_body(user_prompt: str, *, system_instruction: str, temperature: float,
+                           max_output_tokens: int, thinking_config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    gen: Dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_output_tokens,
+                           "responseMimeType": "application/json"}
+    if thinking_config:
+        gen["thinkingConfig"] = dict(thinking_config)
+    return {"systemInstruction": {"parts": [{"text": system_instruction}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": gen}
+
+
+def parse_news_scorer_response(body: Dict[str, Any]) -> Dict[str, Any]:
+    """Text of the first candidate (thought parts skipped), finish reason, usage, model version."""
+    cands = body.get("candidates") or []
+    text, finish = None, None
+    if cands and isinstance(cands[0], dict):
+        finish = cands[0].get("finishReason")
+        parts = ((cands[0].get("content") or {}).get("parts")) or []
+        pieces = [p.get("text") for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str)
+                  and not p.get("thought")]
+        text = "".join(pieces) if pieces else None
+    return {"text": text, "finish_reason": finish, "usage": body.get("usageMetadata") or {},
+            "model_version": body.get("modelVersion"),
+            "block_reason": (body.get("promptFeedback") or {}).get("blockReason")}
+
+
 class QuantAgentService:
     """
     Thin wrapper that:
@@ -858,6 +920,89 @@ class QuantAgentService:
             return
         yield {"type": "grounding", **grounding("".join(parts), context)}
         yield {"type": "done"}
+
+    # ------------------------------------------------------------------ #
+    # Reader study — batched headline scoring (slice R3, additional mode)
+    # ------------------------------------------------------------------ #
+    async def score_headlines(
+        self,
+        user_prompt: str,
+        *,
+        model: str,
+        system_instruction: str,
+        temperature: float = 0.0,
+        max_output_tokens: int = 2048,
+        thinking_config: Optional[Dict[str, Any]] = None,
+        api_base: str = NEWS_SCORER_API_BASE,
+        timeout_s: float = 90.0,
+        max_attempts: int = 3,
+        limiter: Any = None,
+        client_factory: Any = None,
+        sleep: Any = None,
+    ) -> Dict[str, Any]:
+        """One ``generateContent`` call that scores a batch of headlines (JSON in, JSON out).
+
+        ``limiter`` is any object with ``async acquire()`` (the reader's persistent RPM/RPD
+        limiter); it is awaited before EVERY HTTP attempt and its exceptions propagate (a
+        quota stop is the caller's business). Only transport problems (429, 5xx, network) are
+        retried, with the same request: a value is never changed by a retry.
+        Returns ``{text, finish_reason, usage, model_version, block_reason, model_requested,
+        latency_s, http_status, attempts, request_body, response_json}``; ``request_body`` never
+        contains the key. Raises ``NewsScorerNotConfigured`` / ``NewsScorerRequestError``."""
+        import time
+
+        import httpx
+
+        key = (os.environ.get(NEWS_SCORER_KEY_ENV) or "").strip()
+        if not key:
+            raise NewsScorerNotConfigured(f"{NEWS_SCORER_KEY_ENV} is not set in the environment")
+        body = build_news_scorer_body(user_prompt, system_instruction=system_instruction,
+                                      temperature=temperature, max_output_tokens=max_output_tokens,
+                                      thinking_config=thinking_config)
+        url = f"{api_base.rstrip('/')}/models/{model}:generateContent"
+        make_client = client_factory or (lambda: httpx.AsyncClient(timeout=timeout_s))
+        pause = sleep or asyncio.sleep
+        last = "no attempt"
+        status: Optional[int] = None
+        async with make_client() as client:
+            for attempt in range(1, max_attempts + 1):
+                if limiter is not None:
+                    await limiter.acquire()
+                t0 = time.monotonic()
+                try:
+                    resp = await client.post(url, json=body, headers={"x-goog-api-key": key,
+                                                                      "Content-Type": "application/json"})
+                except Exception as exc:  # network error / timeout: same request again
+                    last = f"{type(exc).__name__}"
+                    status = None
+                else:
+                    status = resp.status_code
+                    if status == 200:
+                        try:
+                            decoded = resp.json()
+                        except ValueError as exc:
+                            raise NewsScorerRequestError("invalid JSON in the response", http_status=200,
+                                                         attempts=attempt) from exc
+                        out = parse_news_scorer_response(decoded if isinstance(decoded, dict) else {})
+                        out.update(model_requested=model, latency_s=round(time.monotonic() - t0, 3),
+                                   http_status=200, attempts=attempt, request_body=body,
+                                   response_json=decoded)
+                        return out
+                    snippet = (resp.text or "")[:300].replace(key, "***")
+                    if status not in (429, 500, 502, 503, 504):
+                        raise NewsScorerRequestError(f"HTTP {status}: {snippet}", http_status=status,
+                                                     attempts=attempt)
+                    last = f"HTTP {status}: {snippet}"
+                if attempt < max_attempts:
+                    retry_after = None
+                    if status is not None:
+                        try:
+                            retry_after = float(resp.headers.get("Retry-After", ""))
+                        except ValueError:
+                            retry_after = None
+                    await pause(retry_after if retry_after is not None else min(60.0, 2.0 ** attempt))
+        raise NewsScorerRequestError(f"request failed after {max_attempts} attempts: {last}",
+                                     http_status=status, retryable=True, attempts=max_attempts)
 
 
 # Module-level singleton (lazy init reads env at import time)

@@ -261,13 +261,18 @@ class AlpacaNewsSource:
             await self._sleep(backoff_delay(attempt, self.cfg.backoff_base_s, self.cfg.backoff_max_s, self._rng))
         raise RestError(f"REST failed after {self.cfg.rest_max_attempts} attempts: {last}")
 
-    async def backfill_range(self, start: datetime, end: datetime, *, origin: str = "rest_backfill") -> BackfillResult:
+    async def backfill_range(self, start: datetime, end: datetime, *, origin: str = "rest_backfill",
+                             include_content: bool = True) -> BackfillResult:
         """Fetch every item with created_at in [start, end] (REST, ascending) and store it.
-        Never raises: a failure is returned in the result (items already stored stay)."""
+        Never raises: a failure is returned in the result (items already stored stay).
+        ``include_content=False`` (historical loader, slice R2) asks for the items without the
+        article body: ``content_hash`` ignores the body, so a row stored this way is the same
+        row as the one the stream would have stored (idempotent on (source, source_id))."""
         res = BackfillResult()
         params: Dict[str, Any] = {"start": _rfc3339(start), "end": _rfc3339(end + timedelta(seconds=1)),
                                   "limit": self.cfg.rest_page_limit, "sort": "asc",
-                                  "include_content": "true", "exclude_contentless": "false"}
+                                  "include_content": "true" if include_content else "false",
+                                  "exclude_contentless": "false"}
         try:
             async with self._http_factory() as client:
                 token = None

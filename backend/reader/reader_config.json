@@ -35,5 +35,50 @@
     "request_timeout_s": 30.0,
     "tickers_refresh_hours": 24.0,
     "backoff_max_s": 900.0
+  },
+  "history": {
+    "requests_per_minute": 100.0,
+    "chunk_hours": 24.0,
+    "min_chunk_minutes": 30.0,
+    "news_include_content": false,
+    "http_user_agent": "quantdesk-reader-research/1.0 (personal research; python-httpx)",
+    "http_timeout_s": 30.0,
+    "price_chunk_symbols": 100,
+    "alpaca_bars_url": "https://data.alpaca.markets/v2/stocks/bars",
+    "alpaca_actions_url": "https://data.alpaca.markets/v1/corporate-actions",
+    "alpaca_bars_feed": "sip",
+    "universe": {
+      "prev_close_usd_min": 5.0,
+      "median_dollar_volume_20d_usd_min": 5000000.0,
+      "median_half_spread_ar_20d_bps_max": 25.0,
+      "min_history_sessions": 60
+    },
+    "coverage": {
+      "sparse_below": 5,
+      "break_ratio": 0.25,
+      "break_min_median": 8.0,
+      "max_symbols_relevance": 3,
+      "source_field": "benzinga"
+    }
+  },
+  "scorer": {
+    "gemini": {
+      "model": "gemini-3.1-flash-lite",
+      "api_base": "https://generativelanguage.googleapis.com/v1beta",
+      "temperature": 0.0,
+      "batch_size": 25,
+      "output_cap": 2048,
+      "requests_per_minute": 10,
+      "requests_per_day": 250,
+      "quota_day_timezone": "America/Los_Angeles",
+      "request_timeout_s": 90.0,
+      "max_transport_attempts": 3,
+      "thinking_config": null,
+      "summary_max_chars": 400,
+      "shuffle_seed": 20261218,
+      "random_score_seed": 20261218
+    },
+    "scores_db_path": null,
+    "lm_dictionary_path": null
   }
 }

@@ -29,9 +29,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # v2 (slice R2): origin ``historical_rest`` + ``history_progress``
 
-ORIGINS = ("stream", "rest_backfill", "rest_poll", "edgar_poll")
+ORIGINS = ("stream", "rest_backfill", "rest_poll", "edgar_poll", "historical_rest")
+# Origins whose ``receive_timestamp`` is the instant WE received the message.
+# ``rest_*`` / ``historical_rest`` rows carry the FETCH time instead: never use
+# it as a latency (``historical_rest`` rows were fetched months after the fact).
+RECEIVE_IS_LATENCY = ("stream", "edgar_poll")
 TS_STATUSES = ("ok", "missing", "invalid", "naive")
 
 _SCHEMA = """
@@ -43,7 +47,8 @@ CREATE TABLE IF NOT EXISTS news_raw (
     source_updated_timestamp TEXT,
     ts_status                TEXT NOT NULL CHECK (ts_status IN ('ok','missing','invalid','naive')),
     receive_timestamp        TEXT NOT NULL,
-    origin                   TEXT NOT NULL CHECK (origin IN ('stream','rest_backfill','rest_poll','edgar_poll')),
+    origin                   TEXT NOT NULL CHECK (origin IN
+                             ('stream','rest_backfill','rest_poll','edgar_poll','historical_rest')),
     symbols                  TEXT NOT NULL,
     headline                 TEXT,
     summary                  TEXT,
@@ -95,10 +100,27 @@ CREATE TABLE IF NOT EXISTS gaps (
     detail        TEXT NOT NULL
 );
 
+-- slice R2: one row per completed (or truncated/failed) chunk of a historical load;
+-- a ``done`` row is what makes the loader resumable. Append-only like the rest.
+CREATE TABLE IF NOT EXISTS history_progress (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    source      TEXT NOT NULL,
+    range_start TEXT NOT NULL,
+    range_end   TEXT NOT NULL,
+    status      TEXT NOT NULL CHECK (status IN ('done','truncated','failed')),
+    fetched     INTEGER NOT NULL,
+    new_items   INTEGER NOT NULL,
+    requests    INTEGER NOT NULL,
+    started_utc TEXT NOT NULL,
+    finished_utc TEXT NOT NULL,
+    detail      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_hist_src ON history_progress (source, range_start);
+
 CREATE TABLE IF NOT EXISTS schema_info (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
-APPEND_ONLY_TABLES = ("news_raw", "news_revisions", "connection_events", "gaps")
+APPEND_ONLY_TABLES = ("news_raw", "news_revisions", "connection_events", "gaps", "history_progress")
 
 
 def _triggers() -> str:
@@ -188,9 +210,44 @@ class NewsStore:
         self._con.execute("PRAGMA synchronous=FULL")
         self._con.execute("PRAGMA busy_timeout=30000")
         with self._lock:
+            self._migrate_v1_if_needed()
             self._con.executescript(_SCHEMA + _triggers())
             self._con.execute("INSERT OR IGNORE INTO schema_info VALUES ('schema_version', ?)",
                               (str(SCHEMA_VERSION),))
+
+    def _migrate_v1_if_needed(self) -> None:
+        """v1 -> v2: the CHECK constraint of ``news_raw.origin`` must admit ``historical_rest``.
+        SQLite cannot alter a CHECK, so the table is rebuilt (rows and ids preserved, the
+        append-only triggers recreated). Runs once, in one transaction; a fresh database
+        and a v2 database are untouched. NOTE: do not open a database that a RUNNING
+        archiver uses with a v1 schema from another process at the same time: stop the
+        archiver, open the store once (any ``python -m reader.archiver status`` writes
+        nothing; ``python -m reader.history ...`` migrates), restart it."""
+        has_raw = self._con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_raw'").fetchone()
+        if not has_raw:
+            return
+        sql = self._con.execute("SELECT sql FROM sqlite_master WHERE name='news_raw'").fetchone()[0]
+        if "historical_rest" in sql:
+            return
+        new_table = _SCHEMA.split("CREATE TABLE IF NOT EXISTS news_raw", 1)[1].split(");", 1)[0] + ");"
+        script = ["BEGIN IMMEDIATE;",
+                  "DROP TRIGGER IF EXISTS news_raw_no_update;", "DROP TRIGGER IF EXISTS news_raw_no_delete;",
+                  "DROP INDEX IF EXISTS ix_news_raw_src_ts;", "DROP INDEX IF EXISTS ix_news_raw_src_rx;",
+                  "ALTER TABLE news_raw RENAME TO news_raw_v1;",
+                  "CREATE TABLE news_raw" + new_table,
+                  f"INSERT INTO news_raw (id, {_COLS}) SELECT id, {_COLS} FROM news_raw_v1;",
+                  "DROP TABLE news_raw_v1;",
+                  "CREATE INDEX IF NOT EXISTS ix_news_raw_src_ts ON news_raw (source, source_timestamp);",
+                  "CREATE INDEX IF NOT EXISTS ix_news_raw_src_rx ON news_raw (source, receive_timestamp);",
+                  "INSERT OR REPLACE INTO schema_info VALUES ('schema_version', '2');",
+                  "COMMIT;"]
+        try:
+            self._con.executescript("\n".join(script))
+        except sqlite3.Error:
+            if self._con.in_transaction:
+                self._con.execute("ROLLBACK")
+            raise
 
     def close(self) -> None:
         with self._lock:
@@ -242,6 +299,31 @@ class NewsStore:
                 "fetched, new_items, detail) VALUES (?,?,?,?,?,?,?,?,?)",
                 (source, gap_start_utc, gap_end_utc, detected_utc, reason, status, fetched, new_items,
                  self.redact(canonical_json(detail or {}))))
+
+    def record_history_chunk(self, *, source: str, range_start: str, range_end: str, status: str,
+                             fetched: int, new_items: int, requests: int, started_utc: str,
+                             finished_utc: str, detail: Optional[Dict[str, Any]] = None) -> None:
+        with self._lock:
+            self._con.execute(
+                "INSERT INTO history_progress (source, range_start, range_end, status, fetched, new_items, "
+                "requests, started_utc, finished_utc, detail) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (source, range_start, range_end, status, fetched, new_items, requests, started_utc,
+                 finished_utc, self.redact(canonical_json(detail or {}))))
+
+    def history_done_ranges(self, source: str) -> List[tuple]:
+        """``[(range_start, range_end)]`` of the chunks completed with status ``done``."""
+        return [(r["range_start"], r["range_end"]) for r in self._all(
+            "SELECT range_start, range_end FROM history_progress WHERE source=? AND status='done' "
+            "ORDER BY range_start", (source,))]
+
+    def latency_samples(self, source: str) -> List[tuple]:
+        """``[(source_timestamp, receive_timestamp)]`` of the rows whose receive time IS a
+        reception time (stream / EDGAR poll). ``historical_rest`` and ``rest_*`` rows are
+        excluded on purpose: their receive time is the fetch time."""
+        marks = ",".join("?" * len(RECEIVE_IS_LATENCY))
+        return [(r["source_timestamp"], r["receive_timestamp"]) for r in self._all(
+            f"SELECT source_timestamp, receive_timestamp FROM news_raw WHERE source=? AND ts_status='ok' "
+            f"AND origin IN ({marks})", (source, *RECEIVE_IS_LATENCY))]
 
     # ---- reads --------------------------------------------------------------------------------
     def _one(self, sql: str, args: tuple = ()) -> Optional[sqlite3.Row]:

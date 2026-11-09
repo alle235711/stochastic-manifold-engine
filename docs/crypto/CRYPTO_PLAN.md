@@ -1,7 +1,9 @@
-# Crypto research foundation — C0 plan
+# Crypto research foundation — C0 plan (+ C1, §8)
 
-Status: C0 (measurement foundation). Simulation and public market data only. No real orders, no exchange API keys.
-Code: `backend/crypto/`, shared log `backend/research/registry.py`. Tests: `backend/tests/test_crypto_*.py`.
+Status: C0 (measurement foundation) and C1 (market-making theory, estimators, simulator; §8). Simulation and public
+market data only. No real orders, no exchange API keys.
+Code: `backend/crypto/`, `backend/models/market_making/` (C1 pure maths), shared log `backend/research/registry.py`.
+Tests: `backend/tests/test_crypto_*.py`. C1 theory: `docs/crypto/C1_THEORY.md`.
 
 ## 1. Objective and the one identity
 
@@ -100,10 +102,63 @@ Replace the estimate with `status` (it prints measured GB/day after ~12 min). A 
    of `status` and `events probe` settle them.
 3. **Holdout policy:** frozen at 2026-08-01 (growing, never rolling). Confirm, or choose a different freeze date, before
    the first run.
-4. **Adverse-selection model and queue model** for C1; latency distribution and clock-skew estimate from recorded data.
+4. ~~Adverse-selection model and queue model for C1~~ → C1 (§8): depth-conditional markout, GLFT impact ξ, strict
+   rule as lower bound and touch as upper bound (no queue model beyond the labelled `touch` sensitivity). Still open:
+   latency distribution and clock-skew estimate from recorded data (the replay reports median rx − ex).
 5. **"Less liquid" definition:** filters are configurable (min volume, min trades/day, stable-vs-stable list is hard-coded
    and needs maintenance); the scan must be repeated at different hours/days (spreads are intraday-seasonal).
 6. **Capital** (default 1000 USDT) and **participation cap** (5 %) are placeholders; the feasibility flag is only a necessary
    condition (volume), not an achievability claim.
 7. Listing study caveats: renames/migrations look like listings; entry ignores spread/slippage (costs shown separately).
 8. Bybit/OKX adapters (interface and `fees.json` slots exist); Binance availability/regulatory status for the account holder.
+
+## 8. C1 — passive market making: theory, estimators, simulator (path B)
+
+Question: on less liquid pairs, does the spread captured by passive orders pay adverse selection, fees and inventory
+risk? C1 builds the mathematics and the tools, validated on synthetic data with known truth; on real data the user
+runs them (the build sandbox cannot reach Binance).
+
+**Theory** (`docs/crypto/C1_THEORY.md`, every result labelled DIMOSTRATO / DERIVATO FORMALMENTE / VERIFICATO
+NUMERICAMENTE / CONGETTURA): exact P&L identity (spread + markout + residual inventory − fees − funding, any initial
+inventory, day slicing); why the buy-and-hold comparison has no power below ~1 %/day on dev-sized samples; strict
+rule = lower bound and touch = upper bound of the fill probability; exponential-intensity local likelihood (closed
+form, causal O(1) recursions, exact/Kish intervals, predictive bandwidth); Hawkes inventory-variance factor
+1/(1 − a + c)²; GLFT θ-form for any intensity; σ(t), A(t) ⇒ non-autonomous linear system (Jacobi matrix, discrete
+harmonic oscillator in imaginary time); adiabatic theorem with proof (error O(ε), ε = ‖Ṡ‖/gap²; parity-aware gap);
+first-order correction via the Doob generator, which also covers k(t) (where linearity breaks); adverse selection
+(GLFT Prop. 5, depth-conditional markout, no-quote conditions); feasibility limit; statistical protocol. Verified on
+the source: GLFT (arXiv:1105.3115) and Bacry–Mastromatteo–Muzy (arXiv:1502.04592). Not reachable, not used:
+Avellaneda–Stoikov 2008, Cartea–Jaimungal(–Ricci).
+
+**Fill rule as implemented** (`crypto/mm/simulator.py`): information with timestamp x reaches the policy at x + L + 1
+(estimators raise `LookAheadError` otherwise); orders are live from decision + L, cancels effective at decision + L
+(the old order can still fill meanwhile); a trade fills only if strictly through the price and strictly after the
+order became live; whole order at its limit (mode `through`); `volume_through` (only the volume printed through) and
+`touch` (front of queue) are labelled sensitivities; maker fee from `fees.json` (null ⇒ gross only); participation
+cap per UTC day; a recorder gap cancels resting orders and is reported.
+
+**Policies**: null (R ≡ 0), P0 join the touch, P1 GLFT frozen on dev, P2 GLFT on causal online estimates (zero-order
+adiabatic). References: null and buy-and-hold of the same asset.
+
+**Commands** (from `backend/`; `dates` lists the archive index only, no download):
+
+    ../venv/bin/python -m crypto.mm dates --symbols XUSDT
+    ../venv/bin/python -m crypto.mm calibrate --source bulk --symbols XUSDT --from 2026-06-01 --to 2026-06-03
+    ../venv/bin/python -m crypto.mm replay --source bulk --symbols XUSDT --from 2026-06-04 --to 2026-06-07 \
+        --calibration-dir data/crypto/mm/calibration
+
+Outputs under `backend/data/crypto/mm/` (git-ignored): `calibration.json` (+ `.md`, frozen by sha256), per symbol
+`report.md`, `daily.csv`, `markout.csv`, `summary.json`; one registry line per run.
+
+**Holdout**: bulk windows must end before 2026-08-01 (checked before any download, rows re-checked). Recorded data are
+all after it: `--source rec` needs `--rec-split FILE`, the frozen split PROPOSED in C1_THEORY §6.3 — not active,
+no file in the repo; the user decides whether and how to split.
+
+**Measured on synthetic data** (this sandbox): one day of 1.05 M events (918 k book updates, 131 k trades), 4 policies
+× 3 latencies: replay ≈ 80 s, calibration ≈ 25 s, peak memory ≈ 250 MB (constant in the number of days).
+
+**Open (C1)**: real-data runs (user); fee schedule; verification of the USDⓈ-M bulk CSV columns (first run shows them;
+the parser fails loudly on a mismatch); latency distribution / clock skew from recorded data; Hawkes-aware quoting
+(not solved); depth-dependent ξ(δ) in the quoting (possible in the θ-form with a numerical sup, not implemented);
+whether to activate the recorded-data split.
+

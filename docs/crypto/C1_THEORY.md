@@ -265,9 +265,10 @@ tre termini) e stato fondamentale $\varphi_0>0$ (Perron–Frobenius su $cI-M$, i
 $v(\tau)=\sum_ne^{-E_n\tau}\langle\varphi_n,v_T\rangle\varphi_n$ (coordinate simmetrizzate). Sia $n_\ast$ il primo
 $n\ge1$ con $\langle\varphi_n,v_T\rangle\ne0$. Le quote convergono a quelle di $\varphi_0$ (GLFT Teo. 2) con errore
 $O(e^{-(E_{n_\ast}-E_0)\tau})$. Se $\mu=0$, $\eta_b=\eta_a$ e $v_T$ è pari, $M$ commuta con la parità
-$q\mapsto-q$, gli autovettori dispari sono ortogonali a $v_T$ e $n_\ast=2$: **il tasso è $E_2-E_0$, non $E_1-E_0$**.
-*Dim.:* espansione spettrale e $\ln(1+x)=O(x)$ sui rapporti; parità: $\varphi_n(-q)=(-1)^n\varphi_n(q)$ per la
-semplicità dello spettro. $\square$ *Verifica:* pendenza dell'errore log-lineare $=-(E_2-E_0)$ nel caso simmetrico e
+$q\mapsto-q$, gli autovettori dispari sono ortogonali a $v_T$ e $n_\ast\ge2$ ($=2$ genericamente): **il tasso è
+$E_2-E_0$, non $E_1-E_0$**. *Dim.:* espansione spettrale e $\ln(1+x)=O(x)$ sui rapporti; parità: con spettro
+semplice ogni autovettore è pari o dispari, e per il teorema di oscillazione di Sturm (matrici di Jacobi: $\varphi_n$
+ha esattamente $n$ cambi di segno) $\varphi_n(-q)=(-1)^n\varphi_n(q)$. $\square$ *Verifica:* pendenza dell'errore log-lineare $=-(E_2-E_0)$ nel caso simmetrico e
 $=-(E_1-E_0)$ con drift, entro il 5 % (`test_long_horizon_converges_to_the_ground_state_at_the_gap_rate`).
 
 *Limite del continuo (DERIVATO FORMALMENTE).* Se $\omega=\sqrt{\alpha/\eta}\ll1$ e $Q\gg\omega^{-1/2}$, il problema
@@ -399,7 +400,9 @@ certi momenti) seleziona un sottoinsieme degli sweep: per essa servono i fill si
 nostro fill il mid si sposta di $\xi$ contro di noi (markout $\mu(\infty)=-\xi$ per ogni fill), le quote ottimali si
 allargano di $\xi/2$, $\eta\to\eta e^{-k\xi/2}$ e $v(T)=e^{-k\xi q^2/2}$. L'ho ricavato indipendentemente dalla
 forma $\theta$ (Prop. 3.1, con la sostituzione $\tilde\theta=\theta-\frac12\xi q^2$; DIMOSTRATO) e verificato
-numericamente ($<10^{-7}$). Calibrazione: $\hat\xi=-\hat\mu(\tau^\ast)$ all'orizzonte di saturazione della curva.
+numericamente ($<10^{-7}$). Calibrazione (`calibrate.py`): $\hat\xi=\max(0,-\hat\mu(\delta_0,\tau_{\max}))$ all'orizzonte
+più lungo (il più completo ma il più rumoroso: orizzonti sovrapposti; sul mercato sintetico l'SE HAC a 60 s è
+$\approx0{,}4$ bp contro $0{,}01$ bp a 1 s, e il file di calibrazione riporta entrambe).
 Con markout dipendente dalla profondità, $\xi(\delta)$ entra nella forma $\theta$ e si risolve con il sup numerico
 (estensione non implementata nel simulatore). (b) *Drift/alpha* (GLFT Prop. 4, letta): $\mu$ entra nella diagonale
 come $-k\mu q$; nel limite del continuo l'inventario obiettivo è $\mu/(\gamma\sigma^2)$. Un alpha deterministico
@@ -478,12 +481,13 @@ dopo il 2026-08-01, quindi per la regola di C0 è holdout. Regola proposta "spli
 2. dev $=$ record con `rx` in $[\text{dev\_start},\text{dev\_end})$; tutto ciò che segue `dev_end` è holdout dei dati
    registrati e il codice esplorativo non lo legge (stesso stile di `holdout.py`: filtro sui file orari prima della
    lettura e ricontrollo di ogni `rx`);
-3. il replay rifiuta lo split se nel registro esiste una prova su sorgente `rec` con timestamp anteriore a
-   `frozen_at` (cioè se lo split è stato fissato dopo aver guardato i dati) e registra lo sha256 del file in ogni
-   prova;
+3. il replay rifiuta lo split se `frozen_at` è nel futuro, o se nel registro esiste una prova su sorgente `rec`
+   con timestamp anteriore a `frozen_at` (cioè se lo split è stato fissato dopo aver guardato i dati), e registra lo
+   sha256 del file in ogni prova;
 4. proposta di default: dev = prime due settimane di registrazione continua, holdout = il resto.
-Implementazione: parametro esplicito `--rec-split PATH`; senza, `--source rec` si rifiuta di girare. Questo ramo
-**non** crea il file.
+Implementazione: parametro esplicito `--rec-split PATH` (`crypto/mm/rec_split.py`); senza, `--source rec` si rifiuta
+di girare. Questo ramo **non** crea il file. Per lo storico bulk l'intera finestra richiesta è controllata prima del
+primo download: una finestra che finisce nell'holdout è rifiutata per intero.
 
 **6.4 Endpoint e test.** Unità: giorno UTC completo. Per policy $P\in\{\text{P0},\text{P1},\text{P2}\}$ e latenza
 $L$: primario $\overline R$ lordo (netto solo con fee note) contro la policy nulla ($R\equiv0$); contrasti P2−P1

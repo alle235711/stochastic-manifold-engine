@@ -1,5 +1,6 @@
 """
 CLI (from backend/):
+  python -m crypto.mm dates     --symbols S [S ...]           (which daily bulk files exist; index listing only)
   python -m crypto.mm calibrate --source bulk|rec --symbols S [S ...] --from YYYY-MM-DD --to YYYY-MM-DD [--out DIR]
   python -m crypto.mm replay    --source bulk|rec --symbols S [S ...] --from D --to D --calibration-dir DIR [--out DIR]
 
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -42,6 +44,10 @@ def build_parser() -> argparse.ArgumentParser:
         prog="python -m crypto.mm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
+    dp = sub.add_parser("dates", help="list the USDⓈ-M daily bookTicker/trades files of the archive (no download)")
+    dp.add_argument("--symbols", nargs="+", required=True)
+    dp.add_argument("--trades-dataset", default="trades", choices=["trades", "aggTrades"])
+    dp.add_argument("--json", action="store_true")
     for name in ("calibrate", "replay"):
         p = sub.add_parser(name)
         p.add_argument("--source", choices=["bulk", "rec"], required=True)
@@ -273,7 +279,9 @@ def _funding(args, client, sym: str, today) -> (List, str):
         return [], "not included" + (" (--no-funding)" if args.no_funding else " (recorded data: not implemented)")
     from ..bulk import load_funding_month
 
-    months = sorted({f"{d.year:04d}-{d.month:02d}" for d in (args.first, args.last)})
+    from .sources import days
+
+    months = sorted({f"{d.year:04d}-{d.month:02d}" for d in days(args.first, args.last)})
     out = []
     try:
         for m in months:
@@ -410,6 +418,44 @@ def cmd_replay(args, *, client, fees: FeeBook, registry_path, today) -> int:
     return 0
 
 
+_DAY_RE = re.compile(r"-(\d{4}-\d{2}-\d{2})\.zip$")
+
+
+def available_dates(client, symbol: str, dataset: str) -> List[str]:
+    keys = client.list_keys(f"data/futures/um/daily/{dataset}/{symbol}/")
+    return sorted({m.group(1) for k in keys if (m := _DAY_RE.search(k))})
+
+
+def cmd_dates(args, *, client, today) -> int:
+    if client is None:
+        from ..bulk import BulkClient
+
+        client = BulkClient(cache_dir=None)
+    start = holdout.holdout_start(today).isoformat()
+    out = {}
+    for sym in [s.upper() for s in args.symbols]:
+        book = set(available_dates(client, sym, "bookTicker"))
+        both = sorted(book & set(available_dates(client, sym, args.trades_dataset)))
+        ok = [d for d in both if d < start]
+        out[sym] = {
+            "days_with_book_and_trades": len(both),
+            "allowed_before_holdout": len(ok),
+            "first_allowed": ok[0] if ok else None,
+            "last_allowed": ok[-1] if ok else None,
+            "holdout_start": start,
+            "in_holdout_not_readable": len(both) - len(ok),
+        }
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        for sym, r in out.items():
+            print(
+                f"{sym}: {r['allowed_before_holdout']} usable days ({r['first_allowed']} .. {r['last_allowed']}), "
+                f"{r['in_holdout_not_readable']} more in the holdout (from {r['holdout_start']})"
+            )
+    return 0
+
+
 def main(
     argv: Optional[Sequence[str]] = None,
     *,
@@ -419,6 +465,8 @@ def main(
     today: Optional[date] = None,
 ) -> int:
     args = build_parser().parse_args(argv)
+    if args.cmd == "dates":
+        return cmd_dates(args, client=client, today=today)
     fees = fees or FeeBook.load()
     registry_path = registry_path or args.registry
     try:

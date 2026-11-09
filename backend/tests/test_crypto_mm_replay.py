@@ -571,3 +571,20 @@ def test_cli_rec_requires_a_frozen_split_and_runs_inside_it(tmp_path, capsys):
             regp,
         )
     assert np.isfinite(summ["per_agent"]["P0@200ms"]["ret"]["mean"])
+
+
+def test_dates_lists_the_archive_without_downloading(capsys):
+    class Index:
+        def list_keys(self, prefix):
+            days = ["2024-01-01", "2024-01-02", "2026-08-01"]
+            ds = prefix.split("/")[4]
+            extra = ["2024-01-03"] if ds == "trades" else []
+            return [f"{prefix}X-{ds}-{d}.zip" for d in days + extra] + [f"{prefix}X-{ds}-2024-01-01.zip.CHECKSUM"]
+
+        def fetch_to_file(self, *a, **k):
+            raise AssertionError("no download")
+
+    assert main(["dates", "--symbols", "xusdt", "--json"], client=Index(), today=TODAY) == 0
+    r = json.loads(capsys.readouterr().out)["XUSDT"]
+    assert r["days_with_book_and_trades"] == 3 and r["allowed_before_holdout"] == 2
+    assert r["last_allowed"] == "2024-01-02" and r["in_holdout_not_readable"] == 1

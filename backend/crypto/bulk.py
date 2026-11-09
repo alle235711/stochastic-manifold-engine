@@ -220,6 +220,50 @@ class BulkClient:
             dest.write_bytes(data)
         return data
 
+    def fetch_to_file(self, key: str, dest: Path, *, verify_checksum: bool = True, chunk: int = 1 << 20) -> bool:
+        """
+        Stream a bucket object to `dest` in constant memory (daily bookTicker/trades files can be large; the
+        laptop has 8 GB). sha256 is computed while streaming and checked against the sibling .CHECKSUM; the file
+        appears at `dest` only when complete and verified (written to `dest.part`, then renamed).
+        Returns False if the object does not exist (404/403).
+        """
+        dest = Path(dest)
+        if dest.exists():
+            return True
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        part = dest.with_name(dest.name + ".part")
+        url = f"{self.base_url}/{key}"
+        last: Optional[Exception] = None
+        for attempt in range(self.retries):
+            try:
+                h = hashlib.sha256()
+                with self._c.stream("GET", url) as r:
+                    if r.status_code in (404, 403):
+                        return False
+                    if r.status_code >= 400:
+                        raise BulkError(f"HTTP {r.status_code} for {url}")
+                    with open(part, "wb") as fh:
+                        for block in r.iter_bytes(chunk):
+                            h.update(block)
+                            fh.write(block)
+                break
+            except (httpx.TransportError, BulkError) as exc:
+                last = exc
+                self._sleep(1.5 * (attempt + 1))
+        else:
+            part.unlink(missing_ok=True)
+            raise BulkError(f"giving up on {url}: {last}")
+        self.downloads += 1
+        if verify_checksum:
+            c = self._get(f"{url}.CHECKSUM")
+            if c.status_code == 200 and c.text.strip():
+                want = c.text.split()[0].lower()
+                if want != h.hexdigest():
+                    part.unlink(missing_ok=True)
+                    raise BulkError(f"CHECKSUM mismatch for {key}: expected {want}, got {h.hexdigest()}")
+        part.replace(dest)
+        return True
+
     def close(self) -> None:
         self._c.close()
 

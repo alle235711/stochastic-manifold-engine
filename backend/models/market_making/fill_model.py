@@ -150,7 +150,7 @@ def _chi2_ppf(p: float, dof: float) -> float:
 
 
 def exp_fit_from_sums(
-    n_w: float, s_w: float, n2_w: float, W: float, delta0: float, level: float = 0.95
+    n_w: float, s_w: float, n2_w: float, W: float, delta0: float, level: float = 0.95, *, with_ci: bool = True
 ) -> Optional[ExpFit]:
     """
     MLE and intervals from the sufficient statistics. Unit weights (n2_w = n_w): exact intervals —
@@ -163,6 +163,9 @@ def exp_fit_from_sums(
     k = n_w / s_w
     lam0 = n_w / W
     n_eff = n_w * n_w / n2_w
+    if not with_ci:  # hot path of the online policy: point estimates only (intervals cost 5 quantile calls)
+        nan2 = (float("nan"), float("nan"))
+        return ExpFit(lam0 * math.exp(k * delta0), k, lam0, delta0, n_w, n_eff, W, nan2, nan2, nan2)
     a = (1 - level) / 2
     lam_lo = lam0 * _chi2_ppf(a, 2 * n_eff) / (2 * n_eff)
     lam_hi = lam0 * _chi2_ppf(1 - a, 2 * n_eff + 2) / (2 * n_eff)
@@ -260,14 +263,14 @@ class EWExpIntensity:
         f = math.exp(-dt)
         return self.n_w * f, self.s_w * f, self.n2_w * f * f, self.W * f + self.h * (1.0 - f)
 
-    def estimate(self, decision_ts: int, latency: int) -> Optional[ExpFit]:
+    def estimate(self, decision_ts: int, latency: int, *, with_ci: bool = True) -> Optional[ExpFit]:
         horizon = self.clock.check(decision_ts, latency)
         if self.t is not None and horizon < self.t:
             # state already advanced past the horizon by `advance`/`skip`: the caller let time flow beyond the
             # information horizon, which is look-ahead on exposure.
             raise LookAheadError(f"{self.clock.name}: state advanced to {self.t} beyond horizon {horizon}")
         n_w, s_w, n2_w, W = self.sums_at(horizon)
-        return exp_fit_from_sums(n_w, s_w, n2_w, W, self.delta0, self.level)
+        return exp_fit_from_sums(n_w, s_w, n2_w, W, self.delta0, self.level, with_ci=with_ci)
 
 
 class EWVolatility:

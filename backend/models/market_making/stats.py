@@ -74,9 +74,18 @@ def circular_block_bootstrap_ci(
     rng = np.random.default_rng(seed)
     k = int(np.ceil(n / b))
     ext = np.concatenate([v, v[: b - 1]]) if b > 1 else v
-    starts = rng.integers(0, n, size=(B, k))
-    idx = (starts[:, :, None] + np.arange(b)[None, None, :]).reshape(B, -1)[:, :n]
-    means = ext[idx].mean(axis=1)
+    # block sums via a cumulative sum: a replicate is k block starts, its sum = sum of k block sums (no B x n array)
+    cs = np.concatenate([[0.0], np.cumsum(ext)])
+    block_sum = cs[np.arange(n) + b] - cs[np.arange(n)]  # sum of the block starting at i (circular)
+    last_len = n - (k - 1) * b  # the last block is truncated so that every replicate has exactly n values
+    last_sum = cs[np.arange(n) + last_len] - cs[np.arange(n)]
+    means = np.empty(B)
+    chunk = max(1, int(2_000_000 // max(k, 1)))  # bounded memory: <= ~2e6 starts per batch
+    for lo in range(0, B, chunk):
+        hi = min(B, lo + chunk)
+        starts = rng.integers(0, n, size=(hi - lo, k))
+        tot = block_sum[starts[:, :-1]].sum(axis=1) + last_sum[starts[:, -1]]
+        means[lo:hi] = tot / n
     a = (1 - level) / 2
     lo, hi = np.quantile(means, [a, 1 - a])
     return {"n": int(n), "lo": float(lo), "hi": float(hi), "block": b}

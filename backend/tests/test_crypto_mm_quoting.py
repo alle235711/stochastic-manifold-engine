@@ -215,3 +215,9 @@ def test_asymmetric_intensities_are_symmetrised_correctly():
         assert np.allclose(v, ref / ref.max(), rtol=1e-9)
     b, a = qt.asymptotic_quotes(p, Q)
     assert b[Q] > a[Q]  # fewer ask fills => inventory drifts long => the bid is quoted wider than the ask at q = 0
+
+
+def test_gaussian_approximation_with_overflowing_impact_is_nan_not_an_exception():
+    p = qt.GLFTParams(A=0.9, k=300.0, sigma=0.3, gamma=0.01, xi=20.0)  # k xi / 4 = 1500 > 709
+    b, a = qt.glft_approx_quotes(p, qt.qgrid(3))
+    assert np.all(np.isnan(b)) and np.all(np.isnan(a))

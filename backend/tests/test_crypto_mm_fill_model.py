@@ -220,3 +220,63 @@ def test_inventory_variance_factor_matches_simulation():
     assert fm.inventory_variance_factor(a, c) > 1.0 > fm.inventory_variance_factor(0.0, 0.3)
     with pytest.raises(ValueError):
         fm.inventory_variance_factor(0.6, 0.5)
+
+
+# ── degenerate fits (regression: OverflowError in exp_fit_from_sums, k * delta0 > 709) ───────────
+
+
+def test_overflow_sums_give_an_explicit_degenerate_fit_not_an_exception():
+    # 300 sweeps at depth delta0 + 1e-3 bp with delta0 = 5 bp: k = 1000/bp, k*delta0 = 5000
+    fit = fm.exp_fit_from_sums(300.0, 0.3, 300.0, 3600.0, 5.0)
+    assert fit.degenerate and "exceeds" in fit.reason and fit.sums == (300.0, 0.3, 3600.0)
+    assert np.isnan(fit.A) and np.isnan(fit.k) and np.isnan(fit.A_ci[0]) and fit.Lambda0 == pytest.approx(300 / 3600)
+    fast = fm.exp_fit_from_sums(300.0, 0.3, 300.0, 3600.0, 5.0, with_ci=False)  # the online-policy path too
+    assert fast.degenerate
+    assert fm.safe_A(0.1, 1000.0, 5.0) is None and fm.safe_A(0.1, 1.0, 5.0) == pytest.approx(0.1 * math.exp(5.0))
+
+
+def test_all_depths_equal_and_zero_spread_cases():
+    d = np.full(50, 5.001)
+    fit = fm.fit_exponential(d, 3600.0, 5.0)  # k = 1/0.001 = 1000, k*delta0 = 5000
+    assert fit.degenerate
+    assert fm.fit_exponential(np.full(50, 5.0), 3600.0, 5.0) is None  # nothing beyond delta0: no fit, not degenerate
+    z = fm.exp_fit_from_sums(10.0, 0.0, 10.0, 100.0, 1.0)  # events exist but s = 0
+    assert z.degenerate and "s = sum" in z.reason
+    assert fm.exp_fit_from_sums(10.0, float("nan"), 10.0, 100.0, 1.0).degenerate
+
+
+def test_near_degenerate_but_valid_fit_is_unchanged():
+    # k*delta0 = 600 < 700: valid, A = Lambda0 e^600 is huge but finite, intervals finite or an explicit inf
+    fit = fm.exp_fit_from_sums(200.0, 200.0 / 100.0, 200.0, 4000.0, 6.0)  # k = 100, delta0 = 6
+    assert not fit.degenerate and fit.k == pytest.approx(100.0)
+    assert fit.A == pytest.approx(0.05 * math.exp(600.0), rel=1e-12) and math.isfinite(fit.A)
+    assert fit.A_ci[0] < fit.A < fit.A_ci[1]  # upper end may be inf, never an exception
+    tiny = fm.exp_fit_from_sums(2.0, 2.0 / 100.0, 2.0, 4000.0, 6.0)  # n_eff = 2: exp(z*sd) overflows
+    assert not tiny.degenerate and tiny.A_ci[1] == math.inf
+
+
+def test_ew_estimator_returns_degenerate_when_depths_hug_delta0():
+    est = fm.EWExpIntensity(60.0, 5.0, ts_unit=1.0)
+    est.start(0.0)
+    for i in range(1, 30):
+        est.add(float(i), 5.0 + 1e-3)
+    assert est.estimate(40.0, 0.0).degenerate and est.estimate(40.0, 0.0, with_ci=False).degenerate
+
+
+def test_select_bandwidth_skips_degenerate_bands_and_reports_them():
+    rng = np.random.default_rng(0)
+    T = 4 * 3600.0
+    t = rng.uniform(0, T, 2000)
+    t = t[(t < 2900) | (t > 3100)]  # a quiet spell, then 40 sweeps that all hug delta0
+    t = np.sort(np.concatenate([t, rng.uniform(3000, 3059, 40)]))
+    d = 5.0 + rng.exponential(1.0, t.size)
+    d[(t >= 3000) & (t < 3059)] = 5.0 + 1e-6  # right after them a 30 s kernel sees only hugging events
+    r = fm.select_bandwidth(t, d, 0, int(T), 5.0, [30.0, 3600.0], block_s=60.0, burn_s=0.0, ts_unit=1.0)
+    assert (
+        30.0 in r["skipped"] and r["skipped"][30.0]["blocks"] >= 1 and "exceeds" in r["skipped"][30.0]["first_reason"]
+    )
+    assert r["best_h_s"] != 30.0 and not r["all_degenerate"]
+    hug = np.full(500, 5.0 + 1e-4)
+    th = np.linspace(1, T - 1, 500)
+    r2 = fm.select_bandwidth(th, hug, 0, int(T), 5.0, [30.0, 600.0], block_s=60.0, burn_s=0.0, ts_unit=1.0)
+    assert r2["all_degenerate"] and r2["best_h_s"] is None and set(r2["skipped"]) == {30.0, 600.0}

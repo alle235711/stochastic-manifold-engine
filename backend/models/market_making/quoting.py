@@ -151,6 +151,8 @@ def glft_approx_quotes(p: GLFTParams, q: np.ndarray) -> Tuple[np.ndarray, np.nda
     Symmetric A only.
     """
     q = np.asarray(q, dtype=float)
+    if p.xi and 0.25 * p.k * p.xi > 700.0:  # e^{k xi/4} would overflow float64: explicit NaN, never an exception
+        return np.full(q.shape, np.nan), np.full(q.shape, np.nan)
     w = math.sqrt(p.sigma**2 * p.gamma / (2 * p.k * p.A) * (1 + p.gamma / p.k) ** (1 + p.k / p.gamma))
     if p.xi:
         w *= math.exp(0.25 * p.k * p.xi)  # eta' = eta e^{−k xi/2} enters as 1/sqrt(eta')

@@ -45,6 +45,9 @@ class SynthSpec:
     book_dt_s: float = 0.1
     xi_bps: float = 0.0
     seed: int = 0
+    # If set: sweeps reaching the half spread arrive at this constant rate per side and A is ignored. Lets a test use
+    # k * half_spread >> 700 (where A e^{-k hs} would underflow) to build degenerate symbols.
+    beyond_hs_rate: Optional[float] = None
 
     def A_at(self, t: float) -> float:
         return float(self.A(t)) if callable(self.A) else float(self.A)
@@ -56,7 +59,7 @@ def generate(spec: SynthSpec, A_max: Optional[float] = None) -> Iterator:
     x = spec.mid0
     hs_bps = half * tick / spec.mid0 * 1e4
     a_max = A_max if A_max is not None else spec.A_at(0.0)
-    lam_max = a_max * math.exp(-spec.k * hs_bps)  # thinning bound per side
+    lam_max = spec.beyond_hs_rate if spec.beyond_hs_rate else a_max * math.exp(-spec.k * hs_bps)  # thinning bound
     t = 0.0
     T = spec.duration_s
     ns = spec.start_ns
@@ -95,7 +98,7 @@ def generate(spec: SynthSpec, A_max: Optional[float] = None) -> Iterator:
             continue
         aggr = -1 if t == nxt[-1] else 1
         nxt[aggr] = t + rng.exponential(1.0 / lam_max)
-        if rng.uniform() > spec.A_at(t) / a_max:
+        if not spec.beyond_hs_rate and rng.uniform() > spec.A_at(t) / a_max:
             continue  # thinning
         if last_bt is None:
             continue

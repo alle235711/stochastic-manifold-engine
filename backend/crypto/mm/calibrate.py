@@ -152,6 +152,10 @@ class Collector:
         return max(0.0, (self.last_ts - self.first_ts - self.gap_ns) / 1e9)
 
 
+class CalibrationError(RuntimeError):
+    """The data do not identify the model (degenerate exponential fit); the message is meant to be pasted."""
+
+
 def _fit_dict(f: Optional[fm.ExpFit]) -> Optional[Dict[str, Any]]:
     if f is None:
         return None
@@ -179,6 +183,7 @@ def calibrate(
     participation_cap: float = 0.05,
     hawkes: bool = True,
     hawkes_max_events: int = 20_000,
+    context: str = "",
 ) -> Dict[str, Any]:
     col.finish()
     T = col.exposure_s
@@ -207,13 +212,26 @@ def calibrate(
     out["sigma_bps_per_sqrt_s"] = math.sqrt(col.ret2 / T) * 1e4 if col.ret2 > 0 else None
     sides = {"bid": aggr == -1, "ask": aggr == 1}  # sell sweeps hit the bid side
     fits = {s: fm.fit_exponential(depth[m], T, d0) for s, m in sides.items()}
+    for s, f in fits.items():
+        if f is not None and f.degenerate:
+            raise CalibrationError(
+                f"{context or 'calibration'}: exponential fit of the {s} side is degenerate ({f.reason}); "
+                f"n={f.n:g} events beyond delta0={d0:.6g} bp, s={f.sums[1]:.6g}, W={f.sums[2]:.6g} s "
+                f"(n, s, W); the depths do not spread beyond delta0 enough to identify k — "
+                f"try a larger --delta0-bps or another symbol/window"
+            )
     out["fit"] = {s: _fit_dict(f) for s, f in fits.items()}
     if fits["bid"] is not None and fits["ask"] is not None:
         fb, fa = fits["bid"], fits["ask"]
         k = (fb.n + fa.n) / (fb.n / fb.k + fa.n / fa.k)
+        A_bid, A_ask = fm.safe_A(fb.Lambda0, k, d0), fm.safe_A(fa.Lambda0, k, d0)
+        if A_bid is None or A_ask is None:
+            raise CalibrationError(
+                f"{context or 'calibration'}: pooled k={k:.6g} gives an unrepresentable A at delta0={d0:.6g}"
+            )
         out["glft"] = {
-            "A_bid": fb.Lambda0 * math.exp(k * d0),
-            "A_ask": fa.Lambda0 * math.exp(k * d0),
+            "A_bid": A_bid,
+            "A_ask": A_ask,
             "k_per_bp": k,
             "sigma_bps": out["sigma_bps_per_sqrt_s"],
             "delta0_bps": d0,
@@ -226,14 +244,29 @@ def calibrate(
     for s, m in sides.items():
         r = fm.select_bandwidth(ts[m], depth[m], t0, t1, d0, list(h_grid_s), block_s=60.0, burn_s=burn)
         per_side[s] = r
+    skipped_bands = {h for r in per_side.values() for h in r["skipped"]}
+    for r in per_side.values():
         for h, v in r["scores"].items():
-            scores[h] += v
+            if h not in skipped_bands:
+                scores[h] += v
+    if len(skipped_bands) == len(set(float(h) for h in h_grid_s)):
+        detail = "; ".join(
+            f"{s} h={h:g}s: {v['blocks']} block(s), first: {v['first_reason']}, (n, s, W)=({v['first_sums'][0]:.6g}, "
+            f"{v['first_sums'][1]:.6g}, {v['first_sums'][2]:.6g})"
+            for s, r in per_side.items()
+            for h, v in sorted(r["skipped"].items())
+        )
+        raise CalibrationError(
+            f"{context or 'calibration'}: every bandwidth {list(h_grid_s)} s is degenerate (k not identifiable in the "
+            f"causal fit); {int(ts.size)} sweeps, delta0={d0:.6g} bp, window {t0}..{t1} ns. {detail}"
+        )
     best = max(scores, key=scores.get) if scores else None
     out["bandwidth"] = {
         "grid_s": list(h_grid_s),
         "scores": dict(scores),
         "best_h_s": best,
         "per_side": {s: r["scores"] for s, r in per_side.items()},
+        "skipped": {s: {str(h): v for h, v in r["skipped"].items()} for s, r in per_side.items()},
     }
     # markout of sweeps by depth (what a passive fill at depth delta would experience, Prop. 4.1)
     grid = np.asarray(

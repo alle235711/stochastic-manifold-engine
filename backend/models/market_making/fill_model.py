@@ -140,9 +140,40 @@ class ExpFit:
     A_ci: Tuple[float, float]
     k_ci: Tuple[float, float]
     Lambda0_ci: Tuple[float, float]
+    # Non-identifiable fit (C1_THEORY Prop. 2.5, "Fit degenere"): A and k are NaN, `reason` says why and `sums` holds
+    # the sufficient statistics (n_w, s_w, W) so that the case can be reproduced from a log line.
+    degenerate: bool = False
+    reason: str = ""
+    sums: Tuple[float, float, float] = (0.0, 0.0, 0.0)
 
     def rate(self, delta: float) -> float:
         return self.A * math.exp(-self.k * delta)
+
+
+LOG_MAX = 700.0  # exp(709.78) is the float64 limit; 700 leaves room for the products that follow
+
+
+def safe_A(lam0: float, k: float, delta0: float) -> Optional[float]:
+    """A = Lambda0 exp(k delta0), or None when it is not representable (k delta0 > 700 or log A > 700, non-finite)."""
+    if not (math.isfinite(k) and math.isfinite(lam0)) or lam0 <= 0.0:
+        return None
+    x = k * delta0
+    if x > LOG_MAX or math.log(lam0) + x > LOG_MAX:
+        return None
+    return lam0 * math.exp(x)
+
+
+def _exp_cap(x: float) -> float:
+    """exp(x) with an explicit +inf above the float64 range (an unbounded upper limit), 0.0 on underflow."""
+    return math.inf if x > LOG_MAX else math.exp(x)
+
+
+def _degenerate_fit(n_w: float, s_w: float, n2_w: float, W: float, delta0: float, reason: str) -> ExpFit:
+    nan = float("nan")
+    nan2 = (nan, nan)
+    n_eff = n_w * n_w / n2_w if n2_w > 0 else nan
+    lam0 = n_w / W if W > 0 else nan
+    return ExpFit(nan, nan, lam0, delta0, n_w, n_eff, W, nan2, nan2, nan2, True, reason, (n_w, s_w, W))
 
 
 def _chi2_ppf(p: float, dof: float) -> float:
@@ -157,21 +188,33 @@ def exp_fit_from_sums(
     Garwood for Lambda0 (counts are Poisson), chi-square for k (2 k S ~ chi2_{2N} given N). Kernel weights:
     the same formulas with the Kish size n_eff = n_w^2 / n2_w (C1_THEORY Prop. 2.5, approximate).
     A = Lambda0 exp(k delta0): delta-method interval on log A (approximate, declared).
+
+    Returns None when there is nothing to fit (no events or no exposure) and an ExpFit with degenerate=True (A, k and
+    the intervals NaN, a reason, the sums) when the events exist but k is not identifiable: s = sum w (d − delta0)
+    <= 0, non-finite sums, or k delta0 > 700 (A = Lambda0 e^{k delta0} would overflow float64). It never raises.
     """
-    if W <= 0 or n_w <= 0 or s_w <= 0 or n2_w <= 0:
+    if W <= 0 or n_w <= 0 or n2_w <= 0:
         return None
+    if not all(math.isfinite(x) for x in (n_w, s_w, n2_w, W)):
+        return _degenerate_fit(n_w, s_w, n2_w, W, delta0, "non-finite sufficient statistics")
+    if s_w <= 0:
+        return _degenerate_fit(n_w, s_w, n2_w, W, delta0, "s = sum w (d - delta0) <= 0: depths do not exceed delta0")
     k = n_w / s_w
     lam0 = n_w / W
     n_eff = n_w * n_w / n2_w
+    A = safe_A(lam0, k, delta0)
+    if A is None:
+        return _degenerate_fit(
+            n_w, s_w, n2_w, W, delta0, f"k*delta0 = {k * delta0:.6g} exceeds {LOG_MAX:g} (k = {k:.6g})"
+        )
     if not with_ci:  # hot path of the online policy: point estimates only (intervals cost 5 quantile calls)
         nan2 = (float("nan"), float("nan"))
-        return ExpFit(lam0 * math.exp(k * delta0), k, lam0, delta0, n_w, n_eff, W, nan2, nan2, nan2)
+        return ExpFit(A, k, lam0, delta0, n_w, n_eff, W, nan2, nan2, nan2, False, "", (n_w, s_w, W))
     a = (1 - level) / 2
     lam_lo = lam0 * _chi2_ppf(a, 2 * n_eff) / (2 * n_eff)
     lam_hi = lam0 * _chi2_ppf(1 - a, 2 * n_eff + 2) / (2 * n_eff)
     k_lo = k * _chi2_ppf(a, 2 * n_eff) / (2 * n_eff)
     k_hi = k * _chi2_ppf(1 - a, 2 * n_eff) / (2 * n_eff)
-    A = lam0 * math.exp(k * delta0)
     z = float(sps.norm.ppf(1 - a))
     sd_logA = math.sqrt((1.0 + (k * delta0) ** 2) / n_eff)
     return ExpFit(
@@ -182,9 +225,10 @@ def exp_fit_from_sums(
         n=n_w,
         n_eff=n_eff,
         exposure=W,
-        A_ci=(A * math.exp(-z * sd_logA), A * math.exp(z * sd_logA)),
+        A_ci=(A * _exp_cap(-z * sd_logA), A * _exp_cap(z * sd_logA)),
         k_ci=(k_lo, k_hi),
         Lambda0_ci=(lam_lo, lam_hi),
+        sums=(n_w, s_w, W),
     )
 
 
@@ -331,6 +375,10 @@ def select_bandwidth(
     at the start t of each block the causal estimate (Lambda0, k) from events < t scores the block's events,
         sum_i [log Lambda0 + log k − k (d_i − delta0)] − Lambda0 * block.
     All bandwidths are scored on the same blocks (after a common burn-in); returns scores and the argmax.
+
+    A block whose causal fit is degenerate (k not identifiable, see exp_fit_from_sums) cannot be scored: the band is
+    SKIPPED, i.e. excluded from the ranking, and reported in "skipped" ({h: {blocks, first_reason, first_sums}});
+    "all_degenerate" is True when every band was skipped (then best_h_s is None). Nothing is substituted.
     """
     t = np.asarray(event_ts)
     d = np.asarray(depths, dtype=float)
@@ -341,6 +389,7 @@ def select_bandwidth(
     edges = np.arange(obs_start + burn, obs_end, block)
     scores: Dict[float, float] = {}
     nblocks: Dict[float, int] = {}
+    skipped: Dict[float, Dict[str, object]] = {}
     for h in grid_s:
         est = EWExpIntensity(h, delta0, ts_unit=ts_unit)
         est.start(obs_start)
@@ -359,6 +408,10 @@ def select_bandwidth(
             dd = dd[dd > delta0]
             if fit is None:
                 continue
+            if fit.degenerate:
+                sk = skipped.setdefault(float(h), {"blocks": 0, "first_reason": fit.reason, "first_sums": fit.sums})
+                sk["blocks"] += 1
+                continue
             dur = (b1 - b0) / ts_unit
             total += dd.size * (math.log(fit.Lambda0) + math.log(fit.k)) - fit.k * float(np.sum(dd - delta0))
             total -= fit.Lambda0 * dur
@@ -366,10 +419,17 @@ def select_bandwidth(
         scores[float(h)] = total
         nblocks[float(h)] = used
     # compare on equal footing only: bandwidths that could not score every block are ranked last
-    full = max(nblocks.values()) if nblocks else 0
-    eligible = {h: s for h, s in scores.items() if nblocks[h] == full}
+    ok = {h: n for h, n in nblocks.items() if h not in skipped}
+    full = max(ok.values()) if ok else 0
+    eligible = {h: s for h, s in scores.items() if h not in skipped and nblocks[h] == full}
     best = max(eligible, key=eligible.get) if eligible else None
-    return {"scores": scores, "blocks": nblocks, "best_h_s": best}
+    return {
+        "scores": scores,
+        "blocks": nblocks,
+        "best_h_s": best,
+        "skipped": skipped,
+        "all_degenerate": bool(len(grid_s)) and len(skipped) == len(set(float(h) for h in grid_s)),
+    }
 
 
 # ── nonparametric rates and the two bounds on the fill probability ───────────────────────────────

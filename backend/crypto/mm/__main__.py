@@ -180,6 +180,7 @@ def cmd_calibrate(args, *, client, fees: FeeBook, registry_path, today) -> int:
             capital=args.capital,
             participation_cap=args.participation,
             hawkes=not args.no_hawkes,
+            context=f"{sym} {args.source} {args.first}..{args.last}",
         )
         cal.update(
             {
@@ -473,7 +474,7 @@ def main(
         if args.cmd == "calibrate":
             return cmd_calibrate(args, client=client, fees=fees, registry_path=registry_path, today=today)
         return cmd_replay(args, client=client, fees=fees, registry_path=registry_path, today=today)
-    except (SourceError, rs.RecSplitError) as exc:
+    except (SourceError, rs.RecSplitError, cal_mod.CalibrationError) as exc:
         print(f"[crypto.mm] {exc}", file=sys.stderr)
         return 2
 

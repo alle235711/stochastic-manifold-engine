@@ -588,3 +588,95 @@ def test_dates_lists_the_archive_without_downloading(capsys):
     r = json.loads(capsys.readouterr().out)["XUSDT"]
     assert r["days_with_book_and_trades"] == 3 and r["allowed_before_holdout"] == 2
     assert r["last_allowed"] == "2024-01-02" and r["in_holdout_not_readable"] == 1
+
+
+def _degenerate_day(tmp_path):
+    """Half spread 5.000 bp, Exp(k) mark ~1e-4 bp, mid nearly still: depths are delta0 + ~1e-4 bp (k*delta0 >> 700)."""
+    spec = sy.SynthSpec(
+        start_ns=src.day_start_ns(date(2024, 3, 1)),
+        duration_s=6 * 3600,
+        k=8000.0,
+        sigma_bps=0.01,
+        spread_ticks=1000,
+        tick=0.0001,
+        mid0=100.0,
+        book_dt_s=5.0,
+        seed=5,
+        beyond_hs_rate=0.2,
+    )
+    sy.write_bulk_days(sy.generate(spec), tmp_path / "cache", "DEGUSDT")
+    return tmp_path
+
+
+def test_calibrate_cli_stops_with_a_pasteable_error_on_a_degenerate_symbol(tmp_path, capsys):
+    _degenerate_day(tmp_path)
+    regp = tmp_path / "r.jsonl"
+    rc = _cli(
+        [
+            "calibrate",
+            "--source",
+            "bulk",
+            "--symbols",
+            "DEGUSDT",
+            "--bulk-cache",
+            str(tmp_path / "cache"),
+            "--from",
+            "2024-03-01",
+            "--to",
+            "2024-03-01",
+            "--out",
+            str(tmp_path / "cal"),
+            "--no-hawkes",
+            "--delta0-bps",
+            "5.0",
+        ],
+        regp,
+    )
+    err = capsys.readouterr().err
+    assert rc == 2 and "DEGUSDT bulk 2024-03-01..2024-03-01" in err and "degenerate" in err
+    assert "delta0=5" in err and "(n, s, W)" in err
+    assert not (tmp_path / "cal" / "DEGUSDT" / "calibration.json").exists() and reg.read_trials(regp) == []
+
+
+def test_calibrate_function_stops_on_a_degenerate_global_fit(tmp_path):
+    from crypto.mm.calibrate import CalibrationError
+
+    _degenerate_day(tmp_path)
+    col = Collector([int(1 * S)])
+    for e in src.iter_bulk_day(NoNet(), tmp_path / "cache", "DEGUSDT", date(2024, 3, 1), today=TODAY):
+        col.feed(e)
+    with pytest.raises(CalibrationError) as ei:
+        calibrate(col, delta0_bps=5.0, h_grid_s=[30.0, 120.0], hawkes=False, context="DEGUSDT test")
+    assert "DEGUSDT test" in str(ei.value) and "(n, s, W)" in str(ei.value) and "exceeds 700" in str(ei.value)
+
+
+def test_calibrate_stops_when_every_bandwidth_is_degenerate_and_skips_partial_ones(monkeypatch):
+    from crypto.mm import calibrate as cm
+    from crypto.mm.calibrate import CalibrationError
+
+    col = Collector([int(1 * S)])
+    for e in sy.generate(_spec(date(2024, 3, 1), 3.0, A=0.5, k=0.6, book_dt_s=1.0)):
+        col.feed(e)
+    real = cm.fm.select_bandwidth
+
+    def fake(all_bad):
+        def f(ts, depth, t0, t1, d0, grid, **kw):
+            r = real(ts, depth, t0, t1, d0, grid, **kw)
+            bad = {
+                h: {"blocks": 3, "first_reason": "k*delta0 = 5000 exceeds 700", "first_sums": (4.0, 0.001, 60.0)}
+                for h in (grid if all_bad else grid[:1])
+            }
+            r["skipped"] = bad
+            return r
+
+        return f
+
+    monkeypatch.setattr(cm.fm, "select_bandwidth", fake(True))
+    with pytest.raises(CalibrationError) as ei:
+        calibrate(col, h_grid_s=[30.0, 120.0], hawkes=False, context="XUSDT window")
+    msg = str(ei.value)
+    assert "XUSDT window" in msg and "every bandwidth" in msg and "h=30s" in msg and "(n, s, W)=(4, 0.001, 60)" in msg
+    monkeypatch.setattr(cm.fm, "select_bandwidth", fake(False))
+    c = calibrate(col, h_grid_s=[30.0, 120.0], hawkes=False)
+    assert c["bandwidth"]["best_h_s"] == 120.0 and list(c["bandwidth"]["scores"]) == ["120.0"]  # 30 s band skipped
+    assert "30.0" in c["bandwidth"]["skipped"]["bid"]

@@ -158,6 +158,18 @@ $W\leftarrow e^{-\Delta/h}W+h(1-e^{-\Delta/h})$ (solo se l'intervallo è osserva
 *Dim.:* $\partial_{\Lambda_0}\ell=n_w/\Lambda_0-W$, $\partial_k\ell=n_w/k-s_w$; l'Hessiano è
 $\operatorname{diag}(-n_w/\Lambda_0^2,-n_w/k^2)\prec0$; le ricorsioni seguono da $w(t+\Delta-s)=e^{-\Delta/h}w(t-s)$. $\square$
 
+**Fit degenere (regola, DEFINITO — non è un teorema).** $\hat k=n_w/s_w$ con $s_w=\sum w_i(d_i-\delta_0)$ esplode quando
+le profondità si addensano appena sopra $\delta_0$ (tipico delle coppie a spread largo: i colpi al migliore prezzo
+stanno sulla griglia dei tick, quindi $d_i-\delta_0\approx$ frazioni di tick) o quando $s_w\to0$ (blocchi con pochi
+eventi o con pesi decaduti); allora $\hat A=\hat\Lambda_0e^{\hat k\delta_0}$ supera il range di float64
+($k\delta_0>709{,}78$). Un fit con $k\delta_0>700$, $\log\hat A>700$, $s_w\le0$ o somme non finite è dichiarato
+*degenere*: `ExpFit.degenerate=True`, $A,k$ e gli intervalli NaN, motivo e somme $(n,s,W)$ nel risultato; nessuna
+eccezione e nessun valore di ripiego. `select_bandwidth` esclude dalla classifica le bande con un blocco degenere e le
+elenca in `skipped`; se lo sono tutte, o se il fit globale di un lato lo è, `calibrate` si ferma con
+`CalibrationError` (simbolo, finestra, $n$, $\delta_0$, $(n,s,W)$). Gli estremi di un intervallo oltre il range sono
+`inf` espliciti, non errori. (La causa sui dati reali di SKLUSDT è la diagnosi più plausibile, non verificata: i dati
+non sono accessibili da qui.)
+
 **Proposizione 2.6 (bersaglio dello stimatore; DIMOSTRATO per $\Lambda_0$, DERIVATO per $k$).** Se gli sweep sono
 di Poisson con $\Lambda_0(s)$ e $k(s)$ deterministici: $E[n_w]=\int w\Lambda_0$ (formula di Campbell), quindi
 $E\hat\Lambda_0=\bar\Lambda_0:=\int w\Lambda_0/\int w$ **esattamente**; $\hat k\to\bar k:=\int w\Lambda_0/\int w\Lambda_0k^{-1}$

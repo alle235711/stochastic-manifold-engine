@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from models.market_making import quoting as qt
+from models.market_making import fill_model as fm
 from models.market_making.fill_model import EWExpIntensity, EWVolatility
 
 from .events import Book, Gap, Trade
@@ -171,6 +172,7 @@ class AdaptiveGLFTPolicy(Policy):
         self._last_fit = -(10**30)
         self.refit_ns, self.refit_tol = refit_ns, refit_tol
         self.refits = 0
+        self.degenerate_refits = 0
 
     # visible information
     def _flush(self) -> None:
@@ -219,10 +221,19 @@ class AdaptiveGLFTPolicy(Policy):
         if fb is None or fa is None or s2 is None or min(fb.n_eff, fa.n_eff) < self.n_min:
             self.tables, self.inputs = None, None
             return
+        if fb.degenerate or fa.degenerate:  # k not identifiable now: no quotes (no substitute value)
+            self.tables, self.inputs = None, None
+            self.degenerate_refits += 1
+            return
         k = (fb.n + fa.n) / (fb.n / fb.k + fa.n / fa.k)  # pooled MLE of a common k
+        A_bid, A_ask = fm.safe_A(fb.Lambda0, k, fb.delta0), fm.safe_A(fa.Lambda0, k, fa.delta0)
+        if A_bid is None or A_ask is None:
+            self.tables, self.inputs = None, None
+            self.degenerate_refits += 1
+            return
         new = GLFTInputs(
-            A_bid=fb.Lambda0 * math.exp(k * fb.delta0),
-            A_ask=fa.Lambda0 * math.exp(k * fa.delta0),
+            A_bid=A_bid,
+            A_ask=A_ask,
             k=k,
             sigma=math.sqrt(s2) * 1e4,
             gamma=self.gamma,

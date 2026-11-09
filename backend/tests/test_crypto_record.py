@@ -352,7 +352,14 @@ def test_heartbeat_state_and_status(tmp_path):
 
 
 def test_real_websocket_roundtrip_with_reconnect_against_a_local_server(tmp_path):
-    """No fakes on the wire: websockets 16 client <-> local server speaking the combined-stream format."""
+    """
+    No fakes on the wire: websockets 16 client <-> local server speaking the combined-stream format.
+
+    Host independence: the disk guard is disabled (min_free_gb=0.0) because this test writes to the real
+    filesystem through shutil.disk_usage — with the default 5 GB threshold it failed on a machine with 4.41 GB
+    free (every record dropped: [] == [1, 2, 3]). proxy=None because websockets >= 15 routes even ws://127.0.0.1
+    through HTTPS_PROXY / system proxies unless NO_PROXY excludes loopback.
+    """
     import websockets.asyncio.client as wsc
     import websockets.asyncio.server as wss
 
@@ -382,8 +389,9 @@ def test_real_websocket_roundtrip_with_reconnect_against_a_local_server(tmp_path
                 channels={"spot": ("trades",)},
                 backoff_base_s=0.05,
                 heartbeat_s=3600,
+                min_free_gb=0.0,
             )
-            rec = Recorder(cfg, adapter, connect=lambda url: wsc.connect(url, open_timeout=5))
+            rec = Recorder(cfg, adapter, connect=lambda url: wsc.connect(url, open_timeout=5, proxy=None))
             stop = asyncio.Event()
             task = asyncio.create_task(rec.run(stop))
             for _ in range(100):

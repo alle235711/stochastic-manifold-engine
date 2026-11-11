@@ -3,6 +3,11 @@ C0/C1 boundaries (AST, not text): public data only, no keys, no order API, indep
 
 C1 adds backend/models/market_making (pure maths). `crypto` may import exactly that subpackage of `models` and
 nothing else from it; `models/market_making` imports only the standard library, numpy and scipy, and does no I/O.
+
+C2 adds crypto/record_equity (Alpaca stock MARKET DATA). It needs a key pair, so exactly two exemptions exist and are
+pinned here: credentials.py may name ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY (and is the only reader of a secret
+and the only importer of dotenv), alpaca.auth_message may build the documented auth frame. Every host in the
+package is the market-data stream host; no trading host or trading path, no HTTP client, data channels only.
 """
 
 import ast
@@ -40,7 +45,8 @@ FORBIDDEN_STRINGS = re.compile(
 
 
 def test_there_are_files_to_scan():
-    assert len(FILES) >= 15 and len(MM_MODELS) >= 6
+    assert len(FILES) >= 15 and len(MM_MODELS) >= 7
+    assert any(f.parent.name == "record_equity" for f in FILES)
 
 
 def _absolute_imports(tree):
@@ -73,6 +79,7 @@ MM_ALLOWED_TOP = {
     "collections",
     "itertools",
     "functools",
+    "bisect",
 }
 IO_CALLS = {"open", "print", "input", "exec", "eval", "__import__"}
 IO_ATTRS = {
@@ -128,6 +135,34 @@ def _docstring_nodes(tree):
     return ids
 
 
+EQ = BACKEND / "crypto" / "record_equity"
+CREDENTIALS = EQ / "credentials.py"
+ALPACA = EQ / "alpaca.py"
+CREDENTIAL_NAMES = {"ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"}
+
+
+def _allowed_key_string(f: Path, value: str, func: str) -> bool:
+    """The two pinned C2 exemptions (see the module docstring); nothing else may name a key or secret."""
+    if f == CREDENTIALS and value in CREDENTIAL_NAMES:
+        return True
+    return f == ALPACA and value == "secret" and func == "auth_message"
+
+
+def _constants_with_function(tree):
+    """(constant node, name of the innermost enclosing function or '')."""
+    out = []
+
+    def visit(node, fn):
+        for ch in ast.iter_child_nodes(node):
+            name = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+            if isinstance(ch, ast.Constant) and isinstance(ch.value, str):
+                out.append((ch, fn))
+            visit(ch, name)
+
+    visit(tree, "")
+    return out
+
+
 def test_no_http_write_verbs_and_no_order_account_or_key_strings():
     bad = []
     for f in FILES:
@@ -136,14 +171,91 @@ def test_no_http_write_verbs_and_no_order_account_or_key_strings():
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in WRITE_VERBS:
                 bad.append(f"{f.name}:{node.lineno} .{node.func.attr}()")
-            if (
-                isinstance(node, ast.Constant)
-                and isinstance(node.value, str)
-                and id(node) not in docs
-                and FORBIDDEN_STRINGS.search(node.value)
-            ):
+        for node, fn in _constants_with_function(tree):
+            if id(node) in docs or not FORBIDDEN_STRINGS.search(node.value):
+                continue
+            if not _allowed_key_string(f, node.value, fn):
                 bad.append(f"{f.name}:{node.lineno} {node.value[:40]!r}")
     assert not bad, bad
+
+
+# ── C2: the Alpaca market-data recorder ──────────────────────────────────────────────────────────
+TRADING_TEXT = re.compile(
+    r"api\.alpaca\.markets|paper-api|broker-api|/v2/orders|/v2/positions|/v2/account|trading_stream|"
+    r"TRADING_STREAM|submit_order|TradingClient",
+    re.IGNORECASE,
+)
+
+
+def test_record_equity_files_exist():
+    names = {p.name for p in EQ.glob("*.py")}
+    assert {"alpaca.py", "credentials.py", "runner.py", "__main__.py"} <= names
+
+
+def test_crypto_never_mentions_an_alpaca_trading_host_or_path():
+    """Not even in docstrings or comments: the whole text of every crypto file."""
+    bad = [f"{f.relative_to(BACKEND)}" for f in FILES if TRADING_TEXT.search(f.read_text())]
+    assert not bad, bad
+
+
+def test_every_host_in_record_equity_is_the_market_data_stream():
+    hosts = set()
+    for f in EQ.glob("*.py"):
+        tree = ast.parse(f.read_text())
+        docs = _docstring_nodes(tree)  # the docstrings cite docs.alpaca.markets as a (non-reachable) source
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
+                hosts |= set(re.findall(r"[a-z0-9.-]+\.alpaca\.markets", node.value))
+    assert hosts == {"stream.data.alpaca.markets"}, hosts
+
+
+def test_record_equity_uses_no_http_client():
+    bad = []
+    for f in EQ.glob("*.py"):
+        for n in _absolute_imports(ast.parse(f.read_text())):
+            if n.split(".")[0] in {"httpx", "requests", "urllib", "urllib3", "aiohttp", "http"}:
+                bad.append(f"{f.name}: {n}")
+    assert not bad, bad
+
+
+def test_only_credentials_reads_a_secret_and_imports_dotenv_and_only_the_recorder_cli_imports_it():
+    for f in FILES:
+        tree = ast.parse(f.read_text())
+        imports = list(_absolute_imports(tree))
+        rel = [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level and n.module]
+        rel += [a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level for a in n.names]
+        if f != CREDENTIALS:
+            assert not any(n.split(".")[0] == "dotenv" for n in imports), f
+            names = {c.value for c in ast.walk(tree) if isinstance(c, ast.Constant) and isinstance(c.value, str)}
+            assert not (names & CREDENTIAL_NAMES), f
+        if "credentials" in rel and f.parent == EQ:
+            assert f.name in {"__main__.py", "runner.py"}, f  # runner imports only `redact`
+        elif "credentials" in rel:
+            raise AssertionError(f"{f} imports the credentials module")
+    src = ast.parse(CREDENTIALS.read_text())
+    consts = {c.value for c in ast.walk(src) if isinstance(c, ast.Constant) and isinstance(c.value, str)}
+    assert CREDENTIAL_NAMES <= consts
+
+
+def test_runner_uses_only_redact_from_credentials():
+    tree = ast.parse((EQ / "runner.py").read_text())
+    got = [a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module == "credentials"
+           for a in n.names]
+    assert got == ["redact"]
+
+
+def test_alpaca_subscribes_market_data_channels_only():
+    import pytest
+
+    from crypto.record_equity import alpaca
+
+    assert set(alpaca.CHANNELS) == {"trades", "quotes"}
+    msg = __import__("json").loads(alpaca.subscribe_message(["sony", "MDB"]))
+    assert set(msg) == {"action", "trades", "quotes"} and msg["trades"] == ["MDB", "SONY"]
+    for bad in ("trade_updates", "orders", "account"):
+        with pytest.raises(ValueError):
+            alpaca.subscribe_message(["X"], channels=["trades", bad])
+    assert alpaca.stream_url("iex").startswith("wss://stream.data.alpaca.markets/")
 
 
 def test_adapter_interface_has_no_trading_methods():
@@ -158,6 +270,8 @@ def test_adapter_interface_has_no_trading_methods():
 
 
 def test_crypto_reads_no_environment_secrets():
+    """Literal env reads of secret-looking names: none (credentials.py reads ALPACA_* through named constants,
+    pinned by test_only_credentials_reads_a_secret_and_imports_dotenv_and_only_the_recorder_cli_imports_it)."""
     env_reads = []
     for f in FILES:
         for node in ast.walk(ast.parse(f.read_text())):

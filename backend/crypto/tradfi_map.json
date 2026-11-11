@@ -1,0 +1,10 @@
+{
+  "_comment": "Binance USDⓈ-M TradFi perpetual -> US-listed underlying, COMPILED BY THE USER. The underlying of each entry is a GUESS from the perpetual's name (Binance's TradFi contract list and its index composition were NOT verifiable from the build sandbox). Set confirmed=true only after checking the contract specification on Binance (underlying, price multiplier, trading hours of the index). The equity recorder records every entry; fv-calibrate / fv-replay refuse unconfirmed entries. A constant price multiplier and the USDT/USD rate are absorbed by the basis B (log model), but the underlying must be the right one.",
+  "binance_usdm": {
+    "SONYUSDT": {"underlying": "SONY", "confirmed": false, "note": "Sony Group ADR (NYSE)? guessed from the name"},
+    "MDBUSDT": {"underlying": "MDB", "confirmed": false, "note": "MongoDB (Nasdaq)? guessed from the name"},
+    "CRMUSDT": {"underlying": "CRM", "confirmed": false, "note": "Salesforce (NYSE)? guessed from the name"},
+    "ANETUSDT": {"underlying": "ANET", "confirmed": false, "note": "Arista Networks (NYSE)? guessed from the name"},
+    "GDXUSDT": {"underlying": "GDX", "confirmed": false, "note": "VanEck Gold Miners ETF (NYSE Arca)? guessed from the name"}
+  }
+}

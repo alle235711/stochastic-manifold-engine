@@ -3,6 +3,7 @@ CLI (from backend/):
   python -m crypto.mm dates     --symbols S [S ...]           (which daily bulk files exist; index listing only)
   python -m crypto.mm calibrate --source bulk|rec --symbols S [S ...] --from YYYY-MM-DD --to YYYY-MM-DD [--out DIR]
   python -m crypto.mm replay    --source bulk|rec --symbols S [S ...] --from D --to D --calibration-dir DIR [--out DIR]
+  python -m crypto.mm fv-calibrate / fv-replay  (C2: fair value from the external underlying; see crypto/mm/fv_cli.py)
 
 bulk = Binance USDⓈ-M daily bookTicker + trades (dates before the holdout only; files cached under
 data/crypto/bulk_cache and streamed); rec = files of `python -m crypto.record` (needs --rec-split FILE: recorded
@@ -22,8 +23,11 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 
 from .. import holdout, paths
+from ..tradfi_map import MapError
 from ..fees import FeeBook
 from . import calibrate as cal_mod
+from . import fv_calibrate as fvc
+from . import fv_cli
 from . import rec_split as rs
 from . import report as rep
 from .policies import AdaptiveGLFTPolicy, FrozenGLFTPolicy, GLFTInputs, NullPolicy, TouchPolicy
@@ -89,6 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--tick", type=float, default=None)
             p.add_argument("--p2-nmin", type=float, default=20.0)
             p.add_argument("--no-funding", action="store_true")
+    fv_cli.add_parsers(sub)
     return ap
 
 
@@ -471,10 +476,14 @@ def main(
     fees = fees or FeeBook.load()
     registry_path = registry_path or args.registry
     try:
+        if args.cmd == "fv-calibrate":
+            return fv_cli.cmd_fv_calibrate(args, fees=fees, registry_path=registry_path, today=today)
+        if args.cmd == "fv-replay":
+            return fv_cli.cmd_fv_replay(args, fees=fees, registry_path=registry_path, today=today)
         if args.cmd == "calibrate":
             return cmd_calibrate(args, client=client, fees=fees, registry_path=registry_path, today=today)
         return cmd_replay(args, client=client, fees=fees, registry_path=registry_path, today=today)
-    except (SourceError, rs.RecSplitError, cal_mod.CalibrationError) as exc:
+    except (SourceError, rs.RecSplitError, cal_mod.CalibrationError, fvc.FVCalibrationError, MapError) as exc:
         print(f"[crypto.mm] {exc}", file=sys.stderr)
         return 2
 

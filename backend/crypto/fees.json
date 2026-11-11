@@ -2,7 +2,7 @@
   "_comment": "Fee fractions of notional (0.001 = 0.1 %). null = UNKNOWN: the symbol is reported with fee 'unknown' and excluded from every net figure; no default is ever assumed. Fill from the official fee schedule of your account tier (and BNB-discount / VIP level) and record source + as_of. Per-symbol overrides take precedence over the market default.",
   "binance": {
     "spot": {"maker": null, "taker": null, "source": null, "as_of": null, "symbol_overrides": {}},
-    "usdm": {"maker": null, "taker": null, "source": null, "as_of": null, "symbol_overrides": {}}
+    "usdm": {"maker": 0.0002, "taker": 0.0005, "source": "user-provided (account tier as communicated in the C2 brief; not checked against the account page)", "as_of": "2026-11-11", "symbol_overrides": {}}
   },
   "bybit": {
     "spot": {"maker": null, "taker": null, "source": null, "as_of": null, "symbol_overrides": {}},

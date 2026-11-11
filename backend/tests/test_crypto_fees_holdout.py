@@ -15,13 +15,19 @@ def _book(tmp_path, spot):
     return FeeBook.load(p)
 
 
-def test_shipped_fee_file_is_entirely_unknown():
+def test_shipped_fee_file_is_unknown_except_the_user_provided_binance_usdm_tier():
+    """C2: the user gave Binance USDⓈ-M maker 0.02 % / taker 0.05 %; everything else stays unknown (null)."""
     fb = FeeBook.load()
     for ex in ("binance", "bybit", "okx"):
         for mk in ("spot", "usdm"):
             for role in ("maker", "taker"):
-                assert fb.rate(ex, mk, "BTCUSDT", role) is None
-    assert not fb.known("binance", "spot", "BTCUSDT")
+                v = fb.rate(ex, mk, "BTCUSDT", role)
+                if (ex, mk) == ("binance", "usdm"):
+                    assert v == {"maker": 0.0002, "taker": 0.0005}[role]
+                else:
+                    assert v is None
+    assert fb.provenance("binance", "usdm")["source"] and fb.provenance("binance", "usdm")["as_of"] == "2026-11-11"
+    assert not fb.known("binance", "spot", "BTCUSDT") and fb.known("binance", "usdm", "SONYUSDT")
 
 
 def test_null_fee_is_none_not_zero_and_override_wins(tmp_path):

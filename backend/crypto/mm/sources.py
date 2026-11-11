@@ -32,7 +32,7 @@ from typing import Dict, Iterator, List, Optional, Sequence
 
 from .. import holdout
 from ..record.writer import hour_path, iter_records
-from .events import Book, Gap, Monotone, Trade, merge
+from .events import Book, Gap, Mark, Monotone, Trade, UQuote, UTrade, merge
 from .rec_split import RecSplit
 
 NS_PER_MS = 1_000_000
@@ -134,6 +134,86 @@ def iter_rec(
         Monotone(_rec_trades(tp, symbol, start_ns, end_ns, split), "trade_regressions", stats),
         Monotone(_rec_books(bp, symbol, start_ns, end_ns, split), "book_regressions", stats),
     )
+
+
+# ── C2: external underlying (crypto/record_equity files) and the perpetual's mark/funding stream ──────────
+def _rec_uquotes(paths: Sequence[Path], symbol: str, start: int, end: int, split: RecSplit) -> Iterator[UQuote]:
+    for p in paths:
+        for r in iter_records(p):
+            if r.get("s") != symbol:
+                continue
+            rx = int(r["rx"])
+            if start <= rx < end:
+                split.assert_record(rx)
+                yield UQuote(rx, float(r["b"]), float(r["a"]), float(r["bq"]), float(r["aq"]))
+
+
+def _rec_utrades(paths: Sequence[Path], symbol: str, start: int, end: int, split: RecSplit) -> Iterator[UTrade]:
+    for p in paths:
+        for r in iter_records(p):
+            if r.get("s") != symbol:
+                continue
+            rx = int(r["rx"])
+            if start <= rx < end:
+                split.assert_record(rx)
+                yield UTrade(rx, float(r["p"]), float(r["q"]))
+
+
+def _rec_marks(paths: Sequence[Path], symbol: str, start: int, end: int, split: RecSplit) -> Iterator[Mark]:
+    for p in paths:
+        for r in iter_records(p):
+            if r.get("s") != symbol:
+                continue
+            rx = int(r["rx"])
+            if start <= rx < end:
+                split.assert_record(rx)
+                ip, fr = r.get("ip"), r.get("fr")
+                yield Mark(rx, float(r["mp"]), float(ip) if ip is not None else float("nan"),
+                           float(fr) if fr is not None else float("nan"))
+
+
+def iter_rec_fv(
+    root: Path,
+    eq_root: Path,
+    perp: str,
+    underlying: str,
+    start_ns: int,
+    end_ns: int,
+    *,
+    split: Optional[RecSplit],
+    feed: str = "iex",
+    with_trades: bool = False,
+    with_marks: bool = True,
+    exchange: str = "binance",
+    market: str = "usdm",
+    stats: Optional[Dict[str, int]] = None,
+) -> Iterator:
+    """
+    Perpetual (Trade/Book/Gap of crypto.record) merged in timestamp order with the external underlying
+    (UQuote [+ UTrade] of crypto.record_equity) and the perpetual's Mark stream. ONE clock: rx of the recording
+    host (both recorders must run on the same machine). The frozen split is enforced on EVERY record of every
+    stream. Equity recorder gaps are not events (they never cancel perpetual orders): they are counted in
+    stats["equity_gap_s"]; the P3f staleness filter reacts to the missing observations.
+    """
+    stats = stats if stats is not None else {}
+    perp_stream = iter_rec(root, perp, start_ns, end_ns, split=split, exchange=exchange, market=market, stats=stats)
+    qp = rec_files(Path(eq_root), "alpaca", feed, "quotes", start_ns, end_ns)
+    if not qp:
+        raise SourceError(f"no equity quotes files for {underlying} ({feed}) in the window under {eq_root}")
+    streams = [perp_stream, Monotone(_rec_uquotes(qp, underlying, start_ns, end_ns, split), "uquote_regressions",
+                                     stats)]
+    if with_trades:
+        tp = rec_files(Path(eq_root), "alpaca", feed, "trades", start_ns, end_ns)
+        streams.append(Monotone(_rec_utrades(tp, underlying, start_ns, end_ns, split), "utrade_regressions", stats))
+    if with_marks:
+        mp = rec_files(root, exchange, market, "mark", start_ns, end_ns)
+        if mp:
+            streams.append(Monotone(_rec_marks(mp, perp, start_ns, end_ns, split), "mark_regressions", stats))
+        stats["mark_files"] = len(mp)
+    eq_gaps = rec_gaps(Path(eq_root), feed, start_ns, end_ns)
+    stats["equity_gaps"] = len(eq_gaps)
+    stats["equity_gap_s"] = int(sum(g.ts - g.start for g in eq_gaps) // 1_000_000_000)
+    return merge(*streams)
 
 
 # ── bulk USDⓈ-M daily files ─────────────────────────────────────────────────────────────────────────

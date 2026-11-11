@@ -137,6 +137,12 @@ def summarize(agents: Sequence, *, fee_known: bool) -> Dict[str, Any]:
             },
             "max_identity_residual": float(max([x["identity_residual"] for x in rows], default=0.0)),
         }
+        fe = getattr(a, "fair_edges", None)
+        if fe:
+            s["fair_edge_bps"] = st.mean_hac(np.asarray(fe) * 1e4)  # C2: side·(F − p)/p at the fills
+        blocked = getattr(a.policy, "blocked", None)
+        if blocked is not None:
+            s["p3f_blocked_decisions"] = dict(blocked)
         if fee_known:
             s["ret_net"] = st.mean_hac(_series(rows, "ret_net"))
             s["totals"]["fees"] = float(np.nansum([x["fees"] or 0.0 for x in rows]))
@@ -156,7 +162,7 @@ def summarize(agents: Sequence, *, fee_known: bool) -> Dict[str, Any]:
     # paired contrasts per latency
     lats = sorted({a.L for a in agents})
     for L in lats:
-        for hi, lo in (("P2", "P1"), ("P1", "P0")):
+        for hi, lo in (("P2", "P1"), ("P1", "P0"), ("P3", "P0"), ("P3f", "P3")):
             ka, kb = f"{hi}@{L / 1e6:g}ms", f"{lo}@{L / 1e6:g}ms"
             if ka in rows_by and kb in rows_by:
                 da = {x["day"]: x["ret"] for x in rows_by[ka] if not x["partial"]} or {
@@ -254,7 +260,7 @@ def write(out_dir: Path, agents: Sequence, meta: Dict[str, Any], sim_stats: Dict
 def render_md(s: Dict[str, Any], fee_known: bool) -> str:
     m = s["meta"]
     L = [
-        f"# C1 market-making replay — {m.get('symbol')} ({m.get('source')})",
+        f"# {m.get('study_title', 'C1 market-making replay')} — {m.get('symbol')} ({m.get('source')})",
         "",
         "EXPLORATORY. Simulation only: no order was sent anywhere. Fill rule: a resting order fills only on a print "
         "strictly THROUGH its price, after its latency (C1_THEORY Prop. 2.3: a lower bound)."
@@ -327,5 +333,23 @@ def render_md(s: Dict[str, Any], fee_known: bool) -> str:
             f"| {r['policy']}@{r['latency_ms']:g}ms | {r['tau_s']:g} | {r['n']} | {r['mean_bps']:.3f} | "
             f"[{r['lo_hac_bps']:.3f}, {r['hi_hac_bps']:.3f}] | [{r['lo_boot_bps']:.3f}, {r['hi_boot_bps']:.3f}] |"
         )
+    c2 = [(k, a) for k, a in s["per_agent"].items() if "fair_edge_bps" in a or "p3f_blocked_decisions" in a]
+    if c2:
+        L += [
+            "",
+            "## C2: edge vs the external fair value at the fills, and the P3f filter",
+            "",
+            "Planned edge = side·(F − p)/p at each fill, F = the fair value behind the quote (C2_THEORY §3). "
+            "Net per fill ~ planned edge + markout vs F − fee; the 1 %/day condition is §3.4.",
+            "",
+            "| agent | fills | planned edge (bp) | SE | P3f decisions blocked (session/stale/uncertain/edge) |",
+            "|---|---|---|---|---|",
+        ]
+        for k, a in c2:
+            fe = a.get("fair_edge_bps") or {}
+            bl = a.get("p3f_blocked_decisions")
+            bls = "-" if not bl else (f"{bl['session']}/{bl['stale']}/{bl['uncertain']}/"
+                                      f"{bl['edge_bid'] + bl['edge_ask']}")
+            L.append(f"| {k} | {a['fills']} | {_p(fe.get('mean'))} | {_p(fe.get('se'))} | {bls} |")
     L += ["", "Files: daily.csv (one row per agent and day), markout.csv, summary.json.", ""]
     return "\n".join(L)

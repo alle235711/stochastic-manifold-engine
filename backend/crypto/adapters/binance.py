@@ -29,17 +29,37 @@ covered by fixtures so a mismatch shows up as a ParseError, not as silent data):
   from the documented schemas as known before 2026 — re-check on the laptop with
   `python -m crypto.events probe` and the recorder's first minutes of output):
     * usdm REST: GET /fapi/v1/exchangeInfo, /fapi/v1/ticker/bookTicker, weights.
-    * usdm WS payloads: aggTrade, bookTicker (e,u,E,T,s,b,B,a,A), partial depth
+    * usdm WS payloads (shapes unchanged by the routing fix): aggTrade, bookTicker (e,u,E,T,s,b,B,a,A), partial depth
       (<sym>@depth<N>@500ms, e=depthUpdate,E,T,s,U,u,pu,b,a), markPrice@1s
       (e,E,s,p,i,P,r,T), forceOrder (e,E,o{s,S,o,f,q,p,ap,X,l,z,T}).
     * forceOrder throttling: the futures docs state at most ONE liquidation snapshot
       per symbol per 1000 ms (the latest) is pushed — recorded liquidations are a
       LOWER BOUND on real liquidations.
-    * the futures WS routing: Binance has announced separate public/market/private
-      URL paths for fstream; if the plain base stops delivering, change
-      `FUTURES_WS_BASE` (config) — nothing else depends on it.
+    * the futures WS routing: see "USDⓈ-M websocket routing" below (corrected 2026-11-11).
     * data.binance.vision fundingRate (monthly, futures/um) column names and the
       existence of any liquidation history (`liquidationSnapshot`) — see crypto.bulk.
+
+USDⓈ-M websocket routing (the 2026-11-11 recorder bug: only bookTicker/depth arrived)
+  Symptom measured on the laptop: on `wss://fstream.binance.com/stream?streams=...` the `@bookTicker` and
+  `@depth<N>@500ms` streams delivered, `@aggTrade`, `@markPrice@1s` and `@forceOrder` NEVER did (no error).
+  Cause: Binance split the futures websocket by traffic category. READ on 2026-11-11 in the official SDK
+  (github.com/binance/binance-connector-python, clients/derivatives_trading_usds_futures v18.3.0, 2026-11-06, and
+  common/binance_common/websocket.py): `WebSocketStreams(..., url_paths=["market", "public", "private"])`, every
+  connection URL is `wss://fstream.binance.com/<path>/stream`, and streams are added with a `SUBSCRIBE` message
+  (`{"method":"SUBSCRIBE","params":[...],"id":...}`), the SDK reconnects every 23 h:
+      public  : <symbol>@bookTicker, !bookTicker, <symbol>@depth<levels>[@<speed>], <symbol>@depth[@<speed>],
+                RPI diff depth
+      market  : <symbol>@aggTrade, <symbol>@markPrice[@1s], !markPrice@arr, <symbol>@forceOrder, !forceOrder@arr, kline,
+                ticker/miniTicker, continuousKline, compositeIndex, assetIndex, contractInfo, tradingSession
+      private : user data (listenKey) — never used here (public data only)
+  The raw `@trade` stream does NOT exist on USDⓈ-M (only `@aggTrade`: "fills with same price and taking side, every
+  100 ms", payload e,E,s,a,p,q,f,l,T,m — the same fields this parser already read). The legacy un-routed path
+  evidently still serves the public category but nothing else.
+  NOT VERIFIED (developers.binance.com is unreachable from the build sandbox and the SDK does not show it): whether
+  `wss://fstream.binance.com/<path>/stream?streams=a/b` (streams in the URL) also works on the routed paths — the SDK
+  only uses SUBSCRIBE, so that is the default here (`subscribe="message"`); `python -m crypto.record probe-ws` tests
+  both on the live endpoint. The 3-minute server ping / 10-minute pong window of the futures streams are likewise
+  from memory of the older docs, not re-read.
 """
 
 from __future__ import annotations
@@ -60,6 +80,7 @@ from .base import (
     SymbolInfo,
     Ticker24h,
     Trade,
+    WsParsed,
 )
 
 SPOT_REST = "https://api.binance.com"
@@ -72,6 +93,17 @@ FUTURES_WEIGHT_LIMIT_PER_MIN = 2400  # NOT VERIFIED (documented value at time of
 MAX_STREAMS_PER_CONNECTION = 1024  # verified (spot); same order of magnitude for futures
 
 CHANNELS = ("trades", "book", "depth", "mark", "liq")
+FUTURES_WS_ROUTES = ("public", "market")  # "private" (user data) is never used
+SUBSCRIBE_CHUNK = 100  # streams per SUBSCRIBE message (Binance: <= 10 incoming messages / s)
+
+_EVENT_CHANNEL = {
+    "trade": "trades",
+    "aggTrade": "trades",
+    "bookTicker": "book",
+    "depthUpdate": "depth",
+    "markPriceUpdate": "mark",
+    "forceOrder": "liq",
+}
 
 
 # ── primitive helpers ───────────────────────────────────────────────────────────────
@@ -389,13 +421,26 @@ class BinanceAdapter(ExchangeAdapter):
             c.close()
 
     # ── WebSocket ──
-    def ws_url(self, market: str, streams: Sequence[str]) -> str:
+    def ws_url(self, market: str, streams: Sequence[str], route: Optional[str] = None, subscribe: str = "url") -> str:
+        """
+        spot  : `<base>/stream?streams=a/b` (verified).
+        usdm  : `<base>/<route>/stream` with route in FUTURES_WS_ROUTES. `subscribe="message"` (default of the
+                recorder, the way the official SDK does it) connects bare and the caller sends `subscribe_messages`;
+                `subscribe="url"` appends `?streams=a/b` (NOT VERIFIED on the routed paths).
+        """
         if not streams:
             raise ValueError("no streams")
         if len(streams) > MAX_STREAMS_PER_CONNECTION:
             raise ValueError(f"{len(streams)} streams > {MAX_STREAMS_PER_CONNECTION} per connection")
+        if subscribe not in ("url", "message"):
+            raise ValueError("subscribe must be 'url' or 'message'")
+        if route is not None and (market == "spot" or route not in FUTURES_WS_ROUTES):
+            raise ValueError(f"route {route!r} is not valid for market {market!r} (usdm: {FUTURES_WS_ROUTES})")
         base = self.spot_ws if market == "spot" else self.futures_ws
-        return f"{base}/stream?streams={'/'.join(streams)}"
+        path = f"/{route}/stream" if route else "/stream"
+        if subscribe == "message":
+            return f"{base}{path}"
+        return f"{base}{path}?streams={'/'.join(streams)}"
 
     def stream_names(self, market: str, symbol: str, channels: Sequence[str], depth_levels: int = 10) -> List[str]:
         s = symbol.lower()
@@ -419,8 +464,45 @@ class BinanceAdapter(ExchangeAdapter):
                 out.append(f"{s}@forceOrder")
         return out
 
-    def parse_ws_message(self, market: str, message: Any, recv_ts_ns: int) -> List[Any]:
-        """Combined-stream envelope {"stream","data"} (or a bare payload); acks/unknown -> []."""
+    @staticmethod
+    def _stream_name(stream: str) -> str:
+        return stream.split("@", 1)[1] if "@" in stream else stream.lstrip("!")
+
+    def stream_route(self, market: str, stream: str) -> Optional[str]:
+        """usdm category of a stream: bookTicker / depth -> "public", everything else (aggTrade, markPrice,
+        forceOrder, ...) -> "market" (read in the official SDK, see the module docstring). Spot has no routing."""
+        if market == "spot":
+            return None
+        name = self._stream_name(stream)
+        return "public" if name == "bookTicker" or name.startswith("depth") else "market"
+
+    def subscribe_messages(self, streams: Sequence[str], first_id: int = 1) -> List[str]:
+        """`{"method":"SUBSCRIBE","params":[...],"id":n}` messages, SUBSCRIBE_CHUNK streams each."""
+        out = []
+        for k, i in enumerate(range(0, len(streams), SUBSCRIBE_CHUNK)):
+            msg = {"method": "SUBSCRIBE", "params": list(streams[i : i + SUBSCRIBE_CHUNK]), "id": first_id + k}
+            out.append(json.dumps(msg, separators=(",", ":")))
+        return out
+
+    def channel_of_stream(self, market: str, stream: str) -> Optional[str]:
+        if not stream:
+            return None
+        name = self._stream_name(stream)
+        if name in ("trade", "aggTrade"):
+            return "trades"
+        if name == "bookTicker":
+            return "book"
+        if name.startswith("depth"):
+            return "depth"
+        if name.startswith("markPrice"):
+            return "mark"
+        if name == "forceOrder":
+            return "liq"
+        return None
+
+    def parse_ws(self, market: str, message: Any, recv_ts_ns: int) -> WsParsed:
+        """Combined-stream envelope {"stream","data"} (or a bare payload) -> WsParsed. Raises ParseError (with
+        `.stream`/`.channel` set when known) for a malformed payload of a known type."""
         if isinstance(message, (str, bytes)):
             try:
                 message = json.loads(message)
@@ -428,16 +510,30 @@ class BinanceAdapter(ExchangeAdapter):
                 raise ParseError("not valid JSON") from exc
         if not isinstance(message, dict):
             raise ParseError(f"unexpected message type {type(message).__name__}")
-        if "result" in message and "id" in message:  # subscribe/unsubscribe ack
-            return []
+        if "id" in message and ("result" in message or "error" in message):  # subscribe/unsubscribe reply
+            if message.get("error") is not None:
+                return WsParsed("", None, "error", [], message["error"])
+            return WsParsed("", None, "ack", [], message.get("result"))
+        if "code" in message and "msg" in message and "data" not in message and "e" not in message:
+            return WsParsed("", None, "error", [], {"code": message["code"], "msg": message["msg"]})
         stream = message.get("stream", "")
+        stream = stream if isinstance(stream, str) else ""
         data = message.get("data", message)
         if not isinstance(data, dict):
             raise ParseError("payload is not an object")
         ev = data.get("e")
         if ev == "serverShutdown" or stream == "!serverShutdown":
-            return []  # connection will drop; the runner reconnects (documented behaviour)
-        name = stream.split("@", 1)[1] if "@" in stream else ""
+            return WsParsed(stream, None, "shutdown", [])  # connection will drop; the runner reconnects
+        channel = self.channel_of_stream(market, stream) or _EVENT_CHANNEL.get(ev)
+        try:
+            events = self._parse_data(market, stream, data, ev, recv_ts_ns)
+        except ParseError as exc:
+            exc.stream, exc.channel = stream, channel
+            raise
+        return WsParsed(stream, channel, "data" if events else "unknown", events)
+
+    def _parse_data(self, market: str, stream: str, data: Dict[str, Any], ev: Any, recv_ts_ns: int) -> List[Any]:
+        name = self._stream_name(stream) if stream else ""
         sym_from_stream = stream.split("@", 1)[0].upper()
         if market == "spot":
             if ev == "trade":
@@ -458,6 +554,10 @@ class BinanceAdapter(ExchangeAdapter):
         if ev == "forceOrder":
             return [parse_force_order(data, recv_ts_ns)]
         return []
+
+    def parse_ws_message(self, market: str, message: Any, recv_ts_ns: int) -> List[Any]:
+        """Events only (acks / unknown -> [])."""
+        return self.parse_ws(market, message, recv_ts_ns).events
 
     # ── bulk ──
     def bulk_prefix(self, market: str, dataset: str, period: str) -> str:

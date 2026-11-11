@@ -129,6 +129,44 @@ $V_<(b)\ge q$, altrimenti sovrastima la quantità (non il P&L per unità). La va
 superiore e appare solo come analisi di sensibilità etichettata. La regola ignora la concorrenza di altri market
 maker per le stesse stampe solo nella direzione conservativa: se lo sweep passa sotto $b$, tutti a $b$ sono eseguiti.
 
+**Osservazione 2.3-bis (print aggregati: `aggTrade` sui futures USDⓈ-M; aggiunta 2026-11-11).** Sui futures USDⓈ-M
+non esiste lo stream del trade grezzo (`@trade`): il registratore usa `<sym>@aggTrade` e il bulk offre `aggTrades`.
+Secondo la descrizione ufficiale dello stream (SDK Binance, letta il 2026-11-11) un aggTrade "aggrega i fill con
+stesso prezzo e stesso lato del taker, ogni 100 ms". Sia $\mathcal R=\{(t_i,p_i,q_i,g_i)\}$ l'insieme dei fill grezzi
+e sia un print aggregato $(T,p,Q,g)$ l'unione di fill $i\in I$ con $p_i=p$ e $g_i=g$ per ogni $i\in I$, con
+$Q=\sum_{i\in I}q_i$ e $T\in\{t_i\}_{i\in I}$ (il tempo di *un* costituente, primo o ultimo: quale dei due è **non
+verificato**).
+
+1. *(DIMOSTRATO)* **Prezzi e volumi sono invarianti.** I prezzi stampati sono esattamente quelli dei fill, quindi
+   $p_{\min},p_{\max}$ di ogni insieme di print che copre gli stessi fill sono invariati, e
+   $\sum_{p<b}Q=\sum_{p_i<b}q_i=V_<(b)$. La variante `volume_through` (sottrazione sequenziale di $\min(\text{residuo},Q)$
+   per print attraverso) esegue la stessa quantità totale $\min(q,V_<(b))$ che con i fill grezzi.
+2. *(DIMOSTRATO sotto l'ipotesi su $T$)* **Il limite inferiore resta tale.** Ogni punto $(T,p,g)$ di un print
+   aggregato appartiene all'insieme dei punti $(t_i,p_i,g_i)$ dei fill grezzi: è un fill reale. La regola attraverso
+   decide il fill solo da punti $(t,p,g)$ e dalla finestra $(\ell,c]$; quindi
+   $\{\text{fill con aggTrade}\}\subseteq\{\text{fill con trade grezzi}\}\subseteq\{\text{fill reale}\}$
+   (Prop. 2.3). Il simulatore con aggTrade è **al più** conservativo quanto quello con i grezzi: un fill grezzo
+   intermedio dello stesso aggregato che cade in $(\ell,c]$ non è visibile se il print ha $T$ fuori dalla finestra;
+   la perdita è confinata ai bordi $\ell$ e $c$, entro la finestra di aggregazione (100 ms), e se la finestra
+   $(\ell,c]$ contiene tutti i print dell'evento l'insieme dei fill coincide con quello dei grezzi.
+3. *(DERIVATO FORMALMENTE, non un teorema)* **Orologio `rx`.** Con il tempo di ricezione (§6.1(v)) il print è emesso
+   a fine finestra, quindi $rx\ge t_i$ per ogni costituente: un aggTrade non è mai anticipato rispetto al suo fill
+   reale. Rispetto al book (`bookTicker`, in tempo reale) i trade subiscono però un ritardo *aggiuntivo* di al più 100 ms:
+   è l'unica asimmetria nuova. Con latenze simulate $L\ge200$ ms (la griglia è 50 / 200 / 1000 ms) è di secondo
+   ordine; con $L=50$ ms la garanzia del punto 2 vale a meno di una finestra di 100 ms e il risultato a 50 ms su dati
+   `rec` usdm va letto con questa riserva.
+4. **Cosa cambia davvero: i conteggi per l'intensità, non il regolamento dei fill.** Il simulatore regola i fill sui
+   print; il conteggio degli sweep serve solo alla calibrazione di $\hat A,\hat k$ (quindi alle quote di P1/P2).
+   Con aggTrade (i) più taker distinti allo stesso prezzo nella stessa finestra sono fusi $\Rightarrow$ sottostima; (ii) un taker
+   che attraversa più livelli produce un aggTrade per livello e, con tempo `rx` (messaggi distinti), ogni livello è
+   contato come un evento a sé $\Rightarrow$ sovrastima, come già accade per i trade grezzi dello spot. Il segno netto non è
+   determinato. **Calibrazione e replay devono usare la stessa sorgente** (`--source rec`: aggTrade per usdm;
+   bulk: `--trades-dataset aggTrades`), mai mischiata con i `trades` grezzi del bulk.
+5. *(VERIFICATO NUMERICAMENTE)* `tests/test_crypto_mm_fill_model.py::test_aggtrade_prints_keep_the_strict_rule_a_lower_bound`
+   (seed fisso; aggregazione per prezzo e lato entro 100 ms; $T$ = primo e ultimo costituente): in ogni caso
+   $\{\text{fill aggTrade}\}\subseteq\{\text{fill grezzi}\}$, $V_<(b)$ coincide, e con la finestra che copre tutto
+   l'evento i due insiemi coincidono.
+
 **2.2 Forma dell'intensità.** Sia $N^b(\delta,t)$ il numero di sweep venditori con $D>\delta$ fino a $t$ e
 $\lambda^b(\delta,t)$ la sua intensità (lato ask analogo). Ipotesi di lavoro, come in Avellaneda–Stoikov/GLFT:
 $$\text{(I)}\qquad\lambda(\delta,t)=A(t)\,e^{-k(t)\delta},\qquad\delta\ge\delta_0 .$$
@@ -523,5 +561,8 @@ cifra netta con fee ignota (non esiste). Nessuna regola d'arresto sui risultati 
   sui documenti ufficiali; il parser usa l'intestazione se c'è, altrimenti l'ordine documentato in `crypto/mm/sources.py`,
   e fallisce in modo esplicito se il numero di colonne non torna.
 - Convenzione di segno del funding e dimensione minima d'ordine USDⓈ-M: non verificate.
+- Semantica del timestamp $T$ di un aggTrade (tempo del primo o dell'ultimo fill dell'aggregato) e la regola esatta
+  di aggregazione dei 100 ms: letti solo nella descrizione dello stream dell'SDK, non nella pagina della
+  documentazione (irraggiungibile); l'Osservazione 2.3-bis vale per qualunque costituente.
 - Regola di fill: limite inferiore sotto (H3); la reazione degli altri partecipanti alla nostra presenza non è
   modellabile con dati storici: l'unico test reale è una piccola sonda dal vivo, decisione fuori da C1.

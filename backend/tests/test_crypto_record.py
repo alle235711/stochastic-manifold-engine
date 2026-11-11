@@ -122,6 +122,9 @@ class FakeWS:
     async def __aexit__(self, *a):
         return False
 
+    async def send(self, msg):
+        self.env.sent.append(msg)
+
     async def recv(self):
         while self.script:
             item = self.script.pop(0)
@@ -130,6 +133,11 @@ class FakeWS:
                 continue
             if item == "STOP":
                 self.env.stop.set()
+                await asyncio.Event().wait()
+            if item == "DONE":  # stop once every connection of the plan has played its script
+                self.env.done += 1
+                if self.env.done >= self.env.expected:
+                    self.env.stop.set()
                 await asyncio.Event().wait()
             if isinstance(item, BaseException):
                 raise item
@@ -143,15 +151,23 @@ class Env:
         self.stop = asyncio.Event()
         self.sleeps = []
         self.attempts = 0
+        self.sent = []  # SUBSCRIBE messages sent by the recorder
+        self.urls = []
+        self.done = 0
+        self.expected = 1
 
 
 def _make(tmp_path, scripts, *, spot=("BTCUSDT",), usdm=(), channels=None, env=None, **cfg_kw):
     env = env or Env()
-    it = iter(scripts)
+    it = iter(scripts) if not isinstance(scripts, dict) else None
 
     def connect(url):
         env.attempts += 1
-        s = next(it)
+        env.urls.append(url)
+        if it is None:  # {url substring: script}: deterministic whatever the order the connections open in
+            s = next(v for k, v in scripts.items() if k in url)
+        else:
+            s = next(it)
         if isinstance(s, BaseException):
 
             class Boom:
@@ -284,14 +300,18 @@ def test_depth_snapshots_are_throttled_per_symbol(tmp_path):
 
 
 def test_usdm_streams_land_in_their_own_market_and_kind_files(tmp_path):
-    msgs = [
-        _env_msg("btcusdt@aggTrade", H.USDM_AGG),
-        _env_msg("btcusdt@bookTicker", H.USDM_BOOK),
-        _env_msg("btcusdt@markPrice@1s", H.USDM_MARK),
-        _env_msg("btcusdt@forceOrder", H.USDM_FORCE),
-        "STOP",
-    ]
-    rec, env = _make(tmp_path, [msgs], spot=(), usdm=("BTCUSDT",))
+    scripts = {
+        "/public/": [_env_msg("btcusdt@bookTicker", H.USDM_BOOK), "DONE"],
+        "/market/": [
+            _env_msg("btcusdt@aggTrade", H.USDM_AGG),
+            _env_msg("btcusdt@markPrice@1s", H.USDM_MARK),
+            _env_msg("btcusdt@forceOrder", H.USDM_FORCE),
+            "DONE",
+        ],
+    }
+    env = Env()
+    env.expected = 2
+    rec, env = _make(tmp_path, scripts, spot=(), usdm=("BTCUSDT",), env=env)
     asyncio.run(rec.run(env.stop))
     for kind in ("trades", "book", "mark", "liq"):
         assert len(_records(rec, kind, "usdm")) == 1
@@ -307,11 +327,11 @@ def test_disk_guard_stops_writing_and_logs_then_resumes(tmp_path):
     seen = []
     orig = rec.handle_message
 
-    def handle(market, raw, rx):
+    def handle(market, raw, rx, conn=""):
         n = len(seen)
         seen.append(n)
         free["v"] = {0: 10**12, 1: 5 * 10**8, 2: 5 * 10**8, 3: 3 * 10**12}[n]  # ok, low, low, recovered
-        return orig(market, raw, rx)
+        return orig(market, raw, rx, conn)
 
     rec.handle_message = handle
     asyncio.run(rec.run(env.stop))
@@ -324,7 +344,7 @@ def test_disk_guard_stops_writing_and_logs_then_resumes(tmp_path):
 def test_connection_plan_chunks_streams(tmp_path):
     rec, _ = _make(tmp_path, [], spot=("AAAUSDT", "BBBUSDT", "CCCUSDT"), max_streams_per_conn=4)
     plan = rec.plan()
-    assert [(c, len(s)) for c, _, s in plan] == [("spot-0", 4), ("spot-1", 4), ("spot-2", 1)]
+    assert [(c, len(s), r) for c, _, s, r in plan] == [("spot-0", 4, None), ("spot-1", 4, None), ("spot-2", 1, None)]
 
 
 def test_heartbeat_state_and_status(tmp_path):

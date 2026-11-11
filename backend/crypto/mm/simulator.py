@@ -30,7 +30,7 @@ from models.market_making import fill_model as fm
 from models.market_making import pnl
 from models.market_making.causal import LookAheadError
 
-from .events import Book, Gap, Trade
+from .events import Book, Gap, Mark, Trade, UQuote, UTrade
 from .policies import Policy, View
 from .sources import NS_PER_DAY
 
@@ -62,6 +62,7 @@ class Order:
     qty: float
     live: int
     cancel: float = math.inf  # effective cancel time
+    fair: float = float("nan")  # C2: fair value of the decision that placed the order
 
 
 @dataclass
@@ -82,6 +83,7 @@ class DayResult:
     n_orders: int
     gap_s: float
     identity_residual: float  # |decomposition − direct cash/inventory accounting|
+    covered_s: float = 86400.0  # seconds of the UTC day covered by market data (< 86400 only for a partial day)
 
 
 @dataclass
@@ -94,6 +96,7 @@ class _Fill:
     fee: Optional[float]
     mid_h: float = float("nan")  # clipped decomposition horizon
     markouts: Optional[List[float]] = None
+    fair: float = float("nan")  # fair value behind the filled quote (C2 policies), at the decision that placed it
 
 
 class Agent:
@@ -110,6 +113,7 @@ class Agent:
         self.day_filled_notional = 0.0
         self.fills: List[_Fill] = []
         self.all_markouts: List[Tuple[int, int, List[float]]] = []  # (ts, side, markouts) for the curve
+        self.fair_edges: List[float] = []  # C2: side·(F − p)/p at each fill (the planned edge vs fair value)
         self.days: List[DayResult] = []
         self.n_orders_day = 0
         self.max_abs_units_day = 0.0
@@ -158,6 +162,12 @@ class Agent:
         elif kind == "gap":
             self.policy.observe_gap(e)
             self._dirty = True
+        elif kind == "under":
+            self.policy.observe_underlying(e)
+            if self.policy.uses_underlying:
+                self._dirty = True
+        elif kind == "mark":
+            self.policy.observe_mark(e)
 
     def _participation_ok(self) -> bool:
         cap = self.cfg.participation_cap
@@ -202,7 +212,7 @@ class Agent:
         if cur is not None:
             cur.cancel = t + self.L  # still fillable until the cancel reaches the book
         if want is not None:
-            self.orders[side].append(Order(side, want, self.cfg.order_qty, t + self.L))
+            self.orders[side].append(Order(side, want, self.cfg.order_qty, t + self.L, fair=self.policy.last_fair))
             self.n_orders_day += 1
 
     def cancel_all_now(self, t: int) -> None:
@@ -225,7 +235,7 @@ class Agent:
                 continue  # garbage: cancelled before this trade
             if o.live < tr.ts <= o.cancel and fm.fills(side, o.px, o.live, tr.aggr, pt, tr.ts, mode):
                 q = o.qty if self.cfg.fill_mode != "volume_through" else min(o.qty, tr.qty)
-                f = self._fill(tr.ts, side, q, o.px * tick, true_mid)
+                f = self._fill(tr.ts, side, q, o.px * tick, true_mid, o.fair)
                 out.append(f)
                 o.qty -= q
                 if o.qty > 1e-15:
@@ -235,19 +245,24 @@ class Agent:
         self.orders[side] = keep
         return out
 
-    def _fill(self, ts: int, side: int, q: float, px: float, mid: float) -> _Fill:
+    def _fill(self, ts: int, side: int, q: float, px: float, mid: float, fair: float = float("nan")) -> _Fill:
         fee = None if self.cfg.maker_fee is None else self.cfg.maker_fee * q * px
         self.inv += side * q
         self.cash -= side * q * px + (fee or 0.0)
         self.day_filled_notional += q * px
         self.max_abs_units_day = max(self.max_abs_units_day, abs(self.inv) / self.cfg.order_qty)
         f = _Fill(ts, side, q, px, mid, fee, markouts=[float("nan")] * len(self.cfg.horizons_ns))
+        if fair == fair:
+            f.fair = fair
+            self.fair_edges.append(side * (fair - px) / px)
         self.fills.append(f)
         self.push("fill", ts, side * q)
         return f
 
     # ── day accounting ──
-    def close_day(self, day: str, mid_start: float, mid_end: float, q0: float) -> DayResult:
+    def close_day(
+        self, day: str, mid_start: float, mid_end: float, q0: float, covered_s: float = 86400.0
+    ) -> DayResult:
         fs = self.fills
         side = np.array([f.side for f in fs], dtype=float)
         qty = np.array([f.qty for f in fs])
@@ -278,6 +293,7 @@ class Agent:
             n_orders=self.n_orders_day,
             gap_s=self.gap_ns_day / 1e9,
             identity_residual=abs(tot - direct),
+            covered_s=covered_s,
         )
         self.days.append(res)
         for f in fs:
@@ -297,6 +313,8 @@ class RunStats:
     trades: int = 0
     books: int = 0
     gaps: int = 0
+    under: int = 0
+    marks: int = 0
     rx_minus_ex_ms: List[float] = field(default_factory=list)
 
 
@@ -377,6 +395,14 @@ class Simulator:
                         day_start_mid = self.mid
                 for a in self.agents:
                     a.push("book", ts, e)
+            elif isinstance(e, (UQuote, UTrade)):
+                self.stats.under += 1
+                for a in self.agents:
+                    a.push("under", ts, e)
+            elif isinstance(e, Mark):
+                self.stats.marks += 1
+                for a in self.agents:
+                    a.push("mark", ts, e)
             elif isinstance(e, Gap):
                 self.stats.gaps += 1
                 for a in self.agents:
@@ -389,9 +415,12 @@ class Simulator:
         if last_ts is not None and math.isfinite(day_start_mid):
             self._resolve_targets(last_ts, inclusive=True)
             partial = last_ts < day_end - 1_000_000_000
-            self._close_day(day_end, day_start_mid, q0, partial=partial)
+            covered = (last_ts - (day_end - NS_PER_DAY)) / 1e9 if partial else NS_PER_DAY / 1e9
+            self._close_day(day_end, day_start_mid, q0, partial=partial, covered_s=covered)
 
-    def _close_day(self, day_end: int, mid_start: float, q0: List[float], partial: bool = False) -> None:
+    def _close_day(
+        self, day_end: int, mid_start: float, q0: List[float], partial: bool = False, covered_s: float = 86400.0
+    ) -> None:
         from datetime import datetime, timezone
 
         if not math.isfinite(mid_start):
@@ -401,6 +430,6 @@ class Simulator:
             for f in a.fills:  # decomposition horizons are clipped to the day end, so all are resolved
                 if not math.isfinite(f.mid_h):
                     f.mid_h = self.mid
-            a.close_day(day + (" (partial)" if partial else ""), mid_start, self.mid, q0[i])
+            a.close_day(day + (" (partial)" if partial else ""), mid_start, self.mid, q0[i], covered_s)
             q0[i] = a.inv
             a.vis_market_notional = 0.0  # the participation cap is per UTC day

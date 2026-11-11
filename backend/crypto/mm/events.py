@@ -4,6 +4,8 @@ Normalised events of the replay. Timestamps are integer NANOSECONDS on ONE clock
 
 Ordering at equal timestamps: Gap, then Trade, then Book — a trade at t is matched against the book strictly
 before t (a book update at the same instant may be the trade's own consequence), C1_THEORY Def. 2.1.
+C2 (C2_THEORY §1): the external underlying (UQuote, UTrade from the equity recorder) and the perpetual's mark /
+funding stream (Mark) come after them; they never fill an order, they only inform the policies.
 """
 
 from __future__ import annotations
@@ -33,7 +35,32 @@ class Gap(NamedTuple):
     start: int
 
 
-_ORDER = {Gap: 0, Trade: 1, Book: 2}
+class UQuote(NamedTuple):
+    """Top of book of the external underlying (e.g. IEX via Alpaca); prices in the underlying's currency."""
+
+    ts: int
+    bid: float
+    ask: float
+    bq: float
+    aq: float
+
+
+class UTrade(NamedTuple):
+    ts: int
+    price: float
+    qty: float
+
+
+class Mark(NamedTuple):
+    """Perpetual mark-price stream: mark, index, current funding-rate estimate (fraction per funding period)."""
+
+    ts: int
+    mark: float
+    index: float
+    fr: float
+
+
+_ORDER = {Gap: 0, Trade: 1, Book: 2, UQuote: 3, UTrade: 3, Mark: 4}
 
 
 def sort_key(e) -> tuple:

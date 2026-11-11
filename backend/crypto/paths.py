@@ -26,3 +26,7 @@ def events_dir() -> Path:
 
 def record_dir() -> Path:
     return data_root() / "rec"
+
+
+def record_equity_dir() -> Path:
+    return data_root() / "rec_equity"

@@ -280,3 +280,46 @@ def test_select_bandwidth_skips_degenerate_bands_and_reports_them():
     th = np.linspace(1, T - 1, 500)
     r2 = fm.select_bandwidth(th, hug, 0, int(T), 5.0, [30.0, 600.0], block_s=60.0, burn_s=0.0, ts_unit=1.0)
     assert r2["all_degenerate"] and r2["best_h_s"] is None and set(r2["skipped"]) == {30.0, 600.0}
+
+
+def test_aggtrade_prints_keep_the_strict_rule_a_lower_bound():
+    """C1_THEORY Oss. 2.3-bis: aggregating fills (same price & side, 100 ms) never ADDS a fill and keeps V_<(b)."""
+    rng = np.random.default_rng(20261111)
+    for stamp in ("first", "last"):
+        lost = 0
+        for _ in range(150):
+            n = 60
+            t = np.sort(rng.integers(0, 2_000, n))  # ms
+            p = rng.integers(95, 101, n)  # ticks, taker SELLs
+            q = rng.uniform(0.1, 2.0, n)
+            aggs, open_ = [], {}
+            for i in range(n):
+                a = open_.get(int(p[i]))
+                if a is not None and t[i] - a["t0"] < 100:
+                    a["q"] += q[i]
+                    a["tl"] = int(t[i])
+                else:
+                    a = {"t0": int(t[i]), "tl": int(t[i]), "p": int(p[i]), "q": float(q[i])}
+                    open_[int(p[i])] = a
+                    aggs.append(a)
+            ts_of = (lambda a: a["t0"]) if stamp == "first" else (lambda a: a["tl"])
+            for b in range(95, 101):  # volume through b is identical
+                assert sum(q[p < b]) == pytest.approx(sum(a["q"] for a in aggs if a["p"] < b))
+            for _ in range(30):
+                live = int(rng.integers(0, 1500))
+                cancel = live + int(rng.integers(1, 800))
+                b = int(rng.integers(95, 101))
+                raw = any(
+                    fm.fills(fm.BID, b, live, fm.TAKER_SELL, int(p[i]), int(t[i])) and t[i] <= cancel for i in range(n)
+                )
+                agg = any(
+                    fm.fills(fm.BID, b, live, fm.TAKER_SELL, a["p"], ts_of(a)) and ts_of(a) <= cancel for a in aggs
+                )
+                assert raw or not agg  # aggTrade fill  =>  raw-trade fill (never an extra fill)
+                lost += raw and not agg
+            # a window that covers the whole event: the two fill sets coincide
+            for b in range(95, 101):
+                full_raw = any(fm.fills(fm.BID, b, -1, fm.TAKER_SELL, int(p[i]), int(t[i])) for i in range(n))
+                full_agg = any(fm.fills(fm.BID, b, -1, fm.TAKER_SELL, a["p"], ts_of(a)) for a in aggs)
+                assert full_raw == full_agg
+        assert lost > 0  # the bound is genuinely conservative at the window edges, not vacuously equal

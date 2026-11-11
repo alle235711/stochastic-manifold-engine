@@ -82,7 +82,7 @@ no bulk history is assumed (README lists none; `events probe` checks the bucket)
 | Archive probe | `python -m crypto.events probe` | which datasets exist (fundingRate? liquidations?) |
 | Listings study | `python -m crypto.events listings` | report.md, listings_events.csv, summary.json |
 | Funding study | `python -m crypto.events funding` | report.md, funding_events.csv, summary.json |
-| Live recorder | `python -m crypto.record run` / `status` | hourly `*.ndjson.gz` + `_meta/events.jsonl` (gaps, heartbeat) |
+| Live recorder | `python -m crypto.record run` / `status` / `probe-ws` | hourly `*.ndjson.gz` + `_meta/events.jsonl` (gaps, heartbeat) |
 
 Recorder storage: NDJSON + gzip per (market, kind, UTC hour), sync-flushed every 5 s, restart appends a gzip member.
 Chosen over Parquet/zstd to add **no dependency** (`websockets==16.0` and `httpx==0.28.1` were already pinned in
@@ -97,8 +97,8 @@ Replace the estimate with `status` (it prints measured GB/day after ~12 min). A 
 1. **Fees:** `crypto/fees.json` is all `null`; fill maker/taker (account tier, BNB discount) before any net figure appears.
 2. **Unverified against official docs** (developers.binance.com was unreachable from the build sandbox; spot REST/WS and
    the public-data README *were* read from the official GitHub repos): USDⓈ-M REST weights/paths, USDⓈ-M WS payloads
-   (`aggTrade`, `bookTicker`, `depthUpdate`, `markPriceUpdate`, `forceOrder`) and the possible `fstream` URL re-routing,
-   `fundingRate` bulk columns, existence of liquidation history. Each is one parser function + fixture; first live minutes
+   (`aggTrade`, `bookTicker`, `depthUpdate`, `markPriceUpdate`, `forceOrder`; the `fstream` URL re-routing is now handled,
+   see §9, but its docs page was not read), `fundingRate` bulk columns, existence of liquidation history. Each is one parser function + fixture; first live minutes
    of `status` and `events probe` settle them.
 3. **Holdout policy:** frozen at 2026-08-01 (growing, never rolling). Confirm, or choose a different freeze date, before
    the first run.
@@ -162,3 +162,61 @@ the parser fails loudly on a mismatch); latency distribution / clock skew from r
 (not solved); depth-dependent ξ(δ) in the quoting (possible in the θ-form with a numerical sup, not implemented);
 whether to activate the recorded-data split.
 
+## 9. Recorder: USDⓈ-M routing fix, per-channel accounting, `probe-ws` (2026-11-11)
+
+**Bug (measured by the user on the laptop).** `crypto.record run --spot --usdm ...` received `usdm/book` (≈ 2500 msg/s) and
+`usdm/depth` but never `usdm/trades`, `usdm/mark`, `usdm/liq`; spot trades worked. No error anywhere.
+
+**Cause.** Binance now serves the futures websocket by traffic category. Read in the official SDK
+(`binance-connector-python`, USDⓈ-M client 18.3.0 of 2026-11-06 + `binance_common/websocket.py`): connections go to
+`wss://fstream.binance.com/{public|market|private}/stream`, streams are added with a `SUBSCRIBE` message, and the SDK
+reconnects every 23 h. `public` = `bookTicker`, `depth`; `market` = `aggTrade`, `markPrice`, `forceOrder`, kline, ticker, …;
+`private` = user data (never used). The old un-routed `/stream?streams=...` URL of the recorder still delivers the public
+category and silently nothing else. The raw `@trade` stream does not exist on USDⓈ-M; `aggTrade` was already what the
+recorder subscribed to, and the parser already matched its payload.
+
+**Fix.**
+- `crypto/adapters/binance.py`: `stream_route`, `ws_url(market, streams, route, subscribe)`, `subscribe_messages`,
+  `parse_ws` (stream, channel, kind = data | unknown | ack | error | shutdown). Spot is unchanged (URL subscription).
+- `crypto/record/runner.py`: usdm opens one connection per category (`usdm-public-0`, `usdm-market-0`; `build_plan` is shared with
+  the probe). `--usdm-subscribe message` (default, what the SDK does) or `url` (streams in the URL: not verified on the routed
+  paths); `--usdm-routing legacy` restores the old single URL (control experiment); `--usdm-ws-base` overrides the host.
+- Accounting per channel: `received` (delivered by the server), `unrecognised`, `records` (written); `state.json` and `status`
+  list **every requested channel, also with 0 messages**. A channel silent for `--silent-warn-min` (default 5) raises
+  a `channel_silent` event + a stderr warning (and `channel_resumed`); `liq` is flagged `expected_quiet` because forceOrder is
+  pushed only when a liquidation happens. Subscription errors and unrecognised messages are logged (sampled).
+- `python -m crypto.record probe-ws --usdm SYM... --seconds 30 [--mode message|url|both] [--legacy] [--spot SYM...] [--json]`:
+  same URLs/streams as the recorder, concurrently; per stream the count (0 printed) and the first raw message (truncated), every
+  SUBSCRIBE reply/error, how a connection ended (close frames), and a verdict per mode. Exit 0 if some mode delivers every
+  non-`liq` channel, 3 otherwise.
+- `status`: per-channel GB/day (average over the period each channel's files cover; a floor if the recorder was down),
+  disconnects per connection in the last 24 h.
+
+**Disconnections** (5 in ~30 min, all `usdm-0`, each ≈ 1.9 s = 1 s back-off + reconnect, `ConnectionClosedError: no close frame
+received or sent`). What is established:
+1. `no close frame received or sent` means the TCP stream ended with no close handshake in either direction. A client keepalive
+   timeout would read `sent 1011 (internal error) keepalive ping timeout; no close frame received` (checked on websockets 16.0).
+   websockets keeps its defaults (ping every 20 s, 20 s timeout, `close_timeout` 10 s): compatible with Binance, which only needs a pong to
+   *its* pings (answered by the library) and tolerates client pings; the SDK reconnects every 23 h, the recorder every 23.5 h.
+2. Consumer load is not it: `handle_message` (parse + serialise + gzip write) costs ≈ 33 µs (≈ 30,000 msg/s on the build sandbox,
+   slowest single message 2.4 ms) against ≈ 400 µs available at 2500 msg/s.
+3. Only the usdm connection dropped while the spot one (same machine, same network) did not: the evidence points at the
+   server/endpoint of the legacy URL (which was already serving only one of three categories), not at the laptop's network.
+   **This is a hypothesis, not a measurement**: it is checked by comparing disconnects per connection after the routing fix
+   (`status` prints them).
+Changes made on the client side anyway: `max_queue` 16 → 4096 messages (a short stall of the consumer can no longer pause the socket
+reads, which would also stop the pong replies), and every `disconnect` event now carries `exc_type`, `close_rcvd`/`close_sent`,
+`conn_age_s`, `msgs_on_conn`, `handle_ms_max`, `since_last_rx_s`, `ping_rtt_s`, `route`. Gaps stay logged as before; nothing is
+back-filled. If drops persist on the routed connections, those fields tell a server drop (`close_rcvd` 1006/None, short
+`since_last_rx_s`) from a client stall (large `handle_ms_max`, `close_sent` 1011).
+
+**Not verified** (developers.binance.com unreachable from the build sandbox; everything above was read in the official SDK, on
+GitHub): the documentation page of the routed futures streams, whether `?streams=` works on the routed paths (hence `probe-ws`
+tests both), the server ping interval of the futures streams (3 min / 10 min pong window is from memory of the older docs),
+Binance's per-connection limits for the routed endpoints, the meaning of the `T` timestamp of an aggTrade (see C1_THEORY
+Oss. 2.3-bis, which holds for any constituent). Nothing was run against Binance.
+
+**Run it** (from `backend/`; the venv is `../venv`):
+```
+../venv/bin/python -m crypto.record probe-ws --usdm TERUSDT CYPHUSDT BOTUSDT BWETUSDT AGPUUSDT MDBUSDT SONYUSDT CRMUSDT ANETUSDT GDXUSDT BTCUSDT ETHUSDT --seconds 30 --legacy
+```

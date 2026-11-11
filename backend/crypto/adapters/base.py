@@ -20,7 +20,9 @@ Level = Tuple[float, float]  # (price, qty)
 
 
 class ParseError(ValueError):
-    pass
+    # set by `parse_ws` when the offending message could be attributed (per-channel accounting in the recorder)
+    stream: str = ""
+    channel: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -134,6 +136,17 @@ class Liquidation:
     recv_ts_ns: int = 0
 
 
+@dataclass(frozen=True)
+class WsParsed:
+    """One decoded websocket message, with what is needed to account for it per channel."""
+
+    stream: str  # stream name from the envelope ("" if none)
+    channel: Optional[str]  # trades | book | depth | mark | liq (None if it cannot be attributed)
+    kind: str  # data | unknown (not recognised) | ack | error | shutdown
+    events: List[Any]
+    detail: Any = None  # ack `result` / error object
+
+
 class ExchangeAdapter(ABC):
     name: str
 
@@ -149,7 +162,9 @@ class ExchangeAdapter(ABC):
 
     # WebSocket (public)
     @abstractmethod
-    def ws_url(self, market: str, streams: Sequence[str]) -> str: ...
+    def ws_url(self, market: str, streams: Sequence[str], route: Optional[str] = None, subscribe: str = "url") -> str:
+        """`route`: venue-specific URL path (None = the default one); `subscribe`: "url" puts the streams in the URL,
+        "message" connects bare and the caller sends `subscribe_messages`."""
 
     @abstractmethod
     def stream_names(self, market: str, symbol: str, channels: Sequence[str], depth_levels: int = 10) -> List[str]: ...
@@ -157,6 +172,20 @@ class ExchangeAdapter(ABC):
     @abstractmethod
     def parse_ws_message(self, market: str, message: Any, recv_ts_ns: int) -> List[Any]:
         """Decode one (combined-stream) message into zero or more events; ignored/ack messages -> []."""
+
+    # Optional capabilities (defaults: one URL, subscription in the URL, no routing, no accounting).
+    def stream_route(self, market: str, stream: str) -> Optional[str]:
+        return None
+
+    def subscribe_messages(self, streams: Sequence[str], first_id: int = 1) -> List[str]:
+        return []
+
+    def channel_of_stream(self, market: str, stream: str) -> Optional[str]:
+        return None
+
+    def parse_ws(self, market: str, message: Any, recv_ts_ns: int) -> "WsParsed":
+        ev = self.parse_ws_message(market, message, recv_ts_ns)
+        return WsParsed("", None, "data" if ev else "unknown", ev)
 
     # bulk history
     @abstractmethod

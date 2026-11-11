@@ -1,7 +1,8 @@
-# Crypto research foundation — C0 plan (+ C1, §8)
+# Crypto research foundation — C0 plan (+ C1, §8; + C2, §9)
 
-Status: C0 (measurement foundation) and C1 (market-making theory, estimators, simulator; §8). Simulation and public
-market data only. No real orders, no exchange API keys.
+Status: C0 (measurement foundation), C1 (market-making theory, estimators, simulator; §8) and C2 (market making on
+TradFi perpetuals around an external fair value; §9). Simulation and market data only. No real orders, no exchange
+trading API, no Binance key; the only key in the package is the Alpaca MARKET-DATA pair of the equity recorder (§9).
 Code: `backend/crypto/`, `backend/models/market_making/` (C1 pure maths), shared log `backend/research/registry.py`.
 Tests: `backend/tests/test_crypto_*.py`. C1 theory: `docs/crypto/C1_THEORY.md`.
 
@@ -94,7 +95,8 @@ Replace the estimate with `status` (it prints measured GB/day after ~12 min). A 
 
 ## 7. Open items
 
-1. **Fees:** `crypto/fees.json` is all `null`; fill maker/taker (account tier, BNB discount) before any net figure appears.
+1. **Fees:** `crypto/fees.json` is `null` except Binance USDⓈ-M (maker 0.0002 / taker 0.0005, user-provided in the C2
+   brief, as_of 2026-11-11); fill the others (account tier, BNB discount) before any net figure appears for them.
 2. **Unverified against official docs** (developers.binance.com was unreachable from the build sandbox; spot REST/WS and
    the public-data README *were* read from the official GitHub repos): USDⓈ-M REST weights/paths, USDⓈ-M WS payloads
    (`aggTrade`, `bookTicker`, `depthUpdate`, `markPriceUpdate`, `forceOrder`) and the possible `fstream` URL re-routing,
@@ -162,3 +164,67 @@ the parser fails loudly on a mismatch); latency distribution / clock skew from r
 (not solved); depth-dependent ξ(δ) in the quoting (possible in the θ-form with a numerical sup, not implemented);
 whether to activate the recorded-data split.
 
+
+## 9. C2 — market making on TradFi perpetuals around an external fair value (path B, trajectory 1)
+
+Question: C1 on real data (SKLUSDT, Sept 2023, 2 days, maker 0.02 %) found no positive net for any policy, not even
+with touch fills: the markout is −3.5…−5 bp immediately and flat from 1 s to 60 s (adverse selection), the captured
+spread ≈ the fee. Hypothesis: the adverse selection is information we do not have. For USDⓈ-M perpetuals on US
+stocks/ETFs (names guessed: SONYUSDT, MDBUSDT, CRMUSDT, ANETUSDT, GDXUSDT — NOT verified, see below) that
+information is observable outside Binance during the US session; quoting around it may turn the markout favourable.
+Target of the user: +1 %/day on 1000 USDT with the strict fill rule, i.e. (net bp per fill) × (turnover/capital) ≥ 100 bp.
+
+**Theory** (`docs/crypto/C2_THEORY.md`, labelled DIMOSTRATO / DERIVATO / VERIFICATO NUMERICAMENTE / CONGETTURA):
+latent log fair value X (random walk, calendar-dependent variance) and basis B (OU, regime-dependent, mean linear in
+the funding rate), perpetual = X_{t−θ} + B_t; exact Kalman filter with irregular times in "lead time" u (state
+(X_u, B_{u+θ}); exactness proved and checked against batch Gaussian conditioning); posterior variance after the close
+(linear without observations, Riccati saturation with the perpetual alone); Hayashi–Yoshida contrast with the shift
+of Hoffmann–Rosenbaum–Yoshida 2013 (read on arXiv:1303.4871) and its exact O(n log n) evaluation, noise leaves its
+mean unchanged; expected markout vs F and the predictable variance (R²(τ) = θ/τ in the ideal case, β = −1 for any θ:
+R², not β, separates lag from noise); P3/P3f; the 1 %/day condition as fills/day × net per fill with the flow and
+participation caps; informed-taker model (gain per fill < 0 always, explicit Σ* above which not quoting is optimal,
+time after the close T*); protocol and MDE per number of trading days. Not readable from the sandbox and therefore
+NOT verified: Binance TradFi contract specs (map compiled by the user, `crypto/tradfi_map.json`, `confirmed: false`
+until checked), Alpaca free-plan IEX inclusion / 30-symbol / one-connection limits and error codes (only the
+official alpaca-py SDK source was read: URL, handshake, message keys).
+
+**Phase 1 — equity recorder** `crypto/record_equity/` (market data only): one Alpaca websocket (`wss://stream.data.
+alpaca.markets/v2/iex`, JSON), trades + quotes (+ cancels/corrections/status as `corr`) of the map's underlyings,
+same NDJSON.gz hourly layout and receive clock as `crypto.record` (`<root>/alpaca/iex/<kind>/<day>/...`, root
+`data/crypto/rec_equity`), exchange time kept in ns (`exn`, exact RFC 3339 parse), gap log, disk guard, heartbeat,
+`status`. Silence triggers a reconnect only inside an NYSE session; 401/402/405/409/410 are fatal (stop with the
+reason), 406 waits 120 s. Keys `ALPACA_API_KEY_ID` / `ALPACA_API_SECRET_KEY` from the environment or `backend/.env`
+(the Reader's variables), read only by `credentials.py`, scrubbed from every log line. **Both recorders must run on
+the same machine** (one clock).
+
+**Phase 3 — code.** Pure maths `models/market_making/fairvalue.py`; `crypto/mm/session_calendar.py` (NYSE sessions,
+stdlib; holidays cross-checked against `agent/nyse.py`); events `UQuote`/`UTrade`/`Mark`; `sources.iter_rec_fv`
+(perpetual + underlying + mark merged in timestamp order, split checked on every record of every stream);
+policies P3 (quotes around F, half width δ0 + z·sd(F), linear skew) and P3f (+ no quotes outside the session, with a
+stale underlying or an uncertain X, and per side only if planned edge ≥ fee + c_AS + margin ± skew·q);
+`fv_calibrate.py` (3 streaming passes: HY lag + noise/variance; basis OU from lag-m autocovariances + funding slope;
+filter over dev → adverse-selection allowance, depth table, predictability); `synthetic_fv.py` (lead-lag market with
+known truth, arbitrageurs, negative control θ = 0); `fv_cli.py`. The perpetual's markout, the planned edge vs F and
+the P3f blocking counts are in the report.
+
+**Commands** (from `backend/`; recorded data only, split required):
+
+    ../venv/bin/python -m crypto.record_equity run          # in tmux, next to `python -m crypto.record run`
+    ../venv/bin/python -m crypto.record_equity status
+    ../venv/bin/python -m crypto.mm fv-calibrate --symbols SONYUSDT --from 2026-11-16 --to 2026-11-19 \
+        --rec-split crypto/mm/rec_split_c2.json
+    ../venv/bin/python -m crypto.mm fv-replay --symbols SONYUSDT --from 2026-11-20 --to 2026-11-30 \
+        --rec-split crypto/mm/rec_split_c2.json --calibration-dir data/crypto/mm/fv_calibration
+
+**Split** (PROPOSED, not active; `docs/crypto/c2_rec_split.PROPOSED.json`): dev [2026-11-16, 2026-12-01) = 10 NYSE
+sessions (calibrate on the first 4, exploratory replay on the other 6), holdout from 2026-12-01. The user commits the
+file (frozen_at = commit time) before any run on recorded data.
+
+**Measured on synthetic data** (this sandbox): one 6.5-h session (397 k events, 104 k of the underlying): calibration
+13 s, replay 66 s with 12 agents, peak RSS 174 MB; θ recovered exactly on 12 seeds; P3 markout +1.6 bp vs P0 −1.5 bp at
+θ = 2 s, both ≈ 0 at θ = 0. Equity files: ≈ 16 B per quote and 14 B per trade gzipped (measured through the writer).
+
+**Open (C2)**: confirm the TradFi map; first live minutes of `record_equity status` settle the Alpaca plan questions
+(a fatal 409/405 says so); real-data θ, R² and the depth table decide feasibility before any replay; IEX vs consolidated
+quotes (Σ_in); whether the basis is stationary when the US market is closed; funding not in the replayed P&L; a
+confirmatory path for the holdout does not exist (deliberate, as in C1).

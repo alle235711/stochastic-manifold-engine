@@ -1,0 +1,6 @@
+{
+  "dev_start": "2026-11-16T00:00:00Z",
+  "dev_end": "2026-12-01T00:00:00Z",
+  "frozen_at": "2026-11-12T00:00:00Z",
+  "note": "PROPOSAL (C2_THEORY §5.2), NOT ACTIVE: no code reads this path. To activate: copy to backend/crypto/mm/rec_split_c2.json, set frozen_at to the commit instant (before any run on recorded data after dev_start), commit, then pass --rec-split crypto/mm/rec_split_c2.json. dev = 10 NYSE sessions (calibrate on [2026-11-16, 2026-11-20), exploratory replay on [2026-11-20, 2026-12-01)); from 2026-12-01 holdout, unread by exploratory code."
+}

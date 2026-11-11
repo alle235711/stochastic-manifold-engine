@@ -93,6 +93,14 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--tick", type=float, default=None)
             p.add_argument("--p2-nmin", type=float, default=20.0)
             p.add_argument("--no-funding", action="store_true")
+            p.add_argument(
+                "--partial-silence-min",
+                type=float,
+                default=15.0,
+                help="--source rec: a UTC day is partial only with a recorded gap or a silence longer than this many "
+                "minutes at its start/end (default 15); --source bulk: a day is complete when its daily archive "
+                "file was read in full",
+            )
     fv_cli.add_parsers(sub)
     return ap
 
@@ -328,6 +336,8 @@ def cmd_replay(args, *, client, fees: FeeBook, registry_path, today) -> int:
             min_requote_ns=int(args.requote_ms * 1e6),
             horizons_ns=horizons,
             decomp_horizon_ns=dec_h,
+            day_completeness=args.source,
+            partial_silence_ns=int(args.partial_silence_min * 60e9),
         )
         g = cal.get("glft")
         xi = float(cal.get("xi_bps") or 0.0) if args.xi_mode == "dev" else 0.0

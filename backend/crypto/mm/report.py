@@ -6,6 +6,15 @@ Inference: unit = complete UTC day; mean with Newey–West SE (lag floor(4(T/100
 CI, MDE = (z_0.975 + z_0.80) SE; one Benjamini–Hochberg family at q = 0.10 over every primary (policy vs null) and
 contrast (P2 − P1, P1 − P0, per latency). T < 60 days, a non-'through' fill mode or unknown fees for net figures
 => descriptive only, stated in the report.
+
+Which return: R_d = Pi_d / C with Pi_d the day's P&L marked to mid (C_THEORY Prop. 1.1) and C the (constant) capital.
+When the maker fee is known the statistics, the tests and the paired contrasts use the NET return (gross - fees);
+with an unknown fee only the gross exists and the report says so. Exact identities (checked by tests to 1e-9):
+    Pi_d(gross) = initial_inventory_d + spread_d + markout_d + inventory_d - funding_d      (per day)
+    Pi_d(net)   = Pi_d(gross) - fees_d
+    mean R      = (1/|F|) sum_{d in F} Pi_d / C,   F = days used in the statistics
+so  mean R * |F| * C = sum_{d in F} Pi_d.  The statistics use only the COMPLETE UTC days F (a partial last day is
+excluded when at least one complete day exists); sums over every row also contain the excluded days.
 """
 
 from __future__ import annotations
@@ -13,6 +22,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -51,6 +61,7 @@ DAILY_COLS = [
     "n_orders",
     "gap_s",
     "identity_residual",
+    "covered_s",
 ]
 MIN_DAYS_INFERENTIAL = 60
 
@@ -103,38 +114,156 @@ def agent_rows(agent) -> List[Dict[str, Any]]:
                 "n_orders": d.n_orders,
                 "gap_s": d.gap_s,
                 "identity_residual": d.identity_residual,
+                "covered_s": d.covered_s,
             }
         )
     return rows
 
 
+def _used(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Rows entering the statistics: the complete UTC days (all rows only if no day is complete)."""
+    return [r for r in rows if not r["partial"]] or rows
+
+
 def _series(rows: List[Dict[str, Any]], key: str) -> np.ndarray:
-    full = [r for r in rows if not r["partial"]] or rows
-    return np.array([np.nan if r[key] is None else r[key] for r in full], dtype=float)
+    return np.array([np.nan if r[key] is None else r[key] for r in _used(rows)], dtype=float)
+
+
+def _totals(rows: List[Dict[str, Any]], fee_known: bool) -> Dict[str, float]:
+    t = {
+        k: float(np.nansum([x[k] for x in rows if x[k] is not None]))
+        for k in ("initial_inventory", "spread", "markout", "inventory", "funding", "gross")
+    }
+    if fee_known:
+        t["fees"] = float(np.nansum([x["fees"] or 0.0 for x in rows]))
+        t["net"] = float(np.nansum([x["net"] or 0.0 for x in rows]))
+    return t
+
+
+def reconcile(rows: List[Dict[str, Any]], capital: float, mean_gross: Optional[float], mean_net: Optional[float],
+              fee_known: bool) -> Dict[str, Any]:
+    """
+    The exact link between `mean R` and the decomposition totals (module docstring). `*_check` recomputes the
+    mean from the sums, `*_error` is its distance from the reported mean (0 up to rounding).
+    """
+    used = _used(rows)
+    ids = {id(r) for r in used}
+    excl = [r for r in rows if id(r) not in ids]
+
+    def g(rs):
+        return float(np.nansum([r["gross"] for r in rs]))
+
+    def n(rs):
+        return float(np.nansum([r["net"] for r in rs if r["net"] is not None]))
+
+    def comp(r):  # gross - (initial + spread + markout + inventory - funding)
+        return abs(r["gross"] - (r["initial_inventory"] + r["spread"] + r["markout"] + r["inventory"] - r["funding"]))
+
+    out: Dict[str, Any] = {
+        "capital": capital,
+        "rows": len(rows),
+        "days_used": len(used),
+        "days_excluded": len(excl),
+        "sum_gross_all": g(rows),
+        "sum_gross_used": g(used),
+        "sum_gross_excluded": g(excl),
+        # per-row identity: gross = initial + spread + markout + inventory - funding
+        "max_gross_component_residual": float(max([comp(r) for r in rows], default=0.0)),
+    }
+    chk = out["sum_gross_used"] / (capital * len(used)) if used else float("nan")
+    out["mean_R_gross_check"] = chk
+    out["mean_R_gross_error"] = (
+        abs(chk - mean_gross) if (mean_gross is not None and math.isfinite(mean_gross) and math.isfinite(chk)) else None
+    )
+    if fee_known:
+        out["sum_net_all"], out["sum_net_used"], out["sum_net_excluded"] = n(rows), n(used), n(excl)
+        out["max_net_component_residual"] = float(
+            max([abs(r["net"] - (r["gross"] - (r["fees"] or 0.0))) for r in rows if r["net"] is not None], default=0.0)
+        )
+        chn = out["sum_net_used"] / (capital * len(used)) if used else float("nan")
+        out["mean_R_net_check"] = chn
+        out["mean_R_net_error"] = (
+            abs(chn - mean_net) if (mean_net is not None and math.isfinite(mean_net) and math.isfinite(chn)) else None
+        )
+    return out
+
+
+def _requested_days(meta: Dict[str, Any]) -> List[str]:
+    a, b = meta.get("first_day"), meta.get("last_day")
+    if not (a and b) and meta.get("window") and ".." in str(meta["window"]):
+        a, b = str(meta["window"]).split("..", 1)
+    if not (a and b):
+        return []
+    d0, d1 = date.fromisoformat(str(a)), date.fromisoformat(str(b))
+    return [(d0 + timedelta(days=i)).isoformat() for i in range((d1 - d0).days + 1)]
+
+
+def _hms(sec: float) -> str:
+    return f"{int(sec // 3600):02d}:{int(sec % 3600 // 60):02d}:{int(sec % 60):02d}"
+
+
+def days_detail(rows_by: Dict[str, List[Dict[str, Any]]], meta: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """One entry per requested UTC day (plus any row outside the request): used / excluded, with the reason."""
+    rows = next(iter(rows_by.values()), [])  # every agent sees the same days
+    by_day = {r["day"]: r for r in rows}
+    used_days = {r["day"] for r in _used(rows)}
+    days = sorted(set(_requested_days(meta)) | set(by_day))
+    out = []
+    for d in days:
+        r = by_day.get(d)
+        if r is None:
+            out.append(
+                {
+                    "day": d,
+                    "status": "no_row",
+                    "covered_s": None,
+                    "reason": "no market event in this UTC day, so the simulator produced no row for it",
+                }
+            )
+        elif d in used_days:
+            out.append({"day": d, "status": "used", "covered_s": r["covered_s"], "reason": ""})
+        else:
+            cs = float(r["covered_s"])
+            out.append(
+                {
+                    "day": d,
+                    "status": "excluded_partial",
+                    "covered_s": cs,
+                    "reason": f"partial day: market data cover {cs:.0f} s of 86400 s (last event at "
+                    f"{_hms(cs)} UTC); the simulator flags the "
+                    "last day partial when its last event is more than 1 s before midnight, and partial days are "
+                    "left out of the daily-return statistics",
+                }
+            )
+    return out
 
 
 def summarize(agents: Sequence, *, fee_known: bool) -> Dict[str, Any]:
     per: Dict[str, Any] = {}
     rows_by: Dict[str, List[Dict[str, Any]]] = {}
     tests: List[Dict[str, Any]] = []
+    # the statistics, the tests and the contrasts use NET when the fee is known, GROSS otherwise
+    series = "net" if fee_known else "gross"
+    hkey = "ret_net" if fee_known else "ret"
+    ekey = "excess_vs_bh_net" if fee_known else "excess_vs_bh"
     for a in agents:
         key = f"{a.policy.name}@{a.L / 1e6:g}ms"
         rows = agent_rows(a)
         rows_by[key] = rows
-        r = _series(rows, "ret")
+        used = _used(rows)
         s: Dict[str, Any] = {
             "policy": a.policy.name,
             "latency_ms": a.L / 1e6,
-            "days": int(r.size),
-            "fills": int(sum(x["n_fills"] for x in rows)),
+            "days": int(len(used)),
+            "fills": int(sum(x["n_fills"] for x in rows)),  # every row, partial days included (back-compat)
+            "fills_used": int(sum(x["n_fills"] for x in used)),
             "max_abs_units": float(max([x["max_abs_units"] for x in rows], default=0.0)),
-            "ret": st.mean_hac(r),
-            "ret_boot": st.circular_block_bootstrap_ci(r),
-            "excess_vs_bh": st.mean_hac(_series(rows, "excess_vs_bh")),
-            "totals": {
-                k: float(np.nansum([x[k] for x in rows if x[k] is not None]))
-                for k in ("initial_inventory", "spread", "markout", "inventory", "funding", "gross")
-            },
+            "ret": st.mean_hac(_series(rows, "ret")),  # GROSS
+            "ret_boot": st.circular_block_bootstrap_ci(_series(rows, "ret")),
+            "excess_vs_bh": st.mean_hac(_series(rows, "excess_vs_bh")),  # GROSS
+            "series": series,
+            "totals": _totals(rows, fee_known),  # every row (back-compat)
+            "totals_used": _totals(used, fee_known),  # the days entering the statistics
             "max_identity_residual": float(max([x["identity_residual"] for x in rows], default=0.0)),
         }
         fe = getattr(a, "fair_edges", None)
@@ -145,18 +274,27 @@ def summarize(agents: Sequence, *, fee_known: bool) -> Dict[str, Any]:
             s["p3f_blocked_decisions"] = dict(blocked)
         if fee_known:
             s["ret_net"] = st.mean_hac(_series(rows, "ret_net"))
-            s["totals"]["fees"] = float(np.nansum([x["fees"] or 0.0 for x in rows]))
-            s["totals"]["net"] = float(np.nansum([x["net"] or 0.0 for x in rows]))
+            s["ret_net_boot"] = st.circular_block_bootstrap_ci(_series(rows, "ret_net"))
+            s["excess_vs_bh_net"] = st.mean_hac(_series(rows, "excess_vs_bh_net"))
+        s["headline"] = s["ret_net"] if fee_known else s["ret"]
+        s["excess_headline"] = s["excess_vs_bh_net"] if fee_known else s["excess_vs_bh"]
+        s["reconciliation"] = reconcile(
+            rows,
+            float(a.cfg.capital),
+            s["ret"]["mean"],
+            s["ret_net"]["mean"] if fee_known else None,
+            fee_known,
+        )
         per[key] = s
         if a.policy.name != "null":
             tests.append(
                 {
-                    "test": f"{key} vs null (mean daily R)",
-                    "p": s["ret"]["p"],
-                    "mean": s["ret"]["mean"],
-                    "se": s["ret"]["se"],
-                    "mde": s["ret"]["mde"],
-                    "n": s["ret"]["n"],
+                    "test": f"{key} vs null (mean daily R, {series})",
+                    "p": s["headline"]["p"],
+                    "mean": s["headline"]["mean"],
+                    "se": s["headline"]["se"],
+                    "mde": s["headline"]["mde"],
+                    "n": s["headline"]["n"],
                 }
             )
     # paired contrasts per latency
@@ -165,18 +303,14 @@ def summarize(agents: Sequence, *, fee_known: bool) -> Dict[str, Any]:
         for hi, lo in (("P2", "P1"), ("P1", "P0"), ("P3", "P0"), ("P3f", "P3")):
             ka, kb = f"{hi}@{L / 1e6:g}ms", f"{lo}@{L / 1e6:g}ms"
             if ka in rows_by and kb in rows_by:
-                da = {x["day"]: x["ret"] for x in rows_by[ka] if not x["partial"]} or {
-                    x["day"]: x["ret"] for x in rows_by[ka]
-                }
-                db = {x["day"]: x["ret"] for x in rows_by[kb] if not x["partial"]} or {
-                    x["day"]: x["ret"] for x in rows_by[kb]
-                }
+                da = {x["day"]: x[hkey] for x in _used(rows_by[ka])}
+                db = {x["day"]: x[hkey] for x in _used(rows_by[kb])}
                 common = sorted(set(da) & set(db))
                 diff = np.array([da[d] - db[d] for d in common])
                 h = st.mean_hac(diff)
                 tests.append(
                     {
-                        "test": f"{ka} - {kb} (paired daily R)",
+                        "test": f"{ka} - {kb} (paired daily R, {series})",
                         "p": h["p"],
                         "mean": h["mean"],
                         "se": h["se"],
@@ -187,7 +321,7 @@ def summarize(agents: Sequence, *, fee_known: bool) -> Dict[str, Any]:
     mask = st.benjamini_hochberg([t["p"] for t in tests], q=0.10)
     for t, m in zip(tests, mask):
         t["bh_discovery_q10"] = bool(m)
-    return {"per_agent": per, "tests": tests, "rows": rows_by}
+    return {"per_agent": per, "tests": tests, "rows": rows_by, "series": series, "excess_key": ekey}
 
 
 def markout_rows(agent, horizons_ns: Sequence[int]) -> List[Dict[str, Any]]:
@@ -250,6 +384,8 @@ def write(out_dir: Path, agents: Sequence, meta: Dict[str, Any], sim_stats: Dict
         "tests": summ["tests"],
         "descriptive_only": descriptive,
         "days": T,
+        "series": summ["series"],
+        "days_detail": days_detail(summ["rows"], meta),
         "markout": mrows,
     }
     (out_dir / "summary.json").write_text(json.dumps(_clean(summary), indent=2, default=str))
@@ -257,8 +393,20 @@ def write(out_dir: Path, agents: Sequence, meta: Dict[str, Any], sim_stats: Dict
     return summary
 
 
+def _e(x: Optional[float]) -> str:
+    return "n/a" if x is None or not math.isfinite(x) else f"{x:.1e}"
+
+
+def _excluded_line(s: Dict[str, Any]) -> str:
+    ex = [d for d in s.get("days_detail", []) if d["status"] != "used"]
+    if not ex:
+        return "- excluded days: none"
+    return "- excluded days: " + "; ".join(f"{d['day']} ({d['status']})" for d in ex) + " — reasons in the Days table"
+
+
 def render_md(s: Dict[str, Any], fee_known: bool) -> str:
     m = s["meta"]
+    ser = s.get("series", "net" if fee_known else "gross")
     L = [
         f"# {m.get('study_title', 'C1 market-making replay')} — {m.get('symbol')} ({m.get('source')})",
         "",
@@ -270,7 +418,9 @@ def render_md(s: Dict[str, Any], fee_known: bool) -> str:
             else f" **Fill mode '{m.get('fill_mode')}' is a SENSITIVITY analysis, not the main figure.**"
         ),
         "",
-        f"- window: {m.get('window')}  ·  days: {s['days']}  ·  holdout start: {m.get('holdout_start')}",
+        f"- window requested: {m.get('window')} ({len(_requested_days(m)) or '?'} UTC days)  ·  days used in the "
+        f"statistics: {s['days']}  ·  holdout start: {m.get('holdout_start')}",
+        _excluded_line(s),
         "- maker fee: "
         + (str(m.get("maker_fee")) if fee_known else "unknown (null in fees.json) => gross only, " "no net figure"),
         f"- funding: {m.get('funding_note')}",
@@ -287,19 +437,38 @@ def render_md(s: Dict[str, Any], fee_known: bool) -> str:
             else "Inferential: >= 60 complete days, strict fill rule."
         ),
         "",
-        "## Per policy and latency (mean daily return on capital, bp/day)",
+        f"## Per policy and latency (mean daily return on capital, bp/day; series: {ser.upper()})",
         "",
-        "| agent | days | fills | mean R | SE (HAC) | MDE | mean R − BH | spread | markout | inventory | "
+        f"R_d = Π_d / C with C = {m.get('capital')} (constant). "
+        + (
+            "Maker fee known: **mean R net** (= (gross − fees) / C) is the series of the SE, MDE, BH comparison and "
+            "of every test below; mean R gross is shown for reference."
+            if fee_known
+            else "Maker fee unknown: only the **gross** return exists; no net figure is shown or tested."
+        ),
+        "Totals are in quote currency over the days used (the complete UTC days), see the reconciliation below.",
+        "",
+        "| agent | days used | fills | mean R gross | "
+        + ("mean R net | " if fee_known else "")
+        + f"SE (HAC, {ser}) | MDE ({ser}) | mean R − BH ({ser}) | spread | markout | inventory* | funding | gross | "
         + ("fees | net | " if fee_known else "")
         + "max |inv| |",
-        "|---|---|---|---|---|---|---|---|---|---|" + ("---|---|" if fee_known else "") + "---|",
+        "|---|---|---|---|"
+        + ("---|" if fee_known else "")
+        + "---|---|---|---|---|---|---|---|---|"
+        + ("---|---|" if fee_known else "")
+        + "---|",
     ]
     for k, a in s["per_agent"].items():
-        t = a["totals"]
-        row = (
-            f"| {k} | {a['days']} | {a['fills']} | {_bps(a['ret']['mean'])} | {_bps(a['ret']['se'])} | "
-            f"{_bps(a['ret']['mde'])} | {_bps(a['excess_vs_bh']['mean'])} | {t['spread']:.4f} | "
-            f"{t['markout']:.4f} | {t['inventory'] + t['initial_inventory']:.4f} | "
+        t = a["totals_used"]
+        h = a["headline"]
+        row = f"| {k} | {a['days']} | {a['fills_used']} | {_bps(a['ret']['mean'])} | "
+        if fee_known:
+            row += f"{_bps(a['ret_net']['mean'])} | "
+        row += (
+            f"{_bps(h['se'])} | {_bps(h['mde'])} | {_bps(a['excess_headline']['mean'])} | {t['spread']:.4f} | "
+            f"{t['markout']:.4f} | {t['inventory'] + t['initial_inventory']:.4f} | {t['funding']:.4f} | "
+            f"{t['gross']:.4f} | "
         )
         if fee_known:
             row += f"{t.get('fees', float('nan')):.4f} | {t.get('net', float('nan')):.4f} | "
@@ -307,9 +476,39 @@ def render_md(s: Dict[str, Any], fee_known: bool) -> str:
         L.append(row)
     L += [
         "",
-        "Decomposition columns are totals in quote currency over the window (C1_THEORY Prop. 1.1); "
-        "'inventory' includes the carried initial inventory. The comparison with buy-and-hold has the asset's daily "
-        "variance in it (Obs. 1.3): read its MDE before reading its sign.",
+        "Decomposition columns are totals in quote currency (C1_THEORY Prop. 1.1): gross = spread + markout + "
+        "inventory* − funding, where 'inventory*' includes the carried initial inventory; net = gross − fees. "
+        "The comparison with buy-and-hold has the asset's daily variance in it (Obs. 1.3): read its MDE before "
+        "reading its sign.",
+        "",
+        "## Reconciliation of mean R with the totals (exact)",
+        "",
+        "mean R = (1/|F|) Σ_{d∈F} Π_d / C over the days used F, hence mean R · |F| · C = Σ_{d∈F} Π_d. "
+        "Sums over every row also contain the excluded (partial) days. 'check' recomputes mean R from the sums "
+        "and 'error' is its distance from the reported mean (rounding only).",
+        "",
+        "| agent | rows | days used | Σ gross all rows | Σ gross used | Σ gross excluded | mean R gross (bp/d) | "
+        "check | error |"
+        + (" Σ net used | mean R net (bp/d) | check | error |" if fee_known else ""),
+        "|---|---|---|---|---|---|---|---|---|" + ("---|---|---|---|" if fee_known else ""),
+    ]
+    for k, a in s["per_agent"].items():
+        r = a["reconciliation"]
+        row = (
+            f"| {k} | {r['rows']} | {r['days_used']} | {r['sum_gross_all']:.4f} | {r['sum_gross_used']:.4f} | "
+            f"{r['sum_gross_excluded']:.4f} | {_bps(a['ret']['mean'])} | {_bps(r['mean_R_gross_check'])} | "
+            f"{_e(r['mean_R_gross_error'])} |"
+        )
+        if fee_known:
+            row += (
+                f" {r['sum_net_used']:.4f} | {_bps(a['ret_net']['mean'])} | {_bps(r['mean_R_net_check'])} | "
+                f"{_e(r['mean_R_net_error'])} |"
+            )
+        L.append(row)
+    L += ["", "## Days (requested window)", "", "| day (UTC) | status | detail |", "|---|---|---|"]
+    for d in s.get("days_detail", []):
+        L.append(f"| {d['day']} | {d['status']} | {d['reason'] or '-'} |")
+    L += [
         "",
         "## Tests (one Benjamini–Hochberg family, q = 0.10)",
         "",

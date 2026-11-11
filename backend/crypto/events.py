@@ -315,14 +315,58 @@ def decluster(times_ms: Sequence[int], window_ms: int) -> List[int]:
     return keep
 
 
-def forward_returns(px_open: Mapping[int, float], entry_ms: Sequence[int], horizon_h: int) -> np.ndarray:
-    """Open(entry + h) / Open(entry) - 1 on exact hourly bars; NaN when either bar is missing."""
+# Why a forward return can be missing (never filled): one label per (event, horizon).
+STATUS_COMPLETE = "complete"
+STATUS_NO_ENTRY = "no_entry_bar"  # entry bar absent although the price series covers that time
+STATUS_GAP = "gap_in_prices"  # exit bar absent inside the covered price range
+STATUS_SERIES_END = "series_end"  # window runs past the last price bar (delisting / end of the archive)
+STATUS_HOLDOUT = "holdout_cut"  # window runs past the last price bar because the loaded data stop at the holdout
+STATUS_UNCLASSIFIED = "unclassified_nan"  # NaN return with no recorded reason (e.g. a CSV from an older version)
+
+
+def forward_returns_with_reason(
+    px_open: Mapping[int, float],
+    entry_ms: Sequence[int],
+    horizon_h: int,
+    *,
+    data_end_ms: Optional[int] = None,
+    holdout_start_ms: Optional[int] = None,
+) -> Tuple[np.ndarray, List[str]]:
+    """
+    Open(entry + h) / Open(entry) - 1 on exact hourly bars, plus a reason per entry. NaN (never a filled value)
+    when either bar is missing; the reason says whether the window runs past the end of the loaded prices
+    (`holdout_cut` if those prices stop at the holdout boundary, else `series_end`) or the bar is missing inside it.
+    `data_end_ms` = open time of the last loaded bar (default: the max key of `px_open`).
+    """
+    if data_end_ms is None:
+        data_end_ms = max(px_open) if px_open else None
+    cut = (
+        STATUS_HOLDOUT
+        if (data_end_ms is not None and holdout_start_ms is not None and data_end_ms + HOUR_MS >= holdout_start_ms)
+        else STATUS_SERIES_END
+    )
     out = np.full(len(entry_ms), np.nan)
+    why: List[str] = []
     for i, t in enumerate(entry_ms):
-        a, b = px_open.get(t), px_open.get(t + horizon_h * HOUR_MS)
+        t_exit = t + horizon_h * HOUR_MS
+        a, b = px_open.get(t), px_open.get(t_exit)
         if a and b:
             out[i] = b / a - 1.0
-    return out
+            why.append(STATUS_COMPLETE)
+        elif data_end_ms is None or t > data_end_ms:
+            why.append(cut)
+        elif not a:
+            why.append(STATUS_NO_ENTRY)
+        elif t_exit > data_end_ms:
+            why.append(cut)
+        else:
+            why.append(STATUS_GAP)
+    return out, why
+
+
+def forward_returns(px_open: Mapping[int, float], entry_ms: Sequence[int], horizon_h: int) -> np.ndarray:
+    """Open(entry + h) / Open(entry) - 1 on exact hourly bars; NaN when either bar is missing."""
+    return forward_returns_with_reason(px_open, entry_ms, horizon_h)[0]
 
 
 def carry_long(calc_times: np.ndarray, rates: np.ndarray, entry_ms: Sequence[int], horizon_h: int) -> np.ndarray:
@@ -333,6 +377,44 @@ def carry_long(calc_times: np.ndarray, rates: np.ndarray, entry_ms: Sequence[int
     return cs[hi] - cs[lo]
 
 
+FUNDING_EVENT_COLUMNS = ["pct", "tail", "calc_time", "rate", "entry_ms", "day"] + [
+    f"{a}_{n}" for n in FUNDING_HORIZONS_H for a in ("ret", "excess", "carry_long", "status")
+]
+_INT_COLS = ("calc_time", "entry_ms")
+_STR_COLS = ("tail", "day") + tuple(f"status_{n}" for n in FUNDING_HORIZONS_H)
+
+
+def normalize_funding_events(ev: pd.DataFrame) -> pd.DataFrame:
+    """
+    The ONE place where the event frame gets its dtypes: numeric columns -> float64 (a missing value is NaN,
+    never None/object), calc_time/entry_ms -> int64, tail/day/status -> str. Needed because a frame with no rows
+    (a symbol without extremes) has object columns and pandas turns a concat with it into object columns, on which
+    np.isfinite raises. Non-numeric garbage raises (ValueError) instead of becoming a silent NaN. A frame without
+    status columns (older CSV) gets the label `unclassified_nan` on its NaN returns.
+    """
+    ev = ev.copy()
+    for c in FUNDING_EVENT_COLUMNS:
+        if c not in ev.columns:
+            if not c.startswith("status_"):
+                raise KeyError(f"funding events: missing column {c!r}")
+            name = c[len("status_") :]
+            ev[c] = np.where(pd.to_numeric(ev[f"ret_{name}"]).notna(), STATUS_COMPLETE, STATUS_UNCLASSIFIED)
+    for c in FUNDING_EVENT_COLUMNS:
+        if c in _INT_COLS:
+            ev[c] = ev[c].astype("int64")
+        elif c in _STR_COLS:
+            ev[c] = ev[c].astype(str)
+        else:
+            ev[c] = ev[c].astype(float)
+    return ev
+
+
+def empty_funding_events() -> pd.DataFrame:
+    ev = normalize_funding_events(pd.DataFrame({c: [] for c in FUNDING_EVENT_COLUMNS}))
+    ev.insert(0, "symbol", pd.Series([], dtype=str))
+    return ev
+
+
 def funding_symbol_events(
     rates_df: pd.DataFrame,
     px_open: Mapping[int, float],
@@ -341,12 +423,22 @@ def funding_symbol_events(
     min_history: int,
     mode: str,
     entry_delay_bars: int,
+    holdout_start_ms: Optional[int] = None,
 ) -> pd.DataFrame:
-    """One row per (event, tail, p) with forward returns / carry per horizon and the symbol baseline."""
+    """
+    One row per (event, tail, p) with forward returns / carry per horizon, the symbol baseline and, per horizon, a
+    `status_<h>` label (`complete` or why the return is NaN). Always typed (see normalize_funding_events), also
+    with zero rows.
+    """
     ct = rates_df["calc_time"].to_numpy(np.int64)
     rt = rates_df["rate"].to_numpy(float)
     entry = (ct // HOUR_MS) * HOUR_MS + entry_delay_bars * HOUR_MS
-    base = {h: forward_returns(px_open, entry, h) for h in FUNDING_HORIZONS_H.values()}
+    data_end = max(px_open) if px_open else None
+    fwd = {
+        h: forward_returns_with_reason(px_open, entry, h, data_end_ms=data_end, holdout_start_ms=holdout_start_ms)
+        for h in FUNDING_HORIZONS_H.values()
+    }
+    base = {h: v[0] for h, v in fwd.items()}
     car = {h: carry_long(ct, rt, entry, h) for h in FUNDING_HORIZONS_H.values()}
     seen = np.arange(len(rt)) >= min_history if mode == "expanding" else np.ones(len(rt), bool)
     base_mean = {h: (float(np.nanmean(v[seen])) if np.isfinite(v[seen]).any() else np.nan) for h, v in base.items()}
@@ -369,11 +461,15 @@ def funding_symbol_events(
                     row[f"ret_{name}"] = float(base[h][i])
                     row[f"excess_{name}"] = float(base[h][i] - base_mean[h]) if np.isfinite(base_mean[h]) else np.nan
                     row[f"carry_long_{name}"] = float(car[h][i])
+                    row[f"status_{name}"] = fwd[h][1][i]
                 rows.append(row)
-    cols = ["pct", "tail", "calc_time", "rate", "entry_ms", "day"] + [
-        f"{a}_{n}" for n in FUNDING_HORIZONS_H for a in ("ret", "excess", "carry_long")
-    ]
-    return pd.DataFrame(rows, columns=cols)
+    return normalize_funding_events(pd.DataFrame(rows, columns=FUNDING_EVENT_COLUMNS))
+
+
+def _reason_counts(status: np.ndarray, complete: np.ndarray) -> Dict[str, int]:
+    """Counts of the labels of the INCOMPLETE entries; a `complete` label on a NaN return is a mismatch."""
+    why = np.where(status[~complete] == STATUS_COMPLETE, STATUS_UNCLASSIFIED, status[~complete])
+    return dict(sorted(_counts(why.tolist()).items()))
 
 
 def summarize_funding(ev: pd.DataFrame, taker_fee: Optional[float], *, B: int = 2000) -> Dict[str, Any]:
@@ -383,26 +479,37 @@ def summarize_funding(ev: pd.DataFrame, taker_fee: Optional[float], *, B: int = 
       price leg      = sign * (perp return)            (raw, and in excess of the symbol's unconditional mean)
       carry received = -sign * (funding paid by a long) (short receives what a long pays)
     Net = price + carry - 2 x taker fee (None if the fee is unknown). Slippage/spread are NOT included.
+    Every mean / bootstrap uses ONLY events with a complete forward return; incomplete ones are counted per
+    reason (`incomplete_reasons`, and in total in `incomplete_by_reason`), never filled.
     """
+    ev = normalize_funding_events(ev)
     rt_cost = None if taker_fee is None else 2 * taker_fee
-    out: Dict[str, Any] = {"round_trip_taker_cost": rt_cost, "cells": {}}
+    out: Dict[str, Any] = {"round_trip_taker_cost": rt_cost, "cells": {}, "incomplete_by_reason": {}}
+    total_reasons: Dict[str, int] = {}
     for (pct, tail), g in ev.groupby(["pct", "tail"]):
         sign = 1.0 if tail == "lo" else -1.0
         for name in FUNDING_HORIZONS_H:
-            ret = g[f"ret_{name}"].to_numpy()
-            exc = g[f"excess_{name}"].to_numpy()
-            carry_recv = -sign * g[f"carry_long_{name}"].to_numpy()
+            ret = g[f"ret_{name}"].to_numpy(float)
+            exc = g[f"excess_{name}"].to_numpy(float)
+            carry_recv = -sign * g[f"carry_long_{name}"].to_numpy(float)
             total = sign * ret + carry_recv
+            ok = np.isfinite(ret)
+            reasons = _reason_counts(g[f"status_{name}"].to_numpy(str), ok)
+            for k, v in reasons.items():
+                total_reasons[k] = total_reasons.get(k, 0) + v
             out["cells"][f"p{pct:g}_{tail}_{name}"] = {
                 "n_events": int(len(g)),
-                "n_complete": int(np.isfinite(ret).sum()),
+                "n_complete": int(ok.sum()),
+                "n_incomplete": int((~ok).sum()),
+                "incomplete_reasons": reasons,
                 "ret_long": cluster_bootstrap_ci(ret, g["day"], B=B),
                 "fade_price_raw": cluster_bootstrap_ci(sign * ret, g["day"], B=B),
                 "fade_price_excess_vs_baseline": cluster_bootstrap_ci(sign * exc, g["day"], B=B),
-                "fade_carry_received_mean": _nm(carry_recv[np.isfinite(ret)]),
+                "fade_carry_received_mean": _nm(carry_recv[ok]),
                 "fade_total_gross_mean": _nm(total),
                 "fade_total_net_mean": None if rt_cost is None or _nm(total) is None else float(_nm(total) - rt_cost),
             }
+    out["incomplete_by_reason"] = dict(sorted(total_reasons.items()))
     return out
 
 
@@ -474,7 +581,15 @@ def funding_one(
         return "no_perp_klines", None
     k = pd.concat(kl, ignore_index=True)
     px = dict(zip(k["open_time"].tolist(), k["open"].tolist()))
-    ev = funding_symbol_events(fr, px, pcts=pcts, min_history=min_history, mode=mode, entry_delay_bars=entry_delay_bars)
+    ev = funding_symbol_events(
+        fr,
+        px,
+        pcts=pcts,
+        min_history=min_history,
+        mode=mode,
+        entry_delay_bars=entry_delay_bars,
+        holdout_start_ms=holdout.holdout_start_ms(today),
+    )
     ev.insert(0, "symbol", sym)
     return "ok", ev
 
@@ -509,11 +624,11 @@ def run_funding(
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         for n, (sym, (st, ev)) in enumerate(zip(symbols, ex.map(one, symbols)), 1):
             status[sym] = st
-            if ev is not None:
+            if ev is not None and len(ev):
                 frames.append(ev)
             if n % 20 == 0:
                 progress(f"funding: {n}/{len(symbols)}")
-    allev = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    allev = normalize_funding_events(pd.concat(frames, ignore_index=True)) if frames else empty_funding_events()
     return allev, status
 
 
@@ -556,6 +671,19 @@ def render_listings_md(summary: Mapping[str, Any], meta: Mapping[str, Any]) -> s
     return "\n".join(L) + "\n"
 
 
+REASON_TEXT = {
+    STATUS_NO_ENTRY: "entry bar missing inside the price series",
+    STATUS_GAP: "exit bar missing inside the price series (gap)",
+    STATUS_SERIES_END: "window runs past the end of the price series (delisting / archive end)",
+    STATUS_HOLDOUT: "window runs into the holdout (those months are never read)",
+    STATUS_UNCLASSIFIED: "NaN return without a recorded reason",
+}
+
+
+def _reasons_str(reasons: Mapping[str, int]) -> str:
+    return ", ".join(f"{k}: {v}" for k, v in reasons.items()) if reasons else "–"
+
+
 def render_funding_md(summary: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
     mode_note = "tradable, past data only" if meta["threshold"] == "expanding" else "LOOK-AHEAD: whole-sample quantiles"
     L = [
@@ -566,17 +694,30 @@ def render_funding_md(summary: Mapping[str, Any], meta: Mapping[str, Any]) -> st
         f"symbols: {meta['n_symbols_ok']} ok / {meta['n_symbols']} listed",
         f"- round-trip taker cost: {_fee_line(summary)}; slippage and spread NOT included",
         "- fade = short after high funding / long after low funding; legs shown separately; "
-        "CIs are cluster bootstraps by UTC day; events declustered (24 h).\n",
-        "| cell | events (complete) | mean perp ret (long) [CI] | fade price leg, excess vs baseline [CI] | "
-        "fade carry received | fade gross | fade net |",
-        "|---|---|---|---|---|---|---|",
+        "CIs are cluster bootstraps by UTC day; events declustered (24 h).",
+        "- every mean / CI uses ONLY events whose forward return is complete; incomplete events are counted "
+        "by reason below and never filled.\n",
+    ]
+    if meta.get("symbol_status_counts"):
+        L.insert(5, f"- symbol status counts: `{json.dumps(meta['symbol_status_counts'])}`")
+    L += [
+        "| cell | events | complete | incomplete (by reason) | mean perp ret (long) [CI] | "
+        "fade price leg, excess vs baseline [CI] | fade carry received | fade gross | fade net |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for name, c in summary["cells"].items():
         L.append(
-            f"| {name} | {c['n_events']} ({c['n_complete']}) | {_ci(c['ret_long'])} | "
+            f"| {name} | {c['n_events']} | {c['n_complete']} | "
+            f"{c['n_incomplete']} ({_reasons_str(c['incomplete_reasons'])}) | {_ci(c['ret_long'])} | "
             f"{_ci(c['fade_price_excess_vs_baseline'])} | {_pct(c['fade_carry_received_mean'])} | "
             f"{_pct(c['fade_total_gross_mean'])} | {_pct(c['fade_total_net_mean'])} |"
         )
+    tot = summary.get("incomplete_by_reason") or {}
+    L += ["", "## Incomplete events (event x horizon pairs, all cells)", ""]
+    if tot:
+        L += [f"- `{k}`: {v} — {REASON_TEXT.get(k, k)}" for k, v in tot.items()]
+    else:
+        L.append("- none")
     return "\n".join(L) + "\n"
 
 
@@ -685,10 +826,9 @@ def main(
             workers=args.workers,
             progress=log,
         )
+        ev.to_csv(out / "funding_events.csv", index=False)  # before the summary: a later failure keeps the events
         taker = fees.rate("binance", "usdm", f"BTC{args.quote}", "taker")
-        summary = (
-            summarize_funding(ev, taker, B=args.bootstrap) if len(ev) else {"round_trip_taker_cost": None, "cells": {}}
-        )
+        summary = summarize_funding(ev, taker, B=args.bootstrap)
         n_ok = sum(1 for v in status.values() if v == "ok")
         meta = {
             "quote": args.quote,
@@ -698,8 +838,8 @@ def main(
             "entry_delay_bars": args.entry_delay_bars,
             "n_symbols": len(syms),
             "n_symbols_ok": n_ok,
+            "symbol_status_counts": dict(sorted(_counts(v.split(":")[0] for v in status.values()).items())),
         }
-        ev.to_csv(out / "funding_events.csv", index=False)
         (out / "summary.json").write_text(json.dumps({**summary, "symbol_status": status}, indent=2, default=str))
         (out / "report.md").write_text(render_funding_md(summary, meta), encoding="utf-8")
         study, cfg = STUDY_FUNDING, {

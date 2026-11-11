@@ -372,6 +372,8 @@ def cmd_replay(args, *, client, fees: FeeBook, registry_path, today) -> int:
             "symbol": sym,
             "source": args.source,
             "window": f"{args.first}..{args.last}",
+            "first_day": args.first.isoformat(),
+            "last_day": args.last.isoformat(),
             "holdout_start": holdout.describe(today)["holdout_start"],
             "maker_fee": fee,
             "funding_note": fnote,
@@ -399,7 +401,15 @@ def cmd_replay(args, *, client, fees: FeeBook, registry_path, today) -> int:
             registry_path,
             STUDY_REPLAY,
             metrics={
-                k: {"days": v["days"], "fills": v["fills"], "mean_R": v["ret"]["mean"], "se_R": v["ret"]["se"]}
+                k: {
+                    "days": v["days"],
+                    "fills": v["fills"],
+                    "mean_R": v["ret"]["mean"],  # gross (unchanged meaning)
+                    "se_R": v["ret"]["se"],
+                    "series": v["series"],  # which series the tests used: net if the maker fee is known
+                    "mean_R_tested": v["headline"]["mean"],
+                    **({"mean_R_net": v["ret_net"]["mean"]} if "ret_net" in v else {}),
+                }
                 for k, v in summary["per_agent"].items()
             },
             config={

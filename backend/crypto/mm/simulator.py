@@ -82,6 +82,7 @@ class DayResult:
     n_orders: int
     gap_s: float
     identity_residual: float  # |decomposition − direct cash/inventory accounting|
+    covered_s: float = 86400.0  # seconds of the UTC day covered by market data (< 86400 only for a partial day)
 
 
 @dataclass
@@ -247,7 +248,9 @@ class Agent:
         return f
 
     # ── day accounting ──
-    def close_day(self, day: str, mid_start: float, mid_end: float, q0: float) -> DayResult:
+    def close_day(
+        self, day: str, mid_start: float, mid_end: float, q0: float, covered_s: float = 86400.0
+    ) -> DayResult:
         fs = self.fills
         side = np.array([f.side for f in fs], dtype=float)
         qty = np.array([f.qty for f in fs])
@@ -278,6 +281,7 @@ class Agent:
             n_orders=self.n_orders_day,
             gap_s=self.gap_ns_day / 1e9,
             identity_residual=abs(tot - direct),
+            covered_s=covered_s,
         )
         self.days.append(res)
         for f in fs:
@@ -389,9 +393,12 @@ class Simulator:
         if last_ts is not None and math.isfinite(day_start_mid):
             self._resolve_targets(last_ts, inclusive=True)
             partial = last_ts < day_end - 1_000_000_000
-            self._close_day(day_end, day_start_mid, q0, partial=partial)
+            covered = (last_ts - (day_end - NS_PER_DAY)) / 1e9 if partial else NS_PER_DAY / 1e9
+            self._close_day(day_end, day_start_mid, q0, partial=partial, covered_s=covered)
 
-    def _close_day(self, day_end: int, mid_start: float, q0: List[float], partial: bool = False) -> None:
+    def _close_day(
+        self, day_end: int, mid_start: float, q0: List[float], partial: bool = False, covered_s: float = 86400.0
+    ) -> None:
         from datetime import datetime, timezone
 
         if not math.isfinite(mid_start):
@@ -401,6 +408,6 @@ class Simulator:
             for f in a.fills:  # decomposition horizons are clipped to the day end, so all are resolved
                 if not math.isfinite(f.mid_h):
                     f.mid_h = self.mid
-            a.close_day(day + (" (partial)" if partial else ""), mid_start, self.mid, q0[i])
+            a.close_day(day + (" (partial)" if partial else ""), mid_start, self.mid, q0[i], covered_s)
             q0[i] = a.inv
             a.vis_market_notional = 0.0  # the participation cap is per UTC day

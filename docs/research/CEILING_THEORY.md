@@ -691,23 +691,98 @@ famiglia di osservazioni solo se lo è **a ogni orizzonte della griglia** (la co
 ## 6. Cosa stima il codice (`backend/models/ceiling/`)
 
 - `discrete.py` — §2: regola tagliata, $\Gamma(c)$, curva informazione–turnover, limiti, problema dinamico binario.
+- `nonstationary.py` — §3: cammini a tenda e a dente di sega della classe $\mathcal C(\varepsilon)$, puntata a finestra,
+  rimpianto d'inseguimento, informazione "in blocco" contro informazione locale.
 - `bounds.py` — §4–§5: $\Lambda$, tetti (informazione, soglia puntuale, gaussiano, leva limitata, segnali concentrati),
-  $\rho$ richiesto, verdetti.
-- `mi.py` — informazione mutua: KSG (eq. (8) di Kraskov et al.), copula gaussiana (limite inferiore), correzione del
-  bias per permutazione a blocchi, intervalli per bootstrap a blocchi, test contro il nullo, versione locale nel
-  tempo (finestra adattiva alla Lepski e nucleo temporale).
-- `costs.py` — costo per unità di turnover: commissioni, mezzo spread, markout (C1), proxy OHLC senza book.
-- `synthetic.py` — processi con $I(t)$ e costi noti (gaussiani a correlazione variabile, catene di Markov, mercato a
-  segnale latente) per le verifiche di copertura.
+  ottimo esatto a supporto finito con il certificato duale, $\rho$ richiesto, verdetti.
+- `mi.py` — informazione mutua (sotto).
+- `costs.py` — costo **per unità di turnover** (un verso): taker $=$ commissione $+$ mezzo spread; passivo
+  $=f_{\mathrm M}-\delta-\mu(\delta,\tau)$ (markout di C1); regola pessimistica (il passivo sostituisce il taker solo se
+  misurato e più basso; passivo negativo: segnalato e azzerato per i tetti); proxy OHLC (Corwin–Schultz, Abdi–Ranaldo: le
+  stesse formule di `crypto/f1/spread.py`, controllate uguali) quando non c'è il book; selezione avversa contro un flusso
+  informato (media gaussiana troncata, C2 Prop. 4.1) e il suo limite d'informazione (Prop. 4.12). Una commissione `None`
+  dà un costo `None`, mai un valore di ripiego.
+- `synthetic.py` — processi con informazione e costi **noti**: coppie gaussiane (anche a correlazione variabile e con
+  serie persistenti), catene di Markov con canale, mercato a segnale latente con feature rumorose, mercato binario a
+  forma chiusa (ottimo esatto per ogni costo), simulatori di crescita per posizioni di andata e ritorno e trascinate.
 
-Limiti dichiarati dello stimatore: (a) KSG è consistente per campioni i.i.d. con densità regolari (Gao–Oh–Viswanath);
-con dipendenza seriale uso blocchi (bootstrap e permutazione) e una finestra di Theiler — la validità asintotica
-dell'intervallo è VERIFICATA NUMERICAMENTE sui processi sintetici, non dimostrata; (b) la distorsione cresce con la
-dimensione ($\tilde O(N^{-1/(d_x+d_y)})$): oltre $d\approx5$ si riduce la dimensione (proiezioni sulle direzioni di
-massima correlazione canonica dei ranghi) e la riduzione **può solo perdere informazione**, quindi il tetto calcolato
-dopo la riduzione vale per le strategie che usano le feature ridotte; (c) la copula gaussiana dà un limite
-**inferiore** dell'informazione: non può escludere; (d) non esiste un limite superiore di confidenza
-dell'informazione valido senza ipotesi: l'esclusione "per informazione" eredita le ipotesi di regolarità di KSG.
+### 6.1 Stimatore dell'informazione mutua
+
+**Scelte (e perché).**
+1. *KSG algoritmo 1* (eq. (8) di Kraskov–Stögbauer–Grassberger, letta: norma del massimo, $\epsilon(i)/2$ distanza dal
+   $k$-esimo vicino, conteggi **strettamente** minori) sui *punteggi normali* delle colonne (l'informazione è invariante,
+   lo stimatore no): $k=5$ di default. Distorsione $\tilde O(N^{-1/(d_x+d_y)})$ e varianza $\tilde O(1/N)$ per campioni
+   i.i.d. (Gao–Oh–Viswanath, Teo. 1–2, enunciato letto). Colonne costanti restano costanti.
+2. *Finestra di Theiler* $w$: con serie persistenti in **entrambe** le variabili i vicini temporali sono anche vicini
+   nello spazio e KSG li legge come dipendenza (distorsione positiva fra serie **indipendenti**); si escludono i punti a
+   $\le w$ passi dalla ricerca e dai conteggi ($N'=N-2w$). $w$ = minimo dei due tempi di decorrelazione (autocorrelazione dei
+   punteggi normali e dei loro moduli $<0{,}2$); $w=0$ se una sola serie è persistente.
+3. *Intervallo a blocchi contigui.* Il bootstrap a blocchi dei **termini locali** (resample dei $\iota_i$, non dei punti,
+   perché ricampionare i punti crea duplicati che un metodo a vicini legge come dipendenza) è troppo stretto: rapporto
+   errore stimato/vero $0{,}75$–$0{,}86$ su dati gaussiani, copertura $0{,}84$–$0{,}90$ invece di $0{,}95$ (i termini locali di
+   punti vicini sono correlati attraverso i vicini condivisi). Si usa invece il campione diviso in $G$ lotti contigui
+   ($G=\min(12,\max(4,\lfloor N/1000\rfloor))$, ciascuno $\ge100+2w$ punti): $\mathrm{se}=\mathrm{sd}(\hat I_g)/\sqrt G$ e intervallo
+   $\hat I\pm t_{G-1}\,\mathrm{se}$ (la varianza di KSG scala come $1/n$, quindi la media dei lotti ha la stessa varianza dello
+   stimatore pieno a meno di un fattore vicino a 1). L'errore Newey–West dei termini locali resta nel risultato (`se_local_terms`)
+   solo a titolo informativo.
+4. *Informazione locale.* Per ogni lotto si sottrae il "nullo trasversale" (stesse $x$ del lotto $g$, $y$ del lotto $g+1$:
+   le stesse strutture seriali senza la dipendenza fra le serie): $\hat I^{\rm loc}=\mathrm{mean}_g(\hat I_g-\hat I_g^{\rm null})$.
+   Il bersaglio è l'**informazione locale media** $\frac1n\sum_tI_t$, che la stima in blocco sottostima quando una marginale
+   è stazionaria (Prop. 3.6): $[\mathrm{lo,hi}]$ e $[\mathrm{lo,hi}]_{\rm loc}$ sono riportati insieme e la mappa usa l'**unione**
+   per il limite superiore dell'esclusione (un'esclusione per informazione deve valere per entrambe le definizioni).
+5. *Test e distorsione.* $p$-value e distorsione dal **nullo per traslazione circolare** di $y$ (lag casuale $\ge$ blocco: le
+   strutture seriali di entrambe le serie restano intatte, la dipendenza fra loro no): $p=(1+\#\{\text{null}\ge\text{oss}\})/(B+1)$.
+   La distorsione sotto l'indipendenza di KSG è $\approx0$ (misurata sotto); il suo errore di stima si somma alla varianza.
+6. *Copula gaussiana* ($-\frac12\sum\log(1-\lambda_i^2)$ sui punteggi normali, $\lambda$ = correlazioni canoniche): un limite
+   **inferiore** (il gaussiano massimizza l'entropia a covarianza data), esatto per coppie gaussiane; può rivelare, non
+   escludere. Intervallo: bootstrap a blocchi circolari delle coppie, intervallo di base (rimuove la distorsione del
+   plug-in).
+7. *Alfabeti finiti.* Plug-in con correzione di Miller–Madow ($(K_{xy}-K_x-K_y+1)/(2n)$) e bootstrap a blocchi delle **coppie**
+   (intervallo di base), per catene di Markov / segnali discreti.
+8. *Riduzione di dimensione* (fino a $\approx10$ feature $\to m\le3$ coordinate): direzione di regressione dei punteggi
+   normali + prime direzioni principali ortogonali; **rifatta dentro ogni permutazione**. Ogni riduzione può solo **perdere**
+   informazione (elaborazione dei dati): il tetto calcolato dopo la riduzione vale per le strategie che usano le feature
+   ridotte, non per ogni uso delle osservazioni originali.
+9. *Finestra adattiva* (regola di Lepski, causale): la finestra finale più lunga il cui stimatore non contraddice (a
+   $\kappa=2$ errori standard, errori Newey–West $\times1{,}3$) tutti quelli più corti; per l'informazione **corrente**.
+
+**Copertura misurata (VERIFICATO NUMERICAMENTE; 300 repliche per cella, coppie gaussiane i.i.d., nominale 0,95).**
+Frazione di intervalli che contengono la verità. "unione" = verità $\le\max(\mathrm{hi},\mathrm{hi}_{\rm loc})$ (il limite
+superiore usato per escludere).
+
+| $n$ | $\rho=0$ | $\rho=0{,}1$ | $\rho=0{,}3$ | $\rho=0{,}6$ |
+|---|---|---|---|---|
+| 1000, in blocco / locale | 0,970 / 0,987 | 0,953 / 0,947 | 0,937 / 0,937 | 0,940 / 0,953 |
+| 2000 | 0,983 / 0,990 | 0,933 / 0,957 | 0,957 / 0,960 | 0,940 / 0,923 |
+| 8000 | 0,960 / 0,953 | 0,937 / 0,947 | 0,950 / 0,953 | 0,957 / 0,950 |
+| 30000 | 0,963 / 0,953 | 0,920 / 0,953 | 0,910 / 0,940 | 0,923 / 0,913 |
+
+Il minimo di tutte le celle è $0{,}91$: l'intervallo è **leggermente anti-conservativo a $n$ grande e $\rho>0$** (la
+distorsione $O(N^{-1/d})$ diventa grande rispetto all'errore standard $\propto N^{-1/2}$: a $n=30000$ la distorsione media è
+$-0{,}0003$ contro $\mathrm{sd}=0{,}004$). Il limite superiore dell'esclusione (unione) ha copertura $\ge0{,}993$ in tutte le celle.
+Con $X$ persistente (AR(0,9)) e canale bianco, $n=8000$: $0{,}977$ / $0{,}947$ (in blocco), $0{,}98$ / $0{,}913$ (locale).
+Serie persistenti in **entrambe** (AR(0,9) con $\rho=0$, $w=14$ misurata): copertura $0{,}99$ / $0{,}97$, **rifiuto dell'indipendenza al
+5 % pari a $0{,}04$** (dimensione nominale); con $\rho=0{,}3$: copertura $0{,}91$ / $0{,}95$, potenza $0{,}99$. Senza la
+finestra di Theiler la distorsione fra serie indipendenti persistenti è $+0{,}006\ldots+0{,}026$ nat; con $w=10$ è
+$-0{,}002\ldots-0{,}012$ (su 40 repliche, $n=1000$–$8000$).
+
+Altre verifiche con verità nota (`test_ceiling_mi.py`, `test_ceiling_synthetic.py`): catena di Markov persistente con canale
+asimmetrico (informazione $0{,}164$): copertura del bootstrap a blocchi (blocco 60) $0{,}947$ contro $0{,}913$ del bootstrap
+i.i.d.; correlazione variabile $\rho(t)=0{,}6\sin2\pi t/T$ ($T=24000$, finestre da 2000): correlazione fra stima di finestra e
+verità $>0{,}85$, media locale $0{,}098\pm0{,}027$ contro verità $0{,}105$, mentre la stima in blocco dà $0{,}014$; segno della
+dipendenza che si inverte a metà campione: in blocco $0{,}055$, locale $0{,}228$, verità $0{,}223$; la finestra adattiva dopo un
+cambio di regime 1500 passi prima della fine sceglie 1000 passi e stima $0{,}31$ contro $0{,}34$; dipendenza non lineare
+($y=x^2+\text{rumore}$): copula $0{,}000$, KSG $0{,}81$. La riduzione a 2 coordinate di 8 feature (una rilevante) recupera
+l'informazione ($0{,}097$ contro $0{,}087$) e il suo test, con la direzione rifatta in ogni permutazione, ha dimensione $0{,}06$ al
+livello nominale $0{,}05$ (100 repliche).
+
+**Limiti dichiarati.** (a) La validità asintotica degli intervalli con dipendenza seriale è **verificata numericamente, non
+dimostrata** (KSG ha garanzie solo per campioni i.i.d.). (b) La distorsione cresce con la dimensione
+($\tilde O(N^{-1/(d_x+d_y)})$): oltre $d\approx5$ si riduce, con la perdita di informazione dichiarata sopra. (c) La
+copula gaussiana non può escludere. (d) Non esiste un limite superiore di confidenza dell'informazione valido senza
+ipotesi di regolarità: l'esclusione "per informazione" eredita quelle di KSG e va letta insieme alla copertura sopra (anti-conservativa
+dello 0,5–4 % a $n$ grande). (e) Informazione e crescita sono **per periodo**: la mappa converte con il numero di periodi al
+giorno e assume campioni dell'orizzonte $h$ non sovrapposti (rendimenti sovrapposti gonfierebbero l'autocorrelazione: Theiler).
 
 ## 7. Cosa non è verificato
 

@@ -54,3 +54,63 @@ def cluster_bootstrap_ci(
     out["mean_lo"], out["mean_hi"] = (float(x) for x in np.percentile(means, [a, 100 - a]))
     out["median_lo"], out["median_hi"] = (float(x) for x in np.percentile(meds, [a, 100 - a]))
     return out
+
+
+def cluster_bootstrap_means(
+    columns: Dict[str, Sequence[float]],
+    clusters: Sequence[Any],
+    *,
+    B: int = 2000,
+    seed: int = 20261111,
+    level: float = 0.95,
+    max_cells: int = 4_000_000,
+) -> Dict[str, Dict[str, Optional[float]]]:
+    """
+    Vectorised cluster bootstrap of the MEAN for several columns that share the clusters (e.g. price leg, carry, net of the
+    same events), using the SAME resampled clusters for every column. Each column ignores its own non-finite values.
+    Mean only (the median needs a per-replicate concatenation and is what made `cluster_bootstrap_ci` slow on 100 groups).
+    Deterministic given `seed`. Returns {column: {n, n_clusters, mean, lo, hi, share_positive}}.
+    """
+    cl_all = np.asarray(list(clusters), dtype=object).astype(str)
+    labels, inv = np.unique(cl_all, return_inverse=True)
+    k = labels.size
+    rng = np.random.default_rng(seed)
+    out: Dict[str, Dict[str, Optional[float]]] = {}
+    sums, cnts = {}, {}
+    for name, vals in columns.items():
+        v = np.asarray(vals, dtype=float)
+        fin = np.isfinite(v)
+        n = int(fin.sum())
+        res: Dict[str, Optional[float]] = {
+            "n": float(n),
+            "n_clusters": None,
+            "mean": None,
+            "lo": None,
+            "hi": None,
+            "share_positive": None,
+        }
+        out[name] = res
+        if n == 0:
+            continue
+        res["n_clusters"] = float(np.unique(inv[fin]).size)
+        res["mean"] = float(v[fin].mean())
+        res["share_positive"] = float((v[fin] > 0).mean())
+        sums[name] = np.bincount(inv[fin], weights=v[fin], minlength=k)
+        cnts[name] = np.bincount(inv[fin], minlength=k).astype(float)
+    if k < 2 or not sums:
+        return out
+    a = (1 - level) / 2 * 100
+    chunk = max(1, int(max_cells // k))
+    reps = {name: np.empty(B) for name in sums}
+    for lo in range(0, B, chunk):
+        hi = min(B, lo + chunk)
+        pick = rng.integers(0, k, size=(hi - lo, k))
+        for name in sums:
+            den = cnts[name][pick].sum(axis=1)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                reps[name][lo:hi] = sums[name][pick].sum(axis=1) / den
+    for name, r in reps.items():
+        r = r[np.isfinite(r)]
+        if r.size:
+            out[name]["lo"], out[name]["hi"] = (float(x) for x in np.percentile(r, [a, 100 - a]))
+    return out

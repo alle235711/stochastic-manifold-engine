@@ -65,6 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--min-samples", type=int, default=1_000)
         p.add_argument("--n-perm", type=int, default=49)
         p.add_argument("--kappa-v", type=float, default=1.0)
+        p.add_argument("--passive-cost-bps", nargs="+", default=[], metavar="SYMBOL=BPS",
+                       help="measured NET one-way cost of passive execution per symbol (from a C1/C2 replay: fee − "
+                       "captured depth − markout). Without it the verdicts are about strategies that pay the taker "
+                       "cost; with it the lower of the two is used (a value <= 0 disables the cost-based exclusion)")
     return ap
 
 
@@ -74,12 +78,22 @@ def _config(a) -> K.MapConfig:
                        min_samples=a.min_samples, n_perm=a.n_perm, kappa_v=a.kappa_v)
 
 
+def _passive(items) -> dict:
+    out = {}
+    for it in items:
+        sym, _, val = it.partition("=")
+        if not sym or not val:
+            raise K.ConfigError(f"--passive-cost-bps expects SYMBOL=BPS, got {it!r}")
+        out[sym.upper()] = float(val) * 1e-4
+    return out
+
+
 def _spec(a, today: Optional[date]) -> RUN.RunSpec:
     return RUN.RunSpec(source=a.source, symbols=[s.upper() for s in a.symbols], first=a.first, last=a.last,
                        slow_first=a.slow_from, slow_last=a.slow_to, trades_dataset=a.trades_dataset,
                        bulk_cache=a.bulk_cache, rec_dir=a.rec_dir, eq_dir=a.eq_dir, rec_split=a.rec_split,
                        underlying=a.underlying, feed=a.feed, out_dir=a.out, registry_path=a.registry,
-                       no_registry=a.no_registry, today=today)
+                       no_registry=a.no_registry, today=today, passive_cost=_passive(a.passive_cost_bps))
 
 
 def cmd_plan(a, cfg: K.MapConfig, spec: RUN.RunSpec) -> int:
@@ -105,8 +119,8 @@ def cmd_plan(a, cfg: K.MapConfig, spec: RUN.RunSpec) -> int:
 def main(argv: Optional[Sequence[str]] = None, *, client=None, fees: Optional[FeeBook] = None,
          today: Optional[date] = None) -> int:
     a = build_parser().parse_args(argv)
-    spec = _spec(a, today)
     try:
+        spec = _spec(a, today)
         cfg = _config(a)
         if a.cmd == "plan":
             return cmd_plan(a, cfg, spec)

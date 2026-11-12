@@ -332,8 +332,10 @@ passo $h\to0$ il turnover di Kelly per passo è $\sim\sqrt h$, più piccolo di $
 L'**identità d'inviluppo** del Teo. 2.5(v), "derivata del tetto rispetto al costo $=-$turnover", vale invece anche lì:
 da Gerhold–Guasoni–Muhle-Karbe–Schachermayer eq. (2.7) e (2.11), con spread $\varepsilon$ (costo per unità di turnover
 $=\varepsilon/2$), $\frac{d\,\mathrm{ESR}}{d(\varepsilon/2)}=-\frac{2\gamma\sigma^2}3K^{2/3}\varepsilon^{-1/3}=-\mathrm{WeTu}$
-con $K=\frac3{4\gamma}\pi_*^2(1-\pi_*)^2$ (controllo: aritmetica mia sulle due formule lette). Da qui la loro
-"costante universale" $3/4$: perdita $=\frac32\cdot\frac\varepsilon2\cdot\mathrm{WeTu}$.
+con $K=\frac3{4\gamma}\pi_*^2(1-\pi_*)^2$ (controllo: aritmetica mia sulle due formule lette). Ne segue che la perdita di
+tasso sicuro è una frazione **fissa** del costo pagato: $\frac{\gamma\sigma^2}2K^{2/3}\varepsilon^{2/3}=\frac32\cdot\frac\varepsilon2\cdot
+\mathrm{WeTu}=\frac34\,\varepsilon\,\mathrm{WeTu}$ (la loro "costante universale" dell'abstract va letta in questo senso: non l'ho
+verificata sul loro enunciato).
 
 ### 2.9 Formalizzazione in Lean 4
 
@@ -518,7 +520,9 @@ degli eventi di funding estremo). All'estremo opposto, informazione diffusa:
 
 **Proposizione 4.6 (regime diffusivo; DIMOSTRATO come limite superiore).** Per le posizioni con guadagno netto per
 periodo $\pi(r-c\operatorname{sgn}\pi)\le a$ q.c.,
-$$E_{P_x}\log W\ \le\ (1+a)\,\frac{(\lvert\mu_x\rvert-c)^{+2}}{2\sigma_x^2},\qquad\text{ottenuto da }\ \pi^*_x=\operatorname{sgn}(\mu_x)\frac{(\lvert\mu_x\rvert-c)^+}{\sigma_x^2}\ \text{(soglia morbida)}.$$
+$$E_{P_x}\log W\ \le\ (1+a)\,\frac{(\lvert\mu_x\rvert-c)^{+2}}{2\sigma_x^2}$$
+(massimo in $\pi$ del maggiorante quadratico, raggiunto in $(1+a)$ volte la **soglia morbida**
+$\pi^*_x=\operatorname{sgn}(\mu_x)(\lvert\mu_x\rvert-c)^+/\sigma_x^2$, che è il caso $a=0$).
 *Dim.* Per $u>-1$: $\log(1+u)\le u-\frac{u^2}{2(1+u^+)}$ (uguaglianza in $0$; la derivata della differenza è
 $\frac{u^2}{2(1+u)^2}\ge0$ per $u\ge0$, e per $u\le0$ è la serie di $\log$). Con $u=\pi z$, $z=r-c\operatorname{sgn}\pi$,
 $u\le a$: $E_x\log W\le\pi E_xz-\frac{\pi^2E_xz^2}{2(1+a)}$ e $E_xz^2\ge\sigma_x^2$; si massimizza in $\pi$. $\square$
@@ -858,8 +862,13 @@ lettura; i dati registrati richiedono lo split congelato (`--rec-split`, C1 §6.
    KSG proiettato: l'esclusione è ritirata).
 5. *Costo* (`models/ceiling/costs.py`): commissione *taker* di `crypto/fees.json` (`null` ⇒ costo ignoto: nessun verdetto per
    costi) $+$ mezzo spread misurato dal book (stream) o stimato da OHLC (klines), **un verso**: l'esclusione più debole,
-   valida per posizioni di andata e ritorno e per posizioni trascinate con segnali senza memoria (Prop. 5.6). Il costo passivo
-   non è nella mappa (richiede il markout dei fill di C1/C2): la mappa è il caso pessimistico, per costruzione.
+   valida per posizioni di andata e ritorno e per posizioni trascinate con segnali senza memoria (Prop. 5.6).
+   **Portata dell'esclusione per costi**: senza altro, vale per le strategie che pagano il costo *taker*. Un'esecuzione passiva
+   ha un costo diverso, $c_{\mathrm M}=f_{\mathrm M}-\delta-\mu(\delta,\tau)$ (§4.2), che si misura con un replay di C1/C2 (regola di
+   fill rigida) e che può essere più basso (su SKLUSDT era quasi nullo). `--passive-cost-bps SYM=BPS` lo inserisce: si usa il
+   minore dei due (`cost_mode` in `map.csv`) e allora l'esclusione vale anche per il market making; un valore $\le0$ è il regime della
+   Prop. 4.11 (il vincolo è il flusso dei riempimenti, non il costo), il costo è azzerato, `passivo<=0` è segnalato e nessuna
+   esclusione per costi può scattare.
 6. *Verdetto* (`bounds.verdict`, §5): ESCLUSO se $n_{\rm periodi}\hat I_{\rm hi}<g^\dagger$ (informazione, senza modelli) oppure
    il tetto gaussiano del Cor. 5.4 con $\rho^2\le2\kappa_v\hat I_{\rm hi}$, $a=1$ è $<g^\dagger$ (costi, sotto H-G);
    NON ESCLUSO se il test rifiuta l'indipendenza e il tetto al limite inferiore della copula è $\ge g^\dagger$; altrimenti NON

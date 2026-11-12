@@ -91,8 +91,14 @@ def render(meta: Dict[str, Any], rows: List[Dict[str, Any]]) -> str:
         "",
         "Costo: commissione *taker* (da `crypto/fees.json`; `null` = ignota, mai un valore di ripiego) + mezzo spread "
         "misurato (book) o stimato da OHLC (klines), **un verso**: è l'esclusione più debole, valida sia per posizioni "
-        "aperte e chiuse nel periodo sia per posizioni trascinate con segnali senza memoria (Prop. 5.6). Il costo "
-        "passivo (maker, spread incassato, selezione avversa) non è misurato qui: vedi C1/C2.",
+        "aperte e chiuse nel periodo sia per posizioni trascinate con segnali senza memoria (Prop. 5.6). **Portata**: "
+        + ("con il costo passivo misurato fornito (`--passive-cost-bps`: " + ", ".join(
+            f"{k} {1e4 * v:g} bp" for k, v in sorted(meta.get("passive_cost", {}).items())) + ") si usa il minore "
+           "dei due (colonna `cost_mode`): un'esclusione vale anche per l'esecuzione passiva."
+           if meta.get("passive_cost") else
+           "**senza** un costo passivo misurato le esclusioni per costi riguardano le strategie che pagano il costo "
+           "taker; una strategia passiva ha un costo diverso (commissione maker − profondità incassata − markout, "
+           "che C1/C2 misurano con la regola di fill rigida) e può non essere esclusa: fornire `--passive-cost-bps`."),
         "",
     ]
     for sym in syms:

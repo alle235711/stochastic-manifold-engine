@@ -307,6 +307,37 @@ def test_target_log_growth_compounding_and_arithmetic_readings():
     assert CF.MapConfig().digest() == CF.MapConfig().digest() != CF.MapConfig(k=3).digest()
 
 
+def test_passive_cost_scope_the_lower_cost_replaces_the_taker_cost_and_a_negative_one_disables_the_exclusion():
+    base = dict(n=8000, n_valid=24 * 250, n_days=250, sigma=0.0005, fee=0.0006, half_spread=0.0001)
+    # a signal strong enough to matter but not at taker costs (7 bp one way against a 5 bp hourly sigma)
+    taker = CE.evaluate_cell(_cell_input(0.3, **base), CFG)
+    assert taker["verdict"] == B.VERDICT_EXCLUDED and taker["cost_mode"] == "taker"
+    # a measured passive cost of 1 bp one way (C1/C2 replay, strict fills) is lower: it replaces the taker cost
+    ci = _cell_input(0.3, **base)
+    ci.passive_cost = 0.0001
+    passive = CE.evaluate_cell(ci, CFG)
+    assert passive["cost_mode"] == "passive" and passive["cost_one_way"] == pytest.approx(0.0001)
+    assert passive["verdict"] == B.VERDICT_NOT_EXCLUDED and passive["ceiling_cost_daily"] > taker["ceiling_cost_daily"]
+    # a passive cost that is HIGHER than the taker cost changes nothing (pessimistic rule)
+    ci = _cell_input(0.3, **base)
+    ci.passive_cost = 0.01
+    assert CE.evaluate_cell(ci, CFG)["cost_mode"] == "taker"
+    # a negative passive cost (paid to trade): cost floored at 0, flagged, and no cost-based exclusion can fire
+    ci = _cell_input(0.0, **base)
+    ci.passive_cost = -0.0002
+    neg = CE.evaluate_cell(ci, CFG)
+    assert "passivo<=0" in neg["flags"] and neg["cost_one_way"] == 0.0
+    assert not (neg["verdict"] == B.VERDICT_EXCLUDED and "costi" in neg["reason"])
+    # unknown taker fee but a measured passive cost: the verdict is still possible, and says which cost it used
+    ci = _cell_input(0.3, **{**base, "fee": None})
+    ci.passive_cost = 0.0001
+    assert CE.evaluate_cell(ci, CFG)["cost_mode"] == "passive"
+    got = cli._passive(["skl=1.5", "BTCUSDT=-0.2"])
+    assert got == pytest.approx({"SKL": 1.5e-4, "BTCUSDT": -2e-5}) and set(got) == {"SKL", "BTCUSDT"}
+    with pytest.raises(CF.ConfigError):
+        cli._passive(["SKLUSDT"])
+
+
 # ── end to end: bulk ────────────────────────────────────────────────────────────────────────────────
 def _book_signal_events(day, n_sec, rho, sigma, seed):
     """One book update per second; the imbalance state z_j predicts the NEXT second's mid return (rho)."""

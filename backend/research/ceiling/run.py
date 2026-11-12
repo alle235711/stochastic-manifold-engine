@@ -59,6 +59,7 @@ class RunSpec:
     registry_path: Optional[Path] = None
     no_registry: bool = False
     today: Optional[date] = None
+    passive_cost: Dict[str, float] = field(default_factory=dict)  # symbol -> measured net passive cost, fraction
     extra: Dict[str, Any] = field(default_factory=dict)
 
     def slow_window(self) -> Tuple[date, date]:
@@ -214,6 +215,7 @@ def run_map(spec: RunSpec, cfg: MapConfig, *, client=None, fees: Optional[FeeBoo
                     ci = col.cell(fam, unavailable=reason)
                     if reason:
                         ci.available, ci.unavailable_reason = False, reason
+                ci.passive_cost = spec.passive_cost.get(sym)
                 rows.append(evaluate_cell(ci, cfg))
     out = Path(spec.out_dir) if spec.out_dir else paths.data_root() / "ceiling" / datetime.now(
         timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -227,6 +229,7 @@ def run_map(spec: RunSpec, cfg: MapConfig, *, client=None, fees: Optional[FeeBoo
         "horizons_s": list(cfg.horizons_s), "families": list(cfg.families), "target_per_day": cfg.target_per_day,
         "target_log": cfg.target_log, "arith_sd": cfg.arith_sd, "config": cfg.as_dict(),
         "config_digest": cfg.digest(), "holdout": guards["holdout"]["holdout_start"], "guards": guards,
+        "passive_cost": dict(spec.passive_cost),
         "seconds": time.time() - t0, "peak_rss_mb": peak_rss_mb(), "events": tally.get("events", 0),
         "inputs": tally.get("inputs", 0), "notes": tally.get("notes", []), "argv": argv,
         "csv_sha256": hashlib.sha256(csv_path.read_bytes()).hexdigest(), "n_cells": len(rows),
@@ -243,7 +246,8 @@ def run_map(spec: RunSpec, cfg: MapConfig, *, client=None, fees: Optional[FeeBoo
                      "not_excluded": counts.get("NON ESCLUSO", 0), "undetermined": counts.get("NON DETERMINABILE", 0),
                      "peak_rss_mb": meta["peak_rss_mb"], "seconds": meta["seconds"], "csv_sha256": meta["csv_sha256"]},
             config={"source": spec.source, "symbols": list(spec.symbols), "map": cfg.as_dict(),
-                    "config_digest": cfg.digest(), "underlying": spec.underlying, "version": VERSION},
+                    "config_digest": cfg.digest(), "underlying": spec.underlying, "version": VERSION,
+                    "passive_cost": dict(spec.passive_cost)},
             dataset_window={"first": str(spec.first), "last": str(spec.last), "slow": meta["slow_window"],
                             "holdout_start": guards["holdout"]["holdout_start"], "rec_split": guards["rec_split"]},
             path=spec.registry_path,

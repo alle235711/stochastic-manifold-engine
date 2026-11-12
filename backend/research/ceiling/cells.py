@@ -36,7 +36,8 @@ COLUMNS = (
     "symbol", "horizon_s", "family", "verdict", "reason", "flags", "n_valid", "n_used", "n_days", "n_per_day", "d",
     "d_used", "features", "mi", "mi_lo", "mi_hi", "mi_local", "mi_local_lo", "mi_local_hi", "se", "mde_info",
     "mde_daily", "copula_mi", "copula_lo", "copula_hi", "p_value", "sigma_h", "half_spread", "fee_taker",
-    "cost_one_way", "target_log", "ceiling_info_daily", "ceiling_cost_daily", "k_hi", "required_info", "n_needed",
+    "cost_one_way", "passive_cost", "cost_mode", "target_log", "ceiling_info_daily", "ceiling_cost_daily", "k_hi",
+    "required_info", "n_needed",
     "q_star", "note",
 )
 
@@ -54,6 +55,7 @@ class CellInput:
     sigma_h: float = float("nan")
     half_spread: Optional[float] = None
     fee_taker: Optional[float] = None
+    passive_cost: Optional[float] = None  # measured NET one-way cost of passive execution (C1/C2 replay), fraction
     available: bool = True
     unavailable_reason: str = ""
     note: str = ""
@@ -121,9 +123,16 @@ def evaluate_cell(ci: CellInput, cfg: MapConfig) -> Dict[str, object]:
              mi_local_lo=e["lo_local"], mi_local_hi=e["hi_local"], se=e["se"], mde_info=e["mde"],
              mde_daily=e["mde"] * n_per_day, copula_mi=cop["mi"], copula_lo=cop["lo"], copula_hi=cop["hi"],
              p_value=p)
-    # 3. cost: taker fee + half spread, one way (the weaker exclusion, valid for round-trip and carried positions)
-    c1 = C.taker_cost(ci.fee_taker, ci.half_spread)
-    r["cost_one_way"] = c1
+    # 3. cost, one way (the weaker exclusion, valid for round-trip and carried positions). Without a measured passive
+    #    cost the verdict is about strategies that PAY the taker cost; a measured passive cost (C1/C2) that is lower
+    #    replaces it (pessimistic rule of costs.effective_cost); a passive cost <= 0 is the regime of Prop. 4.11 where
+    #    the flow, not the cost, binds: the cost is floored at 0 and the cost-based exclusion cannot fire.
+    taker = C.taker_cost(ci.fee_taker, ci.half_spread)
+    eff = C.effective_cost(taker, ci.passive_cost)
+    c1 = eff["one_way"]
+    r.update(cost_one_way=c1, passive_cost=ci.passive_cost, cost_mode=eff["mode"] or "taker")
+    if eff["negative_passive"]:
+        flags.append("passivo<=0")
     # 4. verdict
     v = B.verdict(info_lo, info_hi, ci.sigma_h, n_per_day, c1, target=cfg.target_log, p_independence=p,
                   alpha=cfg.alpha, a=cfg.slack_a, kappa_v=cfg.kappa_v, enough_data=True)

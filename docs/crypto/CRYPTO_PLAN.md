@@ -293,3 +293,13 @@ Plan, verifications, conventions and limits: `docs/crypto/F1_FUNDING.md`; draft 
 (not frozen; the holdout is not read). Commands: `python -m crypto.f1 build|report|portfolio|all` (from `backend/`). Same day: the
 replay's partial-day rule now depends on the source (bulk: daily file read in full; rec: recorded gap or silence > N min at the
 day boundaries).
+
+## 12. Il tetto della crescita con costi di transazione (2026-11-12)
+
+Teoria, formalizzazione Lean, stimatori e mappa: `docs/research/CEILING_THEORY.md` (§1–§8), `research/lean/Ceiling/`
+(README con i comandi), `backend/models/ceiling/`, `backend/research/ceiling/`. Per un'attività, un orizzonte (1 s … 1 g)
+e una famiglia di osservazioni (prezzo, book, flusso, funding, sottostante) la mappa stima l'informazione per periodo, il
+costo per unità di turnover e dà un verdetto ESCLUSO / NON ESCLUSO / NON DETERMINABILE contro +1 %/giorno. Comando:
+`python -m research.ceiling map --source bulk|rec ...` (da `backend/`); `plan` mostra cosa leggerebbe senza scaricare nulla.
+Stesse regole di C0–C2: dati pubblici, nessuna chiave, nessun ordine, holdout `crypto/holdout.py` mai letto, split congelato
+per i dati registrati, una riga nel registro per esecuzione.

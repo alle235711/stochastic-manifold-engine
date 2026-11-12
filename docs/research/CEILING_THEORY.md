@@ -32,8 +32,8 @@ $\mathrm{TV}(p,q)=\tfrac12\lVert p-q\rVert_1$, $I(X;Y)$ informazione mutua, $H$ 
 $u^+=\max(u,0)$, $\phi,\Phi$ densità e ripartizione normali standard.
 
 **Mappa.** §1 ricognizione (A1). §2 caso base discreto (A2; formalizzato in Lean, §2.9). §3 estensione non stazionaria
-(A3). §4 mercato con un'attività, dualità e esecuzione passiva (A4). §5 corollario operativo (A5). §6 cosa stima il
-codice. §7 cosa non è verificato.
+(A3). §4 mercato con un'attività, dualità e esecuzione passiva (A4). §5 corollario operativo (A5). §6 stimatori
+(Parte C). §7 cosa non è verificato. §8 la mappa (Parte D).
 
 ## 1. Ricognizione: cosa esiste già
 
@@ -669,6 +669,17 @@ $V(\beta)\le V(0)$, che è la formula della soglia morbida con $c=c_1$. $\square
 segnali **persistenti** la parte prevedibile del segnale si sfrutta senza turnover e questo limite non vale al passo
 $h$: il segnale compare però come informazione all'orizzonte della sua persistenza, ed è giudicato da quella riga.
 
+**Osservazione 5.7 (che cosa significa "+1 %/giorno").** I tetti limitano la crescita del **log-capitale**. La lettura
+di default dell'obiettivo è la crescita **composta**: $g^\dagger=\log1{,}01=0{,}00995$ nat/giorno (capitale che si
+raddoppia in ~70 giorni). La lettura "media aritmetica dei rendimenti giornalieri $=1\,\%$" **non** è coperta da un tetto
+sulla crescita logaritmica: una strategia con varianza enorme può avere media aritmetica $1\,\%$ e crescita logaritmica
+negativa. Se però il rendimento giornaliero $R$ ha deviazione standard $\le s$ e perdita massima $\le L$ (frazione del
+capitale), da $\ln(1+R)\ge R-\frac{R^2}{2(1-L)}$ per $R\ge-L$ (dimostrato: la derivata della differenza ha il segno di
+$R\,(\frac1{1+R_{\min}}-\frac1{1+R})$) segue
+$$g\ \ge\ m-\frac{s^2+m^2}{2(1-L)},\qquad m=0{,}01:\quad s=5\,\%,\ L=50\,\%\ \Rightarrow\ g\ge0{,}0074 .$$
+La mappa accetta `--arith-sd s --max-loss L` e usa questo $g^\dagger$ (più basso di $\log1{,}01$): è una condizione
+**necessaria** su $g$ per le strategie con quei limiti di rischio, e nulla di più. Il default non assume alcun limite di rischio.
+
 **Verdetti della mappa** (`python -m research.ceiling map`). Con $[\hat I^-,\hat I^+]$ intervallo dell'informazione
 per periodo, $\hat\sigma_h$ stimata e $\hat c_1$ = costo **di sola andata** nel caso pessimistico (commissione
 aggressiva $+$ mezzo spread; il costo passivo effettivo $c_{\mathrm M}=f_{\mathrm M}-\delta-\mu(\delta,\tau)$ di §4.2
@@ -804,3 +815,79 @@ giorno e assume campioni dell'orizzonte $h$ non sovrapposti (rendimenti sovrappo
   (regola ottima), il Teo. 2.9(a)–(c), il Lemma 2.11 e i §3–§5. La libreria è stata compilata nel sandbox con Mathlib
   costruito dai sorgenti (la cache era bloccata dal proxy); la compilazione sul portatile dell'utente con la cache
   ufficiale non è stata provata da me.
+
+## 8. La mappa (`backend/research/ceiling/`, `python -m research.ceiling map`)
+
+**Cosa produce.** Per ogni simbolo × orizzonte ($1$ s, $10$ s, $1$ min, $10$ min, $1$ h, $4$ h, $1$ g) × famiglia (prezzo,
+book, flusso dei trade, funding, sottostante esterno, tutte insieme): $\hat I$ con intervallo, $\hat c$, il tetto netto e un
+verdetto contro l'obiettivo pessimistico (Oss. 5.7). Uscite: `report.md`, `map.csv` (una riga per cella, tutte le
+colonne), `meta.json`; una riga nel registro dei trial (`research/registry.py`, `label=exploratory`, con il numero di
+celle, l'hash della configurazione e dell'output). Il holdout (`crypto/holdout.py`) è controllato **prima** di qualunque
+lettura; i dati registrati richiedono lo split congelato (`--rec-split`, C1 §6.3) e sono verificati su ogni record.
+
+**Pipeline** (un solo passaggio sugli eventi, memoria costante):
+1. *Sorgenti.* `bulk`: orizzonti $<1$ h dagli eventi USDⓈ-M (`bookTicker` + `trades`, finestra `--from/--to`; l'archivio ha il
+   book solo fino a marzo 2024); orizzonti $\ge1$ h dai klines orari (con il volume *taker-buy*) e dai mesi di funding
+   (finestra `--slow-from/--slow-to`, di default la stessa): così si hanno anni di storia agli orizzonti lenti. `rec`: tutti
+   gli orizzonti dagli eventi registrati; `--underlying SYM` aggiunge il sottostante (registratore equity).
+2. *Barre da 1 s* (`bars.py`): stato a fine barra (mid, imbalance, microprezzo, funding, premio, sottostante) propagato nei
+   secondi silenziosi, mezzo spread e imbalance **mediati nel tempo** dentro la barra, flussi (volume taker per verso, numero di
+   stampe). I giorni mancanti, i buchi del registratore e la **coda** dopo l'ultimo evento sono barre non usate (`gap`):
+   un prezzo vecchio non diventa mai una barra valida. Gli orizzonti più lunghi si ottengono per aggregazione (allineati al
+   giorno UTC).
+3. *Osservazioni e etichetta* (`features.py`): $X_t$ usa solo barre $\le t$; l'etichetta è il rendimento della barra
+   **successiva**, **standardizzato** da una volatilità causale (EWMA, emivita 20 barre). Perché: l'informazione sulla scala non
+   si monetizza (Prop. 4.3) e, poiché $y\mapsto y/\sigma_t$ è una funzione determinista di $(y,X)$, i tetti di §4–§5 valgono
+   per l'etichetta standardizzata; i costi entrano come $c/\sigma_t$ e l'esclusione per informazione non ne dipende.
+   *Artefatto dichiarato*: dividere etichetta e feature per la stessa $\sigma_t$ crea una dipendenza spuria di qualche $10^{-3}$ nat
+   (misurato: $0{,}005$–$0{,}007$ su serie i.i.d. senza informazione) che spinge $\hat I$ **verso l'alto**: è dal lato sicuro per
+   escludere, e per questo non si dichiara "scoperta" nulla sulla base di $\hat I$ da solo.
+   Famiglie (≤ 5 feature): *prezzo* ($z_0,z_1,z_2$, somma di quattro rendimenti, $\log\sigma$), *book* (imbalance a fine barra e
+   medio, microprezzo, $\log$ mezzo spread, differenza), *flusso* (squilibrio del flusso firmato di tre barre, numero di stampe,
+   volume relativo), *funding* (tasso, premio, variazione in 24 barre), *sottostante* (base, rendimento del sottostante e proprio,
+   differenza; vale solo con quote fresche: più vecchie di 60 s sono scartate). Una colonna **mai osservata** da una sorgente
+   non è una feature (niente book nei klines, niente premio nei flussi bulk); una famiglia senza la sua colonna caratteristica è
+   `non disponibile` (trattino nel report), non riempita. `tutte` = le famiglie osservate in $\ge90\%$ delle barre utili (il
+   sottostante, che c'è solo in seduta, resta fuori e lo dice: includerlo ridurrebbe i periodi coperti e sottostimerebbe il
+   tetto giornaliero).
+4. *Stima* (`cells.py`, §6.1): **KSG** sulle feature (proiezione lineare a 3 coordinate se sono di più, rifatta in ogni
+   permutazione) dà il lato **alto** ($\hat I_{\rm hi}$ = massimo fra i limiti superiori in blocco e locale): serve a escludere.
+   La **copula gaussiana** sulle feature complete (limite inferiore, cieca alla scala) con test di permutazione per traslazione
+   dà il lato **basso** e il $p$-value: serve a "non escludere". Segnalazioni: `scale_only` (KSG vede informazione, la copula no:
+   non monetizzabile, il verdetto non può essere NON-ESCL), `riduzione-sospetta` (la copula sulle feature complete supera il
+   KSG proiettato: l'esclusione è ritirata).
+5. *Costo* (`models/ceiling/costs.py`): commissione *taker* di `crypto/fees.json` (`null` ⇒ costo ignoto: nessun verdetto per
+   costi) $+$ mezzo spread misurato dal book (stream) o stimato da OHLC (klines), **un verso**: l'esclusione più debole,
+   valida per posizioni di andata e ritorno e per posizioni trascinate con segnali senza memoria (Prop. 5.6). Il costo passivo
+   non è nella mappa (richiede il markout dei fill di C1/C2): la mappa è il caso pessimistico, per costruzione.
+6. *Verdetto* (`bounds.verdict`, §5): ESCLUSO se $n_{\rm periodi}\hat I_{\rm hi}<g^\dagger$ (informazione, senza modelli) oppure
+   il tetto gaussiano del Cor. 5.4 con $\rho^2\le2\kappa_v\hat I_{\rm hi}$, $a=1$ è $<g^\dagger$ (costi, sotto H-G);
+   NON ESCLUSO se il test rifiuta l'indipendenza e il tetto al limite inferiore della copula è $\ge g^\dagger$; altrimenti NON
+   DETERMINABILE, con $\mathrm{MDE}=2{,}8\,\mathrm{se}$ in nat, la $\hat I$ richiesta al costo misurato ($\texttt{required\_information}$)
+   e il fattore di dati in più ($n_{\rm needed}=n\,(\mathrm{MDE}/I_{\rm req})^2$) che porterebbe l'MDE a quel valore. I periodi
+   al giorno sono quelli **realmente validi** della famiglia (non $86400/h$).
+
+**Verificato (test `test_ceiling_map.py`, 22 test + 1 lento; dati sintetici nei formati reali).** Barre: pesi temporali, riporto dello stato
+attraverso la mezzanotte, buchi, quote del sottostante scadute, funding come funzione a gradini (un tasso regolato a un istante
+$\le$ fine barra è noto alla fine della barra). Nessun look-ahead (cambiare tutto dopo $t_0$ non cambia nessuna feature né $\sigma$
+a $t\le t_0$; l'etichetta di $t_0$ è il futuro). Un book il cui imbalance predice il secondo successivo ($\rho=0{,}3$, informazione
+$0{,}0472$) è rilevato (copula $p\le0{,}05$) e il limite superiore copre la verità ($\hat I_{\rm hi}\ge0{,}0472$; stima puntuale
+$0{,}052$: l'artefatto); un segnale orario nei klines ($\rho=0{,}5$) dà NON-ESCL a commissione $1$ bp e `dati insufficienti` a $4$ h e
+$1$ g (n = 546 e 91 osservazioni); controllo negativo di timing: nel mercato sintetico di C1 il flusso sposta il mid *nello stesso
+secondo*, quindi la barra successiva non ha informazione e il verdetto non è mai NON-ESCL; un giorno assente è un buco, non prezzi
+vecchi; la finestra che finisce nell'holdout (anche solo per i klines) è rifiutata prima di leggere qualsiasi file.
+
+**Risorse (misurate su dati sintetici, sandbox 4 core).** 3 giorni $\times$ $\approx1{,}2$ M eventi (3,7 M eventi, 68 MB di zip),
+4 orizzonti $\times$ 6 famiglie $=24$ celle: **109 s e 280 MB di RSS di picco** in un processo nuovo (la memoria non cresce con i
+giorni: ogni raccoglitore tiene al più $4\,\texttt{max\_samples}$ righe). $\approx11\,\mu$s per evento nel passaggio in streaming e
+$\approx3$ s per cella. Per un simbolo liquido (decine di milioni di eventi al giorno, **non misurato**) il passaggio costa
+dell'ordine di 10 minuti per ogni 50 M di eventi. Disco: la cache di `bulk` ($\approx18$ byte compressi per evento nei dati sintetici;
+i reali non sono stati misurati) e basta: la mappa non scrive file di lavoro.
+
+**Non verificato / limiti.** (a) Nessun dato reale è stato letto. (b) L'archivio bulk non è raggiungibile dal sandbox: il formato
+dei CSV `bookTicker`/`trades`/`fundingRate`/klines è quello già assunto da `crypto/` (non verificato sui documenti ufficiali);
+il taker-buy dei klines (colonne 10–11) è dal formato storico dei klines Binance, **non** riletto. (c) I periodi non
+sono sovrapposti e allineati al giorno UTC; i giorni di borsa chiusa per il sottostante hanno meno periodi utili (corretto
+nei conteggi, non nel calendario). (d) Esclusione per costi: forma gaussiana H-G e $\kappa_v=1$ per default (rendimenti con
+code pesanti richiedono $\kappa_v>1$: `--kappa-v`). (e) Ogni cella è una prova esplorativa: nessuna correzione per
+molteplicità sulle celle NON-ESCL. (f) La latenza non è nel tetto.

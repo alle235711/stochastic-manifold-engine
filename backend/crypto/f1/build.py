@@ -45,6 +45,10 @@ def hname(h: int) -> str:
     return f"{h}h"
 
 
+class KlineGridError(ValueError):
+    """Hourly klines that do not sit on the UTC hour grid (a ValueError, so older callers keep working)."""
+
+
 @dataclass
 class HourlyGrid:
     """Regular hourly grid of one market (NaN where a bar is missing). Index g <-> open time t0 + g * 1 h."""
@@ -61,8 +65,13 @@ class HourlyGrid:
         if k is None or k.empty:
             return None
         ot = k["open_time"].to_numpy(np.int64)
-        if np.any(ot % HOUR_MS):
-            raise ValueError("1 h klines must open on the hour")
+        off = ot % HOUR_MS != 0
+        if off.any():
+            first = int(ot[off][0])
+            raise KlineGridError(
+                f"1 h klines must open on the hour: {int(off.sum())} of {ot.size} bars are off-grid, "
+                f"first open_time {first} ({pd.Timestamp(first, unit='ms', tz='UTC').isoformat()})"
+            )
         t0 = int(ot.min())
         n = int((ot.max() - t0) // HOUR_MS) + 1
         idx = ((ot - t0) // HOUR_MS).astype(np.int64)
@@ -292,6 +301,7 @@ def event_columns(horizons: Sequence[int] = HORIZONS_H) -> list:
 
 
 __all__ = [
+    "KlineGridError",
     "HORIZONS_H",
     "HourlyGrid",
     "STATUS_COMPLETE",

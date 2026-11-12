@@ -6,7 +6,8 @@ What exists (VERIFIED from github.com/binance/binance-public-data README + pytho
   futures um/cm : klines, trades, aggTrades, indexPriceKlines, markPriceKlines, premiumIndexKlines
   path layout   : data/{spot | futures/um | futures/cm}/{daily|monthly}/<dataset>/<SYMBOL>[/<interval>]/<file>.zip
   each .zip has a sibling .zip.CHECKSUM ("<sha256>  <name>")
-  spot timestamps are MICROSECONDS from 2025-01-01 (ms before) — normalised here by magnitude.
+  spot timestamps are MICROSECONDS from 2025-01-01 (ms before; README note) — recognised per file by magnitude
+  and normalised to ms in ONE place (`normalize_epoch_ms` / `EpochNs`); inconsistent values raise BulkTimestampError.
 
 NOT VERIFIED (not in the README; the bucket listing is the only authority — `python -m crypto.events probe`):
   * futures/um/monthly/fundingRate/<SYMBOL>/<SYMBOL>-fundingRate-YYYY-MM.zip with columns
@@ -63,14 +64,107 @@ class BulkError(RuntimeError):
     pass
 
 
-def to_ms(ts: np.ndarray) -> np.ndarray:
-    """Normalise epoch timestamps to milliseconds (spot files switched to microseconds on 2025-01-01)."""
-    ts = np.asarray(ts, dtype=np.int64)
-    out = ts.copy()
-    out[ts >= 10**17] //= 1_000_000  # nanoseconds (defensive)
-    mask = (ts >= 10**14) & (ts < 10**17)
-    out[mask] //= 1000  # microseconds
-    return out
+class BulkTimestampError(BulkError):
+    """A timestamp column of an archive file is not a plausible epoch in ms / µs / ns (or mixes units)."""
+
+
+# ── the single place where archive timestamps get their unit ────────────────────────────────────────
+# Every reader of the archive (klines, trades, aggTrades, bookTicker, fundingRate; spot and USDⓈ-M) goes through
+# `normalize_epoch_ms` / `EpochNs`. The unit is recognised per FILE from the order of magnitude of the values:
+# a plausible epoch (2014-01-01 .. 2100-01-01) is ~1e12 in ms, ~1e15 in µs, ~1e18 in ns; the three bands are
+# 1000x apart, so they never overlap. Spot files switch from ms to µs on 2025-01-01 (README of binance-public-data);
+# the USDⓈ-M files stay in ms. Anything outside the three bands, or a file mixing two of them, is an explicit error
+# naming the file (`what`: symbol / key) and the value — never a silent mis-scaling.
+EPOCH_MIN_MS = 1_388_534_400_000  # 2014-01-01 UTC
+EPOCH_MAX_MS = 4_102_444_800_000  # 2100-01-01 UTC
+_UNITS = (("ms", 1), ("us", 1_000), ("ns", 1_000_000))
+
+
+def epoch_unit(value: int) -> Optional[str]:
+    """'ms' | 'us' | 'ns' by order of magnitude, None if `value` is a plausible epoch in none of them."""
+    v = int(value)
+    for name, f in _UNITS:
+        if EPOCH_MIN_MS * f <= v < EPOCH_MAX_MS * f:
+            return name
+    return None
+
+
+def _unit_factor(unit: str) -> int:
+    return dict(_UNITS)[unit]
+
+
+def _bad_epoch(what: str, column: str, value, extra: str = "") -> BulkTimestampError:
+    return BulkTimestampError(
+        f"{what}: column {column!r}: value {value} is not a plausible epoch timestamp "
+        f"(expected ms ~{EPOCH_MIN_MS:.1e}..{EPOCH_MAX_MS:.1e}, µs x1e3 or ns x1e6){extra}"
+    )
+
+
+def normalize_epoch_ms(ts, *, what: str = "timestamps", column: str = "timestamp") -> np.ndarray:
+    """
+    Epoch timestamps of ONE file -> int64 milliseconds. Unit by magnitude (ms / µs / ns, floor division);
+    a non-finite or non-integral value, a value outside every band, or two different units in the same file
+    raise `BulkTimestampError` naming `what` (symbol / file) and the offending value.
+    """
+    arr = np.asarray(ts)
+    if arr.size == 0:
+        return np.zeros(0, dtype=np.int64)
+    if arr.dtype.kind == "f":
+        bad = ~np.isfinite(arr) | (arr != np.floor(arr))
+        if bad.any():
+            raise _bad_epoch(what, column, arr[bad][0], " (non-finite or fractional)")
+    elif arr.dtype.kind not in "iu":
+        raise _bad_epoch(what, column, arr[0], f" (dtype {arr.dtype})")
+    arr = arr.astype(np.int64)
+    lo, hi = int(arr.min()), int(arr.max())
+    u_lo, u_hi = epoch_unit(lo), epoch_unit(hi)
+    if u_lo is None:
+        raise _bad_epoch(what, column, lo)
+    if u_hi is None:
+        raise _bad_epoch(what, column, hi)
+    if u_lo != u_hi:
+        raise _bad_epoch(what, column, hi, f"; the file mixes units: min {lo} is {u_lo}, max {hi} is {u_hi}")
+    f = _unit_factor(u_lo)
+    return arr if f == 1 else arr // f
+
+
+def to_ms(ts, *, what: str = "timestamps", column: str = "timestamp") -> np.ndarray:
+    """Alias of `normalize_epoch_ms` (kept for the callers that already import it)."""
+    return normalize_epoch_ms(ts, what=what, column=column)
+
+
+class EpochNs:
+    """
+    Streaming twin of `normalize_epoch_ms` for the readers that cannot hold a file in memory: the unit is fixed by
+    the FIRST value of the file and every later value must be in the same band (else `BulkTimestampError`).
+    `to_ns` returns integer nanoseconds without a float round-trip.
+    """
+
+    def __init__(self, what: str, column: str = "timestamp"):
+        self.what, self.column = what, column
+        self._unit: Optional[str] = None
+
+    def to_ns(self, value) -> int:
+        try:
+            v = int(value)
+        except (TypeError, ValueError):
+            try:
+                x = float(value)
+            except (TypeError, ValueError):
+                raise _bad_epoch(self.what, self.column, repr(value)) from None
+            if not np.isfinite(x) or x != int(x):
+                raise _bad_epoch(self.what, self.column, repr(value), " (non-finite or fractional)") from None
+            v = int(x)
+        unit = epoch_unit(v)
+        if unit is None:
+            raise _bad_epoch(self.what, self.column, v)
+        if self._unit is None:
+            self._unit = unit
+        elif unit != self._unit:
+            raise _bad_epoch(
+                self.what, self.column, v, f"; the file mixes units: first value was {self._unit}, this is {unit}"
+            )
+        return v * 1_000_000 // _unit_factor(unit)
 
 
 def _read_csv_bytes(data: bytes, columns: Sequence[str]) -> pd.DataFrame:
@@ -93,8 +187,8 @@ def _read_csv_bytes(data: bytes, columns: Sequence[str]) -> pd.DataFrame:
 
 def parse_klines_zip(data: bytes, *, check_holdout: bool = True, what: str = "klines") -> pd.DataFrame:
     df = _read_csv_bytes(data, KLINE_COLS)
-    df["open_time"] = to_ms(df["open_time"].to_numpy())
-    df["close_time"] = to_ms(df["close_time"].to_numpy())
+    df["open_time"] = normalize_epoch_ms(df["open_time"].to_numpy(), what=what, column="open_time")
+    df["close_time"] = normalize_epoch_ms(df["close_time"].to_numpy(), what=what, column="close_time")
     for c in ("open", "high", "low", "close", "volume", "quote_volume"):
         df[c] = df[c].astype(float)
     df["count"] = df["count"].astype("int64")
@@ -110,7 +204,7 @@ def parse_funding_zip(data: bytes, *, check_holdout: bool = True, what: str = "f
     out = (
         pd.DataFrame(
             {
-                "calc_time": to_ms(df["calc_time"].to_numpy()),
+                "calc_time": normalize_epoch_ms(df["calc_time"].to_numpy(), what=what, column="calc_time"),
                 "interval_h": pd.to_numeric(df["funding_interval_hours"], errors="coerce"),
                 "rate": pd.to_numeric(df["last_funding_rate"], errors="coerce"),
             }
@@ -296,7 +390,8 @@ def load_klines_month(
     if not holdout.is_allowed_month(month, today):
         raise holdout.HoldoutViolation(f"{market} {symbol} {interval} {month}: month is in the holdout")
     data = client.fetch(kline_key(market, symbol, interval, month))
-    return None if data is None else parse_klines_zip(data, what=f"{market}:{symbol}:{interval}:{month}")
+    key = kline_key(market, symbol, interval, month)
+    return None if data is None else parse_klines_zip(data, what=f"{market}:{symbol}:{interval}:{month} [{key}]")
 
 
 def load_funding_month(
@@ -305,7 +400,11 @@ def load_funding_month(
     if not holdout.is_allowed_month(month, today):
         raise holdout.HoldoutViolation(f"{symbol} fundingRate {month}: month is in the holdout")
     data = client.fetch(funding_key(symbol, month))
-    return None if data is None else parse_funding_zip(data, what=f"fundingRate:{symbol}:{month}")
+    return (
+        None
+        if data is None
+        else parse_funding_zip(data, what=f"fundingRate:{symbol}:{month} [{funding_key(symbol, month)}]")
+    )
 
 
 def probe(client: BulkClient) -> Dict[str, object]:

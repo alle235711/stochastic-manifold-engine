@@ -460,7 +460,7 @@ class Simulator:
                     f"partial day: market data cover {cs:.0f} s of 86400 s (last event at {self._hms(cs * 1e9)} UTC); "
                     "legacy rule: the last day is partial when its last event is more than 1 s before midnight",
                 )
-            return False, NS_PER_DAY / 1e9, "complete (legacy rule: last event within 1 s of midnight, or not the last day)"
+            return False, NS_PER_DAY / 1e9, "complete (legacy rule: last event within 1 s of midnight)"
         if rule == "bulk":
             tail = "" if last_ev is None else f"; last event at {self._hms(last_ev - start)} UTC"
             return False, NS_PER_DAY / 1e9, "complete: daily archive files read in full" + tail
@@ -471,14 +471,18 @@ class Simulator:
         if first_ev is None or last_ev is None:
             return True, 0.0, "partial day: no market event"
         if first_ev - start > N:
-            why.append(f"silence at the start of the day: first event at {self._hms(first_ev - start)} UTC (> {n_min:g} min)")
+            why.append(
+                f"silence at the start of the day: first event at {self._hms(first_ev - start)} UTC (> {n_min:g} min)"
+            )
         if day_end - last_ev > N:
-            why.append(f"silence at the end of the day: last event at {self._hms(last_ev - start)} UTC (> {n_min:g} min)")
+            why.append(
+                f"silence at the end of the day: last event at {self._hms(last_ev - start)} UTC (> {n_min:g} min)"
+            )
         if any(a < start + N and b > start for a, b in self._gaps):
             why.append(f"recorded gap in the first {n_min:g} min")
         if any(a < day_end and b > day_end - N for a, b in self._gaps):
             why.append(f"recorded gap in the last {n_min:g} min")
-        self._gaps = [g for g in self._gaps if g[1] > day_end]  # only a gap running past midnight can touch the next day
+        self._gaps = [g for g in self._gaps if g[1] > day_end]  # only a gap running past midnight touches the next day
         if why:
             return True, (last_ev - first_ev) / 1e9, "partial day: " + "; ".join(why)
         return False, NS_PER_DAY / 1e9, (

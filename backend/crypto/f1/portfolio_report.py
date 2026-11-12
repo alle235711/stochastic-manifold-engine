@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """crypto/f1/portfolio_report.py — runs a grid of portfolio simulations and renders them (EXPLORATORY, development window)."""
 
 from __future__ import annotations
@@ -50,15 +51,36 @@ def run_grid(
 
     for pct in pcts:
         for h in horizons:
-            base = dict(pct=pct, horizon_h=h, K=K, participation=participation, capital=capital, spread_mult=spread_mult, end_ms=dev_end_ms)
+            base = dict(
+                pct=pct,
+                horizon_h=h,
+                K=K,
+                participation=participation,
+                capital=capital,
+                spread_mult=spread_mult,
+                end_ms=dev_end_ms,
+            )
             go(pf.PortfolioParams(variant="perp", mode="gross", fee_perp=fee_perp, **base))
             if fee_perp is not None:
                 go(pf.PortfolioParams(variant="perp", mode="net", fee_perp=fee_perp, **base))
             if with_dn and spot:
                 for r in borrow_rates:
-                    go(pf.PortfolioParams(variant="dn", mode="gross", fee_perp=fee_perp, fee_spot=fee_spot, borrow_rate_ann=r, **base))
+                    go(
+                        pf.PortfolioParams(
+                            variant="dn", mode="gross", fee_perp=fee_perp, fee_spot=fee_spot, borrow_rate_ann=r, **base
+                        )
+                    )
                     if fee_perp is not None and fee_spot is not None:
-                        go(pf.PortfolioParams(variant="dn", mode="net", fee_perp=fee_perp, fee_spot=fee_spot, borrow_rate_ann=r, **base))
+                        go(
+                            pf.PortfolioParams(
+                                variant="dn",
+                                mode="net",
+                                fee_perp=fee_perp,
+                                fee_spot=fee_spot,
+                                borrow_rate_ann=r,
+                                **base,
+                            )
+                        )
     return runs
 
 
@@ -84,7 +106,7 @@ def render_md(runs: Sequence[Mapping[str, Any]], meta: Mapping[str, Any]) -> str
             continue
         h = s["mean_daily_net"]
         b = s.get("vs_btc_buy_and_hold") or {}
-        ex = (b.get("excess_mean_daily_hac") or {})
+        ex = b.get("excess_mean_daily_hac") or {}
         L.append(
             f"| {r['tag']} | {s['days']} | {_pct(h['mean'], 4)} [{_pct(h['lo'], 4)}, {_pct(h['hi'], 4)}] | {_pct(h['mde'], 4)} | {h['p']:.3f} | "
             f"{_pct(s['total_return'], 1)} | {_pct(s['max_drawdown'], 1)} | {_share(s['share_days_invested'])} | "
@@ -93,7 +115,11 @@ def render_md(runs: Sequence[Mapping[str, Any]], meta: Mapping[str, Any]) -> str
     L += ["", "## Skipped events and trades (per run)", ""]
     for r in runs:
         c = r["summary"].get("counters") or {}
-        L.append(f"- `{r['tag']}`: " + ", ".join(f"{k} {v}" for k, v in c.items() if v) + f"; trades {r['summary'].get('n_trades', 0)}")
+        L.append(
+            f"- `{r['tag']}`: "
+            + ", ".join(f"{k} {v}" for k, v in c.items() if v)
+            + f"; trades {r['summary'].get('n_trades', 0)}"
+        )
     L += [
         "",
         "## Reading guide",

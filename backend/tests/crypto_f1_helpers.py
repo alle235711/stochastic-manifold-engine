@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """Synthetic bulk archive for the F1 tests: several perps (+ spot), hourly random-walk prices, 8 h funding with extremes."""
 
 from typing import Dict, List, Optional, Sequence
@@ -26,10 +27,10 @@ def walk(n: int, *, seed: int, vol: float = 0.004, drift: float = 0.0, p0: float
     return open_, hi, lo, close
 
 
-def put_klines(files: Dict[str, bytes], market: str, sym: str, t0: int, o, h, l, c, qv=None):
+def put_klines(files: Dict[str, bytes], market: str, sym: str, t0: int, o, h, lw, c, qv=None):
     rows = []
     for i in range(len(o)):
-        rows.append((t0 + i * HOUR, o[i], h[i], l[i], c[i], 1.0, 1e6 if qv is None else qv[i], 5))
+        rows.append((t0 + i * HOUR, o[i], h[i], lw[i], c[i], 1.0, 1e6 if qv is None else qv[i], 5))
     by: Dict[str, List] = {}
     for r in rows:
         by.setdefault(month_of(r[0]), []).append(r)
@@ -37,7 +38,13 @@ def put_klines(files: Dict[str, bytes], market: str, sym: str, t0: int, o, h, l,
         files[bulk.kline_key(market, sym, "1h", m)] = H.kline_zip(rr)
 
 
-def put_funding(files: Dict[str, bytes], sym: str, times: Sequence[int], rates: Sequence[float], intervals: Optional[Sequence[int]] = None):
+def put_funding(
+    files: Dict[str, bytes],
+    sym: str,
+    times: Sequence[int],
+    rates: Sequence[float],
+    intervals: Optional[Sequence[int]] = None,
+):
     by: Dict[str, List] = {}
     for i, (t, r) in enumerate(zip(times, rates)):
         by.setdefault(month_of(t), []).append((t, 8 if intervals is None else intervals[i], r))
@@ -61,8 +68,8 @@ def make_world(
     files: Dict[str, bytes] = {}
     info = {"t0": t0, "n_hours": n}
     for k, sym in enumerate(list(symbols) + ["BTCUSDT"]):
-        o, h, l, c = walk(n, seed=seed + 10 * k, drift=0.00001 * (k + 1))
-        put_klines(files, "usdm", sym, t0, o, h, l, c, qv=np.full(n, qv))
+        o, h, lw, c = walk(n, seed=seed + 10 * k, drift=0.00001 * (k + 1))
+        put_klines(files, "usdm", sym, t0, o, h, lw, c, qv=np.full(n, qv))
         times = [t0 + i * 8 * HOUR for i in range(days * 3)]
         rng = np.random.default_rng(seed + 100 + k)
         rates = list(1e-4 + rng.normal(0, 2e-5, len(times)))
@@ -71,6 +78,6 @@ def make_world(
                 rates[j] = -3e-3
         put_funding(files, sym, times, rates)
         if sym in spot:
-            so, sh, sl, sc = o * 1.0005, h * 1.0005, l * 1.0005, c * 1.0005  # spot tracks perp (basis 5 bp)
+            so, sh, sl, sc = o * 1.0005, h * 1.0005, lw * 1.0005, c * 1.0005  # spot tracks perp (basis 5 bp)
             put_klines(files, "spot", sym, t0, so, sh, sl, sc, qv=np.full(n, qv))
     return files, info

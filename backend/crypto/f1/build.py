@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/build.py — enriched funding-extreme events for ONE symbol (pure: DataFrames in, DataFrame out; no I/O).
 
@@ -247,7 +248,9 @@ def build_symbol_events(
         else:
             d["btc_ret7d"] = np.full(entry.size, np.nan)
         for h in horizons:
-            d.update(_horizon_block(entry, h, perp_px, perp_end, perp.last_close, fs, holdout_start_ms, spot_px, spot_end))
+            d.update(
+                _horizon_block(entry, h, perp_px, perp_end, perp.last_close, fs, holdout_start_ms, spot_px, spot_end)
+            )
         frames.append(pd.DataFrame(d))
     out = pd.concat(frames, ignore_index=True)
     return out.sort_values(["pct", "tail", "calc_time"], kind="stable").reset_index(drop=True)

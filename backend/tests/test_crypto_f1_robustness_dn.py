@@ -18,7 +18,9 @@ def test_cluster_bootstrap_means_matches_the_slow_one_on_the_mean_and_is_determi
     fast = cluster_bootstrap_means({"a": v}, cl, B=1500)["a"]
     slow = cluster_bootstrap_ci(v, cl, B=1500)
     assert fast["mean"] == pytest.approx(slow["mean"]) and fast["n"] == 600
-    assert fast["lo"] == pytest.approx(slow["mean_lo"], abs=4e-4) and fast["hi"] == pytest.approx(slow["mean_hi"], abs=4e-4)
+    assert fast["lo"] == pytest.approx(slow["mean_lo"], abs=4e-4) and fast["hi"] == pytest.approx(
+        slow["mean_hi"], abs=4e-4
+    )
     again = cluster_bootstrap_means({"a": v}, cl, B=1500)["a"]
     assert (again["lo"], again["hi"]) == (fast["lo"], fast["hi"])
 
@@ -82,14 +84,18 @@ def test_cell_frame_legs_costs_and_exclusions():
     assert np.allclose(df["gross"], df["price"] + df["carry"]) and np.allclose(df["carry"], 0.002)
     assert np.allclose(df["net"], df["gross"] - 0.001) and cf["round_trip_taker_cost"] == pytest.approx(0.001)
     ok = df["spread"].notna()
-    assert np.allclose((df["net"] - df["net_s1"])[ok], df["spread"][ok]) and np.allclose((df["net"] - df["net_s2"])[ok], 2 * df["spread"][ok])
+    assert np.allclose((df["net"] - df["net_s1"])[ok], df["spread"][ok]) and np.allclose(
+        (df["net"] - df["net_s2"])[ok], 2 * df["spread"][ok]
+    )
     kept = rb.cell_frame(ev, 1.0, "lo", 8, 0.0005, exclude_carry_gap=False)
     assert len(kept["frame"]) == 198
 
 
 def test_unknown_fee_gives_no_net_anywhere():
     cf = rb.cell_frame(_events(), 1.0, "lo", 8, None)
-    assert cf["round_trip_taker_cost"] is None and cf["frame"]["net"].isna().all() and cf["frame"]["net_s1"].isna().all()
+    assert (
+        cf["round_trip_taker_cost"] is None and cf["frame"]["net"].isna().all() and cf["frame"]["net_s1"].isna().all()
+    )
     s = rb.summarize(cf["frame"], B=50)
     assert s["net"]["mean"] is None and s["gross"]["mean"] is not None
 
@@ -115,8 +121,12 @@ def test_concentration_known_numbers():
 
 def test_slices_partition_the_cell_and_drop_the_busiest_days():
     ev = _events(300)
-    ev.loc[:59, "day"] = np.repeat(["2022-03-01", "2022-03-02", "2022-03-03", "2022-03-04", "2022-03-05", "2022-03-06"], 10)
-    ev.loc[60:119, "day"] = np.repeat(["2022-04-01", "2022-04-02", "2022-04-03", "2022-04-04", "2022-04-05", "2022-04-06"], 10)
+    ev.loc[:59, "day"] = np.repeat(
+        ["2022-03-01", "2022-03-02", "2022-03-03", "2022-03-04", "2022-03-05", "2022-03-06"], 10
+    )
+    ev.loc[60:119, "day"] = np.repeat(
+        ["2022-04-01", "2022-04-02", "2022-04-03", "2022-04-04", "2022-04-05", "2022-04-06"], 10
+    )
     cf = rb.cell_frame(ev, 1.0, "lo", 8, 0.0005)["frame"]
     r = rb.robustness(cf, B=60)
     n = len(cf)
@@ -160,7 +170,9 @@ def _dn_events(n=120, seed=4):
 def test_delta_neutral_price_leg_is_the_basis_and_variance_collapses():
     ev = _dn_events()
     df = dnm.dn_frame(ev, 1.0, 24)
-    assert np.allclose(df["basis"], df["ret_perp"] - df["ret_spot"]) and np.allclose(df["gross_dn"], df["basis"] + 0.006)
+    assert np.allclose(df["basis"], df["ret_perp"] - df["ret_spot"]) and np.allclose(
+        df["gross_dn"], df["basis"] + 0.006
+    )
     s = dnm.summarize_dn(df, 24, fee_perp=0.0005, fee_spot=None, B=100)
     assert s["std_ratio_dn_over_perp"] < 0.2  # the hedge removes the common move
     assert s["fees_status"].startswith("unknown") and "net_dn_b0" not in s["means"]  # unknown spot fee: no net figure
@@ -204,6 +216,16 @@ def test_report_computes_and_renders_with_unknown_spot_fee():
         for c in ("ret", "carry_long", "cgap", "status", "spot_ret", "spot_status"):
             ev[f"{c}_{h}h"] = ev[f"{c}_24h"] if f"{c}_24h" in ev else ev.get(f"{c}_8h")
     rep = rp.compute_report(ev, fee_perp=0.0005, fee_spot=None, pcts=[1.0], B=60)
-    md = rp.render_md(rep, {"holdout_start": "2026-08-01", "n_symbols_ok": 7, "n_symbols": 7, "threshold": "expanding", "min_history": 40, "entry_delay_bars": 1})
+    md = rp.render_md(
+        rep,
+        {
+            "holdout_start": "2026-08-01",
+            "n_symbols_ok": 7,
+            "n_symbols": 7,
+            "threshold": "expanding",
+            "min_history": 40,
+            "entry_delay_bars": 1,
+        },
+    )
     assert "p1_lo_24h" in md and "unknown — fees.json has null" in md and "Break-even spot taker fee" in md
     assert "net-1S" in md and "Limits" in md

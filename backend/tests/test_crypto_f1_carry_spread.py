@@ -40,7 +40,9 @@ def test_events_carry_long_has_the_same_boundary_rule_with_jitter():
     ct = np.array([0, 8, 16, 24, 32]) * H + 4  # +4 ms jitter on every settlement
     rates = np.array([0.001, 0.002, 0.003, 0.004, 0.005])
     assert events.carry_long(ct, rates, [8 * H], 16)[0] == pytest.approx(0.003 + 0.004)
-    ct_neg = np.array([0, 8, 16, 24, 32]) * H - 4  # negative jitter: the entry-instant settlement must still be excluded
+    ct_neg = (
+        np.array([0, 8, 16, 24, 32]) * H - 4
+    )  # negative jitter: the entry-instant settlement must still be excluded
     assert events.carry_long(ct_neg, rates, [8 * H], 16)[0] == pytest.approx(0.003 + 0.004)
 
 
@@ -153,51 +155,51 @@ def _simulate_bars(s, n=400, vol=0.002, seed=5):
 
 def test_corwin_schultz_recovers_a_known_spread_when_it_is_not_swamped_by_volatility():
     for s in (0.002, 0.004, 0.008):
-        c, h, l = _simulate_bars(s, n=3000)
-        assert np.nanmean(sp.cs_pairs(h, l)) == pytest.approx(s, rel=0.15), s
+        c, h, lw = _simulate_bars(s, n=3000)
+        assert np.nanmean(sp.cs_pairs(h, lw)) == pytest.approx(s, rel=0.15), s
 
 
 def test_corwin_schultz_is_biased_UP_for_small_spreads_and_never_negative():
     # known property of the estimator with the zero floor (2012 paper): with vol 0.2%/h a true 0 reads ~7 bp.
     # Documented in crypto.f1.spread: it is a conservative (high) cost proxy for liquid symbols.
     for s in (0.0, 0.0005):
-        c, h, l = _simulate_bars(s, n=3000)
-        pairs = sp.cs_pairs(h, l)
+        c, h, lw = _simulate_bars(s, n=3000)
+        pairs = sp.cs_pairs(h, lw)
         assert np.nanmin(pairs) >= 0.0
         assert s <= np.nanmean(pairs) < s + 0.0010
 
 
 def test_abdi_ranaldo_recovers_a_known_spread_on_average():
     for s in (0.001, 0.002, 0.004, 0.008):
-        c, h, l = _simulate_bars(s, n=3000)
-        est = np.sqrt(max(np.nanmean(sp.ar_pair_products(c, h, l)), 0.0))
+        c, h, lw = _simulate_bars(s, n=3000)
+        est = np.sqrt(max(np.nanmean(sp.ar_pair_products(c, h, lw)), 0.0))
         assert est == pytest.approx(s, rel=0.10), s
-    c, h, l = _simulate_bars(0.0, n=3000)
-    assert np.sqrt(max(np.nanmean(sp.ar_pair_products(c, h, l)), 0.0)) < 1e-4
+    c, h, lw = _simulate_bars(0.0, n=3000)
+    assert np.sqrt(max(np.nanmean(sp.ar_pair_products(c, h, lw)), 0.0)) < 1e-4
 
 
 def test_trailing_estimates_use_only_bars_before_the_entry():
-    c, h, l = _simulate_bars(0.002, n=300)
+    c, h, lw = _simulate_bars(0.002, n=300)
     e = np.array([100, 200])
-    cs0, ar0 = sp.trailing_spreads(c, h, l, e)
-    c2, h2, l2 = c.copy(), h.copy(), l.copy()
-    c2[200:], h2[200:], l2[200:] = c[200:] * 3, h[200:] * 5, l[200:] * 0.5  # change the entry bar and everything after
+    cs0, ar0 = sp.trailing_spreads(c, h, lw, e)
+    c2, h2, l2 = c.copy(), h.copy(), lw.copy()
+    c2[200:], h2[200:], l2[200:] = c[200:] * 3, h[200:] * 5, lw[200:] * 0.5  # change the entry bar and everything after
     cs1, ar1 = sp.trailing_spreads(c2, h2, l2, e)
     assert np.allclose(cs0, cs1, equal_nan=True) and np.allclose(ar0, ar1, equal_nan=True)
     # and it does use the 24 bars immediately before: change bar e-1 and the estimate moves
     h3 = h.copy()
     h3[99] *= 1.05
-    assert sp.trailing_spreads(c, h3, l, e)[0][0] != cs0[0]
+    assert sp.trailing_spreads(c, h3, lw, e)[0][0] != cs0[0]
 
 
 def test_trailing_estimate_needs_enough_pairs_and_a_full_window():
-    c, h, l = _simulate_bars(0.002, n=100)
-    cs, ar = sp.trailing_spreads(c, h, l, np.array([10, 40]))
+    c, h, lw = _simulate_bars(0.002, n=100)
+    cs, ar = sp.trailing_spreads(c, h, lw, np.array([10, 40]))
     assert np.isnan(cs[0]) and np.isnan(ar[0])  # fewer than 24 bars of history: a new listing has no estimate
     assert np.isfinite(cs[1]) and np.isfinite(ar[1])
     h_gap = h.copy()
     h_gap[20:40] = np.nan  # a long hole in the window: fewer than MIN_PAIRS pairs
-    assert np.isnan(sp.trailing_spreads(c, h_gap, l, np.array([50]))[0][0])
+    assert np.isnan(sp.trailing_spreads(c, h_gap, lw, np.array([50]))[0][0])
 
 
 def test_trailing_quote_volume_is_the_sum_of_the_24_closed_bars():

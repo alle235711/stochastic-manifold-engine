@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/portfolio.py — daily portfolio simulation of the funding-extreme rule (pure: arrays in, series out; no I/O).
 
@@ -93,7 +94,9 @@ class PortfolioParams:
         if self.K < 1 or self.capital <= 0 or not (0 < self.participation <= 1):
             raise ValueError("K >= 1, capital > 0, 0 < participation <= 1")
         if self.tail != "lo":
-            raise ValueError("the portfolio trades the LOW-funding tail (long perp; the delta-neutral variant is long perp / short spot)")
+            raise ValueError(
+                "the portfolio trades the LOW-funding tail (long perp; the delta-neutral variant is long perp / short spot)"
+            )
         if self.mode == "net":
             if self.fee_perp is None:
                 raise ValueError("net mode needs the perp taker fee (unknown in fees.json -> run mode gross)")
@@ -155,7 +158,6 @@ def prepare_events(
     dev_end_ms: int,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
     """Executable events of the rule (only the information available at the entry) + counts of what was skipped."""
-    n = f"{p.horizon_h}h"
     g = ev[(ev["pct"] == p.pct) & (ev["tail"] == p.tail)].sort_values(["entry_ms", "symbol"], kind="stable")
     c: Dict[str, int] = {
         "events": int(len(g)),
@@ -250,7 +252,8 @@ def run(
     qi = 0
     res = PortfolioResult(p, pd.Series(dtype=float), counters, pd.Series(dtype=float), pd.Series(dtype=bool))
     cost_of = lambda pos, t, f: f * (  # noqa: E731
-        (fee_p + mult * pos.sp_perp / 2.0) * pos.notional_perp(t) + (fee_s + mult * pos.sp_spot / 2.0) * pos.notional_spot(t)
+        (fee_p + mult * pos.sp_perp / 2.0) * pos.notional_perp(t)
+        + (fee_s + mult * pos.sp_spot / 2.0) * pos.notional_spot(t)
     )
 
     def nav(t: int) -> float:
@@ -338,7 +341,9 @@ def run(
                     res.n_trades += 1
                     res.turnover += n0 * (2.0 if p.variant == "dn" else 1.0) / p.capital
                     open_pos.append(
-                        _Pos(b["sym"], t, b["exit"], n0, p0p, p0s, b["sp_perp"], b["sp_spot"], mp, ms_, funding[b["sym"]])
+                        _Pos(
+                            b["sym"], t, b["exit"], n0, p0p, p0s, b["sp_perp"], b["sp_spot"], mp, ms_, funding[b["sym"]]
+                        )
                     )
         if open_pos:
             invested[_day(t)] = True

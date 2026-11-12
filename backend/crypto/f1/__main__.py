@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 python -m crypto.f1 build     [--quote USDT --symbols A B --max-symbols N --pcts 1 5 --min-history 270 --no-spot --workers 4 --out DIR]
 python -m crypto.f1 report    --in DIR [--bootstrap 2000]
@@ -19,7 +20,6 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional, Sequence
 
-import numpy as np
 import pandas as pd
 
 from research import registry
@@ -31,7 +31,7 @@ from ..fees import FeeBook
 from . import data as fd
 from . import portfolio_report as pr
 from . import report as rp
-from .build import HORIZONS_H, event_columns
+from .build import HORIZONS_H
 
 STUDY_BUILD = "crypto.f1.build"
 STUDY_REPORT = "crypto.f1.report"
@@ -94,9 +94,17 @@ def cmd_build(args, *, client, fees: FeeBook, registry_path, today) -> Path:
     registry.append_trial(
         STUDY_BUILD,
         label="exploratory",
-        metrics={"n_symbols_ok": meta["n_symbols_ok"], "n_events": int(len(ev)), "n_ended_before_window_end": surv.get("n_ended_before_window_end")},
-        config={k: meta[k] for k in ("quote", "threshold", "min_history", "entry_delay_bars", "pcts", "with_spot")} | {"symbols": args.symbols, "max_symbols": args.max_symbols},
-        dataset_window={"holdout_start": ho["holdout_start"], "dataset": "binance usdm fundingRate + 1h klines (+ spot 1h klines)"},
+        metrics={
+            "n_symbols_ok": meta["n_symbols_ok"],
+            "n_events": int(len(ev)),
+            "n_ended_before_window_end": surv.get("n_ended_before_window_end"),
+        },
+        config={k: meta[k] for k in ("quote", "threshold", "min_history", "entry_delay_bars", "pcts", "with_spot")}
+        | {"symbols": args.symbols, "max_symbols": args.max_symbols},
+        dataset_window={
+            "holdout_start": ho["holdout_start"],
+            "dataset": "binance usdm fundingRate + 1h klines (+ spot 1h klines)",
+        },
         path=registry_path,
         note="F1 event table; holdout untouched",
     )
@@ -174,7 +182,9 @@ def cmd_portfolio(args, *, fees: FeeBook, registry_path, today, in_dir: Optional
     }
     (d / "portfolio_report.md").write_text(pr.render_md(runs, meta), encoding="utf-8")
     (d / "portfolio_summary.json").write_text(
-        json.dumps({r["tag"]: {"params": r["params"].__dict__, "summary": r["summary"]} for r in runs}, indent=2, default=str)
+        json.dumps(
+            {r["tag"]: {"params": r["params"].__dict__, "summary": r["summary"]} for r in runs}, indent=2, default=str
+        )
     )
     for r in runs:
         s = r["summary"]

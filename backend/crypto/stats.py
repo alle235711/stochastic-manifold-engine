@@ -66,9 +66,9 @@ def cluster_bootstrap_means(
     max_cells: int = 4_000_000,
 ) -> Dict[str, Dict[str, Optional[float]]]:
     """
-    Vectorised cluster bootstrap of the MEAN for several columns that share the clusters (e.g. price leg, carry, net of the
-    same events), using the SAME resampled clusters for every column. Each column ignores its own non-finite values.
-    Mean only (the median needs a per-replicate concatenation and is what made `cluster_bootstrap_ci` slow on 100 groups).
+    Vectorised cluster bootstrap of the MEAN for several columns that share the clusters (e.g. price leg, carry, net of
+    the same events), using the SAME resampled clusters for every column. Each column ignores its own non-finite values.
+    Mean only (the median needs a per-replicate concatenation, which made `cluster_bootstrap_ci` slow on 100 groups).
     Deterministic given `seed`. Returns {column: {n, n_clusters, mean, lo, hi, share_positive}}.
     """
     cl_all = np.asarray(list(clusters), dtype=object).astype(str)

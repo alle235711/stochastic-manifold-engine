@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 F1 portfolio simulation: hand-computed accounting (single positions), weights / K, participation cap, trims, funding
 boundary rule, delisting, delta-neutral equity and borrow, no holdout mark, NAV conservation. Synthetic only.
@@ -26,22 +27,41 @@ def linear(n=6 * 24, p0=100.0, step=1.0):
 
 
 def ev_row(sym="X", hour=10, qv24=1e9, sp_perp=0.0, sp_spot=0.0, pct=1.0):
-    return {"symbol": sym, "pct": pct, "tail": "lo", "entry_ms": T0 + hour * H, "qv24": qv24, "spread_perp": sp_perp, "spread_spot": sp_spot}
+    return {
+        "symbol": sym,
+        "pct": pct,
+        "tail": "lo",
+        "entry_ms": T0 + hour * H,
+        "qv24": qv24,
+        "spread_perp": sp_perp,
+        "spread_spot": sp_spot,
+    }
 
 
 def run(events, perp, *, spot=None, funding=None, mode="gross", variant="perp", **kw):
     ev = pd.DataFrame(events)
     fund = funding or {s: FundingSeries.build([], [], []) for s in perp}
     p = pf.PortfolioParams(
-        pct=1.0, horizon_h=kw.pop("H", 8), variant=variant, mode=mode, fee_perp=kw.pop("fee_perp", 0.0005 if mode == "net" else None),
-        fee_spot=kw.pop("fee_spot", None), K=kw.pop("K", 1), end_ms=END, **kw,
+        pct=1.0,
+        horizon_h=kw.pop("H", 8),
+        variant=variant,
+        mode=mode,
+        fee_perp=kw.pop("fee_perp", 0.0005 if mode == "net" else None),
+        fee_spot=kw.pop("fee_spot", None),
+        K=kw.pop("K", 1),
+        end_ms=END,
+        **kw,
     )
     return pf.run(ev, p, perp, spot or {}, fund, END)
 
 
 def test_single_position_gross_price_plus_funding_to_the_cent():
     perp = {"X": ms_(linear())}
-    fund = {"X": FundingSeries.build([T0 + 10 * H, T0 + 16 * H, T0 + 18 * H, T0 + 24 * H], [-0.01, -0.001, -0.002, 0.5], [8] * 4)}
+    fund = {
+        "X": FundingSeries.build(
+            [T0 + 10 * H, T0 + 16 * H, T0 + 18 * H, T0 + 24 * H], [-0.01, -0.001, -0.002, 0.5], [8] * 4
+        )
+    }
     r = run([ev_row(hour=10)], perp, funding=fund)  # entry hour 10 (P=110), exit hour 18 (P=118)
     # settlements: hour 10 = the entry instant: NOT received; 16 and 18 (the exit instant) received; 24 is after the exit
     expected = 1000 * (118 / 110) + 1000 * ((116 / 110) * 0.001 + (118 / 110) * 0.002)
@@ -112,7 +132,9 @@ def test_a_new_entry_trims_the_existing_positions_without_changing_nav_in_gross_
     assert r.n_trades == 5  # X in, X trim, Y in, X out (58), Y out (78)
     assert r.nav["2024-01-03"] == pytest.approx(e / 2 * p_x[48] / p_x[30] + e / 2)  # midnight hour 48
     assert r.nav.iloc[-1] == pytest.approx(e / 2 * p_x[58] / p_x[30] + e / 2)
-    assert r.turnover == pytest.approx((1000 + e / 2 * p_x[30] / p_x[30] + e / 2 + e / 2 * p_x[58] / p_x[30] + e / 2) / 1000)
+    assert r.turnover == pytest.approx(
+        (1000 + e / 2 * p_x[30] / p_x[30] + e / 2 + e / 2 * p_x[58] / p_x[30] + e / 2) / 1000
+    )
 
 
 def test_same_symbol_is_skipped_while_it_is_held_and_taken_again_after_the_exit():
@@ -152,7 +174,12 @@ def test_positive_funding_is_paid_by_the_long():
 
 def test_unavailable_inputs_are_skipped_and_counted_not_invented():
     perp = {"X": ms_(linear()), "N": ms_(np.concatenate([np.full(30, np.nan), linear(6 * 24 - 30)]))}
-    ev = [ev_row("X", hour=10, sp_perp=np.nan), ev_row("N", hour=12), ev_row("Z", hour=14), ev_row("X", hour=40, qv24=np.nan)]
+    ev = [
+        ev_row("X", hour=10, sp_perp=np.nan),
+        ev_row("N", hour=12),
+        ev_row("Z", hour=14),
+        ev_row("X", hour=40, qv24=np.nan),
+    ]
     r = run(ev, perp, mode="net", spread_mult=1.0)
     c = r.counters
     assert (c["skip_no_spread"], c["skip_no_entry_bar"], c["skip_no_series"], c["skip_no_volume"]) == (1, 1, 1, 1)
@@ -169,7 +196,9 @@ def test_delta_neutral_equity_borrow_and_costs_by_hand():
     assert base.nav.iloc[-1] == pytest.approx(1000 * 118 / 110)
     b = run([ev_row(hour=10)], perp, spot=spot, variant="dn", mode="gross", borrow_rate_ann=0.876)  # 1 bp per hour
     assert b.borrow_paid == pytest.approx(8 * 1000 * 0.0001) and b.nav.iloc[-1] == pytest.approx(1000 * 118 / 110 - 0.8)
-    n = run([ev_row(hour=10)], perp, spot=spot, variant="dn", mode="net", fee_perp=0.0005, fee_spot=0.001, spread_mult=0.0)
+    n = run(
+        [ev_row(hour=10)], perp, spot=spot, variant="dn", mode="net", fee_perp=0.0005, fee_spot=0.001, spread_mult=0.0
+    )
     n0 = 1000 / (1 + 0.0015)
     exit_cost = 0.0005 * n0 * 118 / 110 + 0.001 * n0
     assert n.costs_paid == pytest.approx(0.0015 * n0 + exit_cost)
@@ -188,8 +217,17 @@ def test_perp_only_gross_exposure_never_exceeds_the_nav_and_nav_stays_positive()
 
 
 def test_metrics_vs_cash_and_btc_and_drawdown():
-    nav = pd.Series([1000.0, 1010.0, 1005.0, 1030.0, 1000.0, 1020.0], index=pd.date_range("2024-01-01", periods=6).strftime("%Y-%m-%d"))
-    res = pf.PortfolioResult(pf.PortfolioParams(), nav, {}, pd.Series(0.5, index=nav.index), pd.Series([True, True, False, True, True, True], index=nav.index))
+    nav = pd.Series(
+        [1000.0, 1010.0, 1005.0, 1030.0, 1000.0, 1020.0],
+        index=pd.date_range("2024-01-01", periods=6).strftime("%Y-%m-%d"),
+    )
+    res = pf.PortfolioResult(
+        pf.PortfolioParams(),
+        nav,
+        {},
+        pd.Series(0.5, index=nav.index),
+        pd.Series([True, True, False, True, True, True], index=nav.index),
+    )
     btc = ms_(np.repeat([100.0, 101.0, 102.0, 103.0, 99.0, 98.0], 24), t0=T0)
     s = pf.summarize_result(res, btc)
     r = nav.pct_change().dropna()

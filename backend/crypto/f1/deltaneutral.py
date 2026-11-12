@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/deltaneutral.py — delta-neutral variant of the LOW-funding trade: long perp + short SPOT of the same asset.
 
@@ -86,7 +87,9 @@ def summarize_dn(
     if fees_known:
         for r in borrow_grid:
             cols[f"net_dn_b{r * 100:g}"] = cols["gross_dn"] - fee_rt - r * frac
-            cols[f"net_dn_s1_b{r * 100:g}"] = np.where(sp_ok, cols["gross_dn"] - fee_rt - df["spread_pair"].to_numpy(float) - r * frac, np.nan)
+            cols[f"net_dn_s1_b{r * 100:g}"] = np.where(
+                sp_ok, cols["gross_dn"] - fee_rt - df["spread_pair"].to_numpy(float) - r * frac, np.nan
+            )
     res = cluster_bootstrap_means(cols, df["day"], B=B)
     out["means"] = {k: {x: v[x] for x in ("mean", "lo", "hi")} for k, v in res.items()}
     out["std_events"] = {

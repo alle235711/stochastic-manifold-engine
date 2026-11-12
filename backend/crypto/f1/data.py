@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/data.py — I/O of F1: bulk archive -> per-symbol grids, survivorship info, the on-disk store of the portfolio stage.
 
@@ -40,7 +41,9 @@ def allowed_funding_months(client, sym: str, today: Optional[date]) -> List[str]
     ]
 
 
-def load_perp(client, sym: str, *, today: Optional[date], min_history: int) -> Tuple[str, Optional[pd.DataFrame], Optional[HourlyGrid]]:
+def load_perp(
+    client, sym: str, *, today: Optional[date], min_history: int
+) -> Tuple[str, Optional[pd.DataFrame], Optional[HourlyGrid]]:
     fm = allowed_funding_months(client, sym, today)
     if not fm:
         return "no_allowed_funding_months", None, None
@@ -75,7 +78,9 @@ def load_spot(
         ]
         if not months:
             continue
-        kl = [k for k in (load_klines_month(client, "spot", cand, "1h", m, today=today) for m in months) if k is not None]
+        kl = [
+            k for k in (load_klines_month(client, "spot", cand, "1h", m, today=today) for m in months) if k is not None
+        ]
         if not kl:
             continue
         grid = HourlyGrid.from_klines(pd.concat(kl, ignore_index=True))
@@ -105,15 +110,16 @@ def build_all(
     """Events + per-symbol store + survivorship table for `symbols` (BTCUSDT is always loaded as the regime/benchmark)."""
     ho_ms = holdout.holdout_start_ms(today)
     syms = sorted(set(symbols) | {"BTCUSDT"})
-    cache: Dict[str, Any] = {}
     btc_status, btc_fr, btc_grid = load_perp(client, "BTCUSDT", today=today, min_history=min_history)
     if btc_grid is None:
         raise RuntimeError(f"BTCUSDT is required (market regime and benchmark) but could not be loaded: {btc_status}")
 
     def one(sym: str):
         try:
-            st, fr, grid = (btc_status, btc_fr, btc_grid) if sym == "BTCUSDT" else load_perp(
-                client, sym, today=today, min_history=min_history
+            st, fr, grid = (
+                (btc_status, btc_fr, btc_grid)
+                if sym == "BTCUSDT"
+                else load_perp(client, sym, today=today, min_history=min_history)
             )
             if st != "ok" or grid is None:
                 return sym, {"status": st}
@@ -136,8 +142,9 @@ def build_all(
             return sym, {
                 "status": "ok",
                 "events": ev,
-                "perp": grid,
-                "spot": spot,
+                # slim copies (Open + last Close only): the high/low/close/volume arrays are not needed after the events
+                "perp": MarketSeries(grid.t0, grid.open, grid.last_close),
+                "spot": None if spot is None else MarketSeries(spot.t0, spot.open, spot.last_close),
                 "funding": fs,
                 "info": {
                     **sinfo,
@@ -158,7 +165,9 @@ def build_all(
             results[sym] = r
             if n % 20 == 0:
                 progress(f"f1 build: {n}/{len(syms)}")
-    frames = [r["events"] for s, r in results.items() if r.get("status") == "ok" and s in set(symbols) and len(r["events"])]
+    frames = [
+        r["events"] for s, r in results.items() if r.get("status") == "ok" and s in set(symbols) and len(r["events"])
+    ]
     ev = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=event_columns())
     return {"events": ev, "results": results, "holdout_start_ms": ho_ms}
 
@@ -185,7 +194,18 @@ def survivorship(results: Mapping[str, Mapping[str, Any]], holdout_start_ms: int
         b = int(pd.Timestamp(f"{y + 1}-01-01", tz="UTC").timestamp() * 1000)
         yrs[str(y)] = int(((ok["first_funding_ms"] < b) & (ok["last_kline_ms"] >= a)).sum())
     out["symbols_with_data_by_year"] = yrs
-    out["spot_state_counts"] = {str(k): int(v) for k, v in ok["spot_state"].value_counts().items()} if "spot_state" in ok else {}
+    ivs = [list(x) for x in ok["intervals_seen"]] if "intervals_seen" in ok else []
+    out["n_symbols_mixed_intervals"] = int(
+        sum(len(x) > 1 for x in ivs)
+    )  # the funding interval changed during the history
+    counts: Dict[str, int] = {}
+    for x in ivs:
+        for v in x:
+            counts[f"{v:g}h"] = counts.get(f"{v:g}h", 0) + 1
+    out["symbols_by_interval_ever_seen"] = dict(sorted(counts.items()))
+    out["spot_state_counts"] = (
+        {str(k): int(v) for k, v in ok["spot_state"].value_counts().items()} if "spot_state" in ok else {}
+    )
     out["table"] = df
     return out
 
@@ -197,7 +217,7 @@ def save_store(path: Path, results: Mapping[str, Mapping[str, Any]]) -> None:
     for sym, r in results.items():
         if r.get("status") != "ok":
             continue
-        g: HourlyGrid = r["perp"]
+        g: MarketSeries = r["perp"]
         fs: FundingSeries = r["funding"]
         arrays[f"p_open::{sym}"] = g.open
         arrays[f"f_st::{sym}"] = fs.st
@@ -205,7 +225,7 @@ def save_store(path: Path, results: Mapping[str, Mapping[str, Any]]) -> None:
         arrays[f"f_iv::{sym}"] = fs.interval_h
         m = {"p_t0": g.t0, "p_last_close": g.last_close, "spot": False}
         if r.get("spot") is not None:
-            s: HourlyGrid = r["spot"]
+            s: MarketSeries = r["spot"]
             arrays[f"s_open::{sym}"] = s.open
             m.update(spot=True, s_t0=s.t0, s_last_close=s.last_close)
         meta[sym] = m

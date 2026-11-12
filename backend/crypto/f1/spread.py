@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/spread.py — quoted-spread ESTIMATES from OHLC bars (pure, numpy only).
 
@@ -6,6 +7,10 @@ spreads. Corwin–Schultz (2012) separates spread from variance through the high
 Abdi–Ranaldo (2017) uses the close and the mid-range. Both are noisy on 23 pairs, both can be 0 or large in a
 volatile hour, and both measure the bid-ask of the TRADED price (bounce), not the depth you would sweep with a taker
 order of your size. They are cost PROXIES; real bookTicker history would be needed to replace them.
+
+Known properties (tested): Abdi–Ranaldo is nearly unbiased on a simulated bid/ask bounce; Corwin–Schultz with the zero floor
+reads HIGH when the spread is small against the hourly volatility (a true 0 reads ~7 bp at 0.2 %/h), i.e. it is a conservative
+cost proxy for liquid symbols and close to unbiased only for spreads of a few bp and above.
 
 Everything is on a REGULAR hourly grid (NaN where a bar is missing). The trailing estimate at an entry bar `e` uses
 only the 24 bars with grid index e-24 .. e-1 (all closed before the entry Open): no look-ahead.
@@ -30,11 +35,11 @@ MIN_PAIRS = 12
 
 def cs_pairs(high: np.ndarray, low: np.ndarray) -> np.ndarray:
     """S_CS of the pair (t, t+1) for every t (length n-1; NaN if a bar is missing). Negative values set to 0."""
-    h, l = np.asarray(high, float), np.asarray(low, float)
+    h, lw = np.asarray(high, float), np.asarray(low, float)
     with np.errstate(invalid="ignore", divide="ignore"):
-        hl = np.log(h / l) ** 2
+        hl = np.log(h / lw) ** 2
         beta = hl[:-1] + hl[1:]
-        gam = np.log(np.maximum(h[:-1], h[1:]) / np.minimum(l[:-1], l[1:])) ** 2
+        gam = np.log(np.maximum(h[:-1], h[1:]) / np.minimum(lw[:-1], lw[1:])) ** 2
         alpha = (np.sqrt(2.0 * beta) - np.sqrt(beta)) / K2 - np.sqrt(gam / K2)
         s = 2.0 * (np.exp(alpha) - 1.0) / (1.0 + np.exp(alpha))
     s = np.where(np.isfinite(s), np.maximum(s, 0.0), np.nan)
@@ -43,10 +48,10 @@ def cs_pairs(high: np.ndarray, low: np.ndarray) -> np.ndarray:
 
 def ar_pair_products(close: np.ndarray, high: np.ndarray, low: np.ndarray) -> np.ndarray:
     """4 (c_t - eta_t)(c_t - eta_{t+1}) for every t (length n-1; NaN if a bar is missing)."""
-    c, h, l = (np.asarray(x, float) for x in (close, high, low))
+    c, h, lw = (np.asarray(x, float) for x in (close, high, low))
     with np.errstate(invalid="ignore", divide="ignore"):
         cl = np.log(c)
-        eta = np.log((h + l) / 2.0)
+        eta = np.log((h + lw) / 2.0)
     return 4.0 * (cl[:-1] - eta[:-1]) * (cl[:-1] - eta[1:])
 
 

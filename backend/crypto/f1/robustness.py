@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/robustness.py — the fade trade per (pct, tail, horizon), its legs, and how fragile its net is (pure: DataFrames).
 
@@ -115,7 +116,9 @@ def concentration(net: np.ndarray, fractions: Sequence[float] = TOP_FRACTIONS) -
     return out
 
 
-def _group_rows(df: pd.DataFrame, key: pd.Series, order: Optional[Sequence[str]] = None, *, B: int) -> List[Dict[str, Any]]:
+def _group_rows(
+    df: pd.DataFrame, key: pd.Series, order: Optional[Sequence[str]] = None, *, B: int
+) -> List[Dict[str, Any]]:
     rows = []
     groups = sorted(set(key.astype(str))) if order is None else [g for g in order if g in set(key.astype(str))]
     for gname in groups:
@@ -149,13 +152,22 @@ def robustness(df: pd.DataFrame, *, B: int = 2000) -> Dict[str, Any]:
     """All the slices of ONE cell (frame from `cell_frame`)."""
     out: Dict[str, Any] = {"all": summarize(df, B=B), "concentration": concentration(df["net"].to_numpy(float))}
     if df.empty:
-        return {**out, "by_year": [], "by_volume_decile": [], "by_interval": [], "by_btc_regime": [], "drop_top_days": None}
+        return {
+            **out,
+            "by_year": [],
+            "by_volume_decile": [],
+            "by_interval": [],
+            "by_btc_regime": [],
+            "drop_top_days": None,
+        }
     out["by_year"] = _group_rows(df, df["year"], B=B)
     out["by_volume_decile"] = _group_rows(
         df, volume_decile_labels(df["qv24"].to_numpy(float)), [f"D{i}" for i in range(1, 11)] + ["n/a"], B=B
     )
     out["by_interval"] = _group_rows(df, interval_labels(df["interval_h"].to_numpy(float)), B=B)
-    out["by_btc_regime"] = _group_rows(df, btc_regime_labels(df["btc_ret7d"].to_numpy(float)), ["down", "flat", "up", "n/a"], B=B)
+    out["by_btc_regime"] = _group_rows(
+        df, btc_regime_labels(df["btc_ret7d"].to_numpy(float)), ["down", "flat", "up", "n/a"], B=B
+    )
     counts = df.groupby("day").size().sort_values(ascending=False, kind="stable")
     dropped = sorted(counts.index[:TOP_DAYS_DROPPED].tolist())
     out["drop_top_days"] = {

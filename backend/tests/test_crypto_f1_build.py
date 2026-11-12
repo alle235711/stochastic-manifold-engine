@@ -11,7 +11,7 @@ import crypto_helpers as CH
 from crypto import bulk, holdout
 from crypto.f1 import data as fd
 from crypto.f1.build import HourlyGrid, build_symbol_events, event_columns, perp_spot_correlation
-from crypto.f1.carry import HOUR_MS, FundingSeries
+from crypto.f1.carry import HOUR_MS
 from crypto_helpers import FakeBulk, ms
 
 H = HOUR_MS
@@ -139,7 +139,6 @@ def test_spot_pairing_requires_the_returns_to_track_each_other_and_maps_1000_pre
     files, _ = W.make_world(("1000XUSDT", "ZZZUSDT"), days=100, spot=(), extreme_every=30)
     o, h, l, c = W.walk(100 * 24, seed=7)  # spot of "X" = the SAME walk as 1000XUSDT (k=0 in make_world -> seed 7)
     W.put_klines(files, "spot", "XUSDT", T0, o, h, l, c)
-    rng = np.random.default_rng(99)  # an unrelated asset under the ZZZ ticker
     o2, h2, l2, c2 = W.walk(100 * 24, seed=123)
     W.put_klines(files, "spot", "ZZZUSDT", T0, o2, h2, l2, c2)
     fake = FakeBulk(files)
@@ -149,8 +148,15 @@ def test_spot_pairing_requires_the_returns_to_track_each_other_and_maps_1000_pre
     st, _, grid_z = fd.load_perp(fake, "ZZZUSDT", today=TODAY, min_history=40)
     sp2, info2 = fd.load_spot(fake, "ZZZUSDT", grid_z, today=TODAY)
     assert sp2 is None and info2["spot_state"] == "spot_mismatch" and abs(info2["spot_corr"]) < 0.9
-    st, _, grid_n = fd.load_perp(FakeBulk({k: v for k, v in files.items() if "spot" not in k}), "ZZZUSDT", today=TODAY, min_history=40)
-    assert fd.load_spot(FakeBulk({k: v for k, v in files.items() if "spot" not in k}), "ZZZUSDT", grid_n, today=TODAY)[1]["spot_state"] == "no_spot"
+    st, _, grid_n = fd.load_perp(
+        FakeBulk({k: v for k, v in files.items() if "spot" not in k}), "ZZZUSDT", today=TODAY, min_history=40
+    )
+    assert (
+        fd.load_spot(FakeBulk({k: v for k, v in files.items() if "spot" not in k}), "ZZZUSDT", grid_n, today=TODAY)[1][
+            "spot_state"
+        ]
+        == "no_spot"
+    )
 
 
 def test_load_perp_never_requests_a_holdout_month_and_reports_statuses():
@@ -167,7 +173,9 @@ def test_build_all_survivorship_and_store_roundtrip(tmp_path):
     files, _ = W.make_world(("AAAUSDT", "BBBUSDT"), days=120, spot=("AAAUSDT",), extreme_every=25)
     # BBBUSDT is delisted: its series ends early in the archive
     fake = FakeBulk(files)
-    built = fd.build_all(fake, ["AAAUSDT", "BBBUSDT"], today=TODAY, pcts=[1.0, 5.0], min_history=40, mode="expanding", entry_delay_bars=1)
+    built = fd.build_all(
+        fake, ["AAAUSDT", "BBBUSDT"], today=TODAY, pcts=[1.0, 5.0], min_history=40, mode="expanding", entry_delay_bars=1
+    )
     res, ev = built["results"], built["events"]
     assert set(res) == {"AAAUSDT", "BBBUSDT", "BTCUSDT"} and set(ev["symbol"]) <= {"AAAUSDT", "BBBUSDT"}
     s = fd.survivorship({k: v for k, v in res.items() if k != "BTCUSDT"}, built["holdout_start_ms"])
@@ -188,7 +196,9 @@ def test_btc_is_required():
     files, _ = W.make_world(("AAAUSDT",), days=60)
     files = {k: v for k, v in files.items() if "BTCUSDT" not in k}
     with pytest.raises(RuntimeError):
-        fd.build_all(FakeBulk(files), ["AAAUSDT"], today=TODAY, pcts=[1.0], min_history=40, mode="expanding", entry_delay_bars=1)
+        fd.build_all(
+            FakeBulk(files), ["AAAUSDT"], today=TODAY, pcts=[1.0], min_history=40, mode="expanding", entry_delay_bars=1
+        )
 
 
 def test_holdout_months_are_clipped_by_the_guard():

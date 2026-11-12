@@ -1,3 +1,4 @@
+# flake8: noqa: E501  (long prose lines in docstrings / generated markdown)
 """
 crypto/f1/report.py — F1 report: legs per cell, robustness, spread-cost nets, delta-neutral comparison (computation + markdown).
 
@@ -60,13 +61,20 @@ def compute_report(
         for h in horizons:
             key = f"p{pct:g}_lo_{h}h"
             dn = dnm.dn_frame(ev, pct, h, exclude_carry_gap=exclude_carry_gap)
-            out["dn"][key] = {"candidates": dnm.n_candidates(ev, pct, h), **dnm.summarize_dn(dn, h, fee_perp=fee_perp, fee_spot=fee_spot, B=B)}
+            out["dn"][key] = {
+                "candidates": dnm.n_candidates(ev, pct, h),
+                **dnm.summarize_dn(dn, h, fee_perp=fee_perp, fee_spot=fee_spot, B=B),
+            }
             # the perp-only gross on the SAME events (the neutral comparison is only fair on the same events)
     return out
 
 
 def _group_table(rows, title: str) -> list:
-    L = [f"\n**{title}**\n", "| group | n | days | price leg | carry | gross | net [95% CI, cluster by day] |", "|---|---|---|---|---|---|---|"]
+    L = [
+        f"\n**{title}**\n",
+        "| group | n | days | price leg | carry | gross | net [95% CI, cluster by day] |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for r in rows:
         L.append(
             f"| {r['group']} | {r['n']} | {r['n_days']} | {_pct(r['price']['mean'])} | {_pct(r['carry']['mean'])} | "
@@ -100,6 +108,10 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
         if surv.get("ended_symbols_sample"):
             L.append(f"- ended (first 15): {', '.join(surv['ended_symbols_sample'])}")
         L.append(f"- symbols with data per year: `{json.dumps(surv.get('symbols_with_data_by_year'))}`")
+        L.append(
+            f"- funding intervals: symbols whose interval changed over time {surv.get('n_symbols_mixed_intervals')}; "
+            f"symbols that ever had interval `{json.dumps(surv.get('symbols_by_interval_ever_seen'))}`"
+        )
         L.append(f"- spot pairing: `{json.dumps(surv.get('spot_state_counts'))}`")
         L.append(
             "- delisted perps are in the sample only if the bulk archive still lists them (the ended count above is the evidence: "
@@ -120,7 +132,16 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
             f"{_ci(lg['net']) if lg['n'] else '–'} | {_ci(sp.get('net_s1'))} ({sp.get('n_with_spread', '–')}) | {_ci(sp.get('net_s2'))} | "
             f"{_pct(sp.get('spread_mean'))} / {_pct(sp.get('spread_median'))} |"
         )
-    L += ["", "Incomplete events (price window not available) per cell: " + "; ".join(f"{k}: {json.dumps(c['n_incomplete_by_reason'])}" for k, c in rep["cells"].items() if c["n_incomplete_by_reason"]) + "\n"]
+    L += [
+        "",
+        "Incomplete events (price window not available) per cell: "
+        + "; ".join(
+            f"{k}: {json.dumps(c['n_incomplete_by_reason'])}"
+            for k, c in rep["cells"].items()
+            if c["n_incomplete_by_reason"]
+        )
+        + "\n",
+    ]
     L += ["## Robustness of the LOW-funding cells", ""]
     for k, r in rep["robustness"].items():
         a = r["all"]
@@ -134,7 +155,11 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
         )
         for f in rb.TOP_FRACTIONS:
             t = conc[f"top{f * 100:g}pct"]
-            share = "n/a (total not positive)" if t["share_of_sum"] is None else f"{100 * t['share_of_sum']:.0f}% of the total net"
+            share = (
+                "n/a (total not positive)"
+                if t["share_of_sum"] is None
+                else f"{100 * t['share_of_sum']:.0f}% of the total net"
+            )
             L.append(
                 f"- top {f * 100:g}% of events by net (k = {t['k']}): {share}; mean of the top {_pct(t['mean_top'])}, "
                 f"mean WITHOUT them {_pct(t['mean_without'])}"
@@ -145,9 +170,15 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
             f"n = {d['n']}, net {_ci(d['net'])}"
         )
         L += _group_table(r["by_year"], "by year")
-        L += _group_table(r["by_volume_decile"], "by decile of trailing-24h quote volume at the entry (D1 lowest; deciles of this cell's events)")
+        L += _group_table(
+            r["by_volume_decile"],
+            "by decile of trailing-24h quote volume at the entry (D1 lowest; deciles of this cell's events)",
+        )
         L += _group_table(r["by_interval"], "by funding interval of the event settlement")
-        L += _group_table(r["by_btc_regime"], f"by BTC 7-day return at the entry (down <= -{100 * rb.BTC_REGIME_EDGE:g}%, up >= +{100 * rb.BTC_REGIME_EDGE:g}%)")
+        L += _group_table(
+            r["by_btc_regime"],
+            f"by BTC 7-day return at the entry (down <= -{100 * rb.BTC_REGIME_EDGE:g}%, up >= +{100 * rb.BTC_REGIME_EDGE:g}%)",
+        )
         L.append("")
     L += ["## Delta-neutral variant (long perp + short spot, LOW funding)", ""]
     L.append(
@@ -155,7 +186,10 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
         "PARAMETER (annual rate): the table is a function of it. "
         f"Spot taker fee: {('unknown — fees.json has null: only the GROSS is shown and no net figure exists' if rep['fee_spot_taker'] is None else _pct(rep['fee_spot_taker']))}.\n"
     )
-    L += ["| cell | events / with spot | n used | perp-only gross | DN gross | basis | std perp-only → DN | break-even borrow (gross) |", "|---|---|---|---|---|---|---|---|"]
+    L += [
+        "| cell | events / with spot | n used | perp-only gross | DN gross | basis | std perp-only → DN | break-even borrow (gross) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
     for k, d in rep["dn"].items():
         c = d["candidates"]
         if not d.get("n"):
@@ -175,18 +209,32 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
             f"{_ci(m['basis'])} | {spread_txt} | {'–' if be is None else f'{100 * be:.0f}% p.a.'} |"
         )
     L += ["", "**DN gross after the borrow cost, by annual rate** (mean [95% CI]; no fees, no spread):", ""]
-    L += ["| cell | " + " | ".join(f"{100 * r:g}%" for r in dnm.BORROW_GRID) + " |", "|---|" + "---|" * len(dnm.BORROW_GRID)]
+    L += [
+        "| cell | " + " | ".join(f"{100 * r:g}%" for r in dnm.BORROW_GRID) + " |",
+        "|---|" + "---|" * len(dnm.BORROW_GRID),
+    ]
     for k, d in rep["dn"].items():
         if d.get("n"):
-            L.append(f"| {k} | " + " | ".join(_ci(d["means"][f"gross_dn_b{r * 100:g}"]) for r in dnm.BORROW_GRID) + " |")
+            L.append(
+                f"| {k} | " + " | ".join(_ci(d["means"][f"gross_dn_b{r * 100:g}"]) for r in dnm.BORROW_GRID) + " |"
+            )
     if rep["fee_spot_taker"] is not None and rep["fee_perp_taker"] is not None:
         L += ["", "**DN net of both legs' fees and 1 x the pair spread proxy, by borrow rate:**", ""]
-        L += ["| cell | " + " | ".join(f"{100 * r:g}%" for r in dnm.BORROW_GRID) + " |", "|---|" + "---|" * len(dnm.BORROW_GRID)]
+        L += [
+            "| cell | " + " | ".join(f"{100 * r:g}%" for r in dnm.BORROW_GRID) + " |",
+            "|---|" + "---|" * len(dnm.BORROW_GRID),
+        ]
         for k, d in rep["dn"].items():
             if d.get("n"):
-                L.append(f"| {k} | " + " | ".join(_ci(d["means"][f"net_dn_s1_b{r * 100:g}"]) for r in dnm.BORROW_GRID) + " |")
+                L.append(
+                    f"| {k} | " + " | ".join(_ci(d["means"][f"net_dn_s1_b{r * 100:g}"]) for r in dnm.BORROW_GRID) + " |"
+                )
     else:
-        L += ["", "Break-even spot taker fee at zero borrow (perp fee known, spread NOT charged; an upper bound, not a net figure):", ""]
+        L += [
+            "",
+            "Break-even spot taker fee at zero borrow (perp fee known, spread NOT charged; an upper bound, not a net figure):",
+            "",
+        ]
         for k, d in rep["dn"].items():
             if d.get("breakeven_spot_taker_fee_at_zero_borrow") is not None:
                 L.append(f"- {k}: {_pct(d['breakeven_spot_taker_fee_at_zero_borrow'])}")

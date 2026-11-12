@@ -107,7 +107,12 @@ def test_rec_recorded_gap_in_the_first_minutes_makes_the_day_partial():
 
 
 def test_rec_gap_in_the_middle_of_the_day_does_not_make_it_partial():
-    ev = [_book(D0 + S), Gap(D0 + 13 * 3600 * S, D0 + 12 * 3600 * S), _book(D0 + 13 * 3600 * S + S), _book(D0 + DAY - S)]
+    ev = [
+        _book(D0 + S),
+        Gap(D0 + 13 * 3600 * S, D0 + 12 * 3600 * S),
+        _book(D0 + 13 * 3600 * S + S),
+        _book(D0 + DAY - S),
+    ]
     assert not _run(ev, "rec")[0].day.endswith("(partial)")
 
 

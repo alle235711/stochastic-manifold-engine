@@ -109,7 +109,7 @@ def parse_klines_with_flow(data: bytes, *, what: str = "klines") -> pd.DataFrame
     """Monthly kline zip -> open_time (ms), OHLC, quote volume, trades count and the TAKER-BUY quote volume."""
     df = _read_csv_bytes(data, KLINE_COLS)
     out = pd.DataFrame({
-        "open_time": to_ms(df["open_time"].to_numpy()),
+        "open_time": to_ms(df["open_time"].to_numpy(), what=what, column="open_time"),
         "high": df["high"].astype(float), "low": df["low"].astype(float), "close": df["close"].astype(float),
         "quote_volume": df["quote_volume"].astype(float), "count": df["count"].astype("int64"),
         "taker_buy_quote": df["taker_buy_quote"].astype(float),

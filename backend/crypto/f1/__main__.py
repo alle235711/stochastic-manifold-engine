@@ -91,6 +91,10 @@ def cmd_build(args, *, client, fees: FeeBook, registry_path, today) -> Path:
         "built_utc": started.isoformat(timespec="seconds"),
     }
     (out / "meta.json").write_text(json.dumps({"meta": meta, "survivorship": surv}, indent=2, default=str))
+    _log(
+        f"data errors by reason — symbols lost: {json.dumps(surv.get('symbol_error_counts') or {})}; "
+        f"spot leg lost (perp kept): {json.dumps(surv.get('spot_error_counts') or {})}"
+    )
     registry.append_trial(
         STUDY_BUILD,
         label="exploratory",

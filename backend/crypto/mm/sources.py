@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Sequence
 
 from .. import holdout
+from ..bulk import BulkTimestampError, EpochNs
 from ..record.writer import hour_path, iter_records
 from .events import Book, Gap, Mark, Monotone, Trade, UQuote, UTrade, merge
 from .rec_split import RecSplit
@@ -245,13 +246,12 @@ def bulk_day_key(dataset: str, symbol: str, d: date) -> str:
     return f"data/futures/um/daily/{dataset}/{symbol}/{symbol}-{dataset}-{d.isoformat()}.zip"
 
 
-def _ms_to_ns(v: str) -> int:
-    t = int(float(v))
-    if t >= 10**17:  # ns (defensive)
-        return t
-    if t >= 10**14:  # microseconds
-        return t * 1000
-    return t * NS_PER_MS
+def _epoch_ns(clock: EpochNs, v: str) -> int:
+    """Archive timestamp -> ns through the ONE normaliser of crypto.bulk (ms / µs / ns by magnitude, per file)."""
+    try:
+        return clock.to_ns(v)
+    except BulkTimestampError as exc:
+        raise SourceError(str(exc)) from exc
 
 
 def _csv_rows(path: Path, positional: Sequence[str], need: Sequence[str]) -> Iterator[Dict[str, str]]:
@@ -291,8 +291,9 @@ def _csv_rows(path: Path, positional: Sequence[str], need: Sequence[str]) -> Ite
 
 
 def _bulk_books(path: Path, lo: int, hi: int, limit_ns: int, stats: Dict[str, int]) -> Iterator[Book]:
+    clock = EpochNs(str(path), "transaction_time")
     for r in _csv_rows(path, BOOK_COLS, ("bid", "bq", "ask", "aq", "bts")):
-        ts = _ms_to_ns(r["bts"])
+        ts = _epoch_ns(clock, r["bts"])
         if ts >= limit_ns:
             raise holdout.HoldoutViolation(f"{path.name}: book row at {ts} ns is inside the holdout")
         if lo <= ts < hi:
@@ -302,8 +303,9 @@ def _bulk_books(path: Path, lo: int, hi: int, limit_ns: int, stats: Dict[str, in
 
 
 def _bulk_trades(path: Path, positional, lo: int, hi: int, limit_ns: int, stats: Dict[str, int]) -> Iterator[Trade]:
+    clock = EpochNs(str(path), "time")
     for r in _csv_rows(path, positional, ("price", "qty", "tts", "maker")):
-        ts = _ms_to_ns(r["tts"])
+        ts = _epoch_ns(clock, r["tts"])
         if ts >= limit_ns:
             raise holdout.HoldoutViolation(f"{path.name}: trade row at {ts} ns is inside the holdout")
         if lo <= ts < hi:

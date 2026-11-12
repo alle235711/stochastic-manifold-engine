@@ -114,6 +114,11 @@ def render_md(rep: Mapping[str, Any], meta: Mapping[str, Any], surv: Optional[Ma
         )
         L.append(f"- spot pairing: `{json.dumps(surv.get('spot_state_counts'))}`")
         L.append(
+            f"- data errors, by reason: symbols lost `{json.dumps(surv.get('symbol_error_counts') or {})}`; "
+            f"spot leg lost (symbol kept, perp only) `{json.dumps(surv.get('spot_error_counts') or {})}` "
+            "(symbols and messages: `f1_symbols.csv`, `meta.json`)"
+        )
+        L.append(
             "- delisted perps are in the sample only if the bulk archive still lists them (the ended count above is the evidence: "
             "0 would mean they are NOT there). Events whose window runs past the end of a series are counted as `series_end` and "
             "left out of the means (never filled); the portfolio closes such positions at the last Close.\n"

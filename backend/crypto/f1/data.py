@@ -14,6 +14,7 @@ different asset under the same ticker fails this) — otherwise the symbol is `s
 from __future__ import annotations
 
 import json
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
@@ -23,14 +24,42 @@ import numpy as np
 import pandas as pd
 
 from .. import holdout
-from ..bulk import BulkError, load_funding_month, load_klines_month, months_from_keys
+from ..bulk import BulkError, BulkTimestampError, load_funding_month, load_klines_month, months_from_keys
 from ..events import _next_month
-from .build import HourlyGrid, build_symbol_events, event_columns, perp_spot_correlation
+from .build import HourlyGrid, KlineGridError, build_symbol_events, event_columns, perp_spot_correlation
 from .carry import HOUR_MS, FundingSeries
 from .portfolio import MarketSeries
 
 SPOT_CORR_MIN = 0.9
 SPOT_MIN_OVERLAP = 200
+# Spot bars older than the first perp bar (minus this lead, which covers the 24 bars of the spread proxy) are never read
+# by F1 (events start >= min_history funding settlements after the perp listing) and are not loaded into the grid. The
+# archive has genuine off-grid spot bars there (BTC/ETH/BNB 2018-02: grid shifted by 28 min 15.787 s after a maintenance).
+SPOT_LEAD_H = 24
+
+# Data problems of ONE symbol: recorded in its status (and counted in the summary), never stop the other symbols.
+# HoldoutViolation (a RuntimeError) is deliberately not here: it must stop the run.
+DATA_ERRORS = (BulkError, KlineGridError, zipfile.BadZipFile, pd.errors.ParserError, pd.errors.EmptyDataError)
+
+
+def error_code(exc: BaseException) -> str:
+    """Short stable reason class of a per-symbol data error (the text of the error goes in `reason`)."""
+    if isinstance(exc, BulkTimestampError):
+        return "bad_timestamp"
+    if isinstance(exc, KlineGridError):
+        return "off_hour_bars"
+    if isinstance(exc, (zipfile.BadZipFile, pd.errors.ParserError, pd.errors.EmptyDataError)):
+        return "malformed_file"
+    msg = str(exc)
+    if "CHECKSUM" in msg:
+        return "checksum_mismatch"
+    if "giving up" in msg or "HTTP " in msg:
+        return "download_failed"
+    return "bulk_error"
+
+
+def error_result(exc: BaseException, stage: str) -> Dict[str, Any]:
+    return {"status": f"error:{error_code(exc)}", "stage": stage, "reason": f"{type(exc).__name__}: {exc}"[:400]}
 
 
 def allowed_funding_months(client, sym: str, today: Optional[date]) -> List[str]:
@@ -83,7 +112,11 @@ def load_spot(
         ]
         if not kl:
             continue
-        grid = HourlyGrid.from_klines(pd.concat(kl, ignore_index=True))
+        spot_k = pd.concat(kl, ignore_index=True)
+        spot_k = spot_k[spot_k["open_time"] >= perp.t0 - SPOT_LEAD_H * HOUR_MS]
+        grid = HourlyGrid.from_klines(spot_k)
+        if grid is None:  # the spot history ends before the perp starts: nothing to pair
+            continue
         c = perp_spot_correlation(perp, grid)
         info.update(spot_symbol=cand, spot_corr=c["corr"], spot_overlap=c["n"])
         if c["n"] >= SPOT_MIN_OVERLAP and np.isfinite(c["corr"]) and c["corr"] >= corr_min:
@@ -110,11 +143,15 @@ def build_all(
     """Events + per-symbol store + survivorship table for `symbols` (BTCUSDT is always loaded as the regime/benchmark)."""
     ho_ms = holdout.holdout_start_ms(today)
     syms = sorted(set(symbols) | {"BTCUSDT"})
-    btc_status, btc_fr, btc_grid = load_perp(client, "BTCUSDT", today=today, min_history=min_history)
+    try:
+        btc_status, btc_fr, btc_grid = load_perp(client, "BTCUSDT", today=today, min_history=min_history)
+    except DATA_ERRORS as exc:
+        raise RuntimeError(f"BTCUSDT is required (market regime and benchmark) but could not be loaded: {exc}") from exc
     if btc_grid is None:
         raise RuntimeError(f"BTCUSDT is required (market regime and benchmark) but could not be loaded: {btc_status}")
 
     def one(sym: str):
+        stage = "perp"
         try:
             st, fr, grid = (
                 (btc_status, btc_fr, btc_grid)
@@ -125,7 +162,15 @@ def build_all(
                 return sym, {"status": st}
             spot, sinfo = (None, {"spot_state": "not_requested"})
             if with_spot:
-                spot, sinfo = load_spot(client, sym, grid, today=today, corr_min=spot_corr_min)
+                stage = "spot"
+                try:
+                    spot, sinfo = load_spot(client, sym, grid, today=today, corr_min=spot_corr_min)
+                except DATA_ERRORS as exc:  # a broken spot file costs the spot leg of this symbol, not the symbol
+                    spot, sinfo = None, {
+                        "spot_state": f"error:{error_code(exc)}",
+                        "spot_error": f"{type(exc).__name__}: {exc}"[:400],
+                    }
+            stage = "events"
             ev = build_symbol_events(
                 sym,
                 fr,
@@ -156,8 +201,8 @@ def build_all(
                     "n_events": int(len(ev)),
                 },
             }
-        except BulkError as exc:
-            return sym, {"status": f"error:{str(exc)[:80]}"}
+        except DATA_ERRORS as exc:
+            return sym, error_result(exc, stage)
 
     results: Dict[str, Any] = {}
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
@@ -172,16 +217,38 @@ def build_all(
     return {"events": ev, "results": results, "holdout_start_ms": ho_ms}
 
 
+def error_summary(results: Mapping[str, Mapping[str, Any]]) -> Dict[str, Any]:
+    """Counts BY REASON of the per-symbol data errors (symbol lost: `status error:<code>`; spot leg lost: `spot_state
+    error:<code>`), with the symbols of each reason, so that nothing that went wrong is only visible in a log line."""
+    lost: Dict[str, List[str]] = {}
+    spot: Dict[str, List[str]] = {}
+    for sym, r in sorted(results.items()):
+        st = str(r.get("status") or "")
+        if st.startswith("error:"):
+            lost.setdefault(st[len("error:") :], []).append(sym)
+        ss = str((r.get("info") or {}).get("spot_state") or "")
+        if ss.startswith("error:"):
+            spot.setdefault(ss[len("error:") :], []).append(sym)
+    return {
+        "symbol_error_counts": {k: len(v) for k, v in sorted(lost.items())},
+        "spot_error_counts": {k: len(v) for k, v in sorted(spot.items())},
+        "symbol_error_symbols": {k: v[:20] for k, v in sorted(lost.items())},
+        "spot_error_symbols": {k: v[:20] for k, v in sorted(spot.items())},
+    }
+
+
 def survivorship(results: Mapping[str, Mapping[str, Any]], holdout_start_ms: int) -> Dict[str, Any]:
     """Which symbols are in the sample, how many END before the development window does (delisted or otherwise), per-year counts."""
     rows = []
     for sym, r in sorted(results.items()):
         row: Dict[str, Any] = {"symbol": sym, "status": r.get("status")}
+        if r.get("reason"):  # a symbol that failed on a data problem: where and why (also in f1_symbols.csv)
+            row.update(error_stage=r.get("stage"), error_reason=r.get("reason"))
         row.update(r.get("info") or {})
         rows.append(row)
     df = pd.DataFrame(rows)
     ok = df[df["status"] == "ok"].copy()
-    out: Dict[str, Any] = {"n_symbols": int(len(df)), "n_ok": int(len(ok))}
+    out: Dict[str, Any] = {"n_symbols": int(len(df)), "n_ok": int(len(ok)), **error_summary(results)}
     if ok.empty:
         return {**out, "table": df}
     ended = ok["last_kline_ms"] < holdout_start_ms - HOUR_MS

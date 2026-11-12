@@ -166,16 +166,25 @@ def _zip(name: str, rows: List[List], header: Optional[List[str]]) -> bytes:
 
 
 def write_bulk_days(
-    events: Iterable, cache_dir: Path, symbol: str, *, header: bool = True, trades_dataset: str = "trades"
+    events: Iterable,
+    cache_dir: Path,
+    symbol: str,
+    *,
+    header: bool = True,
+    trades_dataset: str = "trades",
+    time_unit: str = "ms",
 ) -> List[date]:
-    """One bookTicker and one trades zip per UTC day, at the bulk cache paths used by sources.iter_bulk_day."""
+    """One bookTicker and one trades zip per UTC day, at the bulk cache paths used by sources.iter_bulk_day.
+    `time_unit` ms | us | ns: the unit of the time columns (the archive's spot files are in µs from 2025-01-01)."""
     from datetime import datetime, timezone
+
+    unit = {"ms": 1, "us": 1_000, "ns": 1_000_000}[time_unit]
 
     by_day = {}
     for e in events:
         d = datetime.fromtimestamp(e.ts / 1e9, timezone.utc).date()
         by_day.setdefault(d, ([], []))
-        ms_ = e.ts // 1_000_000
+        ms_ = e.ts // 1_000_000 * unit
         if isinstance(e, Trade):
             by_day[d][0].append(e)
         else:
@@ -184,13 +193,13 @@ def write_bulk_days(
         assert day_start_ns(d) <= trades[0].ts < day_start_ns(d) + NS_PER_DAY if trades else True
         if trades_dataset == "trades":
             rows = [
-                [i, t.price, t.qty, t.price * t.qty, t.ts // 1_000_000, "true" if t.aggr == -1 else "false"]
+                [i, t.price, t.qty, t.price * t.qty, t.ts // 1_000_000 * unit, "true" if t.aggr == -1 else "false"]
                 for i, t in enumerate(trades)
             ]
             th = ["id", "price", "qty", "quote_qty", "time", "is_buyer_maker"]
         else:
             rows = [
-                [i, t.price, t.qty, i, i, t.ts // 1_000_000, "true" if t.aggr == -1 else "false"]
+                [i, t.price, t.qty, i, i, t.ts // 1_000_000 * unit, "true" if t.aggr == -1 else "false"]
                 for i, t in enumerate(trades)
             ]
             th = [

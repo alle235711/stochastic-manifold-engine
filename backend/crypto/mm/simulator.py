@@ -35,6 +35,12 @@ from .policies import Policy, View
 from .sources import NS_PER_DAY
 
 FILL_MODES = ("through", "volume_through", "touch")
+# How a UTC day is judged complete (see Simulator.run):
+#   tail_1s : legacy — only the LAST day of the stream can be partial (last event > 1 s before midnight)
+#   bulk    : the daily archive file was read in full => complete, whatever the time of the last event
+#   rec     : recorder data — partial only with a recorded gap or a silence > `partial_silence_ns` at the start/end
+DAY_COMPLETENESS = ("tail_1s", "bulk", "rec")
+DEFAULT_PARTIAL_SILENCE_NS = 15 * 60 * 1_000_000_000
 
 
 @dataclass
@@ -49,10 +55,16 @@ class SimConfig:
     min_requote_ns: int = 250_000_000
     horizons_ns: Tuple[int, ...] = (1_000_000_000, 10_000_000_000, 60_000_000_000)
     decomp_horizon_ns: int = 60_000_000_000
+    day_completeness: str = "tail_1s"
+    partial_silence_ns: int = DEFAULT_PARTIAL_SILENCE_NS
 
     def __post_init__(self):
         if self.fill_mode not in FILL_MODES:
             raise ValueError(f"fill_mode must be one of {FILL_MODES}")
+        if self.day_completeness not in DAY_COMPLETENESS:
+            raise ValueError(f"day_completeness must be one of {DAY_COMPLETENESS}")
+        if self.partial_silence_ns <= 0:
+            raise ValueError("partial_silence_ns must be positive")
 
 
 @dataclass
@@ -84,6 +96,7 @@ class DayResult:
     gap_s: float
     identity_residual: float  # |decomposition − direct cash/inventory accounting|
     covered_s: float = 86400.0  # seconds of the UTC day covered by market data (< 86400 only for a partial day)
+    reason: str = ""  # why the day is complete / partial (shown in the Days table of the report)
 
 
 @dataclass
@@ -261,7 +274,7 @@ class Agent:
 
     # ── day accounting ──
     def close_day(
-        self, day: str, mid_start: float, mid_end: float, q0: float, covered_s: float = 86400.0
+        self, day: str, mid_start: float, mid_end: float, q0: float, covered_s: float = 86400.0, reason: str = ""
     ) -> DayResult:
         fs = self.fills
         side = np.array([f.side for f in fs], dtype=float)
@@ -294,6 +307,7 @@ class Agent:
             gap_s=self.gap_ns_day / 1e9,
             identity_residual=abs(tot - direct),
             covered_s=covered_s,
+            reason=reason,
         )
         self.days.append(res)
         for f in fs:
@@ -320,6 +334,9 @@ class RunStats:
 
 class Simulator:
     def __init__(self, agents: Sequence[Agent], cfg: SimConfig, funding: Optional[Sequence[Tuple[int, float]]] = None):
+        self._gaps: List[Tuple[int, int]] = []
+        self._day_first: Optional[int] = None
+        self._day_last: Optional[int] = None
         self.agents, self.cfg = list(agents), cfg
         self.mid = float("nan")
         self.funding = sorted(funding or [])
@@ -355,10 +372,14 @@ class Simulator:
         it = iter(events)
         pending = next(it, None)
         last_ts: Optional[int] = None
+        self._gaps = []  # recorded gap intervals [start, end] (rec completeness rule)
+        self._day_first = self._day_last = None  # first / last NON-gap event of the current UTC day
         while pending is not None:
             e = pending
             ts = e.ts
             last_ts = ts
+            if isinstance(e, Gap):  # registered before the day roll: a gap can straddle midnight
+                self._gaps.append((e.start, e.ts))
             # interleave delivery instants (x + L + 1) that fall before this market event
             for a in self.agents:
                 a.deliver_until(ts)
@@ -369,6 +390,10 @@ class Simulator:
                 self._close_day(day_end, day_start_mid, q0)
                 day_start_mid = self.mid
                 day_end += NS_PER_DAY
+            if not isinstance(e, Gap):
+                if self._day_first is None:
+                    self._day_first = ts
+                self._day_last = ts
             while fund_i < len(self.funding) and self.funding[fund_i][0] <= ts:
                 fts, rate = self.funding[fund_i]
                 if math.isfinite(self.mid):
@@ -414,15 +439,63 @@ class Simulator:
         # (incomplete window, never filled); decomposition horizons are min(t + tau, T) and get the mid at T.
         if last_ts is not None and math.isfinite(day_start_mid):
             self._resolve_targets(last_ts, inclusive=True)
-            partial = last_ts < day_end - 1_000_000_000
-            covered = (last_ts - (day_end - NS_PER_DAY)) / 1e9 if partial else NS_PER_DAY / 1e9
-            self._close_day(day_end, day_start_mid, q0, partial=partial, covered_s=covered)
+            self._close_day(day_end, day_start_mid, q0, last=True, last_ts=last_ts)
+
+    @staticmethod
+    def _hms(ns: float) -> str:
+        sec = int(ns // 1_000_000_000)
+        return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
+
+    def day_completeness(self, day_end: int, *, last: bool, last_ts: Optional[int]) -> Tuple[bool, float, str]:
+        """(partial, covered seconds, reason) of the UTC day ending at `day_end` (see DAY_COMPLETENESS)."""
+        start = day_end - NS_PER_DAY
+        rule = self.cfg.day_completeness
+        first_ev, last_ev = self._day_first, self._day_last
+        if rule == "tail_1s":
+            if last and last_ts is not None and last_ts < day_end - 1_000_000_000:
+                cs = (last_ts - start) / 1e9
+                return (
+                    True,
+                    cs,
+                    f"partial day: market data cover {cs:.0f} s of 86400 s (last event at {self._hms(cs * 1e9)} UTC); "
+                    "legacy rule: the last day is partial when its last event is more than 1 s before midnight",
+                )
+            return False, NS_PER_DAY / 1e9, "complete (legacy rule: last event within 1 s of midnight)"
+        if rule == "bulk":
+            tail = "" if last_ev is None else f"; last event at {self._hms(last_ev - start)} UTC"
+            return False, NS_PER_DAY / 1e9, "complete: daily archive files read in full" + tail
+        # rec: recorder coverage at the two ends of the day
+        N = self.cfg.partial_silence_ns
+        n_min = N / 60e9
+        why: List[str] = []
+        if first_ev is None or last_ev is None:
+            return True, 0.0, "partial day: no market event"
+        if first_ev - start > N:
+            why.append(
+                f"silence at the start of the day: first event at {self._hms(first_ev - start)} UTC (> {n_min:g} min)"
+            )
+        if day_end - last_ev > N:
+            why.append(
+                f"silence at the end of the day: last event at {self._hms(last_ev - start)} UTC (> {n_min:g} min)"
+            )
+        if any(a < start + N and b > start for a, b in self._gaps):
+            why.append(f"recorded gap in the first {n_min:g} min")
+        if any(a < day_end and b > day_end - N for a, b in self._gaps):
+            why.append(f"recorded gap in the last {n_min:g} min")
+        self._gaps = [g for g in self._gaps if g[1] > day_end]  # only a gap running past midnight touches the next day
+        if why:
+            return True, (last_ev - first_ev) / 1e9, "partial day: " + "; ".join(why)
+        return False, NS_PER_DAY / 1e9, (
+            f"complete: recorder coverage within {n_min:g} min of both day boundaries, no recorded gap there"
+        )
 
     def _close_day(
-        self, day_end: int, mid_start: float, q0: List[float], partial: bool = False, covered_s: float = 86400.0
+        self, day_end: int, mid_start: float, q0: List[float], last: bool = False, last_ts: Optional[int] = None
     ) -> None:
         from datetime import datetime, timezone
 
+        partial, covered_s, reason = self.day_completeness(day_end, last=last, last_ts=last_ts)
+        self._day_first = self._day_last = None
         if not math.isfinite(mid_start):
             return
         day = datetime.fromtimestamp((day_end - NS_PER_DAY) / 1e9, timezone.utc).strftime("%Y-%m-%d")
@@ -430,6 +503,6 @@ class Simulator:
             for f in a.fills:  # decomposition horizons are clipped to the day end, so all are resolved
                 if not math.isfinite(f.mid_h):
                     f.mid_h = self.mid
-            a.close_day(day + (" (partial)" if partial else ""), mid_start, self.mid, q0[i], covered_s)
+            a.close_day(day + (" (partial)" if partial else ""), mid_start, self.mid, q0[i], covered_s, reason)
             q0[i] = a.inv
             a.vis_market_notional = 0.0  # the participation cap is per UTC day

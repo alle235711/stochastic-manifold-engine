@@ -48,6 +48,7 @@ from research import registry
 
 from . import holdout, paths
 from .bulk import BulkClient, BulkError, load_funding_month, load_klines_month, months_from_keys, probe
+from .f1.carry import normalize_settlement_ms
 from .fees import FeeBook
 from .stats import cluster_bootstrap_ci
 
@@ -370,10 +371,17 @@ def forward_returns(px_open: Mapping[int, float], entry_ms: Sequence[int], horiz
 
 
 def carry_long(calc_times: np.ndarray, rates: np.ndarray, entry_ms: Sequence[int], horizon_h: int) -> np.ndarray:
-    """Funding PAID by a long (= sum of rates) at settlements in (entry, entry + h]."""
+    """
+    Funding PAID by a long (= sum of rates) at the REAL settlements in (entry, entry + h]: an order sent at T acts after
+    the snapshot at T, so the settlement at the entry instant is excluded and the one at the exit instant included.
+    Settlement times are normalised to the nearest second first (the archive has a few ms of jitter, which would
+    otherwise move the boundary settlement in or out depending on its sign). Mixed funding intervals need nothing
+    more: every row is one settlement. Holes in the series are detected by crypto.f1.carry.FundingSeries.has_gap.
+    """
+    ct = normalize_settlement_ms(calc_times)
     cs = np.concatenate([[0.0], np.cumsum(rates)])
-    lo = np.searchsorted(calc_times, np.asarray(entry_ms), side="right")
-    hi = np.searchsorted(calc_times, np.asarray(entry_ms) + horizon_h * HOUR_MS, side="right")
+    lo = np.searchsorted(ct, np.asarray(entry_ms), side="right")
+    hi = np.searchsorted(ct, np.asarray(entry_ms) + horizon_h * HOUR_MS, side="right")
     return cs[hi] - cs[lo]
 
 
@@ -430,7 +438,7 @@ def funding_symbol_events(
     `status_<h>` label (`complete` or why the return is NaN). Always typed (see normalize_funding_events), also
     with zero rows.
     """
-    ct = rates_df["calc_time"].to_numpy(np.int64)
+    ct = normalize_settlement_ms(rates_df["calc_time"].to_numpy(np.int64))  # sub-second jitter removed
     rt = rates_df["rate"].to_numpy(float)
     entry = (ct // HOUR_MS) * HOUR_MS + entry_delay_bars * HOUR_MS
     data_end = max(px_open) if px_open else None

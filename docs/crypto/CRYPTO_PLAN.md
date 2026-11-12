@@ -286,3 +286,10 @@ Oss. 2.3-bis, which holds for any constituent). Nothing was run against Binance.
 ```
 ../venv/bin/python -m crypto.record probe-ws --usdm TERUSDT CYPHUSDT BOTUSDT BWETUSDT AGPUUSDT MDBUSDT SONYUSDT CRMUSDT ANETUSDT GDXUSDT BTCUSDT ETHUSDT --seconds 30 --legacy
 ```
+
+## 11. F1 — funding-extreme event study turned into a portfolio study (2026-11-12)
+
+Plan, verifications, conventions and limits: `docs/crypto/F1_FUNDING.md`; draft pre-registration `docs/crypto/F1_PROTOCOL.draft.json`
+(not frozen; the holdout is not read). Commands: `python -m crypto.f1 build|report|portfolio|all` (from `backend/`). Same day: the
+replay's partial-day rule now depends on the source (bulk: daily file read in full; rec: recorded gap or silence > N min at the
+day boundaries).

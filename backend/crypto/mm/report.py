@@ -115,6 +115,7 @@ def agent_rows(agent) -> List[Dict[str, Any]]:
                 "gap_s": d.gap_s,
                 "identity_residual": d.identity_residual,
                 "covered_s": d.covered_s,
+                "reason": d.reason,
             }
         )
     return rows
@@ -221,7 +222,7 @@ def days_detail(rows_by: Dict[str, List[Dict[str, Any]]], meta: Dict[str, Any]) 
                 }
             )
         elif d in used_days:
-            out.append({"day": d, "status": "used", "covered_s": r["covered_s"], "reason": ""})
+            out.append({"day": d, "status": "used", "covered_s": r["covered_s"], "reason": r.get("reason", "")})
         else:
             cs = float(r["covered_s"])
             out.append(
@@ -229,10 +230,9 @@ def days_detail(rows_by: Dict[str, List[Dict[str, Any]]], meta: Dict[str, Any]) 
                     "day": d,
                     "status": "excluded_partial",
                     "covered_s": cs,
-                    "reason": f"partial day: market data cover {cs:.0f} s of 86400 s (last event at "
-                    f"{_hms(cs)} UTC); the simulator flags the "
-                    "last day partial when its last event is more than 1 s before midnight, and partial days are "
-                    "left out of the daily-return statistics",
+                    "reason": r.get("reason")
+                    or f"partial day: market data cover {cs:.0f} s of 86400 s (last event at {_hms(cs)} UTC); partial "
+                    "days are left out of the daily-return statistics",
                 }
             )
     return out

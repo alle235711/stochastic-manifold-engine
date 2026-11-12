@@ -461,6 +461,10 @@ def test_cli_bulk_end_to_end(tmp_path):
     assert summ["per_agent"]["null@50ms"]["ret"]["mean"] == 0.0
     assert all(v["max_identity_residual"] < 1e-9 for v in summ["per_agent"].values())
     assert "net" not in summ["per_agent"]["P1@50ms"]["totals"]  # unknown fee: no net figure anywhere
+    # bulk: the daily file was read in full => complete day, with the reason in the Days table
+    det = {d["day"]: d for d in summ["days_detail"]}
+    assert det["2024-03-02"]["status"] == "used" and "read in full" in det["2024-03-02"]["reason"]
+    assert "daily archive files read in full" in md
     trials = reg.read_trials(regp)
     assert [t["study"] for t in trials] == ["crypto_mm_calibrate", "crypto_mm_replay"]
     assert all(t["label"] == "exploratory" for t in trials) and reg.verify(regp) == 2

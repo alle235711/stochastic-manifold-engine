@@ -1,0 +1,131 @@
+{
+  "protocol": "F1_PROTOCOL",
+  "status": "DRAFT — not frozen. No file hash exists and none of this has been run on the holdout. Items under `to_confirm` are the user's decision after reading the development report; freezing = filling `frozen_at`, `sha256` and moving the file to `crypto/f1_protocol_v1.json` in a reviewed commit.",
+  "created": "2026-11-12",
+  "scope": "research / knowledge only. Simulation on public data; no orders, no keys; 'edge = 0 +- X' is a valid result; no success threshold is implied by this file beyond the go-live conditions below.",
+  "data": {
+    "source": "data.binance.vision bulk archive: USDⓈ-M perpetual fundingRate + 1h klines (+ spot 1h klines for the delta-neutral variant)",
+    "universe": "every USDⓈ-M perpetual ending in USDT present in the archive at build time (delisted ones included only if the archive keeps them: measured by `n_ended_before_window_end` in the dev report)",
+    "development_window": {
+      "end_exclusive": "2026-08-01",
+      "start": "first available data"
+    },
+    "holdout": {
+      "start": "2026-08-01",
+      "end": "the last complete UTC day before the single test is run",
+      "read_by_exploratory_code": false,
+      "guard": "crypto/holdout.py + crypto/holdout_freeze.json (can only be stricter)"
+    }
+  },
+  "signal": {
+    "event": "funding rate of a settlement strictly below the p-quantile of the SAME symbol's own past settlements (expanding window, >= min_history past settlements); LOW tail only",
+    "p_percent": {
+      "value": 1,
+      "to_confirm": true,
+      "alternatives_explored_in_dev": [
+        1,
+        5
+      ]
+    },
+    "min_history_settlements": 270,
+    "settlement_time_normalisation": "nearest second",
+    "entry": "Open of the 1h bar one bar after the settlement hour",
+    "decluster_hours": 24
+  },
+  "rule": {
+    "side": "long perpetual (variant `delta_neutral`: + short spot of the same asset)",
+    "hold_hours": {
+      "value": 24,
+      "to_confirm": true,
+      "alternatives_explored_in_dev": [
+        8,
+        24,
+        72
+      ]
+    },
+    "capital_usdt": 1000,
+    "leverage": 1,
+    "weight": "NAV / max(open positions after the entry, K); existing positions above the target are trimmed",
+    "K": {
+      "value": 10,
+      "to_confirm": true
+    },
+    "participation_limit": "notional <= 1% x trailing-24h quote volume at the entry / 24",
+    "one_position_per_symbol": true,
+    "delisting": "closed at the last Close of the series",
+    "no_entry_if_exit_beyond_window": true,
+    "funding": "real settlements in (entry, exit], an order sent at T acts after the snapshot at T"
+  },
+  "costs": {
+    "perp_taker_fee_per_side": "crypto/fees.json binance.usdm.taker (0.0005 at the time of drafting; source: user-provided)",
+    "spread": "1x the Corwin-Schultz/Abdi-Ranaldo proxy of the 24 closed 1h bars before the entry (half per crossing); stress 2x reported",
+    "delta_neutral": {
+      "spot_taker_fee": "crypto/fees.json binance.spot.taker (null at the time of drafting => the delta-neutral NET is not defined)",
+      "borrow_rate_annual": {
+        "value": null,
+        "to_confirm": true,
+        "note": "no value is assumed; dev results are shown as a function of 0..50 %"
+      }
+    },
+    "events_without_a_spread_proxy": "excluded and counted, never filled"
+  },
+  "primary_endpoint": {
+    "name": "mean daily net return of the perp-only portfolio versus cash",
+    "definition": "arithmetic mean of r_d = NAV_d / NAV_{d-1} - 1 over every UTC day of the holdout (cash days included, return 0)",
+    "test": "one-sided H0: mean <= 0; Newey-West HAC SE with lag floor(4 (T/100)^(2/9)); alpha = 0.05",
+    "report_always": [
+      "T",
+      "MDE = (z_0.975 + z_0.80) x SE_HAC",
+      "max drawdown",
+      "share of days invested",
+      "difference vs BTC buy-and-hold (descriptive)"
+    ],
+    "rule_T": "T < 60 UTC days => descriptive only (no discovery flag, but T and MDE are always shown)"
+  },
+  "secondary_endpoints": [
+    {
+      "name": "perp_gross (no costs) mean daily return",
+      "label": "exploratory"
+    },
+    {
+      "name": "delta_neutral gross and net (only if spot fee and borrow rate are filled)",
+      "label": "exploratory"
+    },
+    {
+      "name": "spread-cost 2x stress mean daily return",
+      "label": "exploratory"
+    }
+  ],
+  "multiple_testing": "the primary endpoint is ONE configuration chosen before the holdout; every other configuration is secondary and, if tested, enters one Benjamini-Hochberg family at q = 0.10. The number of development configurations already evaluated is the count of `crypto.f1.portfolio` rows in research/registry_data/trials.jsonl at freeze time (reported next to any development number).",
+  "holdout_test": {
+    "executions_allowed": 1,
+    "how": "NOT IMPLEMENTED: needs a deliberate, reviewed code change (a `crypto.f1 confirm` command that checks the frozen file's sha256 against the registry, refuses if a confirmatory trial of this protocol exists, and appends a `confirmatory` trial). Until then nothing here may read data from 2026-08-01 on.",
+    "no_stopping_or_modification": "no rule, parameter or window may change after the holdout is read"
+  },
+  "go_live_paper": {
+    "meaning": "forward SIMULATION on live public data (no orders) with the same rule, for a pre-set number of sessions; real trading is out of scope of this file",
+    "conditions_all_required": [
+      "holdout: primary endpoint mean > 0 and one-sided HAC p < 0.05 with T >= 60",
+      "not driven by a few days: removing the 5 best days leaves the mean > 0",
+      "liquidity: share of holdout events skipped for volume or missing spread proxy <= 20 % (and not above the development share by more than 10 points)",
+      "cost model not optimistic: the median proxy spread in the holdout <= 2 x the development median, AND the live recorder's observed top-of-book spread at event times (crypto.record bookTicker) <= the proxy assumed",
+      "survivorship: the development report shows delisted perps in the sample (n_ended_before_window_end > 0) or an independent list of delistings has been added",
+      "operational: pinned code commit, fees.json source/as_of filled, forward period of >= 60 sessions with a pre-set stop (max drawdown level fixed before starting)"
+    ],
+    "all_thresholds_are": "proposed, uncalibrated; change only before freezing"
+  },
+  "dev_results_to_attach_before_freeze": [
+    "report.md",
+    "portfolio_report.md",
+    "survivorship block",
+    "registry trial count"
+  ],
+  "open_questions": [
+    "which (pct, H) is the primary configuration",
+    "spot taker fee and BNB/VIP discount",
+    "real borrow rate of the short spot leg per asset",
+    "whether to replace the OHLC spread proxy with recorded bookTicker data",
+    "whether the funding threshold should be normalised per hour (1h vs 8h interval symbols)"
+  ],
+  "amendment_log": []
+}

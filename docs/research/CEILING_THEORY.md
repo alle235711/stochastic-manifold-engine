@@ -144,7 +144,7 @@ dell'altra e il costo $c$ nel ruolo del moltiplicatore di Lagrange (pendenza del
 Siano $r_x(y):=p(y\mid x)/\beta(y)$ il rapporto di verosimiglianza, $\rho_x:=\max_yr_x(y)-\min_yr_x(y)$ la sua
 oscillazione, $\bar\rho:=\max_x\rho_x$, e $T_K:=\sum_xp_X(x)\mathrm{TV}(p(\cdot\mid x),\beta)$ il **turnover di Kelly**.
 
-**Proposizione 2.4 (DIMOSTRATO; (c) e (d) IN LEAN).**
+**Proposizione 2.4 (DIMOSTRATO IN LEAN: (a)–(d); (e) DIMOSTRATO, e in Lean nella forma duale del Teo. 2.5(ii)).**
 (a) $\mathcal T(J)=0$ per $J\le0$; $\mathcal T$ è non decrescente e **convessa** su $(-\infty,I_\beta]$;
 $\mathcal T(I_\beta)=T_K$. Simmetricamente $\mathcal J$ è non decrescente e concava, $\mathcal J(0)=0$,
 $\mathcal J(T)=I_\beta$ per $T\ge T_K$.
@@ -171,7 +171,8 @@ $J=p_X(x^*)[t\bar\rho+O(t^2)]$. $\square$
 
 ### 2.4 Il tetto
 
-**Teorema 2.5 (tetto; DIMOSTRATO; (i) disuguaglianza, (ii) "$\Leftarrow$", (iii), (iv) IN LEAN).** Sia
+**Teorema 2.5 (tetto; DIMOSTRATO IN LEAN: (i)–(iv), con il non-scambio di (ii) in entrambe le direzioni; (v)
+DIMOSTRATO).** Sia
 $\Gamma(c):=\max_b[J(b)-c\,T(b)]$, cosicché $g_c^*:=\max_bg_c(b)=g_0(\beta)+\Gamma(c)$. Per ogni $c\ge0$:
 
 (i) *(dualità informazione–turnover)* per ogni strategia
@@ -256,7 +257,7 @@ e
 $$\Lambda(c):=\min_{\beta\in\Delta(\mathcal Y)}L_\beta(c),\qquad T_2:=\sum_{x,x'}p_X(x)p_X(x')\mathrm{TV}\big(p(\cdot\mid x),p(\cdot\mid x')\big),$$
 $$H_c(T):=\max_{0\le\ell\le c}\big[\ell T-\ell^2/2\big]=\tfrac12T^2\ (T\le c),\quad cT-\tfrac12c^2\ (T\ge c).$$
 
-**Teorema 2.9 (DIMOSTRATO; la disuguaglianza algebrica di (d) IN LEAN).**
+**Teorema 2.9 (DIMOSTRATO; (d) IN LEAN nella forma deterministica lungo la traiettoria).**
 (a) *(tetto, giri i.i.d.)* per ogni strategia causale $\frac1nE\log S_n\le W^*(Y\mid X)-\Lambda(c)$.
 (b) *(raggiungibilità a meno di un fattore 2 nel costo)* esiste una strategia senza memoria $b_t=b(\cdot\mid X_t)$ con
 $\frac1nE\log S_n\ge W^*(Y\mid X)-\Lambda(2c)-c/n$. Quindi $\Lambda(c)\le\text{perdita ottima}\le\Lambda(2c)$.
@@ -336,11 +337,29 @@ con $K=\frac3{4\gamma}\pi_*^2(1-\pi_*)^2$ (controllo: aritmetica mia sulle due f
 
 ### 2.9 Formalizzazione in Lean 4
 
-`research/lean/Ceiling/` (Lean 4.35.0, Mathlib v4.35.0; istruzioni in `README.md`). Alfabeti `Fintype`, leggi come
-funzioni reali con ipotesi di non negatività e somma 1, strategie strettamente positive (una puntata nulla dove
-$p(x,y)>0$ dà crescita $-\infty$, che in Lean diventerebbe $0$ per la convenzione $\log0=0$: per questo è esclusa).
-La tabella degli enunciati formalizzati, con i nomi dei teoremi e gli eventuali `sorry`, è in
-`research/lean/Ceiling/README.md` ed è riportata in §7.
+`research/lean/Ceiling/` (Lean 4.35.0, Mathlib v4.35.0, 8 file, ≈ 1700 righe; istruzioni e tabella completa
+enunciato ↔ nome del teorema in `research/lean/Ceiling/README.md`). **Compila senza errori e senza alcun `sorry`**;
+`Ceiling/Audit.lean` stampa per ogni teorema principale gli assiomi da cui dipende: solo `propext`,
+`Classical.choice`, `Quot.sound`.
+
+| Enunciato | In Lean | Teorema |
+|---|---|---|
+| Lemma 2.1 (decomposizione; $I_\beta=I(X;Y)+D(p_Y\Vert\beta)$) | sì | `Market.growth_eq`, `Market.info_eq`, `Market.infoMax_eq` |
+| Cor. 2.2 (Kelly, con il caso di uguaglianza) | sì | `Market.info_le_infoMax`, `Market.info_eq_infoMax_iff`, `Market.growth_kelly` |
+| Prop. 2.4 (a)–(d) ($\mathcal T$ monotona, convessa, $\mathcal T(I_\beta)=T_K$, positività, limite lineare, limite di Pinsker) | sì | `Market.minTurnover_mono`, `_convex`, `_infoMax`, `_pos`, `_ge_linear`, `_ge_pinsker_sq` |
+| Teo. 2.5 (i) (tetto e dualità $\Gamma(c)=\sup_J[J-c\,\mathcal T(J)]$) | sì | `ceiling_theorem`, `Market.gamma_eq_sSup_dual` |
+| Teo. 2.5 (ii) ($\Gamma$ convessa, non crescente; **non-scambio $\iff c\ge\bar\rho$**) | sì | `Market.gamma_convex`, `Market.gamma_antitone`, `Market.gamma_eq_zero_iff`, `no_trade_iff` |
+| Teo. 2.5 (iii) ($I_\beta-cT_K\le\Gamma\le I_\beta-\sum p_Xh_c\le I_\beta-cT_K+c^2/8$), (iv) | sì | `ceiling_sharp`, `Market.gamma_le_huber`, `Market.gamma_le_pinsker`, `Market.gamma_le_linear` |
+| Teo. 2.9 (d) (Pinsker–Huber lungo una traiettoria arbitraria) | sì | `path_pinsker_huber`, `path_pinsker_huber_avg` |
+| Disuguaglianza di Pinsker (non presente in Mathlib v4.35.0) | sì | `pinsker`, `binary_pinsker` |
+| Teo. 2.5 (v), Cor. 2.7, Teo. 2.8, Teo. 2.9 (a)–(c), Lemma 2.11, §3–§5 | no | solo sulla carta (e verifiche numeriche) |
+
+*Differenze di modellazione.* (1) Strategie **strettamente positive**: una puntata nulla dove $p(x,y)>0$ dà crescita
+$-\infty$, che in Lean diventerebbe $0$ per la convenzione $\log0=0$; quindi $\mathcal T$ e $\Gamma$ sono definiti
+come estremo inferiore/superiore e gli enunciati che usano le puntate di Kelly assumono $p(y\mid x)>0$.
+(2) $\bar\rho$ entra come ipotesi (un qualunque $\rho$ che maggiora l'oscillazione di ogni rapporto di
+verosimiglianza). (3) Nel Teo. 2.9(d) è formalizzata la disuguaglianza deterministica (per ogni traiettoria di leggi
+$\pi_t$ e puntate $b_t$); il passaggio al valore atteso con la proprietà della torre resta sulla carta.
 
 ## 3. Estensione non stazionaria
 
@@ -706,6 +725,7 @@ dell'informazione valido senza ipotesi: l'esclusione "per informazione" eredita 
 - Uscite adattive *dentro* il periodo $h$ non sono nella classe $\mathfrak S_h$: sono coperte dalla riga dell'orizzonte
   più corto e, con il costo di sola andata, dal Teo. 4.9.
 - Nessun dato reale è stato letto: i numeri di questo documento sono teorici o sintetici.
-- Formalizzazione Lean: stato e `sorry` residui nella tabella seguente (aggiornata a fine lavoro).
-
-<!-- LEAN-STATUS-TABLE -->
+- Formalizzazione Lean (§2.9): nessun `sorry` residuo; **non** formalizzati il Teo. 2.5(v), il Cor. 2.7, il Teo. 2.8
+  (regola ottima), il Teo. 2.9(a)–(c), il Lemma 2.11 e i §3–§5. La libreria è stata compilata nel sandbox con Mathlib
+  costruito dai sorgenti (la cache era bloccata dal proxy); la compilazione sul portatile dell'utente con la cache
+  ufficiale non è stata provata da me.

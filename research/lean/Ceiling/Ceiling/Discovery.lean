@@ -16,7 +16,10 @@ with `∑ q R ≤ 1` (the benchmark is the numéraire under the null: costs can 
     test_error_ge_pinsker        … ≥ 1 − √(D/2)
     bretagnolle_huber            1 − TV(p, q) ≥ ½ exp(−D(p ‖ q))
     test_error_ge_exp            q(A) + p(Aᶜ) ≥ ½ exp(−D(p ‖ q))
-    discovery_frontier           the three statements above in one theorem
+    kl_ge_binary_test            D(p ‖ q) ≥ d(p(A) ‖ q(A)) for every rejection region    (Thm 2.3 c)
+    null_prob_le_of_lr_ge        q(likelihood ratio ≥ a) ≤ 1/a                          (Thm 4.4, one-shot Ville)
+    discovery_frontier           growth ceiling + test bound + compensation identity in one theorem
+    needle_threshold             no candidate is traded before L ≥ K e^d                (Thm 4.5 ii, algebra)
     soft_threshold_bound, no_trade_in_dead_zone, learner rates, bayes_consistency       (Thm 4.2, algebra)
 
 Not formalised here: the Gaussian bounds of Cor. 3.2, the Green-function integrals of Thm 4.3, the first-passage
@@ -393,6 +396,31 @@ theorem test_error_ge_exp [DecidableEq Ω] {p q : Ω → ℝ} (hp : IsLaw p) (hq
     (1 / 2) * Real.exp (-(kl p q)) ≤ ∑ ω ∈ A, q ω + ∑ ω ∈ Aᶜ, p ω :=
   le_trans (bretagnolle_huber hp hq hqpos) (test_error_ge_one_sub_tv hp hq A)
 
+/-- **Evidence needed by a test** (data processing on the two-cell partition `{A, Aᶜ}`): for every rejection
+region `A`, `D(p ‖ q) ≥ p(A) log (p(A)/q(A)) + p(Aᶜ) log (p(Aᶜ)/q(Aᶜ))`. With `p(A) = 1 − β` (power) and
+`q(A) = α` (size) the right side is the binary divergence `d(1 − β ‖ α)`. -/
+theorem kl_ge_binary_test [DecidableEq Ω] {p q : Ω → ℝ} (hp : IsLaw p) (hq : ∀ ω, 0 < q ω) (A : Finset Ω) :
+    (∑ ω ∈ A, p ω) * Real.log ((∑ ω ∈ A, p ω) / (∑ ω ∈ A, q ω)) +
+      (∑ ω ∈ Aᶜ, p ω) * Real.log ((∑ ω ∈ Aᶜ, p ω) / (∑ ω ∈ Aᶜ, q ω)) ≤ kl p q := by
+  have h1 := log_sum_inequality A (p := p) (q := q) (fun a _ => hp.nonneg a) (fun a _ => hq a)
+  have h2 := log_sum_inequality Aᶜ (p := p) (q := q) (fun a _ => hp.nonneg a) (fun a _ => hq a)
+  have hsplit : kl p q = ∑ ω ∈ A, p ω * Real.log (p ω / q ω) + ∑ ω ∈ Aᶜ, p ω * Real.log (p ω / q ω) := by
+    unfold kl
+    exact (Finset.sum_add_sum_compl A _).symm
+  linarith
+
+/-- **Type-I error of a likelihood-ratio threshold** (Markov; the one-shot form of Ville's inequality): on any
+event where the likelihood ratio `p/q` is at least `a > 0`, the null probability is at most `1/a`. -/
+theorem null_prob_le_of_lr_ge {p q : Ω → ℝ} (hp : IsLaw p) {a : ℝ} (ha : 0 < a) (A : Finset Ω)
+    (hA : ∀ ω ∈ A, a * q ω ≤ p ω) : ∑ ω ∈ A, q ω ≤ 1 / a := by
+  have h1 : ∑ ω ∈ A, a * q ω ≤ ∑ ω ∈ A, p ω := Finset.sum_le_sum hA
+  have h2 : ∑ ω ∈ A, p ω ≤ ∑ ω, p ω :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ A) (fun ω _ _ => hp.nonneg ω)
+  rw [hp.sum_one] at h2
+  rw [← Finset.mul_sum] at h1
+  rw [le_div_iff₀ ha]
+  linarith [mul_comm a (∑ ω ∈ A, q ω)]
+
 /-- **The discovery frontier (finite form).** One number, the learnable information `D = D(M ‖ q)` of the mixture
 `M` of the candidate edges against the null `q`:
 1. bounds the prior-averaged expected log-growth of every strategy (any wealth ratio `R` with `E_q R ≤ 1`, costs
@@ -453,6 +481,21 @@ theorem learner_rate_real (w κ : ℝ) :
 /-- … and when it is not real: a loss. -/
 theorem learner_rate_null (w κ : ℝ) :
     2 * ((w - κ) * 0 - κ * (w - κ) - (w - κ) ^ 2 / 2) = -((w - κ) * (w + κ)) := by ring
+
+/-- **K candidates with a cost per bet (Thm 4.5 ii, algebra).** If the posterior weight of a candidate,
+`(p0/K) L / (1 − p0 + (p0/K) S)` with `S ≥ L` the sum of all the likelihood ratios, is at least the cost ratio `κ`,
+then its own likelihood ratio satisfies `L ≥ K · (κ/(1 − κ)) · ((1 − p0)/p0)` (division-free form): no candidate
+is traded before its log-likelihood ratio reaches `log K + logit κ − logit p0`. -/
+theorem needle_threshold {κ p0 Kc L S : ℝ} (hκ0 : 0 ≤ κ) (hp0 : 0 ≤ p0) (hK : 0 < Kc) (hLS : L ≤ S)
+    (hpost : κ * (1 - p0 + p0 / Kc * S) ≤ p0 / Kc * L) :
+    Kc * (κ * (1 - p0)) ≤ p0 * (1 - κ) * L := by
+  have h0 : p0 / Kc * L ≤ p0 / Kc * S := mul_le_mul_of_nonneg_left hLS (div_nonneg hp0 hK.le)
+  have h1 : κ * (p0 / Kc * L) ≤ κ * (p0 / Kc * S) := mul_le_mul_of_nonneg_left h0 hκ0
+  have h2 : κ * (1 - p0) ≤ p0 / Kc * L * (1 - κ) := by nlinarith
+  have h3 := mul_le_mul_of_nonneg_left h2 hK.le
+  have h4 : Kc * (p0 / Kc * L * (1 - κ)) = p0 * (1 - κ) * L := by
+    field_simp
+  linarith
 
 /-- The real-edge rate is the oracle's rate minus `(1 − w)²`. -/
 theorem learner_rate_real_eq (w κ : ℝ) : (w - κ) * (2 - κ - w) = (1 - κ) ^ 2 - (1 - w) ^ 2 := by ring

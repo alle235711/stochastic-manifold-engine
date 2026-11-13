@@ -41,6 +41,9 @@ import Ceiling.Discovery
 #print axioms Ceiling.test_error_ge_pinsker
 #print axioms Ceiling.bretagnolle_huber
 #print axioms Ceiling.test_error_ge_exp
+#print axioms Ceiling.kl_ge_binary_test
+#print axioms Ceiling.null_prob_le_of_lr_ge
+#print axioms Ceiling.needle_threshold
 #print axioms Ceiling.soft_threshold_bound
 #print axioms Ceiling.no_trade_in_dead_zone
 #print axioms Ceiling.bayes_consistency

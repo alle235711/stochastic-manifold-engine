@@ -977,3 +977,119 @@ future regolamentato. (ii) Ha la potenza che alla misura originale manca: errore
 $0{,}2$–$0{,}3\,\%$, per la Prop. 6.3. (iii) Costa un solo passaggio su dati già scaricati (klines e funding orari),
 senza nuovi segnali e senza nuove soglie da scegliere: $K$ non cresce. (iv) Il suo esito fissa i parametri
 ($\rho_w$, $\sigma_e$, $\varphi_{24}$, $\lambda$) di tutte le altre specifiche.
+
+## 9. Auto-verifica avversaria: che cosa ho provato a rompere
+
+Per ogni risultato, il controesempio cercato ai margini delle ipotesi e l'esito. I test sono in
+`backend/tests/test_frontier_*.py` (76 test, seed fissi, dati sintetici; nessuno è evidenza di mercato).
+
+| Risultato | Attacco | Esito |
+|---|---|---|
+| Teo. 2.1 | riferimento che non è il numerario sotto la nulla (buy-and-hold di un prezzo senza deriva) | **l'ipotesi (N) è necessaria**: crescita positiva con informazione nulla (Oss. 2.2) |
+| Teo. 2.1 | 300 mercati casuali con costo aleatorio; scommettitore di Bayes su 100 famiglie | violazione massima $\le10^{-12}$; il limite è raggiunto esattamente (non migliorabile) |
+| Teo. 2.3 | 300 coppie di leggi, tutti i test di Neyman–Pearson; $D$ grande | i tre limiti reggono; per $D=8$ Pinsker è vuoto e Bretagnolle–Huber no. **Difetto trovato nel codice**: il test banale "rifiuta sempre" dava potenza $1-2\cdot10^{-16}$ per arrotondamento e divergenza binaria infinita; corretto (`size_and_power`) |
+| Teo. 3.1(ii) | candidati non ortogonali ($K$ copie) | **(O) è necessaria**: $D=G$ contro un limite di $0{,}05$ |
+| Teo. 3.1(i) | evidenza a grumi | il limite $(G-\log K)^+$ è corretto ma inutile ($0$ contro $D=1{,}6$): serve (iii), che è stretta al $3\,\%$ |
+| Cor. 3.2 | griglia $K\in\{2,\dots,10^{12}\}$, $G\in(0,3\log K+5]$, compresi i due lati di $G=\lambda/3$; $K=1$ | limite chiuso $\ge$ integrale ovunque; $D$ esatto fra i limiti in 7 casi; con $K=1$ nessuna penalità. **Nota**: il primo stimatore Monte Carlo di $D$ (variabile di controllo con coefficiente 1) era instabile per $K=10^4$ ($0{,}17\pm0{,}03$ contro $0{,}10$); sostituito con il coefficiente di regressione, stabile su tre semi |
+| Teo. 4.2–4.3 | 25 coppie $(\kappa,p_0)$ fra cui $\kappa=0$, $\kappa=0{,}9$, $p_0=10^{-3}$, $p_0=0{,}95$; continuità in $p_0=\kappa$; $G$ finito | forme chiuse = quadratura a $10^{-8}$; i due rami coincidono in $p_0=\kappa$; $G=250$ riproduce i limiti a $10^{-6}$ |
+| Teo. 4.2–4.4 | scommesse discrete invece della diffusione; orizzonti diversi | crescita e perdita entro l'errore Monte Carlo; il limite di Ville regge a ogni orizzonte; la formula continua sovrastima di poco gli attraversamenti (Oss. 4.8(a)) |
+| Teo. 4.2–4.4 | ampiezza dell'edge creduta 4 volte quella vera | **fuori dalle ipotesi il risultato cade**: crescita negativa su un edge vero (Oss. 4.8(c)) |
+| Teo. 4.5 | $K=1$; nessun candidato vero; $K$ fino a 160 | $K=1$ riproduce il Teo. 4.2. **Errore mio trovato dalla simulazione**: la prima versione di (iii) dava il limite $e^{-d}(K-1)/K$ anche quando nessun candidato è vero (per $K=1$: $0$, contro $0{,}33$ osservato); corretto in $e^{-d}$ |
+| Teo. 5.1, Prop. 5.2 | profilo costante; a priori $\to1$ | riproduce il §4 e la frazione $F(\kappa_0)$ dell'oracolo a $2\cdot10^{-3}$ |
+| Cor. 5.3 | 21 punti con $G\le d$ | crescita $\le$ oracolo $\times$ probabilità di primo passaggio $\le$ limite gaussiano, sempre |
+| Prop. 6.1 | simulazione del test del rapporto di verosimiglianza ($4\cdot10^5$ estrazioni) | livello $0{,}050$, potenza $0{,}80$ a $G=G_{\min}$ |
+| Prop. 6.2 | massimo simulato di $K$ nulli | benchmark entro $0{,}03$ errori standard per $K=10,100,1000$ |
+| Prop. 6.3 | 200 portafogli casuali; solo lungo equipesato su un alfa lungo/corto; cluster simulati | $TC^2\le1$ sempre; $TC=0$ nel caso solo lungo; effetto di disegno entro il $3\,\%$ |
+| Teo. 7.3 | segnale sulla gamba specifica di A; segnale sul rumore di B | **(H-F) è necessaria nei due versi** |
+| Cor. 7.2 | mercato sintetico con $\lambda=1$ e $\lambda=0$ | previsioni entro l'errore campionario. Un errore di segno nella prima parametrizzazione del mercato sintetico è stato corretto prima dell'esecuzione (ora documentato nella docstring: $E[r^A\mid b]=(\text{carico}-(1-\varphi))(b-\bar b)$) |
+
+## 10. Formalizzazione in Lean 4
+
+`research/lean/Ceiling/Ceiling/Discovery.lean` (Lean 4.35.0, Mathlib v4.35.0, lo stesso progetto di CT;
+$\approx560$ righe). **Compila senza errori e senza `sorry`**; `Ceiling/Audit.lean` stampa per ciascun teorema gli
+assiomi: solo `propext`, `Classical.choice`, `Quot.sound`. L'intera libreria compila (`lake build`, 2293 lavori).
+
+| Enunciato | In Lean | Teorema |
+|---|---|---|
+| Teo. 2.1(a): $E_p\log R\le D(p\Vert q)$ se $E_qR\le1$ | sì | `growth_le_kl` |
+| Teo. 2.1(b): identità di compensazione e tetto di chi impara | sì | `kl_mix_identity`, `learner_growth_le_kl_mix`, `learner_growth_le` |
+| Teo. 2.3(a),(b): limiti di Le Cam, Pinsker, Bretagnolle–Huber | sì | `test_error_ge_one_sub_tv`, `test_error_ge_pinsker`, `bretagnolle_huber`, `test_error_ge_exp` |
+| Teo. 2.3(c): $d(\text{potenza}\Vert\text{livello})\le D$ | sì | `kl_ge_binary_test` |
+| **Cor. 2.4** (enunciato principale: crescita, test e compensazione con la stessa $D$) | sì | `discovery_frontier` |
+| Teo. 3.1(i) e Oss. 3.6: $D\ge\bar G-\log K$; $D\ge\sum w_kG_k-H(w)$ | sì | `learnable_ge_uniform`, `learnable_ge`, `kl_le_log_inv_weight` |
+| Teo. 3.1(ii): passo di Jensen condizionato sugli altri candidati | nucleo | `needle_upper_core` (struttura prodotto a due blocchi), `sum_mul_log_le_log_sum` |
+| Teo. 4.2: soglia morbida, zona morta, tassi, coerenza di Bayes | algebra | `soft_threshold_bound`, `soft_threshold_attained`, `no_trade_in_dead_zone`, `learner_rate_real`, `learner_rate_null`, `learner_rate_real_eq`, `bayes_consistency`, `tuition_integrand`, `loss_integrand` |
+| Teo. 4.4(a): errore di prima specie di una soglia sul rapporto di verosimiglianza | forma a un colpo | `null_prob_le_of_lr_ge` (Markov; la versione sequenziale di Ville no) |
+| Teo. 4.5(ii): nessun candidato scambiato prima di $L\ge Ke^{d}$ | sì (algebra) | `needle_threshold` |
+| Cor. 3.2–3.3, Teo. 3.1(iii), integrali del Teo. 4.3, Teo. 4.4(b),(c), Teo. 4.5(iii),(iv), §5–§7 | no | solo sulla carta, con verifiche numeriche |
+
+*Differenze di modellazione.* (1) $\Omega$ e l'insieme dei candidati sono **finiti**; la nulla $q$ è strettamente
+positiva. (2) Il rapporto di ricchezza è **strettamente positivo** (con $R=0$ la crescita è $-\infty$, che in Lean
+diventerebbe $0$ per la convenzione $\log0=0$). (3) In `discovery_frontier` l'errore di seconda specie è quello sotto
+la mistura. (4) `needle_upper_core` formalizza il passo analitico del Teo. 3.1(ii) per una struttura prodotto
+(coordinata del candidato vero $\times$ coordinate degli altri); l'assemblaggio sui $K$ candidati e le stime gaussiane
+restano sulla carta.
+
+## 11. Cosa non è verificato
+
+- **Fonti non lette** (non raggiungibili o non cercate): Kelly, Breiman, Cover–Thomas, Barron–Cover; Ville, Wald,
+  Shiryaev; Bretagnolle–Huber, Tsybakov; Ingster; Duncan; Cover (portafogli universali), Vovk; Grinold, Grinold–Kahn,
+  Clarke–de Silva–Thorley, Buckle; Harvey–Liu; Schmeling–Schrimpf–Todorov; [BGP19] e [Driss22] citati da Forde. Di
+  Donoho–Jin, Reeves–Xu–Zadik, Niles-Weed–Zadik, Guo–Shamai–Verdú, Grünwald et al., Shafer, Ramdas et al., He et al.,
+  Angeris et al., Anantharam et al. è stato letto **solo il riassunto**. Nessuna loro formula è usata senza
+  ri-dimostrazione, tranne il benchmark del deflated Sharpe (letto sul PDF degli autori).
+- **Novità**: dichiarata con riserva (§1.1). In particolare non posso escludere che le forme chiuse del §4 esistano
+  nella letteratura sul controllo con deriva ignota ([BGP19], [Driss22]) o sui test sequenziali.
+- Teo. 4.4(c) (legge del primo passaggio): formula classica, verificata numericamente, non ri-dimostrata.
+- Oss. 4.7 (identificazione con il teorema di Duncan) e Oss. 4.8(b) (rendimenti non gaussiani): derivate, non
+  dimostrate. Oss. 5.4: congettura.
+- **Limiti del modello (BL).** Ampiezza e volatilità note e costanti a tratti deterministici; rumore gaussiano; costo
+  **per scommessa** (andata e ritorno a ogni periodo), non sulle variazioni di una posizione trascinata: con posizioni
+  trascinate la struttura della zona morta cambia (CT Teo. 2.9, Forde §3.1) e i §4–§5 non la coprono. Osservazione
+  gratuita (H-oss).
+- **Calibrazioni del §6.5.** $\rho_w$ e $\sigma_e$ sono ipotesi (la varianza degli esiti condizionata all'evento non è
+  stata letta, per scelta); la persistenza della base è quella *non condizionata*. Li misura S2. I fatti empirici
+  citati ($+0{,}48\,\%$ per evento "quasi tutto carry"; market making negativo; undici backtest di rumore) sono presi
+  dalla consegna dell'utente e **non** riverificati.
+- **§7.** Disponibilità, taglia minima e costi dei futures regolamentati su criptovalute per un cliente retail
+  italiano di Interactive Brokers: **non verificati**. Commissione spot: ignota (`fees.json`). La base del future
+  regolamentato rispetto al perpetual non è misurabile su `explore_v1`.
+- **Dati.** Nessuno dei test del §8 è stato eseguito; nessun rendimento successivo a un evento è stato letto; il
+  periodo di validazione non è mai stato aperto; nessun dato dal $2026$-$08$-$01$. Il caricatore
+  `research.datakit.loader` e il dataset vivono su un ramo non ancora unito a `main`
+  (`claude/eager-feynman-nsa51g`): gli script di calibrazione ne hanno bisogno, i moduli e i test di questo ramo no.
+- **Lean**: non formalizzati gli enunciati dell'ultima riga della tabella del §10.
+
+## 12. Sintesi
+
+**Dimostrato** (con dimostrazione completa qui; in grassetto ciò che è anche verificato da Lean):
+**crescita $\le$ evidenza, con costi, e identità di compensazione** (Teo. 2.1); **nessun test sotto
+$\tfrac12e^{-D}$ e $d(1-\beta\Vert\alpha)\le D$** (Teo. 2.3, Cor. 2.4); l'informazione apprendibile fra $K$ candidati
+ortogonali è una call sull'evidenza con strike $\log K$, con limiti bilaterali (Teo. 3.1; **(i) in Lean**), le forme
+chiuse gaussiane e la deflazione $SR^2-2\log K/T$ (Cor. 3.2–3.3), la penalità $q\log K$ per evidenza a grumi (Es. 3.4);
+la regola ottima di chi impara con un costo per scommessa, la zona morta, la retta $C_1$, la perdita da falsa scoperta
+$L_0$ (Teo. 4.2–4.3; **algebra in Lean**), la probabilità $e^{-d}$ di scambiare un edge inesistente e il tempo morto
+$d$ (Teo. 4.4(a),(b)); con $K$ candidati la soglia $a_K=\log K+\operatorname{logit}\kappa-\operatorname{logit}p_0$,
+il controllo dei falsi indipendente da $K$ e il tetto $e^{-(a_K-G)^2/4G}$ (Teo. 4.5; **(ii) in Lean**); il segno
+ignoto (Prop. 4.6); l'invarianza per cambio di tempo, il decadimento esponenziale e gli edge che muoiono prima di
+essere imparati (Teo. 5.1, Prop. 5.2, Cor. 5.3); la frontiera gaussiana $G_{\min}$, l'ampiezza con dipendenza
+$\operatorname{tr}(R^{-1}R_z)$, l'effetto di disegno, il filtro adattato (Prop. 6.1, 6.3, 6.4); la decomposizione
+esatta del trasferimento, il carry che non si trasferisce, $\eta^2_B=\rho^2\eta^2_F$ e il limite sulla differenza delle
+medie condizionate (Prop. 7.1, Cor. 7.2, Teo. 7.3, Prop. 7.4).
+
+**Derivato o solo verificato numericamente:** la legge del primo passaggio a orizzonte finito (Teo. 4.4(c)); la
+lettura di Duncan (Oss. 4.7); la robustezza a rendimenti non gaussiani (Oss. 4.8(b)); il confronto con il deflated
+Sharpe come lettura (Prop. 6.2); la coincidenza fra $\eta^2$ e informazione mutua a piccola informazione (§7).
+
+**Congettura:** il costo minimax dell'ignoranza del profilo di decadimento (Oss. 5.4); la nozione di $K_{\rm eff}$
+oltre il caso dei gruppi di copie (Oss. 3.5 è dimostrata solo lì).
+
+**Previsioni, tutte da verificare** (§8): P1a–P1c (composizione e trasferibilità dell'effetto F1), P2 (effetto di
+disegno), P3 (placebo del filtro), P4 (restringimento per selezione), P5 (potenza della validazione).
+
+**La previsione da testare per prima è P1c dentro S1**: negli eventi di funding estremo negativo, lo spot coperto dal
+mercato non ha media positiva oltre i costi (e la quota di convergenza è $\lambda\approx1$). Perché: è il solo test
+che decide in entrambi i versi se l'unico effetto positivo trovato finora ha una parte eseguibile dall'utente; ha
+errore standard $\approx0{,}07\,\%$ dove la misura originale ha $0{,}2$–$0{,}3\,\%$; usa dati già pronti e non aggiunge
+prove alla famiglia. Se la teoria ha ragione, chiude una strada con poca spesa; se ha torto, la componente che
+contraddice la teoria è esattamente l'edge che si stava cercando.

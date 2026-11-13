@@ -1,0 +1,60 @@
+== T1 Gaussian needle: lower (G-logK)^+, exact D (Monte Carlo), Thm 3.1 integral, Cor 3.2 closed bound
+K=   100 G/logK= 0.5 G=  2.30 lower= 0.000 exact= 0.202+-0.002 integral= 0.316 closed= 0.688
+K=   100 G/logK= 0.8 G=  3.68 lower= 0.000 exact= 0.663+-0.003 integral= 0.882 closed= 1.966
+K=   100 G/logK= 1.0 G=  4.61 lower= 0.000 exact= 1.134+-0.004 integral= 1.401 closed= 2.211
+K=   100 G/logK=1.25 G=  5.76 lower= 1.151 exact= 1.879+-0.004 integral= 2.172 closed= 3.373
+K=   100 G/logK= 2.0 G=  9.21 lower= 4.605 exact= 4.775+-0.002 integral= 5.000 closed= 6.130
+K= 10000 G/logK= 0.5 G=  4.61 lower= 0.000 exact= 0.101+-0.003 integral= 0.161 closed= 0.693
+K= 10000 G/logK= 0.8 G=  7.37 lower= 0.000 exact= 0.711+-0.007 integral= 0.928 closed= 2.256
+K= 10000 G/logK= 1.0 G=  9.21 lower= 0.000 exact= 1.557+-0.008 integral= 1.857 closed= 2.712
+K= 10000 G/logK=1.25 G= 11.51 lower= 2.303 exact= 3.074+-0.008 integral= 3.399 closed= 4.900
+K= 10000 G/logK= 2.0 G= 18.42 lower= 9.210 exact= 9.272+-0.003 integral= 9.417 closed=10.292
+== T2 learnable share D/G (closed bound) at G = r log K
+K=1e+02  r=0.3: 0.1002  r=0.5: 0.2989  r=0.8: 0.5337  r=1.5: [0.333, 0.630]  r=2.0: [0.500, 0.666]  r=4.0: [0.750, 0.764]
+K=1e+04  r=0.3: 0.0089  r=0.5: 0.1505  r=0.8: 0.3062  r=1.5: [0.333, 0.486]  r=2.0: [0.500, 0.559]  r=4.0: [0.750, 0.751]
+K=1e+08  r=0.3: 0.0001  r=0.5: 0.0294  r=0.8: 0.1706  r=1.5: [0.333, 0.400]  r=2.0: [0.500, 0.512]  r=4.0: [0.750, 0.750]
+K=1e+16  r=0.3: 0.0000  r=0.5: 0.0019  r=0.8: 0.0870  r=1.5: [0.333, 0.354]  r=2.0: [0.500, 0.501]  r=4.0: [0.750, 0.750]
+== T3 lottery family, K = 1000 (lump = log-likelihood ratio when the event happens)
+q= 0.02 lump= 40.00 oracle G= 0.7802 D= 0.6420 (G-logK)^+= 0.000 call= 0.6618 drag=0.0212 upper= 0.6618 penalty G-D=0.1382 q logK=0.1382
+q= 0.05 lump= 40.00 oracle G= 1.9513 D= 1.6059 (G-logK)^+= 0.000 call= 1.6546 drag=0.0523 upper= 1.6546 penalty G-D=0.3454 q logK=0.3454
+q=  0.2 lump= 40.00 oracle G= 7.8215 D= 6.4399 (G-logK)^+= 0.914 call= 6.6184 drag=0.2241 upper= 6.6183 penalty G-D=1.3816 q logK=1.3816
+q= 0.05 lump=  4.61 oracle G= 0.1820 D= 0.0024 (G-logK)^+= 0.000 call= 0.0000 drag=0.0314 upper= 0.0047 penalty G-D=0.1796 q logK=0.3454
+== T4 learner with a cost per bet: d, likelihood ratio needed, tuition C1, C1/(1-k)^2, false-discovery loss L0,
+   P(a non-existent edge is ever traded)
+p0=  0.5 kappa=0.0 d= 0.000 LR=     1.0 C1= 0.693 C1/(1-k)^2= 0.693 L0= 0.69315 P0= 1.0000
+p0=  0.5 kappa=0.2 d= 0.000 LR=     1.0 C1= 0.653 C1/(1-k)^2= 1.021 L0= 0.57455 P0= 1.0000
+p0=  0.5 kappa=0.5 d= 0.000 LR=     1.0 C1= 0.443 C1/(1-k)^2= 1.773 L0= 0.25000 P0= 1.0000
+p0=  0.5 kappa=0.8 d= 1.386 LR=     4.0 C1= 0.119 C1/(1-k)^2= 2.965 L0= 0.04000 P0= 0.2500
+p0=  0.1 kappa=0.0 d= 0.000 LR=     1.0 C1= 2.303 C1/(1-k)^2= 2.303 L0= 0.10536 P0= 1.0000
+p0=  0.1 kappa=0.2 d= 0.811 LR=     2.2 C1= 1.968 C1/(1-k)^2= 3.076 L0= 0.07111 P0= 0.4444
+p0=  0.1 kappa=0.5 d= 2.197 LR=     9.0 C1= 0.992 C1/(1-k)^2= 3.970 L0= 0.02778 P0= 0.1111
+p0=  0.1 kappa=0.8 d= 3.584 LR=    36.0 C1= 0.206 C1/(1-k)^2= 5.162 L0= 0.00444 P0= 0.0278
+p0= 0.01 kappa=0.0 d= 0.000 LR=     1.0 C1= 4.605 C1/(1-k)^2= 4.605 L0= 0.01005 P0= 1.0000
+p0= 0.01 kappa=0.2 d= 3.209 LR=    24.7 C1= 3.503 C1/(1-k)^2= 5.474 L0= 0.00646 P0= 0.0404
+p0= 0.01 kappa=0.5 d= 4.595 LR=    99.0 C1= 1.592 C1/(1-k)^2= 6.368 L0= 0.00253 P0= 0.0101
+p0= 0.01 kappa=0.8 d= 5.981 LR=   396.0 C1= 0.302 C1/(1-k)^2= 7.560 L0= 0.00040 P0= 0.0025
+p0=0.001 kappa=0.0 d= 0.000 LR=     1.0 C1= 6.908 C1/(1-k)^2= 6.908 L0= 0.00100 P0= 1.0000
+p0=0.001 kappa=0.2 d= 5.520 LR=   249.7 C1= 4.983 C1/(1-k)^2= 7.785 L0= 0.00064 P0= 0.0040
+p0=0.001 kappa=0.5 d= 6.907 LR=   999.0 C1= 2.170 C1/(1-k)^2= 8.679 L0= 0.00025 P0= 0.0010
+p0=0.001 kappa=0.8 d= 8.293 LR=  3996.0 C1= 0.395 C1/(1-k)^2= 9.872 L0= 0.00004 P0= 0.0003
+== T5 finite lifetime information G: P(first trade | real), P(first trade | null), growth | real, oracle, share,
+   loss | null, Bayes value
+p0=0.1 kappa=0.3 d=1.35 G=  1 P1=0.589 P0=0.1526 W1= 0.0359 oracle= 0.490 share=0.073 loss0=0.00235 V=0.00148 cap=0.4752
+p0=0.1 kappa=0.3 d=1.35 G=  3 P1=0.896 P0=0.2323 W1= 0.4486 oracle= 1.470 share=0.305 loss0=0.01769 V=0.02894 cap=1.4700
+p0=0.1 kappa=0.3 d=1.35 G=  6 P1=0.976 P0=0.2529 W1= 1.5411 oracle= 2.940 share=0.524 loss0=0.03642 V=0.12134 cap=2.9400
+p0=0.1 kappa=0.3 d=1.35 G= 10 P1=0.995 P0=0.2580 W1= 3.3259 oracle= 4.900 share=0.679 loss0=0.04798 V=0.28940 cap=4.9000
+p0=0.1 kappa=0.3 d=1.35 G= 20 P1=1.000 P0=0.2592 W1= 8.1498 oracle= 9.800 share=0.832 loss0=0.05397 V=0.76640 cap=9.8000
+p0=0.01 kappa=0.3 d=3.75 G=  1 P1=0.043 P0=0.0010 W1= 0.0006 oracle= 0.490 share=0.001 loss0=0.00000 V=0.00000 cap=0.0742
+p0=0.01 kappa=0.3 d=3.75 G=  3 P1=0.505 P0=0.0119 W1= 0.1051 oracle= 1.470 share=0.072 loss0=0.00047 V=0.00059 cap=1.4031
+p0=0.01 kappa=0.3 d=3.75 G=  6 P1=0.846 P0=0.0199 W1= 0.7769 oracle= 2.940 share=0.264 loss0=0.00210 V=0.00569 cap=2.9400
+p0=0.01 kappa=0.3 d=3.75 G= 10 P1=0.964 P0=0.0227 W1= 2.2970 oracle= 4.900 share=0.469 loss0=0.00373 V=0.01928 cap=4.9000
+p0=0.01 kappa=0.3 d=3.75 G= 20 P1=0.999 P0=0.0235 W1= 6.9853 oracle= 9.800 share=0.713 loss0=0.00484 V=0.06506 cap=9.8000
+== T6 unknown sign: threshold on |log-odds|, cost of learning C(kappa), C/(1-kappa)^2
+kappa=   0 threshold=0.000 C=0.6931 C/(1-k)^2=0.693
+kappa= 0.2 threshold=0.405 C=0.4957 C/(1-k)^2=0.775
+kappa= 0.5 threshold=1.099 C=0.2313 C/(1-k)^2=0.925
+kappa= 0.8 threshold=2.197 C=0.0473 C/(1-k)^2=1.183
+kappa=0.95 threshold=3.664 C=0.0039 C/(1-k)^2=1.543
+== T7 exponentially decaying edge (lifetime information G = 6, prior 0.1): oracle fraction F(kappa0),
+   learner share of G, stationary learner share of G (same kappa, no decay)
+kappa0=0.05 F=0.8225 learner=0.5039 stationary=0.5788

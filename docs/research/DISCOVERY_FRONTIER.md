@@ -104,3 +104,99 @@ da $K$: Bonferroni emerge dalla regola di crescita ottima); (iii) il Teo. 5.1 e 
 essere imparati); (iv) il cancello a priori del §6.5 e la decomposizione quantitativa del §7. Sono risultati
 **elementari** (Jensen condizionato, funzioni di Green di un moto browniano con deriva, arresto opzionale, legge della
 varianza totale): il contributo è la sintesi in un'unica valuta e la forma operativa.
+
+## 2. La crescita è limitata dall'evidenza
+
+### 2.1 Modello
+
+$(\Omega,\mathcal F)$ contiene **tutti** i dati dello studio (prezzi e segnali sull'intero periodo). Una *strategia*
+produce una ricchezza finale $S\ge0$; $S^{\rm b}>0$ è la ricchezza del portafoglio di riferimento e
+$R:=S/S^{\rm b}$ il **rapporto di ricchezza**.
+
+**Ipotesi nulla (N).** $P_0$ è una legge su $\Omega$ sotto la quale $E_0[R]\le1$ per ogni strategia ammissibile, costi
+inclusi. In parole: sotto $P_0$ il riferimento è il portafoglio numerario (di crescita ottima) e nessuna strategia ha
+ricchezza relativa attesa maggiore di uno. Esempi: (a) corsa dei cavalli con quote eque rispetto a $P_0$, riferimento
+= cassa; (b) prezzi che sono $P_0$-martingale in unità del riferimento, strategie autofinanzianti a ricchezza non
+negativa: la ricchezza relativa è una supermartingala non negativa, i costi la abbassano soltanto, e (N) vale a ogni
+tempo d'arresto. Il caso in cui il riferimento è il buy-and-hold è nell'Oss. 2.2.
+
+**Candidati.** $(P_\theta)_{\theta\in\Theta}$ sono le leggi "l'edge $\theta$ è vero", $\pi$ un a priori su $\Theta$,
+$M:=\int P_\theta\,\pi(d\theta)$ la mistura. $G_\theta:=D(P_\theta\Vert P_0)$ è l'**informazione di vita** dell'edge
+$\theta$ e $\bar G:=\int G_\theta\,\pi(d\theta)$.
+
+**Teorema 2.1 (crescita $\le$ evidenza; DIMOSTRATO IN LEAN per $\Omega,\Theta$ finiti; noto, §1.1(a)).**
+(a) Per ogni legge $P$ e ogni strategia ammissibile, $E_P\log R\le D(P\Vert P_0)$, con uguaglianza se e solo se
+$R=dP/dP_0$ $P$-q.c.
+(b) $\int\pi(d\theta)\,E_\theta\log R=E_M\log R\le D:=D(M\Vert P_0)$, e vale l'identità di compensazione
+$$\bar G\;=\;D\;+\;I(\theta;\omega),\qquad I(\theta;\omega)=\int\pi(d\theta)\,D(P_\theta\Vert M)\ \le\ H(\pi).$$
+(c) Per ogni strategia esiste $\theta$ nel supporto di $\pi$ con $E_\theta\log R\le D$: nessuna strategia
+**garantisce** più di $D$ su tutti i candidati.
+(d) Se $dM/dP_0$ è il rapporto di ricchezza di una strategia (mercato completo: corsa dei cavalli a quote eque; il
+modello del §4 senza costi), la strategia di Bayes realizza $D$.
+
+*Dimostrazione.* (a) Se $P\not\ll P_0$ il secondo membro è $+\infty$. Altrimenti sia $Z=dP/dP_0$. Per Jensen
+$$E_P\log R=E_P\log\frac RZ+E_P\log Z\ \le\ \log E_P\Big[\frac RZ\Big]+D(P\Vert P_0),\qquad
+E_P\Big[\frac RZ\Big]=E_0\big[R\,\mathbf 1_{Z>0}\big]\le E_0[R]\le1 .$$
+L'uguaglianza richiede $R/Z$ costante $P$-q.c. e la costante uguale a $1$. (b) $P\mapsto E_P\log R$ è lineare in
+$P$, quindi il primo membro è $E_M\log R$, e si applica (a) con $P=M$. Per l'identità si integra
+$\log\frac{dP_\theta}{dP_0}=\log\frac{dP_\theta}{dM}+\log\frac{dM}{dP_0}$ rispetto a $P_\theta$ e poi a $\pi$;
+$\int\pi\,D(P_\theta\Vert M)$ è l'informazione mutua fra l'indice e i dati, che non supera l'entropia dell'indice.
+(c) Una media $\le D$ ha un termine $\le D$. (d) Caso di uguaglianza di (a) con $P=M$. $\square$
+
+**Lettura.** In un mercato completo l'oracolo che conosce $\theta$ ha $R=dP_\theta/dP_0$: *il suo log-capitale è il
+log-rapporto di verosimiglianza* $\ell_\theta$, e la sua crescita attesa è $G_\theta$. Chi non conosce $\theta$
+ottiene al più $D$, l'**informazione apprendibile**. La differenza $I(\theta;\omega)$ è evidenza che i dati
+contengono ma che serve a identificare *quale* candidato è vero: non diventa crescita. Tutto il resto del documento
+calcola $D$ (e la sua versione con costi) in modelli concreti.
+
+**Osservazione 2.2 (quale riferimento: il buy-and-hold non è il numerario; DIMOSTRATO, esempio).** Se il prezzo è una
+martingala con volatilità $\sigma$ per periodo, il numerario è la **cassa**, non il buy-and-hold: quest'ultimo perde
+$\approx\sigma^2/2$ per periodo in crescita logaritmica. Allora il rapporto (metà in cassa)/(buy-and-hold) ha
+$E_0[R]>1$ e cresce di $\approx\tfrac38\sigma^2$ per periodo **senza alcuna informazione**: con $\sigma_d=5{,}7\,\%$
+(mediana 2024 dei perpetual, §6.4) sono $0{,}12\,\%$ al giorno, $0{,}44$ nat l'anno. Esempio a due punti
+($r=\pm6\,\%$ con probabilità $\tfrac12$): $E_0\big[\tfrac{1+r/2}{1+r}\big]=1{,}0018$
+(`test_counterexample_cash_beats_buy_and_hold_without_information`). Conseguenza per la metrica del progetto ("edge
+netto contro il buy-and-hold"): perché il Teo. 2.1 si applichi, l'eccesso va misurato come **conto di sovrapposizione**
+$R=1+\sum_ta_tr_t-\text{costi}$, dove $a_t$ è la posizione *attiva* (scarto dal riferimento) decisa prima di $r_t$:
+sotto la nulla "gli $r_t$ sono differenze di martingala" si ha $E_0R\le1$. Altrimenti una parte dell'"edge" misurato è
+riduzione di varianza, che non richiede informazione e non è ciò che si cerca.
+
+### 2.2 Nessun test batte l'evidenza
+
+**Teorema 2.3 (DIMOSTRATO IN LEAN per $\Omega$ finito; noto, §1.1(b)).** Sia $A$ una qualunque regione di rifiuto
+della nulla, $\alpha=P_0(A)$ l'errore di prima specie e $\beta=M(A^c)$ quello di seconda specie mediato sull'a priori.
+Allora:
+(a) $\alpha+\beta\ \ge\ 1-\mathrm{TV}(M,P_0)$;
+(b) $\alpha+\beta\ \ge\ 1-\sqrt{D/2}\ $ (Pinsker) e $\ \alpha+\beta\ \ge\ \tfrac12e^{-D}$ (Bretagnolle–Huber);
+(c) $d(1-\beta\,\Vert\,\alpha)\le D$, quindi $(1-\beta)\log\frac1\alpha\le D+\log2$.
+
+*Dimostrazione.* (a) $P_0(A)+M(A^c)=1-(M(A)-P_0(A))\ge1-\mathrm{TV}$. (b) La prima è Pinsker
+($\mathrm{TV}\le\sqrt{D/2}$, dimostrata in `Ceiling/Pinsker.lean`). Per la seconda sia
+$\mathrm{BC}=\int\sqrt{dM\,dP_0}$. Jensen:
+$\mathrm{BC}=E_M\sqrt{dP_0/dM}\ge\exp\big(\tfrac12E_M\log\tfrac{dP_0}{dM}\big)=e^{-D/2}$. Cauchy–Schwarz con
+$\sqrt{dM\,dP_0}=\sqrt{\min}\sqrt{\max}$:
+$\mathrm{BC}^2\le\int\min(dM,dP_0)\int\max(dM,dP_0)=(1-\mathrm{TV})(1+\mathrm{TV})\le2(1-\mathrm{TV})$. Quindi
+$1-\mathrm{TV}\ge\tfrac12\mathrm{BC}^2\ge\tfrac12e^{-D}$. (c) Disuguaglianza log-somma sulle due celle $A$, $A^c$
+(elaborazione dei dati): $D(M\Vert P_0)\ge d(M(A)\Vert P_0(A))$; poi
+$d(a\Vert b)=a\log\frac1b+(1-a)\log\frac1{1-b}-h(a)\ge a\log\frac1b-\log2$ ($h$ entropia binaria). $\square$
+
+La forma (b) di Bretagnolle–Huber non è decorativa: per $D\ge2$ quella di Pinsker è vuota. La forma (c) dice quanta
+evidenza serve a un test: per $(\alpha,\beta)=(5\,\%,20\,\%)$ servono $D\ge1{,}91$ nat, per $(1\,\%,20\,\%)$ $3{,}19$,
+per $(0{,}1\,\%,20\,\%)$ $5{,}03$, **qualunque** sia il modello (`evidence.evidence_needed`); nel caso gaussiano la
+frontiera esatta è più alta (Prop. 6.1).
+
+**Corollario 2.4 (frontiera di scopribilità; DIMOSTRATO IN LEAN nella forma finita, `discovery_frontier`).** Lo stesso
+numero $D=D(M\Vert P_0)$ (i) limita la crescita media di ogni strategia, costi inclusi, e ciò che una strategia può
+garantire su tutti i candidati; (ii) limita dal basso gli errori di ogni test dell'esistenza di un edge; (iii) è
+l'informazione dell'oracolo meno quella d'identificazione. Una famiglia di candidati cade quindi in una di tre regioni:
+
+| Regione | Condizione | Significato |
+|---|---|---|
+| dimostrabile e sfruttabile | $D\ge d(1-\beta\Vert\alpha)$ (nel caso gaussiano $D\ge\tfrac12(z_{1-\alpha}+z_{1-\beta})^2$) | esiste un test con quegli errori, e chi impara può crescere fino a $D$ |
+| sfruttabile in media, non dimostrabile | $0<D<d(1-\beta\Vert\alpha)$ | chi impara ha crescita attesa positiva ma $\le D$ nat **in tutto il periodo**; nessun test raggiunge $(\alpha,\beta)$ |
+| esiste ma non è né dimostrabile né sfruttabile | $\bar G>0$, $D\approx0$ | un oracolo guadagnerebbe $\bar G$; tutta l'evidenza va nell'identificazione ($I(\theta;\omega)\approx\bar G$) |
+
+La seconda riga risponde alla domanda "esistono edge che non sono dimostrabili con i dati disponibili?": sì, e sono
+**piccoli nella stessa valuta**: se in $T$ giorni un edge non è dimostrabile, in quei $T$ giorni nemmeno l'oracolo a
+piena leva di Kelly ha guadagnato in media più di qualche nat (un fattore $\lesssim20$–$50$ sul capitale, una volta
+sola). Dimostrabilità e profitto non sono due domande: sono la stessa grandezza letta da due lati.

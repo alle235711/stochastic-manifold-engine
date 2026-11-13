@@ -989,7 +989,7 @@ Per ogni risultato, il controesempio cercato ai margini delle ipotesi e l'esito.
 | Teo. 2.1 | 300 mercati casuali con costo aleatorio; scommettitore di Bayes su 100 famiglie | violazione massima $\le10^{-12}$; il limite è raggiunto esattamente (non migliorabile) |
 | Teo. 2.3 | 300 coppie di leggi, tutti i test di Neyman–Pearson; $D$ grande | i tre limiti reggono; per $D=8$ Pinsker è vuoto e Bretagnolle–Huber no. **Difetto trovato nel codice**: il test banale "rifiuta sempre" dava potenza $1-2\cdot10^{-16}$ per arrotondamento e divergenza binaria infinita; corretto (`size_and_power`) |
 | Teo. 3.1(ii) | candidati non ortogonali ($K$ copie) | **(O) è necessaria**: $D=G$ contro un limite di $0{,}05$ |
-| Teo. 3.1(i) | evidenza a grumi | il limite $(G-\log K)^+$ è corretto ma inutile ($0$ contro $D=1{,}6$): serve (iii), che è stretta al $3\,\%$ |
+| Teo. 3.1(i) | evidenza a grumi | il limite $(G-\log K)^+$ è corretto ma inutile ($0$ contro $D=1{,}6$): serve (iii), che è stretta entro l'$1\,\%$ |
 | Cor. 3.2 | griglia $K\in\{2,\dots,10^{12}\}$, $G\in(0,3\log K+5]$, compresi i due lati di $G=\lambda/3$; $K=1$ | limite chiuso $\ge$ integrale ovunque; $D$ esatto fra i limiti in 7 casi; con $K=1$ nessuna penalità. **Nota**: il primo stimatore Monte Carlo di $D$ (variabile di controllo con coefficiente 1) era instabile per $K=10^4$ ($0{,}17\pm0{,}03$ contro $0{,}10$); sostituito con il coefficiente di regressione, stabile su tre semi |
 | Teo. 4.2–4.3 | 25 coppie $(\kappa,p_0)$ fra cui $\kappa=0$, $\kappa=0{,}9$, $p_0=10^{-3}$, $p_0=0{,}95$; continuità in $p_0=\kappa$; $G$ finito | forme chiuse = quadratura a $10^{-8}$; i due rami coincidono in $p_0=\kappa$; $G=250$ riproduce i limiti a $10^{-6}$ |
 | Teo. 4.2–4.4 | scommesse discrete invece della diffusione; orizzonti diversi | crescita e perdita entro l'errore Monte Carlo; il limite di Ville regge a ogni orizzonte; la formula continua sovrastima di poco gli attraversamenti (Oss. 4.8(a)) |
@@ -1006,7 +1006,7 @@ Per ogni risultato, il controesempio cercato ai margini delle ipotesi e l'esito.
 ## 10. Formalizzazione in Lean 4
 
 `research/lean/Ceiling/Ceiling/Discovery.lean` (Lean 4.35.0, Mathlib v4.35.0, lo stesso progetto di CT;
-$\approx560$ righe). **Compila senza errori e senza `sorry`**; `Ceiling/Audit.lean` stampa per ciascun teorema gli
+$\approx510$ righe). **Compila senza errori e senza `sorry`**; `Ceiling/Audit.lean` stampa per ciascun teorema gli
 assiomi: solo `propext`, `Classical.choice`, `Quot.sound`. L'intera libreria compila (`lake build`, 2293 lavori).
 
 | Enunciato | In Lean | Teorema |

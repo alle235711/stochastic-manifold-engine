@@ -9,7 +9,8 @@ sotto dipende solo dagli assiomi standard di Lean/Mathlib (`propext`, `Classical
 
 - Lean `leanprover/lean4:v4.35.0` (file `lean-toolchain`), Mathlib `v4.35.0` (commit fissato in
   `lake-manifest.json`: `56a005855ea17e0b0958f73ec801ae140b0a1679`).
-- 8 file, ≈ 1700 righe. La disuguaglianza di Pinsker **non è in Mathlib v4.35.0**: è dimostrata qui da zero.
+- 9 file, ≈ 2200 righe. La disuguaglianza di Pinsker **non è in Mathlib v4.35.0**: è dimostrata qui da zero
+  (così come quella di Bretagnolle–Huber in `Discovery.lean`).
 
 ## Compilare
 
@@ -56,6 +57,7 @@ Gli avvisi `imports … which is designed for use with the module system; consid
 | `Ceiling/NoTrade.lean` | il non-scambio è stretto: strategia inclinata `tilt`, `gamma_eq_zero_iff`; complementi `minTurnover_pos`, `minTurnover_infoMax` |
 | `Ceiling/Dynamic.lean` | puntate trascinate: disuguaglianza di Pinsker–Huber lungo una traiettoria arbitraria |
 | `Ceiling/Main.lean` | i tre teoremi riassuntivi: `ceiling_theorem`, `ceiling_sharp`, `no_trade_iff` |
+| `Ceiling/Discovery.lean` | la frontiera di scopribilità (`docs/research/DISCOVERY_FRONTIER.md` §2–§4, nucleo finito): crescita $\le$ evidenza, identità di compensazione, limiti di Le Cam / Pinsker / Bretagnolle–Huber e divergenza binaria per i test, un edge fra $K$ candidati (limite inferiore, passo di Jensen condizionato), algebra della regola di chi impara con un costo per scommessa |
 | `Ceiling/Audit.lean` | `#print axioms` dei teoremi principali |
 
 ## Enunciati formalizzati
@@ -102,3 +104,29 @@ torre) è nel documento.
    Un `ρ` esplicito che va sempre bene è `Market.oscBound = Σ_y 1/β(y)`.
 4. **Convessità** enunciata per coppie di punti (`θ j₁ + (1 − θ) j₂`) sui livelli raggiunti da qualche strategia
    (`(M.feasible j).Nonempty`), non con la struttura `ConvexOn`.
+
+## Frontiera di scopribilità (`Ceiling/Discovery.lean`)
+
+Enunciati di `docs/research/DISCOVERY_FRONTIER.md` formalizzati (stesse convenzioni: alfabeti finiti, `IsLaw`, `kl`,
+`tv`; la nulla `q` è strettamente positiva; il rapporto di ricchezza `R` è strettamente positivo con `∑ q R ≤ 1`).
+Nessun `sorry`; assiomi `propext`, `Classical.choice`, `Quot.sound` (stampati da `Audit.lean`).
+
+| Documento | Enunciato | Teorema Lean |
+|---|---|---|
+| Teo. 2.1(a) | `E_p log R ≤ D(p ‖ q)` per ogni rapporto di ricchezza con `E_q R ≤ 1` | `growth_le_kl` |
+| Teo. 2.1(b) | `∑ w_k D(P_k ‖ q) = D(M ‖ q) + ∑ w_k D(P_k ‖ M)`; crescita media `≤ D(M ‖ q)` | `kl_mix_identity`, `learner_growth_le_kl_mix`, `learner_growth_le` |
+| Teo. 2.3(a),(b) | errore di I specie + errore di II specie `≥ 1 − TV`, `≥ 1 − √(D/2)`, `≥ ½ exp(−D)` | `test_error_ge_one_sub_tv`, `test_error_ge_pinsker`, `bretagnolle_huber`, `test_error_ge_exp` |
+| Teo. 2.3(c) | `D(p ‖ q) ≥ d(p(A) ‖ q(A))` per ogni regione di rifiuto | `kl_ge_binary_test` |
+| Cor. 2.4 | i tre enunciati con la stessa `D` | `discovery_frontier` |
+| Teo. 3.1(i), Oss. 3.6 | `D ≥ ∑ w_k G_k − H(w)`; a priori uniforme: `D ≥ Ḡ − log K` | `learnable_ge`, `learnable_ge_uniform`, `kl_le_log_inv_weight` |
+| Teo. 3.1(ii) | passo di Jensen condizionato sugli altri candidati (struttura prodotto) | `needle_upper_core`, `sum_mul_log_le_log_sum` |
+| Teo. 4.2 | soglia morbida ottima, zona morta, tassi se vero / se falso, coerenza di Bayes | `soft_threshold_bound`, `soft_threshold_attained`, `no_trade_in_dead_zone`, `learner_rate_real`, `learner_rate_null`, `learner_rate_real_eq`, `bayes_consistency` |
+| Teo. 4.4(a) | probabilità nulla di `{rapporto di verosimiglianza ≥ a}` `≤ 1/a` (forma a un colpo) | `null_prob_le_of_lr_ge` |
+| Teo. 4.5(ii) | nessun candidato scambiato prima di `L ≥ K·(κ/(1−κ))·((1−p0)/p0)` | `needle_threshold` |
+
+Non formalizzati: Cor. 3.2–3.3 (stime gaussiane), Teo. 3.1(iii), gli integrali del Teo. 4.3, il Teo. 4.4(b),(c) (arresto
+opzionale, primo passaggio), il Teo. 4.5(iii),(iv), i §5–§7.
+
+Nota sulla compilazione (sessione del 2026-11-13): `lake exe cache get` ha funzionato (9031 file), poi `lake build` ha
+compilato l'intera libreria in pochi minuti (2293 lavori). La toolchain è stata presa dall'archivio ufficiale
+`lean-4.35.0-linux.tar.zst` delle release GitHub di Lean (senza `elan`).

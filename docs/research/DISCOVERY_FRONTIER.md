@@ -742,3 +742,83 @@ giornaliera mediana o un valore più alto per gli stati estremi; la specifica S2
 3. **Gli stessi eventi, misurati in una valuta a bassa varianza** (eccesso sul mercato, oppure differenza appaiata
    perp–spot), portano 10–20 volte più informazione (Prop. 6.3(b),(d)): lì la domanda non è più "c'è?" ma "di che cosa
    è fatto e su quale strumento resta positivo al netto?", che è il §7.
+
+## 7. Trasferibilità: il segnale si vede su A, si esegue su B
+
+A è lo strumento dove il segnale nasce e l'edge è stato misurato (per esempio un perpetual Binance); B quello su cui
+si può eseguire (lo spot dello stesso asset, o un future regolamentato). Su un orizzonte $h$ e per una posizione
+lunga: rendimento totale $R^\bullet=r^\bullet+k^\bullet$, con $r^\bullet$ log-rendimento di prezzo e $k^\bullet$ flussi
+(funding ricevuto da un long sul perpetual; $0$ sullo spot; rendimento di roll su un future a scadenza). **Base**
+$b_t:=\log P^A_t-\log P^B_t$, e identicamente $r^A-r^B=b_{t+h}-b_t=:\Delta b$.
+
+**Proposizione 7.1 (decomposizione esatta; DIMOSTRATO, identità).** Per ogni stato $x$ del segnale,
+$$E[R^B\mid x]\;=\;E[R^A\mid x]\;-\;E[k^A\mid x]\;-\;E[\Delta b\mid x]\;+\;E[k^B\mid x].$$
+In parole: *edge su B = edge su A − carry di A − convergenza attesa della base + carry di B*
+(`transfer.decomposition`; l'identità vale anche campione per campione, e uno scarto numerico non nullo segnala gambe
+disallineate). **Osservazione statistica:** la differenza $R^A-R^B=k^A-k^B+\Delta b$ ha la variabilità della *base*,
+non del prezzo: a 24 h la deviazione standard di $\Delta b$ è l'$1{,}75\,\%$ di quella di $r$ (§6.5), quindi la
+differenza appaiata porta per evento $\approx3000$ volte l'informazione del livello. **Di che cosa è fatto un edge si
+può stabilire con precisione anche quando la sua esistenza in livello non è dimostrabile.**
+
+**Corollario 7.2 (il carry non si trasferisce, e la convergenza cambia il segno; DIMOSTRATO).** Sia B lo spot
+($k^B=0$) e $\lambda(x):=-E[r^B\mid x]/E[\Delta b\mid x]$ la **quota di convergenza fatta dallo spot**. Allora
+$$E[r^A\mid x]=(1-\lambda)\,E[\Delta b\mid x],\qquad E[r^B\mid x]=-\lambda\,E[\Delta b\mid x].$$
+In particolare, se l'edge su A è "tutto carry" ($E[r^A\mid x]=0$, cioè $\lambda=1$): $E[R^B\mid x]=-E[\Delta b\mid x]$.
+Se la media condizionata della base rientra, $E[b_{t+h}\mid\mathcal F_t]=\bar b+\varphi_h(b_t-\bar b)$:
+$$E[r^B\mid x]=\lambda\,(1-\varphi_h)\,(b_t-\bar b)\ \overset{\lambda=1}{=}\ (1-\varphi_h)(b_t-\bar b),$$
+**negativo quando il perpetual è a sconto** ($b_t<\bar b$), che è proprio lo stato in cui il funding è negativo e il
+long sul perpetual incassa. *Dim.* Prop. 7.1 con $r^A-r^B=\Delta b$. $\square$ I due casi polari: $\lambda=1$ ("il
+perpetual ha ragione": lo spot scende fino al perpetual) e $\lambda=0$ ("lo spot ha ragione": il prezzo del perpetual
+risale e il long incassa carry **e** convergenza).
+
+*Verifica su un mercato sintetico a due gambe (VERIFICATO NUMERICAMENTE, `test_frontier_transfer.py`, T14):* base AR(1)
+con $\varphi=0{,}9$, decile più basso della base ($-32$ bp): convergenza $+3{,}2$ bp, carry del long $+4{,}0$ bp. Con
+$\lambda=1$: prezzo del perpetual $-0{,}01$ bp, **spot $-3{,}23$ bp** (previsto $-3{,}22$); con $\lambda=0$: perpetual
+$+3{,}21$ bp, spot $-0{,}01$. Sugli stessi eventi il rendimento totale è positivo sul perpetual e negativo sullo spot.
+
+**Teorema 7.3 (trasferimento attraverso un fattore comune; DIMOSTRATO).** Sia $r^B=\beta_BF+e_B$ con
+**(H-F)** $E[e_B\mid F,X]=0$: il segnale informa su B solo attraverso il fattore $F$. Allora
+$$E[r^B\mid X]=\beta_B\,E[F\mid X],\qquad\eta^2(r^B\mid X)=\rho^2(F,r^B)\;\eta^2(F\mid X).$$
+*Dim.* Torre: $E[r^B\mid X]=\beta_BE[F\mid X]+E[E[e_B\mid F,X]\mid X]$. Da $E[e_B\mid F]=0$:
+$\operatorname{Cov}(F,r^B)=\beta_B\operatorname{Var}F$, quindi $\rho^2=\beta_B^2\operatorname{Var}F/\operatorname{Var}r^B$ e
+$\eta^2(r^B\mid X)=\beta_B^2\operatorname{Var}(E[F\mid X])/\operatorname{Var}r^B=\rho^2\eta^2(F\mid X)$. $\square$
+
+Conseguenze. (i) Se A stesso è (quasi) il fattore: $\eta^2_B=\rho^2_{AB}\,\eta^2_A$. Con la correlazione oraria
+perpetual–spot mediana $0{,}996$ un segnale **direzionale** arriva allo spot gemello per il $99{,}2\,\%$. (ii) Verso un
+future su BTC o ETH: un segnale *specifico di un'altcoin* riguarda la parte idiosincratica, che ha correlazione nulla
+con il future, e non si trasferisce affatto; un segnale *di mercato* si trasferisce con $\rho^2(F,\text{BTC})$, ma vale
+$BR_{\rm eff}<2$ (Prop. 6.3(b)). (iii) In crescita (CT Cor. 4.7, forma gaussiana): su B il tetto è
+$\frac{\eta_B^2}{2(1-\eta_B^2)}\Lambda\big(c_B/(\eta_B\sigma_B)\big)$: la perdita di trasferimento è il fattore
+$\rho^2\,\Lambda(k_B)/\Lambda(k_A)$, e a decidere è il rapporto costo/segnale **su B**, $k_B=c_B/(\eta_B\sigma_B)$.
+
+*Controesempi fuori da (H-F)* (`test_counterexamples_outside_the_factor_hypothesis`): (a) segnale sulla gamba
+specifica di A (la base): A è prevedibile ($\eta^2>0{,}05$), B no ($<10^{-4}$); (b) segnale sul rumore proprio di B:
+$\eta^2_B>0{,}05$ mentre $\rho^2\eta^2_F=0$. L'ipotesi è necessaria nei due versi. *Perché $\eta^2$ e non
+l'informazione mutua:* una contrazione del tipo $I(X;r^B)\le\rho^2I(X;F)$ è falsa in generale (la costante giusta è
+quella di ipercontrattività: Anantharam et al., riassunto letto); per coppie gaussiane e informazione piccola
+$I\approx\eta^2/2$ e le due letture coincidono (DERIVATO).
+
+**Proposizione 7.4 (di quanto possono differire le medie condizionate; DIMOSTRATO).** Se $\Delta b$ è sub-gaussiana
+di parametro $v_b$:
+$$\big\lvert E[r^A\mid x]-E[r^B\mid x]-E\Delta b\big\rvert\le\sqrt{2\,v_b\,D\big(P_{\Delta b\mid x}\Vert P_{\Delta b}\big)},\qquad
+E_X\big(\mu_A-\mu_B-E\Delta b\big)^2\le2\,v_b\,I(X;\Delta b),$$
+e inoltre $I(X;r^B)\le I(X;r^A)+I(X;\Delta b\mid r^A)$.
+*Dim.* $\mu_A(x)-\mu_B(x)=E[\Delta b\mid x]$ e CT Prop. 4.4 applicata a $\Delta b$; regola della catena con
+$r^B=r^A-\Delta b$. $\square$ Con $\sqrt{v_b}\approx0{,}107\,\%$ a 24 h: un segnale che porta $0{,}01$ nat sulla
+variazione di base separa le due medie condizionate di al più $0{,}015\,\%$ in media quadratica. **Due strumenti legati
+da arbitraggio hanno la stessa media condizionata di prezzo a meno di (volatilità della base)$\times\sqrt{2\,I}$**: ciò
+che riguarda il prezzo comune passa; ciò che è carry o base no.
+
+### 7.1 Conseguenze per l'esecuzione (utente retail in Italia)
+
+| Strumento B | Che cosa arriva dell'edge visto sul perpetual | Vincoli e costi | Ampiezza |
+|---|---|---|---|
+| spot gemello, solo lungo | la parte di **prezzo** ($\rho^2\approx0{,}99$); il carry no; la convergenza della base entra **col segno** (Cor. 7.2) | costo di andata e ritorno $2\times$ commissione taker spot $+$ spread (commissione spot: `null` in `fees.json`, quindi **ignota**: nessun netto senza quel dato); solo lungo: di segnali simmetrici si usa metà dell'informazione ($E(\mu^+)^2=\tfrac12E\mu^2$) | $N$ nomi, ma non coperti: $BR_{\rm eff}$ del segnale comune |
+| future regolamentato su BTC/ETH (via IBKR) | solo i segnali **di mercato**; i segnali specifici delle altcoin non passano (Teo. 7.3(ii)) | lungo e corto; base e roll propri del future ($k^B\ne0$); disponibilità e costi per un cliente retail italiano **non verificati** | 2 nomi: $BR_{\rm eff}\approx1{,}3$–$1{,}8$ |
+| spot dell'altcoin lungo $+$ future BTC/ETH corto come copertura | segnali **idiosincratici** di prezzo, con il fattore comune tolto a meno dell'errore di beta | due gambe di costo; varianza residua $(1-\rho^2_{\text{alt,BTC}})\sigma^2$ | è l'unica configurazione che dà accesso alla leva $\operatorname{tr}R^{-1}\ge N$ della Prop. 6.3 |
+
+**Verdetto teorico sull'effetto F1.** Per il Cor. 7.2, un edge che sul perpetual è "quasi tutto carry" **non si
+trasferisce** né allo spot né a un future a scadenza: sullo spot, negli stessi eventi, la teoria prevede un rendimento
+medio pari a *meno* la convergenza della base (qualche punto base fino a qualche decimo di punto percentuale, §8 S1),
+non $+0{,}48\,\%$. Ciò che potrebbe trasferirsi è solo un'eventuale componente di **prezzo** idiosincratica, che la
+misura non coperta non può né vedere né escludere (§6.5) e che la specifica S1 isola.

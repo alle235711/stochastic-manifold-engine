@@ -1,0 +1,113 @@
+{
+ "n_universe": 651,
+ "n_perp_symbols_discovery": 391,
+ "perp_by_year": {
+  "2020": {
+   "n_symbols": 15,
+   "median_hourly_sd": 0.011606785006142097,
+   "q25": 0.011053591037206382,
+   "q75": 0.012457268761231835,
+   "avg_pairwise_corr_hourly": 0.7161587010012815,
+   "avg_pairwise_corr_daily": 0.7647860325610806,
+   "median_daily_sd": 0.05794197237683805
+  },
+  "2021": {
+   "n_symbols": 86,
+   "median_hourly_sd": 0.01835089657011415,
+   "q25": 0.016722757823595343,
+   "q75": 0.020269284404962062,
+   "avg_pairwise_corr_hourly": 0.5855129998469584,
+   "avg_pairwise_corr_daily": 0.5859546924793286,
+   "median_daily_sd": 0.08511170364794936
+  },
+  "2022": {
+   "n_symbols": 131,
+   "median_hourly_sd": 0.01254123706331313,
+   "q25": 0.01084809212416322,
+   "q75": 0.013819068775566018,
+   "avg_pairwise_corr_hourly": 0.6202866587041633,
+   "avg_pairwise_corr_daily": 0.6442164148171219,
+   "median_daily_sd": 0.05892742484388941
+  },
+  "2023": {
+   "n_symbols": 160,
+   "median_hourly_sd": 0.009443466963608965,
+   "q25": 0.008044374654915792,
+   "q75": 0.010736153663437217,
+   "avg_pairwise_corr_hourly": 0.5265912059734483,
+   "avg_pairwise_corr_daily": 0.5281199804861579,
+   "median_daily_sd": 0.0449894535721542
+  },
+  "2024": {
+   "n_symbols": 249,
+   "median_hourly_sd": 0.01203702473691144,
+   "q25": 0.01072710016006399,
+   "q75": 0.013296006706758614,
+   "avg_pairwise_corr_hourly": 0.5471415986037745,
+   "avg_pairwise_corr_daily": 0.5367374278584195,
+   "median_daily_sd": 0.056622445113833415
+  }
+ },
+ "spot_twins": {
+  "n_with_spot": 315,
+  "n_corr_ge_0p9": 296,
+  "median_corr": 0.9959314634837865,
+  "median_sd_r": 0.013463398336793189,
+  "median_basis_sd": 0.0015172513666067517,
+  "median_dbasis_sd": 0.0012988093088284886,
+  "median_dbasis_mad": 0.0006736191652302723,
+  "median_abs_basis_med": 0.00022881947836572714
+ },
+ "events_p1_lo": {
+  "n_events": 19336,
+  "n_symbols": 322,
+  "n_days_with_events": 1540,
+  "mean_events_per_event_day": 12.555844155844156,
+  "max_events_in_a_day": 159,
+  "herfindahl_days": 0.0017573831854730553,
+  "effective_days": 569.0278638524804,
+  "rate_median": 5e-05,
+  "rate_q10": -0.0026416850000000004,
+  "rate_q90": 0.0001,
+  "n_with_spot_basis": 11940,
+  "entry_basis_q10": -0.003279229835647601,
+  "entry_basis_q25": -0.0013966704393410523,
+  "entry_basis_median": -0.00037215094904159696,
+  "entry_basis_q75": 0.0004992513931493248,
+  "entry_basis_q90": 0.0011528504269125055,
+  "frac_basis_negative": 0.5841708542713567,
+  "by_year": {
+   "2020": 383,
+   "2021": 2579,
+   "2022": 3044,
+   "2023": 2510,
+   "2024": 10820
+  }
+ },
+ "events_p99_hi": {
+  "n_events": 31173,
+  "n_symbols": 294,
+  "n_days_with_events": 1154,
+  "mean_events_per_event_day": 27.012998266897746,
+  "max_events_in_a_day": 401,
+  "herfindahl_days": 0.0022693692255311157,
+  "effective_days": 440.6510799343211,
+  "rate_median": 0.0001,
+  "rate_q10": 5e-05,
+  "rate_q90": 0.0008262739999999999,
+  "n_with_spot_basis": 22812,
+  "entry_basis_q10": -0.0011220827171331883,
+  "entry_basis_q25": -0.0006270084183354757,
+  "entry_basis_median": 0.0,
+  "entry_basis_q75": 0.001157889163173928,
+  "entry_basis_q90": 0.0019488709427287986,
+  "frac_basis_negative": 0.44336314220585654,
+  "by_year": {
+   "2020": 150,
+   "2021": 1322,
+   "2022": 5442,
+   "2023": 12323,
+   "2024": 11936
+  }
+ }
+}

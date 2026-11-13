@@ -302,7 +302,7 @@ l'evidenza è diffusa, $\ell\approx N(G,2G)$ per il teorema del limite centrale,
 alla molteplicità solo gli eventi con Sharpe per evento $\gtrsim\sqrt{2\log K}$, cioè i quasi-arbitraggi.
 
 **Osservazione 3.5 (quando (O) cade: candidati dipendenti; DIMOSTRATO).** Se i $K$ candidati sono copie dello stesso,
-$M=P_1$ e $D=G$: il limite (ii) è violato ($G=2$, $K=1000$: $D=2$ contro un limite di $0{,}006$;
+$M=P_1$ e $D=G$: il limite (ii) è violato ($G=2$, $K=1000$: $D=2$ contro un limite di $0{,}05$;
 `test_orthogonality_is_needed_duplicated_candidates_break_the_upper_bound`). In generale la penalità **esatta** è
 $\bar G-D=I(\theta;\omega)\le\log K$ (Teo. 2.1(b)): conta il numero di candidati *distinguibili dai dati*. Se i
 candidati cadono in $K_{\rm eff}$ gruppi di quasi-copie, $D\ge G-\log K_{\rm eff}$ (Teo. 3.1(i) sui rappresentanti).
@@ -312,3 +312,218 @@ l'ortogonalità. L'Appendice 3 di Bailey–López de Prado tratta lo stesso prob
 **Osservazione 3.6 (a priori non uniforme; DIMOSTRATO IN LEAN).** Con pesi a priori $w_k$:
 $D\ge\sum_kw_kG_k-H(w)$ (`learnable_ge`): un a priori informato sostituisce $\log K$ con $\log(1/w_J)$ per il
 candidato vero. Una teoria che restringe i candidati plausibili vale, alla lettera, i nat che toglie a $\log K$.
+
+## 4. Chi impara pagando: un costo per scommessa
+
+### 4.1 Modello (BL)
+
+- **Rendimento della regola candidata** a leva unitaria, lordo dei costi: $R_t=\vartheta\,\theta\,t+\sigma B_t$, con
+  $\vartheta\in\{0,1\}$ ("l'edge è vero") indipendente dal moto browniano $B$, $P(\vartheta=1)=p_0$, e $\theta>0$,
+  $\sigma>0$ noti (l'ampiezza ignota è nell'Oss. 4.8(c)).
+- **Ricchezza**: $dS_t/S_t=\pi_t\,dR_t-c\,\lvert\pi_t\rvert\,dt$, con $\pi_t$ adattato alla filtrazione
+  $\mathcal F^R$ di $R$.
+- **(H-oss)** $R$ si osserva anche quando $\pi=0$: il "paper trading" è gratuito. È vero per segnali costruiti su
+  dati pubblici; se per osservare bisognasse scambiare, il problema sarebbe un bandit e nulla di ciò che segue vale.
+- **Significato del costo.** $c$ è un costo per unità di esposizione lorda e di tempo: è il limite diffusivo della
+  classe $\mathfrak S_h$ di CT §4.1 (ogni scommessa è aperta e chiusa nel periodo, costo di andata e ritorno $c_b$ per
+  unità di nozionale). Con $n$ scommesse per unità di tempo di rendimento lordo $N(\vartheta m,s_b^2)$:
+  $\theta=nm$, $\sigma^2=ns_b^2$, $c=nc_b$. **Non** è il costo sulle *variazioni* di posizione (controllo singolare,
+  regione di non-scambio $\propto\varepsilon^{1/3}$: Forde §3.1, CT Oss. 2.10).
+- **Due numeri.** $\kappa:=c/\theta=c_b/m$, **costo per scommessa diviso edge lordo per scommessa**; e il **tempo
+  d'informazione** $u:=\theta^2t/(2\sigma^2)=(\text{numero di scommesse})\times(\text{Sharpe per scommessa})^2/2$, cioè i
+  nat che guadagna l'oracolo senza attriti; $G:=u(T)$.
+- **Oracolo** (sa che $\vartheta=1$): $\pi=\theta(1-\kappa)^+/\sigma^2$, crescita $(1-\kappa)^{+2}$ per unità di $u$.
+
+**Filtro.** $w_t:=P(\vartheta=1\mid\mathcal F^R_t)$ e
+$\Lambda_t:=\operatorname{logit}w_t=\operatorname{logit}p_0+\theta R_t/\sigma^2-\theta^2t/(2\sigma^2)$ (formula di Bayes
+con il rapporto di verosimiglianza di Girsanov). In tempo d'informazione, con $W$ browniano standard:
+$$\Lambda_u=\operatorname{logit}p_0\pm u+\sqrt2\,W_u\qquad(+\text{ se }\vartheta=1,\ -\text{ se }\vartheta=0).$$
+
+**Lemma 4.1 (funzione di Green; DIMOSTRATO).** Sia $Y_u=u+\sqrt2W_u$, $Y_0=0$. Per ogni $f\ge0$ misurabile,
+$E\int_0^Gf(Y_u)\,du=\int f(y)\,g_G(y)\,dy$ con
+$$g_G(y)=e^{(y-\lvert y\rvert)/2}\,\Phi\Big(\frac{G-\lvert y\rvert}{\sqrt{2G}}\Big)-e^{(y+\lvert y\rvert)/2}\,\Phi\Big(-\frac{G+\lvert y\rvert}{\sqrt{2G}}\Big),
+\qquad g_\infty(y)=\min(1,e^{y}).$$
+Per $-Y$ (deriva $-1$) la densità è $g_G(-y)$.
+*Dim.* $g_G(y)=\int_0^Gp_u(y)\,du$ con $p_u(y)=(4\pi u)^{-1/2}e^{-(y-u)^2/(4u)}$. Con $a=\lvert y\rvert$,
+$\frac{d}{dG}\frac{G-a}{\sqrt{2G}}=\frac{G+a}{2G\sqrt{2G}}$, $\frac{d}{dG}\big(-\frac{G+a}{\sqrt{2G}}\big)=-\frac{G-a}{2G\sqrt{2G}}$, e
+$e^{(y\mp a)/2}\phi\big(\frac{G\mp a}{\sqrt{2G}}\big)=\frac1{\sqrt{2\pi}}e^{y/2-G/4-y^2/(4G)}$ per entrambi i segni; la
+derivata del secondo membro è quindi $\frac1{\sqrt{2\pi}}e^{-(y-G)^2/(4G)}\cdot\frac{2G}{2G\sqrt{2G}}=p_G(y)$, e per
+$G\downarrow0$ il secondo membro tende a $0$ ($y\ne0$). Per $G\to\infty$ le due $\Phi$ tendono a $1$ e $0$. $\square$
+
+### 4.2 La regola ottima e la zona morta
+
+**Teorema 4.2 (soglia morbida sulla probabilità a posteriori; DIMOSTRATO; algebra in Lean).**
+(a) $\pi^*_t=\theta\,(w_t-\kappa)^+/\sigma^2$ massimizza $E\log S_T$ fra le strategie adattate, per ogni $T$. **Zona
+morta**: nessuna posizione finché $w_t\le\kappa$.
+(b) Tassi di crescita per unità di tempo d'informazione, con la regola ottima:
+$$\text{percepito: }(w-\kappa)^{+2};\qquad\text{se l'edge è vero: }(w-\kappa)^+(2-\kappa-w)=\big[(1-\kappa)^2-(1-w)^2\big]\mathbf 1_{w\ge\kappa};
+\qquad\text{se non lo è: }-(w-\kappa)^+(w+\kappa).$$
+(c) $V(G):=\max E\log S=\int_0^GE_M(w_u-\kappa)^{+2}\,du=p_0W_1(G)-(1-p_0)W_0(G)$, dove
+$W_1:=E[\log S\mid\vartheta=1]$ e $W_0:=-E[\log S\mid\vartheta=0]\ge0$.
+
+*Dimostrazione.* $d\log S=(\pi\vartheta\theta-c\lvert\pi\rvert-\tfrac12\pi^2\sigma^2)dt+\pi\sigma\,dB$. Per $\pi$ con
+$E\int\pi^2<\infty$, la proprietà della torre ($\pi_t$ è $\mathcal F^R_t$-misurabile, $E[\vartheta\mid\mathcal F^R_t]=w_t$) dà
+$E\log S_T=E\int_0^T(\pi_t\theta w_t-c\lvert\pi_t\rvert-\tfrac12\pi_t^2\sigma^2)\,dt$. L'integrando è massimo, punto per
+punto, nella soglia morbida ($\max_\pi[\pi m-c\lvert\pi\rvert-\tfrac12\pi^2\sigma^2]=(\lvert m\rvert-c)^{+2}/(2\sigma^2)$,
+`soft_threshold_bound`), che è limitata da $\theta/\sigma^2$ e quindi ammissibile. Per (H-oss) la legge di $w$ non
+dipende da $\pi$: il massimo puntuale è globale (nessun motivo di esplorazione). (b) è sostituzione
+(`learner_rate_real`, `learner_rate_null`, `bayes_consistency`); (c) Fubini e torre. $\square$
+
+### 4.3 Quanto costa imparare, quanto costa sbagliare
+
+Siano $x_0=\operatorname{logit}p_0$, $x^*=\operatorname{logit}\kappa$ e $d:=(x^*-x_0)^+$ la **distanza di zona morta**.
+
+**Teorema 4.3 (retta e perdita da falsa scoperta; DIMOSTRATO).** Esistono i limiti
+$$C_1(\kappa,p_0):=\lim_{G\to\infty}\big[(1-\kappa)^2G-W_1(G)\big]=
+\begin{cases}\log\dfrac1{p_0}-\kappa^2\,\dfrac{1-p_0}{p_0}&p_0\ge\kappa,\\[2mm]
+(1-\kappa)^2\,(1+d)+\log\dfrac1\kappa-(1-\kappa)&p_0\le\kappa,\end{cases}$$
+$$L_0(\kappa,p_0):=\lim_{G\to\infty}W_0(G)=
+\begin{cases}\dfrac{p_0}{1-p_0}\,(1-\kappa)^2&p_0\le\kappa,\\[2mm]
+\kappa(1-\kappa)-\kappa^2\log\dfrac{p_0}\kappa+(1-\kappa^2)\log\dfrac{1-\kappa}{1-p_0}&p_0\ge\kappa.\end{cases}$$
+$C_1$ è la **retta**: i nat che un edge vero costa a chi parte dall'a priori $p_0$, rispetto all'oracolo. $L_0$ è la
+perdita totale attesa quando l'edge non esiste.
+
+*Dimostrazione.* Per il Teo. 4.2(b) e il Lemma 4.1 (sotto $\vartheta=1$, $\Lambda-x_0=Y$; sotto $\vartheta=0$,
+$\Lambda-x_0=-Y$):
+$$C_1=\int_{\mathbb R}h_1(x)\min(1,e^{x-x_0})\,dx,\qquad L_0=\int_{x^*}^\infty(w^2-\kappa^2)\min(1,e^{-(x-x_0)})\,dx,$$
+con $w=\operatorname{logit}^{-1}x$ e $h_1=(1-\kappa)^2$ per $x<x^*$, $h_1=(1-w)^2$ per $x\ge x^*$
+(`tuition_integrand`, `loss_integrand`). Si cambia variabile: $dx=\frac{dw}{w(1-w)}$, $e^x=\frac w{1-w}$.
+*$C_1$, caso $p_0\ge\kappa$.* Su $x<x^*$: $(1-\kappa)^2e^{x^*-x_0}=\kappa(1-\kappa)\frac{1-p_0}{p_0}$. Su $[x^*,x_0]$:
+$\frac{1-p_0}{p_0}\int_\kappa^{p_0}dw=\frac{1-p_0}{p_0}(p_0-\kappa)$. Su $x>x_0$: $\int_{p_0}^1\frac{1-w}w\,dw=\log\frac1{p_0}-(1-p_0)$.
+Somma: $\frac{1-p_0}{p_0}(p_0-\kappa^2)+\log\frac1{p_0}-(1-p_0)=\log\frac1{p_0}-\kappa^2\frac{1-p_0}{p_0}$.
+*$C_1$, caso $p_0\le\kappa$.* Su $x<x_0$: $(1-\kappa)^2\int_{-\infty}^{x_0}e^{x-x_0}dx=(1-\kappa)^2$. Su $[x_0,x^*]$:
+$(1-\kappa)^2d$. Su $x>x^*$: $\int_\kappa^1\frac{1-w}w\,dw=\log\frac1\kappa-(1-\kappa)$.
+*$L_0$, caso $p_0\le\kappa$.* $\frac{p_0}{1-p_0}\int_\kappa^1\frac{w^2-\kappa^2}{w^2}\,dw=\frac{p_0}{1-p_0}\big[w+\tfrac{\kappa^2}w\big]_\kappa^1=\frac{p_0}{1-p_0}(1-\kappa)^2$.
+*$L_0$, caso $p_0\ge\kappa$.* Su $[x^*,x_0]$: $\int_\kappa^{p_0}\frac{w^2-\kappa^2}{w(1-w)}\,dw=-(p_0-\kappa)-(1-\kappa^2)\log\frac{1-p_0}{1-\kappa}-\kappa^2\log\frac{p_0}\kappa$;
+su $x>x_0$: $\frac{p_0}{1-p_0}\big[w+\tfrac{\kappa^2}w\big]_{p_0}^1=p_0-\kappa^2$. Somma: la formula. $\square$
+
+*Casi limite.* Senza costi: $C_1=\log\frac1{p_0}$ (il rimpianto classico della mistura con peso $p_0$) e
+$L_0=\log\frac1{1-p_0}$; $V(G)\to p_0G-H(p_0)$, cioè $D=\bar G-I$ del Teo. 2.1 con $I\to H(\pi)$; a ogni $G$ finito
+$V(G)|_{\kappa=0}=E_M\log(1-p_0+p_0L_G)=D$ (`test_bayes_value_without_costs_is_the_learnable_information`). Per
+$\kappa\to1$: $C_1,L_0\to0$ (non c'è nulla da imparare se nemmeno l'oracolo guadagna).
+
+| $p_0$ | $\kappa$ | $d$ | rapporto di verosimiglianza richiesto $e^d$ | $C_1$ | $C_1/(1-\kappa)^2$ | $L_0$ | $P(\text{mai scambiato}\mid\text{falso})$ complemento: $e^{-d}$ |
+|---|---|---|---|---|---|---|---|
+| 0,5 | 0 | 0 | 1 | 0,693 | 0,69 | 0,693 | 1 |
+| 0,1 | 0,2 | 0,81 | 2,2 | 1,968 | 3,08 | 0,0711 | 0,444 |
+| 0,1 | 0,5 | 2,20 | 9 | 0,992 | 3,97 | 0,0278 | 0,111 |
+| 0,01 | 0,2 | 3,21 | 24,7 | 3,503 | 5,47 | 0,0065 | 0,040 |
+| 0,01 | 0,5 | 4,60 | 99 | 1,592 | 6,37 | 0,0025 | 0,010 |
+| 0,001 | 0,5 | 6,91 | 999 | 2,170 | 8,68 | 0,0003 | 0,001 |
+
+($C_1/(1-\kappa)^2$ è la retta in "nat dell'oracolo": quanta vita informativa dell'edge va persa. Tabella completa:
+T4.) **L'asimmetria è il risultato**: i costi rendono le false scoperte quasi gratuite ($L_0\approx$ odds a priori) e
+le vere scoperte lente ($C_1\approx(1-\kappa)^2(1+d)$): con $p_0=1\,\%$ e $\kappa=0{,}5$ un edge vero deve "pagare"
+$6{,}4$ nat dell'oracolo prima di rendere come l'oracolo, mentre un edge falso costa in media $0{,}0025$ nat.
+
+**Teorema 4.4 (la prima scommessa; (a),(b) DIMOSTRATO; (c) formula classica: DERIVATO e VERIFICATO).** Sia
+$\tau:=\inf\{u:w_u\ge\kappa\}$ e $d>0$.
+(a) $P(\tau<\infty\mid\vartheta=0)=e^{-d}=\dfrac{p_0/(1-p_0)}{\kappa/(1-\kappa)}$: **un edge inesistente viene
+scambiato con probabilità (odds a priori)/(odds di soglia)**.
+(b) $P(\tau<\infty\mid\vartheta=1)=1$ ed $E[\tau\mid\vartheta=1]=d$: il tempo morto atteso è $d$ nat, cioè
+$d/(s^2/2)$ scommesse di Sharpe $s$.
+(c) $P(\tau\le G\mid\vartheta=1)=\Phi\big(\tfrac{G-d}{\sqrt{2G}}\big)+e^{d}\Phi\big(-\tfrac{G+d}{\sqrt{2G}}\big)$ e
+$P(\tau\le G\mid\vartheta=0)=\Phi\big(-\tfrac{G+d}{\sqrt{2G}}\big)+e^{-d}\Phi\big(\tfrac{G-d}{\sqrt{2G}}\big)$.
+
+*Dim.* (a) Sotto $\vartheta=0$, $L_u:=e^{\Lambda_u-x_0}=\exp(\sqrt2W_u-u)$ è una martingala continua positiva con
+$L_0=1$ e $L_u\to0$ q.c.; arresto opzionale su $\tau\wedge n$ ($L\le e^d$ fino a $\tau$) e $n\to\infty$:
+$1=e^dP(\tau<\infty)$. È la disuguaglianza di Ville, con uguaglianza perché la traiettoria è continua. (b) Sotto
+$\vartheta=1$, $Y_u=u+\sqrt2W_u\to\infty$; $E[\tau\wedge n]=EY_{\tau\wedge n}\le d$, quindi $E\tau\le d<\infty$ e per
+l'identità di Wald $E\tau=EY_\tau=d$. (c) Legge classica del primo passaggio di un moto browniano con deriva (gaussiana
+inversa); confrontata con l'integrale numerico della densità $\frac d{\sqrt{4\pi t^3}}e^{-(d-t)^2/(4t)}$ a $10^{-7}$
+(`test_first_trade_probabilities`). $\square$
+
+**Lettura: il costo è un filtro di significatività automatico.** Chi massimizza la crescita non sceglie un livello
+$\alpha$: lo eredita, $\alpha^*=e^{-d}$. Con costi piccoli rispetto all'edge ($\kappa\to0$) la regola è indulgente
+(scommette poco su evidenza debole, ed è giusto: la posizione è proporzionale a $w-\kappa$); con $\kappa$ vicino a uno
+è severissima. Tempo morto atteso se l'edge è vero: $p_0=10\,\%$, $\kappa=0{,}3$: $d=1{,}35$, cioè 270 scommesse di
+Sharpe $0{,}1$; $p_0=1\,\%$, $\kappa=0{,}3$: $d=3{,}75$, 750 scommesse di Sharpe $0{,}1$ o 3000 di Sharpe $0{,}05$;
+$p_0=1\,\%$, $\kappa=0{,}5$, Sharpe $0{,}07$: 1876 scommesse.
+
+A vita finita (tabella T5; `learning.learner_growth_real`, quadratura con $g_G$): con $p_0=0{,}1$, $\kappa=0{,}3$ chi
+impara tiene il $7\,\%$ dell'oracolo a $G=1$, il $30\,\%$ a $G=3$, il $52\,\%$ a $G=6$, il $68\,\%$ a $G=10$; con
+$p_0=0{,}01$: $0{,}1\,\%$, $7\,\%$, $26\,\%$, $47\,\%$.
+
+### 4.4 $K$ candidati e un costo: Bonferroni emerge da solo
+
+**Modello (BL-K).** $K$ flussi $R^k_t=\vartheta_k\theta t+\sigma B^k_t$ con browniani indipendenti; con probabilità
+$1-p_0$ nessun candidato è vero, con probabilità $p_0$ lo è uno solo, uniforme su $\{1..K\}$;
+$dS/S=\sum_k\pi^k\,dR^k-c\sum_k\lvert\pi^k\rvert\,dt$. $L^k$ è il rapporto di verosimiglianza del flusso $k$.
+
+**Teorema 4.5 (DIMOSTRATO; (ii) algebra in Lean).** Sia $d:=\operatorname{logit}\kappa-\operatorname{logit}p_0$
+(qui senza parte positiva) e
+$$a_K:=\log K+\operatorname{logit}\kappa-\operatorname{logit}p_0 .$$
+(i) La regola ottima è $\pi^k=\theta(w^k-\kappa)^+/\sigma^2$ con
+$w^k=\dfrac{(p_0/K)L^k}{1-p_0+(p_0/K)\sum_jL^j}$.
+(ii) $\{w^k_u\ge\kappa\}\subseteq\{\log L^k_u\ge a_K\}$: **nessun candidato viene scambiato prima che il suo
+log-rapporto di verosimiglianza abbia raggiunto $a_K$**. La molteplicità aggiunge $\log K$ alla soglia, i costi
+$\operatorname{logit}\kappa$, l'a priori toglie $\operatorname{logit}p_0$.
+(iii) Il numero atteso di candidati **falsi** mai scambiati è $\le e^{-d}\frac{K-1}K$ se uno è vero e $\le e^{-d}$ se
+nessuno lo è: in ogni caso $\le$ (odds a priori)/(odds di soglia), **indipendentemente da $K$**.
+(iv) Se il candidato $k$ è vero, $E[\log S\mid k]\le(1-\kappa)^2G\cdot P\big(\sup_{u\le G}(u+\sqrt2W_u)\ge a_K\big)
+\le(1-\kappa)^2G\,e^{-(a_K-G)^2/(4G)}$ per $G\le a_K$.
+
+*Dimostrazione.* (i) Come nel Teo. 4.2: $E\log S=E\int\sum_k(\pi^k\theta w^k-c\lvert\pi^k\rvert-\tfrac12(\pi^k)^2\sigma^2)dt$
+(browniani indipendenti: la varianza del portafoglio è $\sum_k(\pi^k)^2\sigma^2$), separabile in $k$; $w^k$ è la formula
+di Bayes. (ii) Da $w^k\ge\kappa$ e $\sum_jL^j\ge L^k$: $\frac{p_0}KL^k\ge\kappa(1-p_0)+\kappa\frac{p_0}KL^k$, cioè
+$L^k\ge K\frac\kappa{1-\kappa}\frac{1-p_0}{p_0}=e^{a_K}$ (`needle_threshold`). (iii) Se $k$ è falso, il suo flusso non
+ha deriva qualunque sia il candidato vero, quindi $L^k$ è una martingala positiva con valore iniziale $1$ e per Ville
+$P(\sup_uL^k_u\ge e^{a_K})\le e^{-a_K}=e^{-d}/K$; si somma sui candidati falsi. (iv) Il tasso del candidato vero è
+$\le(1-\kappa)^2\mathbf 1_{w^k\ge\kappa}$ e quello dei falsi è $\le0$ (Teo. 4.2(b)); per (ii)
+$\int_0^GP(w^k_u\ge\kappa)\,du\le G\,P(\tau_{a_K}\le G)$, e
+$P\big(\sup_{u\le G}(u+\sqrt2W_u)\ge a\big)\le P\big(\sqrt2\sup_{u\le G}W_u\ge a-G\big)=2\Phi\big(-\tfrac{a-G}{\sqrt{2G}}\big)\le e^{-(a-G)^2/(4G)}$. $\square$
+
+**Lettura.** (1) La correzione per la molteplicità non va aggiunta a mano alla regola di crescita ottima: è già nella
+formula di Bayes, e controlla il numero atteso di falsi scambiati a un livello che non dipende da $K$. (2) Il prezzo è
+tutto sul lato del vero: il tempo morto cresce di $\log K$ nat. (3) Costi e molteplicità si sommano **nello stesso
+esponente**: sotto $G\approx a_K$ non si guadagna nulla (iv), sopra si perde circa $(1-\kappa)^2a_K$.
+
+*Verifica (VERIFICATO NUMERICAMENTE, `test_k_candidates_with_costs_bonferroni_emerges`, tabella T13).* 800 scommesse
+discrete di Sharpe $0{,}1$ ($G=4$), $\kappa=0{,}4$, $p_0=0{,}2$ ($e^{-d}=0{,}375$), 4000 traiettorie:
+
+| $K$ | $a_K$ | crescita se vero | tetto (iv) | vero scambiato | falsi scambiati (uno vero / nessuno) | limite (iii) | min $\log L$ a cui si è scambiato |
+|---|---|---|---|---|---|---|---|
+| 1 | 0,98 | 0,694 | 1,385 | 95 % | — / 0,333 | — / 0,375 | 0,98 |
+| 10 | 3,28 | 0,224 | 1,056 | 71 % | 0,134 / 0,218 | 0,338 / 0,375 | 3,29 |
+| 40 | 4,67 | 0,106 | 0,752 | 48 % | 0,100 / 0,150 | 0,366 / 0,375 | 4,68 |
+| 160 | 6,06 | 0,041 | 0,452 | 27 % | 0,068 / 0,076 | 0,373 / 0,375 | 6,09 |
+
+### 4.5 Segno ignoto, ampiezza ignota, robustezza
+
+**Proposizione 4.6 (segno ignoto; DIMOSTRATO).** Se la deriva è $J\theta$ con $J=\pm1$ equiprobabili, la media a
+posteriori di $J$ è $m=\tanh(\Lambda/2)$ con $\Lambda_u\sim N(\pm4u,8u)$, la regola ottima è
+$\pi=\theta\operatorname{sgn}(m)(\lvert m\rvert-\kappa)^+/\sigma^2$ (non si scambia finché
+$\lvert\Lambda\rvert\le\log\frac{1+\kappa}{1-\kappa}$), la crescita è $\int_0^GE(\lvert m_u\rvert-\kappa)^{+2}du$ e
+$$C(\kappa):=\lim_{G\to\infty}\big[(1-\kappa)^2G-\text{crescita}\big]=(1-\kappa)^2\Big[\tfrac14\log\tfrac{1+\kappa}{1-\kappa}+\tfrac{\kappa}{2(1+\kappa)}\Big]
++\log\tfrac2{1+\kappa}-\tfrac{\kappa(1-\kappa)}{1+\kappa},\qquad C(0)=\log2 .$$
+*Dim.* Per simmetria la crescita condizionata a $J=+1$ è quella media, uguale all'integrale del tasso percepito
+(torre). La funzione di Green di $\Lambda$ sotto $J=+1$ (deriva 4, varianza 8 per unità di $u$) è
+$\frac14\min(1,e^x)$. Con $m=\tanh(x/2)$, $dx=\frac{2\,dm}{1-m^2}$, $e^x=\frac{1+m}{1-m}$, $x_s=\log\frac{1+\kappa}{1-\kappa}$:
+la regione $\lvert m\rvert\le\kappa$ dà $\frac{(1-\kappa)^2}4\big[(1-e^{-x_s})+x_s\big]$ con $1-e^{-x_s}=\frac{2\kappa}{1+\kappa}$;
+la regione $m>\kappa$ dà $\frac12\int_\kappa^1\frac{1+m-2\kappa}{1+m}dm=\frac12\big[(1-\kappa)-2\kappa\log\frac2{1+\kappa}\big]$; la regione
+$m<-\kappa$ dà $\frac12\int_\kappa^1\frac{(1-n)(1+n-2\kappa)}{(1+n)^2}dn=-\frac{1-\kappa}2+(1+\kappa)\log\frac2{1+\kappa}-\frac{\kappa(1-\kappa)}{1+\kappa}$.
+Somma: la formula. $\square$ Valori: $C=0{,}693$; $0{,}496$; $0{,}231$; $0{,}047$ per $\kappa=0$; $0{,}2$; $0{,}5$;
+$0{,}8$ (T6).
+
+**Osservazione 4.7 (a priori gaussiano senza costi: è il teorema di Duncan; DERIVATO).** Se
+$\theta\sim N(0,v_0)$ e $c=0$, la crescita di chi impara è $\int_0^TE[m_t^2]/(2\sigma^2)\,dt=G-\tfrac12\log(1+2G)$
+con $G=v_0T/(2\sigma^2)$ la crescita media dell'oracolo (varianza a posteriori $1/(1/v_0+t/\sigma^2)$). La differenza
+$\tfrac12\log(1+v_0T/\sigma^2)$ è l'informazione mutua $I(\theta;R^T)$ del canale gaussiano: il Teo. 2.1(b),(d) con
+l'uguaglianza, ovvero "informazione mutua = errore quadratico causale integrato" (Duncan; non riletto). Per $G$
+piccolo la crescita è $\approx G^2$: chi impara estrae al secondo ordine.
+
+**Osservazione 4.8 (robustezza: dove le ipotesi mordono).**
+(a) *Scommesse discrete* (VERIFICATO, T12): 600 scommesse di Sharpe $0{,}1$, $\kappa=0{,}4$, $p_0=0{,}1$: crescita se
+vero $0{,}280\pm0{,}003$ (teoria $0{,}282$), perdita se falso $0{,}0113$ (teoria $0{,}0115$); la frazione che scambia
+un edge falso è $0{,}131$ contro $0{,}140$ della formula continua e $0{,}167$ del limite di Ville, che vale a ogni
+orizzonte anche in tempo discreto (supermartingala).
+(b) *Rendimenti non gaussiani* (DERIVATO): usando la verosimiglianza gaussiana con rendimenti di asimmetria $\gamma_1$
+ed eccesso di curtosi $\gamma_2$, sotto la nulla $\log L$ deriva di $\gamma_1s^3/6+\gamma_2s^4/24$ per scommessa
+(cumulanti), cioè $G\,(\gamma_1s/3+\gamma_2s^2/12)$ sull'intera vita: trascurabile per Sharpe per scommessa $s\ll1$
+(con $s=0{,}07$, $\gamma_1=-1$, $\gamma_2=20$: $-0{,}023\,G+0{,}008\,G$), non per $s\sim1$. Con code senza funzione
+generatrice dei momenti $L$ non è una supermartingala e il Teo. 4.4(a) può cadere: serve una verosimiglianza robusta.
+(c) *Ampiezza mal specificata* (VERIFICATO, controesempio): chi crede a un edge 4 volte quello vero ha, su un edge
+**vero**, crescita $-0{,}98$ nat invece di $+0{,}0075$ (T12). I Teo. 4.2–4.5 valgono per l'ampiezza giusta; con
+ampiezza ignota si usa una mistura sulle ampiezze, che costa al più $\log(\#\text{valori})$ nat (Teo. 2.1(b)), o l'a
+priori gaussiano dell'Oss. 4.7.
+(d) *Osservazione non gratuita*: fuori da (H-oss) non trattato.

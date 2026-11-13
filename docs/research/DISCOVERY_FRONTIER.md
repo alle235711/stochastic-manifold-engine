@@ -585,3 +585,160 @@ dell'ignoranza del profilo su famiglie continue non è calcolato qui: **CONGETTU
 scale temporali distinguibili. CT Teo. 3.2–3.3 trattano un problema diverso e complementare: una legge che varia
 lentamente *per sempre* e va inseguita (costo $\Theta(\varepsilon^{2/3})$ per giro); qui l'edge ha un'informazione di
 vita finita e la domanda è se si fa in tempo a crederci.
+
+## 6. L'edge minimo dimostrabile con $T$ giorni, $N$ attività, $K$ prove
+
+### 6.1 La frontiera gaussiana
+
+**Proposizione 6.1 (DIMOSTRATO; lemma di Neyman–Pearson).** Siano i dati gaussiani, $y\sim N(0,\Sigma)$ sotto la nulla
+e $y\sim N(m,\Sigma)$ sotto l'alternativa; $G=D(P_1\Vert P_0)=\tfrac12m^\top\Sigma^{-1}m$. Il miglior test unilaterale di
+livello $\alpha$ ha potenza $\Phi(\sqrt{2G}-z_{1-\alpha})$; quindi errori $(\alpha,\beta)$ sono raggiungibili **se e
+solo se**
+$$G\ \ge\ G_{\min}(\alpha,\beta):=\tfrac12\,(z_{1-\alpha}+z_{1-\beta})^2 .$$
+(Bilaterale: $\alpha/2$ al posto di $\alpha$; $K$ prove con Bonferroni: $\alpha/K$.) Per un flusso di $T$ rendimenti
+i.i.d. con Sharpe per periodo $SR$: $G=T\,SR^2/2$, che è anche la crescita attesa dell'oracolo a leva di Kelly. Quindi
+$$SR_{\min}=\sqrt{2G_{\min}/T},\qquad g_{\min}=G_{\min}/T\ \text{ nat per periodo}.$$
+*Dim.* La statistica del rapporto di verosimiglianza $m^\top\Sigma^{-1}y$ è $N(0,2G)$ sotto $P_0$ e $N(2G,2G)$ sotto
+$P_1$; si standardizza. $\square$
+
+**Lettura.** *Un edge è dimostrabile a $(5\,\%,80\,\%)$ se e solo se, sullo stesso campione, l'oracolo senza attriti a
+piena leva avrebbe moltiplicato il capitale per $e^{G_{\min}}$*: $\times22$ (unilaterale, $3{,}09$ nat), $\times51$
+(bilaterale, $3{,}92$); con 100 prove $\times5100$–$\times11\,400$ ($8{,}5$–$9{,}3$ nat). Poiché
+$z_{1-\alpha/K}^2\approx2\log(K/\alpha)$, le $K$ prove costano $\approx\log K$ nat anche al test: la stessa moneta del
+Teo. 3.1. Sui due periodi del dataset (`evidence.min_provable_sharpe`, tabella T8; Sharpe annualizzato con 365 giorni):
+
+| campione | $K$ | $G_{\min}$ uni / bi | $SR_{\min}$ annuo uni / bi | crescita minima dimostrabile (Kelly pieno) |
+|---|---|---|---|---|
+| discovery, $T=1827$ g | 1 | 3,09 / 3,92 | 1,11 / 1,25 | 0,17 / 0,21 % al giorno |
+| discovery | 10 | 5,84 / 6,66 | 1,53 / 1,63 | 0,32 / 0,36 |
+| discovery | 100 | 8,54 / 9,34 | 1,85 / 1,93 | 0,47 / 0,51 |
+| discovery | 1000 | 11,20 / 11,99 | 2,12 / 2,19 | 0,61 / 0,66 |
+| validazione, $T=577$ g | 1 | 3,09 / 3,92 | 1,98 / 2,23 | 0,54 / 0,68 |
+| validazione | 10 | 5,84 / 6,66 | 2,72 / 2,90 | 1,01 / 1,15 |
+
+Potenza della sola validazione (una regola congelata, unilaterale al $5\,\%$): $35\,\%$ per uno Sharpe annuo vero di
+$1$, $60\,\%$ per $1{,}5$, $81\,\%$ per $2$. L'obiettivo $+1\,\%$ al giorno composto ($g^\dagger=\log1{,}01$) a leva
+di Kelly corrisponde a $SR=0{,}141$ al giorno ($2{,}70$ annuo): è dimostrabile in 311 giorni (unilaterale) o 394
+(bilaterale) se cercato da solo, in 939 se trovato fra 100 candidati. **Regione degli edge che esistono ma non sono
+dimostrabili sul discovery**: Sharpe annuo vero sotto $1{,}1$ (da solo) o sotto $1{,}85$ (fra 100 prove).
+
+### 6.2 Confronto con il deflated Sharpe ratio
+
+**Proposizione 6.2 (calcolo DIMOSTRATO; il resto è lettura).** Il benchmark di Bailey–López de Prado sotto la nulla è
+$SR_0=\sqrt{V[\widehat{SR}]}\;E[\max_K]$ con $E[\max_K]\approx(1-\gamma)\Phi^{-1}(1-\tfrac1K)+\gamma\Phi^{-1}(1-\tfrac1{Ke})$
+(letto; `evidence.expected_max_null_sharpe`, che coincide con la simulazione a $0{,}03$) e $V[\widehat{SR}]=1/T$ al
+primo ordine. Un candidato il cui Sharpe **vero** è pari al benchmark porta l'informazione
+$G_0=T\,SR_0^2/2=\tfrac12(E\max_K)^2$:
+
+| $K$ | 10 | 100 | 1000 | $10^6$ | $10^{12}$ |
+|---|---|---|---|---|---|
+| $E[\max_K]$ (errori standard) | 1,57 | 2,53 | 3,26 | 4,87 | 7,11 |
+| $G_0$ (nat) | 1,24 | 3,20 | 5,30 | 11,85 | 25,31 |
+| $G_0/\log K$ | 0,54 | 0,70 | 0,77 | 0,86 | 0,92 |
+
+Poiché $E\max_K\sim\sqrt{2\log K}$, $G_0/\log K\to1$: **la soglia del deflated Sharpe e la soglia dell'ago
+$G=\log K$ coincidono al primo ordine**, con convergenza lenta; ai $K$ realistici il benchmark sta sotto $\log K$,
+dentro la fascia critica in cui $D$ vale una frazione di nat (tabella del §3).
+
+*Che cosa aggiunge la frontiera.* (1) Il DSR è un test di significatività sul massimo **osservato**: controlla i falsi
+positivi, non dice quale potenza si ha né che cosa può fare un'altra procedura. Il Teo. 3.1 è bilaterale e in unità
+di crescita: nessuna procedura, test o regola di trading, ottiene più di $D$, e la mistura ottiene almeno
+$(G-\log K)^+$. (2) Il DSR si applica *dopo* un backtest (richiede la varianza degli Sharpe provati e il numero
+effettivo di prove); la frontiera si applica *prima*: dato il disegno (numero di eventi, dipendenza, varianza) e
+l'effetto ipotizzato dice se quel disegno potrà mai dimostrare qualcosa (§6.5). (3) Nessuno dei due conta il costo
+d'imparare: è il §4. Sono strumenti complementari, non alternativi.
+
+### 6.3 Ampiezza con dipendenza trasversale: la legge di Grinold in nat
+
+**Proposizione 6.3 (DIMOSTRATO).** In un periodo, $r=\mu+\varepsilon$ con $\varepsilon\sim N(0,\Sigma)$,
+$\Sigma=D_\sigma RD_\sigma$ ($R$ matrice di correlazione dei residui), e previsioni $\mu_i=\iota\,\sigma_iz_i$ con
+$z_i$ segnale standardizzato ($\iota$ = "IC") e $R_z:=E[zz^\top]$.
+(a) L'informazione per periodo (= crescita massima = metà dello Sharpe massimo al quadrato) è
+$$I=\tfrac12E[\mu^\top\Sigma^{-1}\mu]=\frac{\iota^2}2\operatorname{tr}(R^{-1}R_z)=:\frac{\iota^2}2\,BR_{\rm eff}.$$
+(b) Con residui equicorrelati ($\rho$): $R_z=R\Rightarrow BR_{\rm eff}=N$; **segnale comune** ($R_z=\mathbf 1\mathbf 1^\top$,
+"market timing") $\Rightarrow BR_{\rm eff}=\dfrac N{1+(N-1)\rho}<\dfrac1\rho$; **segnali idiosincratici** ($R_z=I$)
+$\Rightarrow BR_{\rm eff}=\operatorname{tr}R^{-1}=\dfrac{N-1}{1-\rho}+\dfrac1{1+(N-1)\rho}\ \ge N$.
+(c) Il P&L di un portafoglio $w$ porta la frazione $TC^2=\dfrac{(w^\top\mu)^2}{w^\top\Sigma w\ \mu^\top\Sigma^{-1}\mu}\le1$
+dell'informazione, con uguaglianza se e solo se $w\propto\Sigma^{-1}\mu$.
+(d) *Studi per evento.* $n$ esiti di media $\bar\mu$ e deviazione standard $\sigma_e$, raggruppati in giorni di
+numerosità $m_d$ con correlazione $\rho_w$ dentro il giorno e indipendenti fra giorni:
+$$\operatorname{Var}(\text{media})=\frac{\sigma_e^2}n\,\mathrm{deff},\qquad\mathrm{deff}=1+\rho_w\Big(\frac{\sum_dm_d^2}n-1\Big),\qquad
+G=\frac{n}{\mathrm{deff}}\cdot\frac{(\bar\mu/\sigma_e)^2}2 .$$
+*Dim.* (a) $D(N(\mu,\Sigma)\Vert N(0,\Sigma))=\tfrac12\mu^\top\Sigma^{-1}\mu$, raggiunto come crescita da
+$\pi=\Sigma^{-1}\mu$ (regime quadratico); $\mu^\top\Sigma^{-1}\mu=\iota^2z^\top R^{-1}z$ e si prende la media. (b)
+$R^{-1}=\frac1{1-\rho}\big[I-\frac{\rho}{1+(N-1)\rho}\mathbf 1\mathbf 1^\top\big]$ (Sherman–Morrison). (c) Cauchy–Schwarz
+nel prodotto scalare di $\Sigma$. (d) $\operatorname{Var}(\sum)=\sigma_e^2[n+\rho_w\sum_dm_d(m_d-1)]$. $\square$
+(a)–(c) sono la legge fondamentale di Grinold ($IR=IC\sqrt{BR}$), la sua correzione per scommesse correlate e il
+*transfer coefficient* di Clarke–de Silva–Thorley, riscritti come informazione (fonti non rilette, §1).
+
+*Numeri (correlazione media a coppie misurata sul discovery, §6.5).* Con $\rho=0{,}55$ e $N=249$ (2024): un segnale
+comune vale $BR_{\rm eff}=1{,}81$ scommesse indipendenti per periodo; segnali idiosincratici ne valgono $551$. Con
+$N=15$, $\rho=0{,}72$ (2020): $1{,}35$ contro $50$. **Un segnale di market timing su 250 perpetual vale meno di due
+scommesse; uno idiosincratico, coperto dal fattore comune, ne vale più di $N$.** È la leva più grande di tutto il
+documento sulla dimostrabilità, e la usa la specifica S1 del §8.
+
+### 6.4 Non stazionarietà: quale $T$ conta
+
+**Proposizione 6.4 (filtro adattato; DIMOSTRATO).** Se l'edge ha profilo $\theta_t$ (media per periodo, rumore
+$\sigma$), l'informazione è $G=\sum_t\theta_t^2/(2\sigma^2)$ (Teo. 5.1) e la media campionaria non pesata ne porta la
+frazione $\bar\theta^2/\overline{\theta^2}\le1$; il filtro adattato (pesi $\propto\theta_t$) la porta tutta.
+*Dim.* La media ha valore atteso $\bar\theta$ e varianza $\sigma^2/T$: informazione $T\bar\theta^2/(2\sigma^2)$;
+Cauchy–Schwarz. $\square$ Per un edge che decade esponenzialmente osservato per $T=3\tau$ la frazione è $0{,}60$; per
+un edge vivo solo in una frazione $f$ del tempo è $f$. **Il $T$ della Prop. 6.1 è la vita informativa, non il
+calendario**: aggiungere anni in cui l'edge non c'è diluisce la media senza aggiungere informazione, e dividere il
+campione in sottoperiodi per "cercare dove funziona" moltiplica $K$ (un profilo ignoto fra $m$ costa $\log m$ nat,
+Oss. 5.4).
+
+### 6.5 Calibrazione sul periodo discovery e cancello a priori di un disegno
+
+**Che cosa è stato letto.** Solo il periodo discovery ($2020$-$01$-$01\le t<2025$-$01$-$01$) di `explore_v1`, attraverso
+`research.datakit.loader.load`, e solo **grandezze ancillari** (volatilità, correlazioni, base perp–spot, conteggi e
+raggruppamento degli eventi). **Nessun rendimento successivo a un evento è stato calcolato o guardato.** Script e
+uscite: `docs/research/frontier/calibration_discovery_{markets,events,basis}.{py,json}`.
+
+| Grandezza (discovery) | Valore |
+|---|---|
+| perpetual con dati | 391 (di 651 nell'universo) |
+| deviazione standard oraria mediana, per anno 2020…2024 | 1,16 %; 1,84 %; 1,25 %; 0,94 %; 1,20 % |
+| deviazione standard giornaliera mediana, 2020…2024 | 5,8 %; 8,5 %; 5,9 %; 4,5 %; 5,7 % |
+| correlazione media a coppie (rendimenti orari), 2020…2024 | 0,72; 0,59; 0,62; 0,53; 0,55 (giornalieri: 0,76; 0,59; 0,64; 0,53; 0,54) |
+| gemelli spot con correlazione oraria $\ge0{,}9$ | 296–317 secondo la regola; correlazione mediana 0,996 |
+| base $b=\log P^{\rm perp}-\log P^{\rm spot}$ (Open orari, 260 gemelli) | mediana $-2$ bp; deviazione standard robusta 10 bp; autocorrelazione 0,73 (1 h), 0,65 (8 h), 0,60 (24 h), 0,51 (72 h) |
+| deviazione standard della variazione di base a 24 h | 0,107 %, cioè l'1,75 % di quella del rendimento a 24 h (6,3 %) |
+
+Eventi di funding estremo, con **la stessa definizione del codice F1** (`crypto.events.extreme_flags` sul quantile
+proprio *expanding*, almeno 270 liquidazioni precedenti, declustering a 24 h, ingresso una barra dopo):
+
+| cella | eventi | simboli | giorni con eventi | $\sum_dm_d^2/n$ | max in un giorno | funding mediano | base all'ingresso: mediana (q10; q25) |
+|---|---|---|---|---|---|---|---|
+| `p1_lo` | 4635 | 315 | 1163 | 10,8 | 82 | $-0{,}081\,\%$ | $-0{,}12\,\%$ ($-0{,}56$; $-0{,}25$), negativa nell'86 % |
+| `p1_hi` | 4771 | 290 | 357 | 48,8 | 148 | $+0{,}064\,\%$ | $+0{,}16\,\%$ |
+| `p5_lo` | 21 178 | 340 | 1508 | 32,2 | 98 | $-0{,}027\,\%$ | $-0{,}10\,\%$ |
+| `p5_hi` | 13 557 | 328 | 653 | 86,7 | 236 | $+0{,}053\,\%$ | $+0{,}15\,\%$ |
+
+**Cancello a priori** (`evidence.design_gate`; tabella T11). Dato un disegno e un effetto *ipotizzato*, si calcola
+$G=n\,s^2/(2\,\mathrm{deff})$ e lo si confronta con $G_{\min}+\log K$ **prima** di guardare gli esiti. Per l'effetto
+riferito dall'utente ($+0{,}48\,\%$ per evento, quasi tutto carry) sulla cella `p1_lo`, unilaterale al $5\,\%$:
+
+| disegno | $\mathrm{deff}$ | $n_{\rm eff}$ | $G$ (nat) | potenza | verdetto |
+|---|---|---|---|---|---|
+| rendimento totale non coperto, $\sigma_e=8\,\%$, $\rho_w=0{,}55$ | 6,4 | 727 | 1,31 | 49 % | NON DIMOSTRABILE |
+| idem, $\sigma_e=5{,}7\,\%$ | 6,4 | 727 | 2,58 | 73 % | NON DIMOSTRABILE ($<3{,}09$) |
+| idem sulla validazione (577 g, stessa frequenza di eventi) | 6,4 | 230 | 0,41–0,82 | 23–36 % | NON DIMOSTRABILE |
+| stessi eventi, **coperti dal mercato** ($\rho_w\approx0{,}05$, $\sigma_e\sqrt{1-0{,}55}$), se l'effetto è idiosincratico | 1,5 | 3114 | 24,5 | $\approx100\,\%$ | DIMOSTRABILE |
+| idem con effetto $0{,}2\,\%$ | 1,5 | 3114 | 4,3 | 90 % | DIMOSTRABILE |
+| `p1_hi` non coperto, $\sigma_e=8\,\%$ | 27 | 175 | 0,31 | 20 % | NON DIMOSTRABILE |
+
+($\rho_w$ e $\sigma_e$ sono **ipotesi** di calibrazione: $\rho_w$ = correlazione media a coppie, $\sigma_e$ = volatilità
+giornaliera mediana o un valore più alto per gli stati estremi; la specifica S2 del §8 li misura.) Tre conseguenze:
+
+1. **L'effetto $+0{,}48\,\%$ misurato sul rendimento totale non coperto sta sotto la frontiera del discovery**
+   ($G\approx1{,}3$–$2{,}6$ nat): una statistica $t$ robusta ai cluster di $1{,}6$–$2{,}3$ è ciò che un effetto *vero* di
+   quella taglia produrrebbe tipicamente. In quella valuta "esiste forse, ma non è dimostrabile": la soglia è
+   $\bar\mu/\sigma_e\ge0{,}092$, cioè $0{,}53\,\%$ per evento a $\sigma_e=5{,}7\,\%$ e $0{,}74\,\%$ a $8\,\%$.
+2. **Una regola F1 non coperta congelata oggi ha il 64–77 % di probabilità di fallire la validazione anche se
+   l'effetto è vero e stabile.** Un fallimento non lo confuterebbe e un successo sarebbe poco più di un lancio di
+   moneta: è il disegno a essere sbagliato, non necessariamente l'edge.
+3. **Gli stessi eventi, misurati in una valuta a bassa varianza** (eccesso sul mercato, oppure differenza appaiata
+   perp–spot), portano 10–20 volte più informazione (Prop. 6.3(b),(d)): lì la domanda non è più "c'è?" ma "di che cosa
+   è fatto e su quale strumento resta positivo al netto?", che è il §7.

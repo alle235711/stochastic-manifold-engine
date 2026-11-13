@@ -135,6 +135,10 @@ def size_and_power(null, alternative, reject) -> Dict[str, float]:
     r = np.asarray(reject, dtype=bool)
     if r.shape != p0.shape:
         raise EvidenceInputError("reject must align with the laws")
+    if r.all():  # the trivial tests are exact (no rounding of a sum of probabilities to 1 − 2e-16)
+        return {"size": 1.0, "power": 1.0}
+    if not r.any():
+        return {"size": 0.0, "power": 0.0}
     return {"size": min(float(p0[r].sum()), 1.0), "power": min(float(p1[r].sum()), 1.0)}
 
 

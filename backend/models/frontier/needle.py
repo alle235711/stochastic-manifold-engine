@@ -8,6 +8,8 @@ hypothesis (O): E_j[L_k | L_j] = 1 for k != j (candidates living on independent 
     Thm 3.1    max(G − log K, 0) <= D <= E log(1 − 1/K + e^(l − log K)) <= E (l − log K)^+ + E e^(−|l − log K|)
     Cor. 3.2   Gaussian needle (l ~ N(G, 2G)):  D <= (G − log K)^+ + (1 + sqrt(G/pi)) exp(−(G − log K)^2 / (4G))
                for G >= log K / 3, and D <= log(1 + (e^(2G) − 1)/K) always (second moment)
+    Thm 3.1    product model, refined lower bound:  D >= E (l − log K)^+ − E_0 (log A)^-,
+               A = (1/K) sum of the other K − 1 likelihood ratios  ("a call on the evidence struck at log K")
     Ex. 3.4    lottery family (evidence arrives in one lump with probability q):  D ~ (G − q log K)^+
 
 D = KL(mixture || null) is the ceiling for every causal learner and controls every test (evidence.py, Thm 2.1–2.3).
@@ -33,6 +35,14 @@ def _check(information: float, n_candidates: float) -> None:
         raise NeedleInputError("information must be finite and >= 0")
     if n_candidates < 1:
         raise NeedleInputError("n_candidates must be >= 1")
+
+
+def call_on_evidence(log_wealth_samples, n_candidates: float) -> float:
+    """E (l − log K)^+ from draws of the oracle's log-wealth: the leading term of the learnable information."""
+    ell = np.asarray(log_wealth_samples, dtype=float)
+    if ell.size == 0 or n_candidates < 1:
+        raise NeedleInputError("need samples and n_candidates >= 1")
+    return float(np.mean(np.maximum(ell - math.log(n_candidates), 0.0)))
 
 
 def lower(information: float, n_candidates: float) -> float:
@@ -156,5 +166,11 @@ def lottery(q_true: float, q_null: float, n_candidates: int) -> Dict[str, float]
     d = float(q_true * np.sum(pmf * np.log((hi + rest) / k)) + (1.0 - q_true) * np.sum(pmf * np.log((lo + rest) / k)))
     base = 1.0 - 1.0 / k
     up = q_true * math.log(base + hi / k) + (1.0 - q_true) * math.log(base + lo / k)
+    call = q_true * max(math.log(hi) - math.log(k), 0.0) + (1.0 - q_true) * max(math.log(lo) - math.log(k), 0.0)
+    drag = 0.0
+    if k > 1:
+        log_a = np.log(rest / k)  # A = (1/K) sum of the K − 1 other likelihood ratios, under the null
+        drag = float(np.sum(pmf * np.maximum(-log_a, 0.0)))
     return {"oracle": g, "learnable": d, "lower": max(g - math.log(k), 0.0), "upper": up,
-            "lump": math.log(hi), "penalty": g - d}
+            "lump": math.log(hi), "penalty": g - d, "call": call, "others_drag": drag,
+            "lower_refined": max(g - math.log(k), call - drag, 0.0)}

@@ -167,7 +167,41 @@ def test_design_effect_matches_simulation():
     assert E.information_from_events(786, 0.0048, 0.08) == pytest.approx(1.41, abs=0.01)
 
 
+def test_evidence_needed_by_a_test_is_the_binary_divergence():
+    """Thm 2.3(c): for EVERY test, d(power || size) <= KL(alternative || null); and the Gaussian frontier obeys it."""
+    rng = np.random.default_rng(8)
+    for _ in range(300):
+        n = int(rng.integers(2, 10))
+        p0, m = _laws(rng, 2, n, rng.uniform(0.3, 3.0))
+        t = E.size_and_power(p0, m, rng.random(n) < 0.5)
+        assert E.binary_kl(t["power"], t["size"]) <= E.kl(m, p0) + 1e-12
+    for alpha, beta in [(0.05, 0.2), (0.01, 0.1), (1e-4, 0.5)]:
+        need = E.evidence_needed(alpha, beta)
+        assert need >= (1 - beta) * math.log(1 / alpha) - math.log(2) - 1e-12
+        assert need <= E.required_information(alpha, beta, two_sided=False)  # the Gaussian test cannot beat it
+    assert E.evidence_needed(0.05, 0.2) == pytest.approx(1.906, abs=1e-3)
+
+
+def test_sharpe_deflation_and_design_gate():
+    # 100 trials on 5 years: an annualised Sharpe below sqrt(2 log 100 / 5) = 1.36 leaves nothing to a learner
+    days = 5 * 365
+    assert math.sqrt(2 * math.log(100) / 5) == pytest.approx(1.357, abs=1e-3)
+    assert E.deflated_sharpe_sq(1.25 / math.sqrt(365), days, 100) == 0.0
+    eff = math.sqrt(E.deflated_sharpe_sq(1.5 / math.sqrt(365), days, 100) * 365)
+    assert eff == pytest.approx(math.sqrt(1.5 ** 2 - 2 * math.log(100) / 5), abs=1e-9)
+    assert E.deflated_sharpe_sq(0.1, 100, 1) == pytest.approx(0.01)
+    # the F1-like design of §6.5: 4635 events, design effect 6.37, 0.48 % per event against 8 % or 5.7 % sd
+    for sd, expect in ((0.08, "NON PROVABILE"), (0.057, "NON PROVABILE")):
+        g = E.information_from_events(4635, 0.0048, sd, design=6.37)
+        gate = E.design_gate(g)
+        assert gate["verdict"] == expect and gate["power"] < 0.8
+    assert E.design_gate(E.information_from_events(4635, 0.0048, 0.038, design=1.0))["verdict"] == "PROVABILE"
+
+
 def test_input_validation():
+    with pytest.raises(E.EvidenceInputError):
+        E.evidence_needed(0.5, 0.9)
+    assert E.binary_kl(0.5, 0.0) == math.inf
     with pytest.raises(E.EvidenceInputError):
         E.kl([0.5, 0.6], [0.5, 0.5])
     with pytest.raises(E.EvidenceInputError):

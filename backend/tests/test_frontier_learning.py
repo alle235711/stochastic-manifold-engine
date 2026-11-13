@@ -134,6 +134,61 @@ def test_ville_bound_holds_for_any_horizon_in_simulation():
         assert out["frac_traded"] <= bound + 3 * math.sqrt(bound / 40000)
 
 
+def test_bayes_value_without_costs_is_the_learnable_information():
+    """§2 meets §4: at kappa = 0 the Bayes learner's wealth is the mixture likelihood ratio, so its value is
+    D = E_M log(1 − p0 + p0 L_G), with log L_G ~ N(±G, 2G)."""
+    for p0, g in [(0.1, 2.0), (0.5, 0.7), (0.02, 9.0)]:
+        s = math.sqrt(2 * g)
+
+        def d_side(sign):
+            f = lambda x: math.log(1 - p0 + p0 * math.exp(x)) * norm.pdf(x, sign * g, s)  # noqa: E731
+            return integrate.quad(f, sign * g - 12 * s, sign * g + 12 * s, limit=400)[0]
+
+        d = p0 * d_side(+1) + (1 - p0) * d_side(-1)
+        assert L.bayes_value(g, 0.0, p0) == pytest.approx(d, abs=2e-7)
+        for kappa in (0.2, 0.6):
+            assert L.bayes_value(g, kappa, p0) < d  # a cost per bet only removes value
+
+
+def test_edges_that_die_before_being_learnt():
+    """Cor. 5.3: G <= d  ⇒  growth | real <= (1 − kappa)^2 G P(first passage <= G), and P <= e^(−(d−G)^2/4G)."""
+    for kappa, p0 in [(0.3, 0.01), (0.5, 0.001), (0.2, 0.05)]:
+        d = L.dead_zone_distance(kappa, p0)
+        for g in np.linspace(0.05, 1.0, 7) * d:
+            w1 = L.learner_growth_real(float(g), kappa, p0)
+            exact = L.first_passage_prob(float(g), d)
+            assert exact == pytest.approx(L.prob_trade_by(float(g), kappa, p0), rel=1e-12)
+            assert w1 <= (1 - kappa) ** 2 * g * exact + 1e-12
+            assert exact <= L.late_learning_fraction(float(g), d) + 1e-12
+    assert L.late_learning_fraction(1.0, 6.0) == pytest.approx(math.exp(-25 / 4))
+    assert L.late_learning_fraction(7.0, 6.0) == 1.0
+
+
+def test_k_candidates_with_costs_bonferroni_emerges():
+    """Thm 4.5 on 40 candidates, 800 discrete bets of Sharpe 0.1 (G = 4 nats), cost 40 % of the edge, p0 = 0.2."""
+    edge, sd, cost, p0, k, n = 0.002, 0.02, 0.0008, 0.2, 40, 800
+    a_k = L.needle_dead_zone(cost / edge, p0, k)
+    assert a_k == pytest.approx(math.log(k) + math.log(0.4 / 0.6) + math.log(4))
+    bound_false = L.false_candidates_bound(cost / edge, p0, k)
+    assert bound_false == pytest.approx(0.25 * 1.5 * 39 / 40)
+    real = L.simulate_needle_learner(edge, sd, cost, p0, k, n, 6000, True, seed=71)
+    null = L.simulate_needle_learner(edge, sd, cost, p0, k, n, 6000, False, seed=72)
+    g, kappa = real["information"], real["kappa"]
+    # (ii) no candidate is ever traded below its own threshold a_K (algebra, holds on every path)
+    assert real["min_loglr_when_traded"] >= a_k - 1e-9 and null["min_loglr_when_traded"] >= a_k - 1e-9
+    # (iii) expected number of false candidates ever traded: bounded by prior odds / threshold odds, whatever K
+    for out in (real, null):
+        assert out["mean_false_ever_traded"] <= bound_false + 0.02
+    # (iv) growth on a real edge is below the oracle times the first-passage probability; never positive on a null
+    cap = (1 - kappa) ** 2 * g * L.first_passage_prob(g, a_k)
+    assert real["mean_log_wealth"] <= cap + 3 * real["se"]
+    assert null["mean_log_wealth"] <= 0.0
+    # more candidates: the same information is worth less (one candidate: no log K in the threshold)
+    one = L.simulate_needle_learner(edge, sd, cost, p0, 1, n, 6000, True, seed=73)
+    assert one["mean_log_wealth"] > real["mean_log_wealth"] + 5 * (one["se"] + real["se"])
+    assert one["mean_log_wealth"] == pytest.approx(L.learner_growth_real(g, kappa, p0), abs=4 * one["se"] + 0.02)
+
+
 def test_unknown_sign_and_gaussian_prior():
     for kappa in (0.0, 0.3, 0.7):
         g = 80.0

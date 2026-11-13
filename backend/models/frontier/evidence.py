@@ -6,7 +6,9 @@ Finite alphabets (arrays indexed by the outcome of the whole data set) unless st
     Thm 2.1    any wealth ratio R >= 0 with E_0[R] <= 1:  E_P log R <= KL(P || P_0)
                prior pi on hypotheses P_k, mixture M:    sum_k pi_k E_k log R <= D := KL(M || P_0)
                D = sum_k pi_k KL(P_k || P_0) − I(theta; data)          ("learnable information")
-    Thm 2.3    any test A of P_0 against M:  P_0(A) + M(A^c) >= 1 − TV >= max(1 − sqrt(D/2), exp(−D)/2)
+    Thm 2.3    any test A of P_0 against M:  P_0(A) + M(A^c) >= 1 − TV >= max(1 − sqrt(D/2), exp(−D)/2),
+               and size alpha with power 1 − beta needs D >= d(1 − beta || alpha)   (binary divergence)
+    Cor. 3.3   K orthogonal Gaussian candidates:  SR_eff^2 = (SR^2 − 2 log K / T)^+   (growth-equivalent Sharpe)
     Prop. 6.1  Gaussian shift:  errors (alpha, beta) need information G >= (z_{1−alpha} + z_{1−beta})^2 / 2
     Prop. 6.3  panel of N assets: information per period = mu' Sigma^-1 mu / 2; effective breadth tr(R^-1 R_z);
                one P&L stream w carries the fraction TC^2 = (w'mu)^2 / (w'Sigma w  mu'Sigma^-1 mu)
@@ -102,6 +104,38 @@ def testing_lower_bound(learnable: float) -> float:
 def best_test_error_sum(null, alternative) -> float:
     """min over tests of P_0(A) + P_1(A^c) = 1 − TV(P_0, P_1) (Neyman–Pearson / Le Cam)."""
     return 1.0 - tv(null, alternative)
+
+
+def binary_kl(a: float, b: float) -> float:
+    """d(a || b) = a log(a/b) + (1 − a) log((1 − a)/(1 − b)) with 0 log 0 = 0 (+inf if not absolutely continuous)."""
+    if not (0 <= a <= 1) or not (0 <= b <= 1):
+        raise EvidenceInputError("a and b must be in [0, 1]")
+    out = 0.0
+    for x, y in ((a, b), (1.0 - a, 1.0 - b)):
+        if x > 0:
+            if y <= 0:
+                return math.inf
+            out += x * math.log(x / y)
+    return out
+
+
+def evidence_needed(alpha: float, beta: float) -> float:
+    """
+    Thm 2.3(c), model-free: a test of size alpha whose (prior-averaged) power is 1 − beta exists only if the
+    learnable information D is at least d(1 − beta || alpha) >= (1 − beta) log(1/alpha) − log 2.
+    """
+    if not (0 < alpha < 1) or not (0 <= beta < 1) or 1.0 - beta < alpha:
+        raise EvidenceInputError("need 0 < alpha <= 1 − beta <= 1")
+    return binary_kl(1.0 - beta, alpha)
+
+
+def size_and_power(null, alternative, reject) -> Dict[str, float]:
+    """Size and power of the test that rejects on the boolean mask `reject` (finite alphabet)."""
+    p0, p1 = _law(null, "null"), _law(alternative, "alternative")
+    r = np.asarray(reject, dtype=bool)
+    if r.shape != p0.shape:
+        raise EvidenceInputError("reject must align with the laws")
+    return {"size": min(float(p0[r].sum()), 1.0), "power": min(float(p1[r].sum()), 1.0)}
 
 
 # ── Gaussian shift experiments (Prop. 6.1) ──────────────────────────────────────────────────────────
@@ -224,3 +258,30 @@ def lifetime_needed(sharpe_per_period: float, alpha: float = 0.05, beta: float =
     if sharpe_per_period == 0:
         return None
     return 2.0 * required_information(alpha, beta, n_trials, two_sided) / sharpe_per_period ** 2
+
+
+# ── the needle in Sharpe units and the a-priori gate of a design (Cor. 3.3, §6.5) ───────────────────
+def deflated_sharpe_sq(sharpe_per_period: float, n_periods: float, n_trials: float) -> float:
+    """
+    Cor. 3.3: with K orthogonal diffuse candidates the learnable share of the lifetime information G = T SR^2 / 2
+    is (1 − log K / G)^+, i.e. the growth-equivalent squared Sharpe ratio is (SR^2 − 2 log K / T)^+ per period.
+    This deflates the TRUE Sharpe ratio of the real candidate (what a learner can keep), not an observed maximum.
+    """
+    if n_periods <= 0 or n_trials < 1:
+        raise EvidenceInputError("n_periods > 0, n_trials >= 1")
+    return max(sharpe_per_period ** 2 - 2.0 * math.log(n_trials) / n_periods, 0.0)
+
+
+def design_gate(information: float, alpha: float = 0.05, beta: float = 0.20, n_trials: float = 1.0,
+                two_sided: bool = False) -> Dict[str, object]:
+    """
+    A-priori gate of a study design (§6.5): given the information G the design would carry IF the claimed effect
+    were real (information_from_events, or T SR^2 / 2), return the information required for (alpha, beta) with
+    n_trials (Bonferroni), the power, the needle boundary log K and a verdict:
+      "PROVABILE"      G >= required,
+      "NON PROVABILE"  G < required: even a real effect of the claimed size would be missed with probability > beta.
+    """
+    need = required_information(alpha, beta, n_trials, two_sided)
+    pw = power(information, alpha, n_trials, two_sided)
+    return {"information": float(information), "required": need, "power": pw, "log_trials": math.log(n_trials),
+            "verdict": "PROVABILE" if information >= need else "NON PROVABILE"}

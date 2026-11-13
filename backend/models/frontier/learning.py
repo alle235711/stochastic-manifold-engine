@@ -13,6 +13,10 @@ Lambda_u = logit(p0) ± u + sqrt(2) B_u (+ if real).
               false discovery  L0 = total expected loss | not real          (closed form, two branches)
     Thm 4.4   P(ever trades | not real) = min(1, e^(−d)),  d = logit(kappa) − logit(p0);
               P(trades by G | real) = Phi((G − d)/sqrt(2G)) + e^d Phi(−(G + d)/sqrt(2G));  E[first trade | real] = d
+    Thm 4.5   K candidates, at most one real (prob. p0, uniform): no candidate is traded before its own log
+              likelihood ratio reaches a_K = log K + logit(kappa) − logit(p0); expected number of false candidates
+              ever traded <= e^(−d) (K − 1)/K, d = logit(kappa) − logit(p0); growth | real <= (1 − kappa)^2 G
+              exp(−(a_K − G)^2/(4G)) when G <= a_K
     Prop. 4.6 unknown sign (J = ±1, prior 1/2): cost of learning C(kappa), threshold log((1 + kappa)/(1 − kappa))
     Prop. 5.2 exponentially decaying edge: the oracle keeps the fraction 1 − 4k + 3k^2 + 2k^2 log(1/k) of G
 All quantities are in nats. Pure numpy/scipy: no I/O.
@@ -173,6 +177,99 @@ def dead_time_periods(kappa: float, p0: float, sharpe_per_bet: float, bets_per_p
     if sharpe_per_bet <= 0 or bets_per_period <= 0:
         raise LearningInputError("sharpe_per_bet > 0 and bets_per_period > 0")
     return dead_zone_distance(kappa, p0) / (0.5 * bets_per_period * sharpe_per_bet ** 2)
+
+
+# ── K candidates with a cost per bet (Thm 4.5) and edges too short-lived to be learnt (Cor. 5.3) ─────
+def needle_dead_zone(kappa: float, p0: float, n_candidates: float) -> float:
+    """
+    Thm 4.5(ii): a_K = log K + logit(kappa) − logit(p0), the log-likelihood ratio a candidate must reach before the
+    optimal learner trades it (prior p0 that one of the K candidates is real, uniform over which). May be <= 0.
+    """
+    _check(kappa, p0)
+    if kappa <= 0.0 or n_candidates < 1:
+        raise LearningInputError("kappa must be in (0, 1) and n_candidates >= 1")
+    return math.log(n_candidates) + _logit(kappa) - _logit(p0)
+
+
+def false_candidates_bound(kappa: float, p0: float, n_candidates: float) -> float:
+    """Thm 4.5(iii): E[number of false candidates ever traded] <= (p0/(1 − p0)) ((1 − kappa)/kappa) (K − 1)/K."""
+    _check(kappa, p0)
+    if kappa <= 0.0 or n_candidates < 1:
+        raise LearningInputError("kappa must be in (0, 1) and n_candidates >= 1")
+    return math.exp(-(_logit(kappa) - _logit(p0))) * (n_candidates - 1.0) / n_candidates
+
+
+def late_learning_fraction(information: float, distance: float) -> float:
+    """
+    Cor. 5.3 / Thm 4.5(iv): if the log-likelihood ratio must travel `distance` before the first trade and the edge
+    carries only G = `information` nats in its whole life, the learner keeps at most the fraction
+    P(first passage <= G) <= exp(−(distance − G)^2 / (4G)) of the oracle's growth (1 when G >= distance).
+    """
+    if information < 0:
+        raise LearningInputError("information must be >= 0")
+    if distance <= information:
+        return 1.0
+    if information == 0:
+        return 0.0
+    return math.exp(-((distance - information) ** 2) / (4.0 * information))
+
+
+def first_passage_prob(information: float, distance: float) -> float:
+    """P(sup_{u <= G} (u + sqrt(2) B_u) >= distance): the exact probability bounded by late_learning_fraction."""
+    if information < 0:
+        raise LearningInputError("information must be >= 0")
+    if distance <= 0:
+        return 1.0
+    if information == 0:
+        return 0.0
+    s = math.sqrt(2.0 * information)
+    return float(norm.cdf((information - distance) / s) + math.exp(distance + log_ndtr(-(information + distance) / s)))
+
+
+def simulate_needle_learner(edge_per_bet: float, sd_per_bet: float, cost_per_bet: float, p0: float,
+                            n_candidates: int, n_bets: int, n_paths: int, real: bool, seed: int = 0
+                            ) -> Dict[str, float]:
+    """
+    Thm 4.5 away from the diffusion limit: K independent Gaussian return streams, at most one with a drift
+    (candidate 0 when `real`). The learner holds the exact posterior w_k = (p0/K) L_k / (1 − p0 + (p0/K) sum_j L_j)
+    and bets pi_k = (edge w_k − cost)^+ / sd^2 on each; wealth is multiplied by 1 + sum_k pi_k (r_k − cost).
+    Returns mean log-wealth with its standard error, the mean number of false candidates ever traded, the fraction
+    of paths on which the real one was traded, and the smallest log-likelihood ratio at which any candidate was
+    traded (never below a_K, by algebra).
+    """
+    if (sd_per_bet <= 0 or edge_per_bet <= 0 or cost_per_bet <= 0 or n_bets < 1 or n_paths < 2 or n_candidates < 1
+            or not (0 < p0 < 1)):
+        raise LearningInputError("invalid simulation parameters")
+    rng = np.random.default_rng(seed)
+    k = int(n_candidates)
+    ll = np.zeros((n_paths, k))
+    logw = np.zeros(n_paths)
+    ever = np.zeros((n_paths, k), dtype=bool)
+    min_ll_traded = math.inf
+    drift = np.zeros(k)
+    if real:
+        drift[0] = edge_per_bet
+    step = edge_per_bet / sd_per_bet ** 2
+    half = 0.5 * edge_per_bet ** 2 / sd_per_bet ** 2
+    for _ in range(n_bets):
+        m = ll.max(axis=1, keepdims=True)
+        lik = np.exp(ll - m)
+        denom = (1.0 - p0) * np.exp(-m) + (p0 / k) * lik.sum(axis=1, keepdims=True)
+        w = (p0 / k) * lik / denom
+        pi = np.maximum(edge_per_bet * w - cost_per_bet, 0.0) / sd_per_bet ** 2
+        traded = pi > 0
+        if traded.any():
+            min_ll_traded = min(min_ll_traded, float(ll[traded].min()))
+            ever |= traded
+        r = drift + sd_per_bet * rng.standard_normal((n_paths, k))
+        logw += np.log(np.maximum(1.0 + (pi * (r - cost_per_bet)).sum(axis=1), 1e-300))
+        ll += step * r - half
+    false_ever = ever[:, 1:] if real else ever
+    return {"mean_log_wealth": float(logw.mean()), "se": float(logw.std(ddof=1) / math.sqrt(n_paths)),
+            "mean_false_ever_traded": float(false_ever.sum(axis=1).mean()),
+            "frac_real_traded": float(ever[:, 0].mean()) if real else math.nan,
+            "min_loglr_when_traded": min_ll_traded,
+            "information": 0.5 * n_bets * (edge_per_bet / sd_per_bet) ** 2, "kappa": cost_per_bet / edge_per_bet}
 
 
 # ── unknown sign (Prop. 4.6) and Gaussian prior (Oss. 4.7) ──────────────────────────────────────────

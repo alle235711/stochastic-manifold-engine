@@ -60,6 +60,24 @@ def test_lottery_penalty_is_q_log_k_not_log_k():
     assert small["learnable"] <= small["upper"] + 1e-12
 
 
+def test_the_learnable_information_is_a_call_on_the_evidence_struck_at_log_k():
+    """Thm 3.1(iii): E(l − log K)^+ − E_0(log A)^- <= D <= E(l − log K)^+ + E exp(−|l − log K|) (product model)."""
+    for k in (50, 1000, 20000):
+        for q, lump in ((0.02, 40.0), (0.2, 25.0), (0.6, 15.0), (0.05, 3.0)):
+            out = N.lottery(q, q * math.exp(-lump), k)
+            assert out["call"] - out["others_drag"] <= out["learnable"] + 1e-12
+            assert out["lower_refined"] <= out["learnable"] + 1e-12
+            lo = math.log((1 - q) / (1 - q * math.exp(-lump)))
+            slack = q * math.exp(-abs(lump - math.log(k))) + (1 - q) * math.exp(-abs(lo - math.log(k)))
+            assert out["learnable"] <= out["call"] + slack + 1e-12
+    big = N.lottery(0.05, 0.05 * math.exp(-40.0), 1000)
+    assert big["lower_refined"] > 0.95 * big["learnable"] > 0  # tight for lumpy evidence, where (G − log K)^+ is 0
+    assert big["lower"] == 0.0
+    rng = np.random.default_rng(13)
+    ell = 6.0 + math.sqrt(12.0) * rng.standard_normal(200_000)
+    assert N.call_on_evidence(ell, 500) <= N.upper_from_log_wealth(ell, 500) + 1e-3 + math.log(2)
+
+
 def test_general_bound_from_log_wealth_samples_agrees_with_the_gaussian_integral():
     rng = np.random.default_rng(12)
     g, k = 6.0, 500

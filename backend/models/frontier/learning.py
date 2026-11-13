@@ -15,7 +15,8 @@ Lambda_u = logit(p0) ± u + sqrt(2) B_u (+ if real).
               P(trades by G | real) = Phi((G − d)/sqrt(2G)) + e^d Phi(−(G + d)/sqrt(2G));  E[first trade | real] = d
     Thm 4.5   K candidates, at most one real (prob. p0, uniform): no candidate is traded before its own log
               likelihood ratio reaches a_K = log K + logit(kappa) − logit(p0); expected number of false candidates
-              ever traded <= e^(−d) (K − 1)/K, d = logit(kappa) − logit(p0); growth | real <= (1 − kappa)^2 G
+              ever traded <= e^(−d) (K − 1)/K (<= e^(−d) if none is real), d = logit(kappa) − logit(p0);
+              growth | real <= (1 − kappa)^2 G
               exp(−(a_K − G)^2/(4G)) when G <= a_K
     Prop. 4.6 unknown sign (J = ±1, prior 1/2): cost of learning C(kappa), threshold log((1 + kappa)/(1 − kappa))
     Prop. 5.2 exponentially decaying edge: the oracle keeps the fraction 1 − 4k + 3k^2 + 2k^2 log(1/k) of G
@@ -191,12 +192,17 @@ def needle_dead_zone(kappa: float, p0: float, n_candidates: float) -> float:
     return math.log(n_candidates) + _logit(kappa) - _logit(p0)
 
 
-def false_candidates_bound(kappa: float, p0: float, n_candidates: float) -> float:
-    """Thm 4.5(iii): E[number of false candidates ever traded] <= (p0/(1 − p0)) ((1 − kappa)/kappa) (K − 1)/K."""
+def false_candidates_bound(kappa: float, p0: float, n_candidates: float, real: bool = True) -> float:
+    """
+    Thm 4.5(iii): E[number of false candidates ever traded] <= e^(−d) (K − 1)/K when one candidate is real and
+    <= e^(−d) when none is (then all K are false), d = logit(kappa) − logit(p0): in both cases at most
+    (prior odds)/(threshold odds), whatever K.
+    """
     _check(kappa, p0)
     if kappa <= 0.0 or n_candidates < 1:
         raise LearningInputError("kappa must be in (0, 1) and n_candidates >= 1")
-    return math.exp(-(_logit(kappa) - _logit(p0))) * (n_candidates - 1.0) / n_candidates
+    base = math.exp(-(_logit(kappa) - _logit(p0)))
+    return base * (n_candidates - 1.0) / n_candidates if real else base
 
 
 def late_learning_fraction(information: float, distance: float) -> float:

@@ -125,7 +125,8 @@ for K in (1, 10, 40, 160):
     cap = 0.36 * 4.0 * L.first_passage_prob(4.0, a)
     print(f"K={K:4} a_K={a:5.2f} growth|real={out['mean_log_wealth']:.4f}+-{out['se']:.4f} cap={cap:.4f} "
           f"real traded={out['frac_real_traded']:.3f} false ever traded: {out['mean_false_ever_traded']:.4f} (real), "
-          f"{nul['mean_false_ever_traded']:.4f} (null) <= {L.false_candidates_bound(0.4, 0.2, K):.4f}; "
+          f"{nul['mean_false_ever_traded']:.4f} (null); bounds {L.false_candidates_bound(0.4, 0.2, K):.4f} / "
+          f"{L.false_candidates_bound(0.4, 0.2, K, real=False):.4f}; "
           f"min log-LR when traded={min(out['min_loglr_when_traded'], nul['min_loglr_when_traded']):.2f}")
 print("== T14 transfer, synthetic perp/spot pair (phi = 0.9 per step, basis shock 8 bp): lowest basis decile")
 for load, name in ((0.1, "perp price leg unpredictable (edge = carry)"), (0.0, "spot unpredictable")):

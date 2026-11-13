@@ -177,8 +177,9 @@ def test_k_candidates_with_costs_bonferroni_emerges():
     # (ii) no candidate is ever traded below its own threshold a_K (algebra, holds on every path)
     assert real["min_loglr_when_traded"] >= a_k - 1e-9 and null["min_loglr_when_traded"] >= a_k - 1e-9
     # (iii) expected number of false candidates ever traded: bounded by prior odds / threshold odds, whatever K
-    for out in (real, null):
-        assert out["mean_false_ever_traded"] <= bound_false + 0.02
+    assert real["mean_false_ever_traded"] <= bound_false + 0.02
+    assert null["mean_false_ever_traded"] <= L.false_candidates_bound(cost / edge, p0, k, real=False) + 0.02
+    assert L.false_candidates_bound(cost / edge, p0, 10 ** 9, real=False) == pytest.approx(0.375)  # no K in it
     # (iv) growth on a real edge is below the oracle times the first-passage probability; never positive on a null
     cap = (1 - kappa) ** 2 * g * L.first_passage_prob(g, a_k)
     assert real["mean_log_wealth"] <= cap + 3 * real["se"]

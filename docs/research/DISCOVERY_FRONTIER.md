@@ -619,7 +619,7 @@ Teo. 3.1. Sui due periodi del dataset (`evidence.min_provable_sharpe`, tabella T
 Potenza della sola validazione (una regola congelata, unilaterale al $5\,\%$): $35\,\%$ per uno Sharpe annuo vero di
 $1$, $60\,\%$ per $1{,}5$, $81\,\%$ per $2$. L'obiettivo $+1\,\%$ al giorno composto ($g^\dagger=\log1{,}01$) a leva
 di Kelly corrisponde a $SR=0{,}141$ al giorno ($2{,}70$ annuo): è dimostrabile in 311 giorni (unilaterale) o 394
-(bilaterale) se cercato da solo, in 939 se trovato fra 100 candidati. **Regione degli edge che esistono ma non sono
+(bilaterale) se cercato da solo, in 939 (bilaterale) se trovato fra 100 candidati. **Regione degli edge che esistono ma non sono
 dimostrabili sul discovery**: Sharpe annuo vero sotto $1{,}1$ (da solo) o sotto $1{,}85$ (fra 100 prove).
 
 ### 6.2 Confronto con il deflated Sharpe ratio
@@ -895,7 +895,7 @@ eseguito nessuno di questi test: gli unici numeri letti dai dati sono le grandez
 | Endpoint | $H_0$ | Statistica | Esito |
 |---|---|---|---|
 | P1a (primario) | $E[\Delta b]\le0$ | $t(\overline{\Delta b})$ | $t>2{,}33$: confermata; $t<-1{,}645$: falsificata; altrimenti indeterminata (riportare l'effetto minimo rilevabile) |
-| P1b | $E[k+\Delta b]\le0$ | $t(\overline{k+\Delta b})$ e rapporto $\overline{k+\Delta b}/\overline{R^A}$ con intervallo | misura di composizione: precisione attesa $\approx0{,}02\,\%$ per evento medio |
+| P1b | $E[k+\Delta b]\le0$ | $t(\overline{k+\Delta b})$ e rapporto $\overline{k+\Delta b}/\overline{R^A}$ con intervallo | misura di composizione: errore standard atteso dell'ordine di $0{,}01$–$0{,}02\,\%$ |
 | P1c (primario, decisivo) | $E[h]\le c_{\rm RT}$, con $c_{\rm RT}=(2f_{\rm spot}+S_{\rm spot})+c_{\rm fut}$ | $t_c=(\bar h-\bar c_{\rm RT})/\mathrm{ES}(\bar h)$ | $t_c>1{,}645$ nello scenario di stress: **candidato eseguibile** (si passa a S5); limite superiore al $95\,\%$ di $\bar h$ sotto $\bar c_{\rm RT}$: **F1 chiuso per lo spot** |
 | secondari | — | le stesse medie per $H=8$, $72$; per `p5_lo`; per anno; per terzile di $b_i$ | descrittivi, BH a $q=0{,}10$ |
 

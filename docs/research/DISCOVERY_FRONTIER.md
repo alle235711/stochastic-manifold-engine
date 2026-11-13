@@ -200,3 +200,115 @@ La seconda riga risponde alla domanda "esistono edge che non sono dimostrabili c
 **piccoli nella stessa valuta**: se in $T$ giorni un edge non è dimostrabile, in quei $T$ giorni nemmeno l'oracolo a
 piena leva di Kelly ha guadagnato in media più di qualche nat (un fattore $\lesssim20$–$50$ sul capitale, una volta
 sola). Dimostrabilità e profitto non sono due domande: sono la stessa grandezza letta da due lati.
+
+## 3. Un edge vero fra $K$ candidati
+
+### 3.1 Modello
+
+$P_0$ è la nulla; $P_1,\dots,P_K$ i candidati, a priori uniforme; $L_k:=dP_k/dP_0$; $J$ l'indice vero. Chiamiamo
+$\ell:=\log L_J$, sotto $P_J$ e con $J$ uniforme, il **log-capitale dell'oracolo**; $G:=E\ell=\frac1K\sum_kG_k$.
+
+- **(O) ortogonalità**: $E_j[L_k\mid L_j]=1$ per ogni $k\ne j$.
+- **(PM) modello prodotto**: $\Omega=\prod_k\Omega_k$, $P_0=\bigotimes_kQ_k$, e $P_j$ sostituisce il solo fattore
+  $Q_j$ con $Q_j'\ll Q_j$; allora $L_j$ dipende solo da $\omega_j$ e (PM) $\Rightarrow$ (O). È il caso di $K$ regole
+  candidate i cui P&L sono indipendenti sotto la nulla.
+
+**Teorema 3.1 (l'informazione apprendibile è una call sull'evidenza; (i) DIMOSTRATO IN LEAN; (ii) DIMOSTRATO, nucleo
+in Lean; (iii) DIMOSTRATO).**
+(i) Sempre: $D\ \ge\ (G-\log K)^+$.
+(ii) Sotto (O):
+$$D\ \le\ E\log\!\big(1-\tfrac1K+e^{\,\ell-\log K}\big)\ \le\ E(\ell-\log K)^+ + E\,e^{-\lvert\ell-\log K\rvert},\qquad
+D\ \le\ \log\!\Big(1+\frac{E\,e^{\ell}-1}{K}\Big).$$
+(iii) Sotto (PM), con $A_j:=\frac1K\sum_{k\ne j}L_k$:
+$\ D\ \ge\ E(\ell-\log K)^+-\frac1K\sum_jE_0\big(\log A_j\big)^-$.
+
+*Dimostrazione.* $D=E_M\log\frac{dM}{dP_0}=\frac1K\sum_jE_j\log\big(\frac1K\sum_kL_k\big)$.
+(i) $\frac1K\sum_kL_k\ge L_j/K$ dà $D\ge\frac1K\sum_j(G_j-\log K)$; e $D\ge0$.
+(ii) Per Jensen condizionato a $L_j$ (il logaritmo è concavo) e (O):
+$$E_j\log\Big(\frac{L_j}K+\frac1K\sum_{k\ne j}L_k\Big)\le E_j\log\Big(\frac{L_j}K+\frac1KE_j\Big[\sum_{k\ne j}L_k\,\Big|\,L_j\Big]\Big)
+=E_j\log\Big(\frac{L_j}K+\frac{K-1}K\Big).$$
+Poi $\log(1-\frac1K+e^x)\le\log(1+e^x)=x^++\log(1+e^{-\lvert x\rvert})\le x^++e^{-\lvert x\rvert}$. Per il limite del
+secondo momento: $D\le\log E_M\frac{dM}{dP_0}=\log E_0\big[(\frac1K\sum_kL_k)^2\big]$ (Jensen), con
+$E_0[L_jL_k]=E_j[L_k]=1$ per $k\ne j$ (per (O)) e $E_0[L_j^2]=E_j[L_j]=E_je^{\ell_j}$.
+(iii) Sotto (PM) e sotto $P_j$ il vettore $(L_k)_{k\ne j}$ ha la sua legge sotto $P_0$ ed è indipendente da $L_j$;
+$\log(\frac{L_j}K+A_j)\ge\max(\ell_j-\log K,\log A_j)\ge(\ell_j-\log K)^+-(\log A_j)^-$. $\square$
+
+**Lettura.** A meno di un termine $\le1$ nat, $D$ è il valore atteso di una **call sul log-capitale dell'oracolo con
+strike $\log K$**: conta solo l'evidenza *in eccesso* di $\log K$. Per Jensen $E(\ell-\log K)^+\ge(G-\log K)^+$:
+a parità d'informazione media $G$, l'evidenza più dispersa vale di più (Esempio 3.4).
+
+**Corollario 3.2 (ago gaussiano; DIMOSTRATO; soglia di tipo noto, §1.1(d)).** Sia $L_k=\exp(aZ_k-a^2/2)$ con
+$Z_k$ i.i.d. $N(0,1)$ sotto $P_0$ e $Z_j\sim N(a,1)$ sotto $P_j$ (per esempio $K$ regole con P&L indipendenti, una sola
+con Sharpe per periodo $s$ su $T$ periodi: $a^2=Ts^2$). Allora $G=a^2/2$, $\ell\sim N(G,2G)$ e, con $\lambda=\log K$,
+$\Delta=G-\lambda$:
+$$D\le\Delta^++\Big(1+\sqrt{G/\pi}\Big)e^{-\Delta^2/(4G)}\quad(G\ge\lambda/3),\qquad
+D\le e^{2G-\lambda}+\Big(\tfrac12+\sqrt{G/\pi}\Big)e^{-\Delta^2/(4G)}\quad(G<\lambda/3),$$
+e sempre $D\le\log\big(1+(e^{2G}-1)/K\big)$.
+*Dimostrazione.* $X:=\ell-\lambda\sim N(\Delta,s^2)$, $s^2=2G$. (1) $EX^+=\Delta^++\big[s\phi(\Delta/s)-\lvert\Delta\rvert\Phi(-\lvert\Delta\rvert/s)\big]
+\le\Delta^++\frac s{\sqrt{2\pi}}e^{-\Delta^2/(2s^2)}=\Delta^++\sqrt{G/\pi}\,e^{-\Delta^2/(4G)}$.
+(2) $Ee^{-\lvert X\rvert}=e^{G-\Delta}\Phi\big(\tfrac{\Delta-2G}s\big)+e^{G+\Delta}\Phi\big(-\tfrac{\Delta+2G}s\big)$
+(completamento del quadrato). Con $\Phi(-t)\le\frac12e^{-t^2/2}$ per $t\ge0$: il primo termine ha $2G-\Delta=G+\lambda>0$
+e vale $\le\frac12\exp(G-\Delta-\frac{(\Delta-2G)^2}{4G})=\frac12e^{-\Delta^2/(4G)}$; il secondo, se
+$\Delta+2G\ge0$ (cioè $G\ge\lambda/3$), vale $\le\frac12e^{-\Delta^2/(4G)}$, altrimenti $\le e^{G+\Delta}=e^{2G-\lambda}$.
+(3) Teo. 3.1(ii) con $Ee^\ell=e^{2G}$. $\square$
+
+**Corollario 3.3 (transizione di fase e deflazione dello Sharpe; DIMOSTRATO).** Nel modello del Cor. 3.2 con
+$G=r\log K$ e $K\to\infty$: $D\to0$ se $r<1$, e $D/G\to1-1/r$ se $r>1$. In unità di Sharpe: chi deve trovare l'ago
+cresce come un oracolo su un edge con
+$$SR_{\rm eff}^2\;=\;\Big(SR^2-\frac{2\log K}{T}\Big)^+\qquad(\text{a meno di }O(1+\sqrt G)\text{ nat sull'intero periodo}),$$
+e sotto $SR^*=\sqrt{2\log K/T}$ non resta nulla. Con $T=5$ anni: $SR^*=0{,}96$ ($K=10$), $1{,}36$ ($K=100$),
+$1{,}66$ ($K=1000$), annualizzati (`evidence.deflated_sharpe_sq`).
+*Dim.* Per $r>1$: $(G-\lambda)/G=1-1/r$ e il resto del Cor. 3.2 diviso $G$ tende a zero. Per $\frac13\le r<1$:
+$D\le(1+\sqrt{G/\pi})K^{-(1-r)^2/(4r)}\to0$; per $r<\frac13$: $D\le K^{2r-1}+(\frac12+\sqrt{G/\pi})K^{-(1-r)^2/(4r)}\to0$. $\square$
+È la deflazione del *vero* Sharpe dell'ago (ciò che resta a chi impara), non di un massimo osservato; il confronto con
+il deflated Sharpe è in §6.2.
+
+*Verifica numerica (VERIFICATO NUMERICAMENTE, `test_frontier_needle.py`; `docs/research/frontier/tables.txt` T1–T2).*
+$D$ esatto per Monte Carlo (variabile di controllo; errore standard in ultima cifra), limite inferiore, integrale del
+Teo. 3.1(ii), limite chiuso del Cor. 3.2:
+
+| $K$ | $G/\log K$ | $G$ | $(G-\log K)^+$ | $D$ esatto | integrale (ii) | limite chiuso |
+|---|---|---|---|---|---|---|
+| 100 | 0,5 | 2,30 | 0 | 0,202 | 0,316 | 0,688 |
+| 100 | 1,0 | 4,61 | 0 | 1,134 | 1,401 | 2,211 |
+| 100 | 2,0 | 9,21 | 4,605 | 4,775 | 5,000 | 6,130 |
+| 10 000 | 0,5 | 4,61 | 0 | 0,101 | 0,161 | 0,693 |
+| 10 000 | 1,0 | 9,21 | 0 | 1,557 | 1,857 | 2,712 |
+| 10 000 | 2,0 | 18,42 | 9,210 | 9,272 | 9,417 | 10,292 |
+
+La quota apprendibile $D/G$ a $G=\tfrac12\log K$ è al più $0{,}30$ ($K=10^2$), $0{,}15$ ($10^4$), $0{,}03$ ($10^8$),
+$0{,}002$ ($10^{16}$): la transizione si affila lentamente (correzioni $\log\log$), quindi a $K$ realistici
+($10$–$10^3$) c'è una fascia critica larga attorno a $\log K$ in cui $D$ è dell'ordine di $1$ nat.
+
+**Esempio 3.4 (lotteria: l'evidenza a grumi paga $q\log K$, non $\log K$; DIMOSTRATO, calcolo finito esatto).** $K$
+eventi indipendenti, ciascuno di probabilità $q_0$ sotto la nulla; sotto $P_j$ l'evento $j$ ha probabilità $q$. Il
+log-capitale dell'oracolo vale il **grumo** $\log(q/q_0)$ con probabilità $q$ e $\log\frac{1-q}{1-q_0}\approx0$
+altrimenti. Se il grumo è $\gg\log K$, la call vale $q(\text{grumo}-\log K)$ e per il Teo. 3.1(ii)–(iii)
+$D\approx G-q\log K$. Con $K=1000$ (`needle.lottery`, tabella T3):
+
+| $q$ | grumo | $G$ | $D$ esatto | $(G-\log K)^+$ | call $-$ resto (iii) | $G-D$ | $q\log K$ |
+|---|---|---|---|---|---|---|---|
+| 0,02 | 40 | 0,780 | 0,642 | 0 | 0,641 | 0,138 | 0,138 |
+| 0,05 | 40 | 1,951 | 1,606 | 0 | 1,602 | 0,345 | 0,345 |
+| 0,20 | 40 | 7,822 | 6,440 | 0,914 | 6,394 | 1,382 | 1,382 |
+| 0,05 | $\log100$ | 0,182 | 0,002 | 0 | 0 | 0,180 | — |
+
+Un edge con $G=1{,}95<\log K=6{,}9$ è quasi tutto apprendibile (82 %) se la sua evidenza arriva in un solo evento
+decisivo; la stessa informazione media in grumi più piccoli di $\log K$ (ultima riga) non lo è affatto. **La penalità
+di molteplicità si paga per grumo, non per nat.** È il lato statistico di CT Cor. 5.5 (i segnali rari e forti eludono
+il costo): eludono anche $\log K$. *Limite d'applicazione:* per un flusso di scommesse con Sharpe per scommessa $s$ i
+grumi valgono $\approx sz+s^2/2$: con $s\ll1$ (per gli eventi di funding estremo $s\approx0{,}06$–$0{,}08$, §6.5)
+l'evidenza è diffusa, $\ell\approx N(G,2G)$ per il teorema del limite centrale, e vale il Cor. 3.2 per intero. Sfuggono
+alla molteplicità solo gli eventi con Sharpe per evento $\gtrsim\sqrt{2\log K}$, cioè i quasi-arbitraggi.
+
+**Osservazione 3.5 (quando (O) cade: candidati dipendenti; DIMOSTRATO).** Se i $K$ candidati sono copie dello stesso,
+$M=P_1$ e $D=G$: il limite (ii) è violato ($G=2$, $K=1000$: $D=2$ contro un limite di $0{,}006$;
+`test_orthogonality_is_needed_duplicated_candidates_break_the_upper_bound`). In generale la penalità **esatta** è
+$\bar G-D=I(\theta;\omega)\le\log K$ (Teo. 2.1(b)): conta il numero di candidati *distinguibili dai dati*. Se i
+candidati cadono in $K_{\rm eff}$ gruppi di quasi-copie, $D\ge G-\log K_{\rm eff}$ (Teo. 3.1(i) sui rappresentanti).
+Contare tutte le prove ($K$) nel limite inferiore (i) è quindi prudente; usare $K$ nel limite superiore (ii) richiede
+l'ortogonalità. L'Appendice 3 di Bailey–López de Prado tratta lo stesso problema per il numero di prove indipendenti.
+
+**Osservazione 3.6 (a priori non uniforme; DIMOSTRATO IN LEAN).** Con pesi a priori $w_k$:
+$D\ge\sum_kw_kG_k-H(w)$ (`learnable_ge`): un a priori informato sostituisce $\log K$ con $\log(1/w_J)$ per il
+candidato vero. Una teoria che restringe i candidati plausibili vale, alla lettera, i nat che toglie a $\log K$.

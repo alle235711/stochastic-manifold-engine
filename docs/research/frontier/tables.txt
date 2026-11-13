@@ -58,3 +58,64 @@ kappa=0.95 threshold=3.664 C=0.0039 C/(1-k)^2=1.543
 == T7 exponentially decaying edge (lifetime information G = 6, prior 0.1): oracle fraction F(kappa0),
    learner share of G, stationary learner share of G (same kappa, no decay)
 kappa0=0.05 F=0.8225 learner=0.5039 stationary=0.5788
+kappa0= 0.1 F=0.6761 learner=0.3757 stationary=0.4957
+kappa0= 0.2 F=0.4488 learner=0.2026 stationary=0.3612
+kappa0= 0.3 F=0.2867 learner=0.1011 stationary=0.2569
+kappa0= 0.5 F=0.0966 learner=0.0161 stationary=0.1125
+== T8 minimum provable edge (5 % size, 80 % power): information needed (nats), wealth factor of the frictionless
+   oracle, daily and annualised Sharpe, full-Kelly growth in % per day
+discovery 2020-2024          T=1827 K=    1 two-sided G_min= 3.92 x       51 SR_day=0.0655 SR_ann=1.25 g=0.215 %/day
+discovery 2020-2024          T=1827 K=    1 one-sided G_min= 3.09 x       22 SR_day=0.0582 SR_ann=1.11 g=0.169 %/day
+discovery 2020-2024          T=1827 K=   10 two-sided G_min= 6.66 x      778 SR_day=0.0854 SR_ann=1.63 g=0.364 %/day
+discovery 2020-2024          T=1827 K=   10 one-sided G_min= 5.84 x      344 SR_day=0.0800 SR_ann=1.53 g=0.320 %/day
+discovery 2020-2024          T=1827 K=  100 two-sided G_min= 9.34 x    11401 SR_day=0.1011 SR_ann=1.93 g=0.511 %/day
+discovery 2020-2024          T=1827 K=  100 one-sided G_min= 8.54 x     5102 SR_day=0.0967 SR_ann=1.85 g=0.467 %/day
+discovery 2020-2024          T=1827 K= 1000 two-sided G_min=11.99 x   161380 SR_day=0.1146 SR_ann=2.19 g=0.656 %/day
+discovery 2020-2024          T=1827 K= 1000 one-sided G_min=11.20 x    72906 SR_day=0.1107 SR_ann=2.12 g=0.613 %/day
+validation 2025-01..2026-07  T=577 K=    1 two-sided G_min= 3.92 x       51 SR_day=0.1166 SR_ann=2.23 g=0.680 %/day
+validation 2025-01..2026-07  T=577 K=    1 one-sided G_min= 3.09 x       22 SR_day=0.1035 SR_ann=1.98 g=0.536 %/day
+validation 2025-01..2026-07  T=577 K=   10 two-sided G_min= 6.66 x      778 SR_day=0.1519 SR_ann=2.90 g=1.154 %/day
+validation 2025-01..2026-07  T=577 K=   10 one-sided G_min= 5.84 x      344 SR_day=0.1423 SR_ann=2.72 g=1.012 %/day
+validation 2025-01..2026-07  T=577 K=  100 two-sided G_min= 9.34 x    11401 SR_day=0.1799 SR_ann=3.44 g=1.619 %/day
+validation 2025-01..2026-07  T=577 K=  100 one-sided G_min= 8.54 x     5102 SR_day=0.1720 SR_ann=3.29 g=1.480 %/day
+validation 2025-01..2026-07  T=577 K= 1000 two-sided G_min=11.99 x   161380 SR_day=0.2039 SR_ann=3.90 g=2.078 %/day
+validation 2025-01..2026-07  T=577 K= 1000 one-sided G_min=11.20 x    72906 SR_day=0.1970 SR_ann=3.76 g=1.941 %/day
+   model-free necessary evidence d(1-beta||alpha): (0.05,0.2): 1.906, (0.01,0.2): 3.186, (0.001,0.2): 5.026
+   power of the validation window (one-sided 5 %) for annualised Sharpe 1, 1.5, 2: 0.349, 0.595, 0.808
+   target log(1.01)/day at full Kelly: daily Sharpe 0.1411, days needed two-sided K=1: 394, K=100: 939
+== T9 deflated-Sharpe benchmark E[max of K nulls] in standard errors, its information, share of log K
+K=            10 E max=1.575 information=1.240 log K=2.303 share=0.538
+K=           100 E max=2.531 information=3.202 log K=4.605 share=0.695
+K=          1000 E max=3.255 information=5.298 log K=6.908 share=0.767
+K=       1000000 E max=4.868 information=11.848 log K=13.816 share=0.858
+K= 1000000000000 E max=7.114 information=25.306 log K=27.631 share=0.916
+   Sharpe deflation SR_eff^2 = SR^2 - 2 log K / T, T = 5 years: K=10: SR*=0.96, K=100: SR*=1.36, K=1000: SR*=1.66
+== T10 breadth with equicorrelated residuals: common signal N/(1+(N-1)rho), idiosyncratic tr(R^-1)
+N=  15 rho=0.72 common=  1.35 idiosyncratic=    50.1
+N= 160 rho=0.53 common=  1.88 idiosyncratic=   338.3
+N= 249 rho=0.55 common=  1.81 idiosyncratic=   551.1
+N= 391 rho=0.55 common=  1.81 idiosyncratic=   866.7
+N= 391 rho=0.62 common=  1.61 idiosyncratic=  1026.3
+== T11 a-priori gate of an event design (one-sided 5 %, 80 % power): n events, clustering sum m^2/n, within-day
+   correlation, effect and sd per event -> design effect, effective n, information, power, verdict
+F1 p1_lo unhedged, sd 8 %                                      deff=  6.37 n_eff=    727 G=   1.31 power=0.489 NON PROVABILE
+F1 p1_lo unhedged, sd 5.7 %                                    deff=  6.37 n_eff=    727 G=   2.58 power=0.734 NON PROVABILE
+same events, market-hedged (rho_w ~ 0.05, sd x sqrt(1-0.55))   deff=  1.49 n_eff=   3114 G=  24.54 power=1.000 PROVABILE
+same, hedged, effect 0.2 %                                     deff=  1.49 n_eff=   3114 G=   4.26 power=0.899 PROVABILE
+delta-neutral carry, sd 0.5 %                                  deff=  3.93 n_eff=   1179 G= 543.32 power=1.000 PROVABILE
+F1 p1_hi unhedged, sd 8 %                                      deff= 27.31 n_eff=    175 G=   0.31 power=0.197 NON PROVABILE
+== T12 one learner, discrete bets (600 bets of Sharpe 0.1, cost 40 % of the edge, prior 0.1): simulation vs theory
+real: growth 0.2797+-0.0027 (theory 0.2817), traded 0.833 (continuous-time formula 0.840)
+null: growth -0.01133+-0.00025 (theory -0.01150), traded 0.1309 (formula 0.1401; ever 0.1667)
+misspecified size (believed 4x the true edge): growth on a REAL edge -0.985; correctly specified: 0.0075
+== T13 K candidates with a cost per bet (Thm 4.5): 800 bets of Sharpe 0.1 (G = 4), cost 40 %, p0 = 0.2
+K=   1 a_K= 0.98 growth|real=0.6941+-0.0176 cap=1.3845 real traded=0.954 false ever traded: 0.0000 (real), 0.3325 (null); bounds 0.0000 / 0.3750; min log-LR when traded=0.98
+K=  10 a_K= 3.28 growth|real=0.2237+-0.0101 cap=1.0564 real traded=0.707 false ever traded: 0.1340 (real), 0.2180 (null); bounds 0.3375 / 0.3750; min log-LR when traded=3.29
+K=  40 a_K= 4.67 growth|real=0.1057+-0.0069 cap=0.7523 real traded=0.475 false ever traded: 0.0995 (real), 0.1500 (null); bounds 0.3656 / 0.3750; min log-LR when traded=4.68
+K= 160 a_K= 6.06 growth|real=0.0406+-0.0040 cap=0.4524 real traded=0.270 false ever traded: 0.0678 (real), 0.0760 (null); bounds 0.3727 / 0.3750; min log-LR when traded=6.09
+== T14 transfer, synthetic perp/spot pair (phi = 0.9 per step, basis shock 8 bp): lowest basis decile
+perp price leg unpredictable (edge = carry)  basis= -32.19 bp  E db=  3.22  perp price= -0.01  carry=  4.02  spot= -3.23  predicted spot= -3.22 bp
+spot unpredictable                           basis= -32.19 bp  E db=  3.22  perp price=  3.21  carry=  4.02  spot= -0.01  predicted spot= -0.00 bp
+factor transfer beta=1.0 rho=0.982: eta2(B|X)=0.06106 rho^2 eta2(F|X)=0.06126
+factor transfer beta=0.7 rho=0.587: eta2(B|X)=0.02165 rho^2 eta2(F|X)=0.02186
+factor transfer beta=1.3 rho=0.557: eta2(B|X)=0.01961 rho^2 eta2(F|X)=0.01972

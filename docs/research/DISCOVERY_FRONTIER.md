@@ -1055,9 +1055,10 @@ restano sulla carta.
   italiano di Interactive Brokers: **non verificati**. Commissione spot: ignota (`fees.json`). La base del future
   regolamentato rispetto al perpetual non è misurabile su `explore_v1`.
 - **Dati.** Nessuno dei test del §8 è stato eseguito; nessun rendimento successivo a un evento è stato letto; il
-  periodo di validazione non è mai stato aperto; nessun dato dal $2026$-$08$-$01$. Il caricatore
-  `research.datakit.loader` e il dataset vivono su un ramo non ancora unito a `main`
-  (`claude/eager-feynman-nsa51g`): gli script di calibrazione ne hanno bisogno, i moduli e i test di questo ramo no.
+  periodo di validazione non è mai stato aperto; nessun dato dal $2026$-$08$-$01$. Gli script di calibrazione
+  leggono il dataset solo attraverso `research.datakit.loader` (unito a `main` mentre questo lavoro era in corso: sono
+  stati eseguiti contro il ramo `claude/eager-feynman-nsa51g`, commit `9cb8e22`, lo stesso codice); i moduli e i test
+  della frontiera non dipendono né dal caricatore né dal dataset.
 - **Lean**: non formalizzati gli enunciati dell'ultima riga della tabella del §10.
 
 ## 12. Sintesi

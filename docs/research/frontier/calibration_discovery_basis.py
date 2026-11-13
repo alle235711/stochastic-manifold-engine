@@ -1,6 +1,6 @@
 """Discovery-only ancillary magnitudes of the perp-spot log basis (unconditional; no event outcome is computed).
 
-Run from backend/ of a checkout that has research.datakit (branch claude/eager-feynman-nsa51g):
+Run from backend/ (research.datakit.loader is the only reader of explore_v1):
     PYTHONPATH=. DATAKIT_ROOT=<explore_v1> python calibration_discovery_basis.py out.json
 """
 import json

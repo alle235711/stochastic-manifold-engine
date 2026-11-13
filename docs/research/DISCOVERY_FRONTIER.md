@@ -402,7 +402,7 @@ $L_0=\log\frac1{1-p_0}$; $V(G)\to p_0G-H(p_0)$, cioè $D=\bar G-I$ del Teo. 2.1 
 $V(G)|_{\kappa=0}=E_M\log(1-p_0+p_0L_G)=D$ (`test_bayes_value_without_costs_is_the_learnable_information`). Per
 $\kappa\to1$: $C_1,L_0\to0$ (non c'è nulla da imparare se nemmeno l'oracolo guadagna).
 
-| $p_0$ | $\kappa$ | $d$ | rapporto di verosimiglianza richiesto $e^d$ | $C_1$ | $C_1/(1-\kappa)^2$ | $L_0$ | $P(\text{mai scambiato}\mid\text{falso})$ complemento: $e^{-d}$ |
+| $p_0$ | $\kappa$ | $d$ | rapporto di verosimiglianza richiesto $e^d$ | $C_1$ | $C_1/(1-\kappa)^2$ | $L_0$ | $P(\text{scambiato}\mid\text{falso})=e^{-d}$ |
 |---|---|---|---|---|---|---|---|
 | 0,5 | 0 | 0 | 1 | 0,693 | 0,69 | 0,693 | 1 |
 | 0,1 | 0,2 | 0,81 | 2,2 | 1,968 | 3,08 | 0,0711 | 0,444 |
@@ -527,3 +527,61 @@ generatrice dei momenti $L$ non è una supermartingala e il Teo. 4.4(a) può cad
 ampiezza ignota si usa una mistura sulle ampiezze, che costa al più $\log(\#\text{valori})$ nat (Teo. 2.1(b)), o l'a
 priori gaussiano dell'Oss. 4.7.
 (d) *Osservazione non gratuita*: fuori da (H-oss) non trattato.
+
+## 5. Edge che si dissolvono mentre li si impara
+
+**Teorema 5.1 (invarianza per cambio di tempo; DIMOSTRATO).** Siano $\theta_t>0$, $\sigma_t>0$, $c_t\ge0$ profili
+deterministici **noti**, $R_t=\vartheta\int_0^t\theta_sds+\int_0^t\sigma_sdB_s$,
+$dS/S=\pi_tdR_t-c_t\lvert\pi_t\rvert dt$. Con
+$$u(t):=\int_0^t\frac{\theta_s^2}{2\sigma_s^2}\,ds,\qquad G:=u(\infty)\le\infty\ \ (\textbf{informazione di vita}),\qquad\kappa(u):=\frac{c_t}{\theta_t}\Big|_{t=t(u)},$$
+valgono: $\Lambda_u=\operatorname{logit}p_0\pm u+\sqrt2W_u$ (lo stesso filtro del §4), la regola ottima è
+$\pi_t=\theta_t(w_t-\kappa_t)^+/\sigma_t^2$, e
+$$W_1=\int_0^GE\big[(w_u-\kappa(u))^+(2-\kappa(u)-w_u)\big]du,\quad W_0=\int_0^GE\big[(w_u-\kappa(u))^+(w_u+\kappa(u))\big]du,\quad
+\text{oracolo}=\int_0^G(1-\kappa(u))^{+2}du .$$
+**Ciò che si può estrarre da un edge dipende dall'edge solo attraverso $(G,\kappa(\cdot),p_0)$**: la sua vita
+informativa, il profilo del rapporto costo/edge lungo quella vita, e l'a priori.
+*Dim.* Il log-rapporto di verosimiglianza è $\int\frac{\theta_s}{\sigma_s^2}dR_s-\int\frac{\theta_s^2}{2\sigma_s^2}ds=\pm u(t)+M_t$
+con $M_t=\int\frac{\theta_s}{\sigma_s}dB_s$ processo gaussiano a incrementi indipendenti di varianza $2u(t)$, cioè
+$M=\sqrt2W_{u(\cdot)}$ in legge. Il tasso percepito al tempo $t$ è
+$(\theta_tw-c_t)^{+2}/(2\sigma_t^2)\,dt=(w-\kappa)^{+2}du$; il resto è il Teo. 4.2. $\square$
+(`learning.profile_growth_real`; con profilo costante riproduce il §4 a $2\cdot10^{-3}$.)
+
+**Proposizione 5.2 (decadimento esponenziale; DIMOSTRATO).** Se $\theta_t=\theta_0e^{-t/\tau}$ con $\sigma,c$ costanti:
+$G=\theta_0^2\tau/(4\sigma^2)$, $\kappa(u)=\kappa_0/\sqrt{1-u/G}$, l'oracolo scambia fino a
+$t^*=\tau\log(1/\kappa_0)$ e guadagna
+$$G\cdot F(\kappa_0),\qquad F(k)=1-4k+3k^2+2k^2\log\frac1k\qquad(k<1).$$
+*Dim.* Con $s=e^{-2t/\tau}$ (frazione d'informazione residua), $\theta_t^2=\theta_0^2s$ e $dt=-\tau\,ds/(2s)$:
+$\int_0^{t^*}\frac{(\theta_t-c)^2}{2\sigma^2}dt=G\int_{\kappa_0^2}^1(1-\kappa_0s^{-1/2})^2ds=G\,[(1-k^2)-4k(1-k)+2k^2\log\tfrac1k]$. $\square$
+
+| $\kappa_0$ | 0,05 | 0,1 | 0,2 | 0,3 | 0,5 |
+|---|---|---|---|---|---|
+| oracolo, edge stazionario: $(1-\kappa)^2$ | 0,90 | 0,81 | 0,64 | 0,49 | 0,25 |
+| oracolo, edge che decade: $F(\kappa_0)$ | 0,82 | 0,68 | 0,45 | 0,29 | 0,10 |
+| chi impara ($p_0=0{,}1$, $G=6$), stazionario: quota di $G$ | 0,58 | 0,50 | 0,36 | 0,26 | 0,11 |
+| chi impara ($p_0=0{,}1$, $G=6$), edge che decade: quota di $G$ | 0,50 | 0,38 | 0,20 | 0,10 | 0,016 |
+
+(T7; VERIFICATO NUMERICAMENTE, `test_decaying_edge`.) Il decadimento costa due volte: l'ultima frazione $\kappa_0^2$
+dell'informazione arriva quando l'edge è già sotto il costo, e $\kappa(u)$ sale proprio quando chi impara ha finito
+di imparare. Con $\kappa_0=0{,}3$ e a priori $10\,\%$ resta il $10\,\%$ della vita informativa.
+
+**Corollario 5.3 (edge che muoiono prima di essere imparati; DIMOSTRATO).** Nel modello del Teo. 5.1 con
+$\kappa(u)\ge\kappa_{\min}$ e $K$ candidati (Teo. 4.5), sia $a:=\log K+\operatorname{logit}\kappa_{\min}-\operatorname{logit}p_0$.
+Allora
+$$W_1\ \le\ \text{oracolo}\times P\Big(\sup_{u\le G}(u+\sqrt2W_u)\ge a\Big)\ \le\ \text{oracolo}\times e^{-(a-G)^2/(4G)}\qquad(G\le a),$$
+cioè il **rimpianto** rispetto all'oracolo è almeno $\text{oracolo}\times\big(1-e^{-(a-G)^2/(4G)}\big)$.
+*Dim.* Tasso se vero $\le(1-\kappa(u))^{+2}\mathbf 1_{\tau\le u}$ con $\tau$ il primo istante in cui $\log L\ge a$
+(Teo. 4.5(ii)); $\int_0^G(1-\kappa(u))^{+2}P(\tau\le u)du\le P(\tau\le G)\int_0^G(1-\kappa(u))^{+2}du$; poi il
+Teo. 4.5(iv). $\square$ Valori (probabilità esatta di primo passaggio / limite gaussiano):
+$a=4{,}6$ (un candidato, $p_0=1\,\%$, $\kappa=0{,}5$): $G=1$: $0{,}009$ / $0{,}039$; $G=2$: $0{,}145$ / $0{,}43$;
+$G=3$: $0{,}35$ / $0{,}81$. $a=9{,}2$ (lo stesso fra 100 candidati): $G=2$: $0{,}0003$; $G=4$: $0{,}048$ / $0{,}18$;
+$G=6$: $0{,}23$ / $0{,}65$. In scommesse: un edge di Sharpe per scommessa $s$ che dura $n$ scommesse porta
+$G=ns^2/2$ nat; per essere imparato deve durare $n\gtrsim2a/s^2$ scommesse: con $s=0{,}07$, 1900 scommesse se
+$a=4{,}6$ e 3800 se $a=9{,}2$. **Un edge più breve di così esiste, ma per chi deve impararlo vale meno della frazione
+indicata, qualunque strategia usi.**
+
+**Osservazione 5.4 (profilo ignoto; rapporto con CT §3).** Se il profilo di decadimento non è noto ma appartiene a una
+famiglia finita di $m$ profili, la mistura sui profili costa al più $\log m$ nat in più (Teo. 2.1(b)). Il costo minimax
+dell'ignoranza del profilo su famiglie continue non è calcolato qui: **CONGETTURA** che sia logaritmico nel numero di
+scale temporali distinguibili. CT Teo. 3.2–3.3 trattano un problema diverso e complementare: una legge che varia
+lentamente *per sempre* e va inseguita (costo $\Theta(\varepsilon^{2/3})$ per giro); qui l'edge ha un'informazione di
+vita finita e la domanda è se si fa in tempo a crederci.

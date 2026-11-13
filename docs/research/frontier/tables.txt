@@ -1,0 +1,121 @@
+== T1 Gaussian needle: lower (G-logK)^+, exact D (Monte Carlo), Thm 3.1 integral, Cor 3.2 closed bound
+K=   100 G/logK= 0.5 G=  2.30 lower= 0.000 exact= 0.202+-0.002 integral= 0.316 closed= 0.688
+K=   100 G/logK= 0.8 G=  3.68 lower= 0.000 exact= 0.663+-0.003 integral= 0.882 closed= 1.966
+K=   100 G/logK= 1.0 G=  4.61 lower= 0.000 exact= 1.134+-0.004 integral= 1.401 closed= 2.211
+K=   100 G/logK=1.25 G=  5.76 lower= 1.151 exact= 1.879+-0.004 integral= 2.172 closed= 3.373
+K=   100 G/logK= 2.0 G=  9.21 lower= 4.605 exact= 4.775+-0.002 integral= 5.000 closed= 6.130
+K= 10000 G/logK= 0.5 G=  4.61 lower= 0.000 exact= 0.101+-0.003 integral= 0.161 closed= 0.693
+K= 10000 G/logK= 0.8 G=  7.37 lower= 0.000 exact= 0.711+-0.007 integral= 0.928 closed= 2.256
+K= 10000 G/logK= 1.0 G=  9.21 lower= 0.000 exact= 1.557+-0.008 integral= 1.857 closed= 2.712
+K= 10000 G/logK=1.25 G= 11.51 lower= 2.303 exact= 3.074+-0.008 integral= 3.399 closed= 4.900
+K= 10000 G/logK= 2.0 G= 18.42 lower= 9.210 exact= 9.272+-0.003 integral= 9.417 closed=10.292
+== T2 learnable share D/G (closed bound) at G = r log K
+K=1e+02  r=0.3: 0.1002  r=0.5: 0.2989  r=0.8: 0.5337  r=1.5: [0.333, 0.630]  r=2.0: [0.500, 0.666]  r=4.0: [0.750, 0.764]
+K=1e+04  r=0.3: 0.0089  r=0.5: 0.1505  r=0.8: 0.3062  r=1.5: [0.333, 0.486]  r=2.0: [0.500, 0.559]  r=4.0: [0.750, 0.751]
+K=1e+08  r=0.3: 0.0001  r=0.5: 0.0294  r=0.8: 0.1706  r=1.5: [0.333, 0.400]  r=2.0: [0.500, 0.512]  r=4.0: [0.750, 0.750]
+K=1e+16  r=0.3: 0.0000  r=0.5: 0.0019  r=0.8: 0.0870  r=1.5: [0.333, 0.354]  r=2.0: [0.500, 0.501]  r=4.0: [0.750, 0.750]
+== T3 lottery family, K = 1000 (lump = log-likelihood ratio when the event happens)
+q= 0.02 lump= 40.00 oracle G= 0.7802 D= 0.6420 (G-logK)^+= 0.000 call= 0.6618 drag=0.0212 upper= 0.6618 penalty G-D=0.1382 q logK=0.1382
+q= 0.05 lump= 40.00 oracle G= 1.9513 D= 1.6059 (G-logK)^+= 0.000 call= 1.6546 drag=0.0523 upper= 1.6546 penalty G-D=0.3454 q logK=0.3454
+q=  0.2 lump= 40.00 oracle G= 7.8215 D= 6.4399 (G-logK)^+= 0.914 call= 6.6184 drag=0.2241 upper= 6.6183 penalty G-D=1.3816 q logK=1.3816
+q= 0.05 lump=  4.61 oracle G= 0.1820 D= 0.0024 (G-logK)^+= 0.000 call= 0.0000 drag=0.0314 upper= 0.0047 penalty G-D=0.1796 q logK=0.3454
+== T4 learner with a cost per bet: d, likelihood ratio needed, tuition C1, C1/(1-k)^2, false-discovery loss L0,
+   P(a non-existent edge is ever traded)
+p0=  0.5 kappa=0.0 d= 0.000 LR=     1.0 C1= 0.693 C1/(1-k)^2= 0.693 L0= 0.69315 P0= 1.0000
+p0=  0.5 kappa=0.2 d= 0.000 LR=     1.0 C1= 0.653 C1/(1-k)^2= 1.021 L0= 0.57455 P0= 1.0000
+p0=  0.5 kappa=0.5 d= 0.000 LR=     1.0 C1= 0.443 C1/(1-k)^2= 1.773 L0= 0.25000 P0= 1.0000
+p0=  0.5 kappa=0.8 d= 1.386 LR=     4.0 C1= 0.119 C1/(1-k)^2= 2.965 L0= 0.04000 P0= 0.2500
+p0=  0.1 kappa=0.0 d= 0.000 LR=     1.0 C1= 2.303 C1/(1-k)^2= 2.303 L0= 0.10536 P0= 1.0000
+p0=  0.1 kappa=0.2 d= 0.811 LR=     2.2 C1= 1.968 C1/(1-k)^2= 3.076 L0= 0.07111 P0= 0.4444
+p0=  0.1 kappa=0.5 d= 2.197 LR=     9.0 C1= 0.992 C1/(1-k)^2= 3.970 L0= 0.02778 P0= 0.1111
+p0=  0.1 kappa=0.8 d= 3.584 LR=    36.0 C1= 0.206 C1/(1-k)^2= 5.162 L0= 0.00444 P0= 0.0278
+p0= 0.01 kappa=0.0 d= 0.000 LR=     1.0 C1= 4.605 C1/(1-k)^2= 4.605 L0= 0.01005 P0= 1.0000
+p0= 0.01 kappa=0.2 d= 3.209 LR=    24.7 C1= 3.503 C1/(1-k)^2= 5.474 L0= 0.00646 P0= 0.0404
+p0= 0.01 kappa=0.5 d= 4.595 LR=    99.0 C1= 1.592 C1/(1-k)^2= 6.368 L0= 0.00253 P0= 0.0101
+p0= 0.01 kappa=0.8 d= 5.981 LR=   396.0 C1= 0.302 C1/(1-k)^2= 7.560 L0= 0.00040 P0= 0.0025
+p0=0.001 kappa=0.0 d= 0.000 LR=     1.0 C1= 6.908 C1/(1-k)^2= 6.908 L0= 0.00100 P0= 1.0000
+p0=0.001 kappa=0.2 d= 5.520 LR=   249.7 C1= 4.983 C1/(1-k)^2= 7.785 L0= 0.00064 P0= 0.0040
+p0=0.001 kappa=0.5 d= 6.907 LR=   999.0 C1= 2.170 C1/(1-k)^2= 8.679 L0= 0.00025 P0= 0.0010
+p0=0.001 kappa=0.8 d= 8.293 LR=  3996.0 C1= 0.395 C1/(1-k)^2= 9.872 L0= 0.00004 P0= 0.0003
+== T5 finite lifetime information G: P(first trade | real), P(first trade | null), growth | real, oracle, share,
+   loss | null, Bayes value
+p0=0.1 kappa=0.3 d=1.35 G=  1 P1=0.589 P0=0.1526 W1= 0.0359 oracle= 0.490 share=0.073 loss0=0.00235 V=0.00148 cap=0.4752
+p0=0.1 kappa=0.3 d=1.35 G=  3 P1=0.896 P0=0.2323 W1= 0.4486 oracle= 1.470 share=0.305 loss0=0.01769 V=0.02894 cap=1.4700
+p0=0.1 kappa=0.3 d=1.35 G=  6 P1=0.976 P0=0.2529 W1= 1.5411 oracle= 2.940 share=0.524 loss0=0.03642 V=0.12134 cap=2.9400
+p0=0.1 kappa=0.3 d=1.35 G= 10 P1=0.995 P0=0.2580 W1= 3.3259 oracle= 4.900 share=0.679 loss0=0.04798 V=0.28940 cap=4.9000
+p0=0.1 kappa=0.3 d=1.35 G= 20 P1=1.000 P0=0.2592 W1= 8.1498 oracle= 9.800 share=0.832 loss0=0.05397 V=0.76640 cap=9.8000
+p0=0.01 kappa=0.3 d=3.75 G=  1 P1=0.043 P0=0.0010 W1= 0.0006 oracle= 0.490 share=0.001 loss0=0.00000 V=0.00000 cap=0.0742
+p0=0.01 kappa=0.3 d=3.75 G=  3 P1=0.505 P0=0.0119 W1= 0.1051 oracle= 1.470 share=0.072 loss0=0.00047 V=0.00059 cap=1.4031
+p0=0.01 kappa=0.3 d=3.75 G=  6 P1=0.846 P0=0.0199 W1= 0.7769 oracle= 2.940 share=0.264 loss0=0.00210 V=0.00569 cap=2.9400
+p0=0.01 kappa=0.3 d=3.75 G= 10 P1=0.964 P0=0.0227 W1= 2.2970 oracle= 4.900 share=0.469 loss0=0.00373 V=0.01928 cap=4.9000
+p0=0.01 kappa=0.3 d=3.75 G= 20 P1=0.999 P0=0.0235 W1= 6.9853 oracle= 9.800 share=0.713 loss0=0.00484 V=0.06506 cap=9.8000
+== T6 unknown sign: threshold on |log-odds|, cost of learning C(kappa), C/(1-kappa)^2
+kappa=   0 threshold=0.000 C=0.6931 C/(1-k)^2=0.693
+kappa= 0.2 threshold=0.405 C=0.4957 C/(1-k)^2=0.775
+kappa= 0.5 threshold=1.099 C=0.2313 C/(1-k)^2=0.925
+kappa= 0.8 threshold=2.197 C=0.0473 C/(1-k)^2=1.183
+kappa=0.95 threshold=3.664 C=0.0039 C/(1-k)^2=1.543
+== T7 exponentially decaying edge (lifetime information G = 6, prior 0.1): oracle fraction F(kappa0),
+   learner share of G, stationary learner share of G (same kappa, no decay)
+kappa0=0.05 F=0.8225 learner=0.5039 stationary=0.5788
+kappa0= 0.1 F=0.6761 learner=0.3757 stationary=0.4957
+kappa0= 0.2 F=0.4488 learner=0.2026 stationary=0.3612
+kappa0= 0.3 F=0.2867 learner=0.1011 stationary=0.2569
+kappa0= 0.5 F=0.0966 learner=0.0161 stationary=0.1125
+== T8 minimum provable edge (5 % size, 80 % power): information needed (nats), wealth factor of the frictionless
+   oracle, daily and annualised Sharpe, full-Kelly growth in % per day
+discovery 2020-2024          T=1827 K=    1 two-sided G_min= 3.92 x       51 SR_day=0.0655 SR_ann=1.25 g=0.215 %/day
+discovery 2020-2024          T=1827 K=    1 one-sided G_min= 3.09 x       22 SR_day=0.0582 SR_ann=1.11 g=0.169 %/day
+discovery 2020-2024          T=1827 K=   10 two-sided G_min= 6.66 x      778 SR_day=0.0854 SR_ann=1.63 g=0.364 %/day
+discovery 2020-2024          T=1827 K=   10 one-sided G_min= 5.84 x      344 SR_day=0.0800 SR_ann=1.53 g=0.320 %/day
+discovery 2020-2024          T=1827 K=  100 two-sided G_min= 9.34 x    11401 SR_day=0.1011 SR_ann=1.93 g=0.511 %/day
+discovery 2020-2024          T=1827 K=  100 one-sided G_min= 8.54 x     5102 SR_day=0.0967 SR_ann=1.85 g=0.467 %/day
+discovery 2020-2024          T=1827 K= 1000 two-sided G_min=11.99 x   161380 SR_day=0.1146 SR_ann=2.19 g=0.656 %/day
+discovery 2020-2024          T=1827 K= 1000 one-sided G_min=11.20 x    72906 SR_day=0.1107 SR_ann=2.12 g=0.613 %/day
+validation 2025-01..2026-07  T=577 K=    1 two-sided G_min= 3.92 x       51 SR_day=0.1166 SR_ann=2.23 g=0.680 %/day
+validation 2025-01..2026-07  T=577 K=    1 one-sided G_min= 3.09 x       22 SR_day=0.1035 SR_ann=1.98 g=0.536 %/day
+validation 2025-01..2026-07  T=577 K=   10 two-sided G_min= 6.66 x      778 SR_day=0.1519 SR_ann=2.90 g=1.154 %/day
+validation 2025-01..2026-07  T=577 K=   10 one-sided G_min= 5.84 x      344 SR_day=0.1423 SR_ann=2.72 g=1.012 %/day
+validation 2025-01..2026-07  T=577 K=  100 two-sided G_min= 9.34 x    11401 SR_day=0.1799 SR_ann=3.44 g=1.619 %/day
+validation 2025-01..2026-07  T=577 K=  100 one-sided G_min= 8.54 x     5102 SR_day=0.1720 SR_ann=3.29 g=1.480 %/day
+validation 2025-01..2026-07  T=577 K= 1000 two-sided G_min=11.99 x   161380 SR_day=0.2039 SR_ann=3.90 g=2.078 %/day
+validation 2025-01..2026-07  T=577 K= 1000 one-sided G_min=11.20 x    72906 SR_day=0.1970 SR_ann=3.76 g=1.941 %/day
+   model-free necessary evidence d(1-beta||alpha): (0.05,0.2): 1.906, (0.01,0.2): 3.186, (0.001,0.2): 5.026
+   power of the validation window (one-sided 5 %) for annualised Sharpe 1, 1.5, 2: 0.349, 0.595, 0.808
+   target log(1.01)/day at full Kelly: daily Sharpe 0.1411, days needed two-sided K=1: 394, K=100: 939
+== T9 deflated-Sharpe benchmark E[max of K nulls] in standard errors, its information, share of log K
+K=            10 E max=1.575 information=1.240 log K=2.303 share=0.538
+K=           100 E max=2.531 information=3.202 log K=4.605 share=0.695
+K=          1000 E max=3.255 information=5.298 log K=6.908 share=0.767
+K=       1000000 E max=4.868 information=11.848 log K=13.816 share=0.858
+K= 1000000000000 E max=7.114 information=25.306 log K=27.631 share=0.916
+   Sharpe deflation SR_eff^2 = SR^2 - 2 log K / T, T = 5 years: K=10: SR*=0.96, K=100: SR*=1.36, K=1000: SR*=1.66
+== T10 breadth with equicorrelated residuals: common signal N/(1+(N-1)rho), idiosyncratic tr(R^-1)
+N=  15 rho=0.72 common=  1.35 idiosyncratic=    50.1
+N= 160 rho=0.53 common=  1.88 idiosyncratic=   338.3
+N= 249 rho=0.55 common=  1.81 idiosyncratic=   551.1
+N= 391 rho=0.55 common=  1.81 idiosyncratic=   866.7
+N= 391 rho=0.62 common=  1.61 idiosyncratic=  1026.3
+== T11 a-priori gate of an event design (one-sided 5 %, 80 % power): n events, clustering sum m^2/n, within-day
+   correlation, effect and sd per event -> design effect, effective n, information, power, verdict
+F1 p1_lo unhedged, sd 8 %                                      deff=  6.37 n_eff=    727 G=   1.31 power=0.489 NON PROVABILE
+F1 p1_lo unhedged, sd 5.7 %                                    deff=  6.37 n_eff=    727 G=   2.58 power=0.734 NON PROVABILE
+same events, market-hedged (rho_w ~ 0.05, sd x sqrt(1-0.55))   deff=  1.49 n_eff=   3114 G=  24.54 power=1.000 PROVABILE
+same, hedged, effect 0.2 %                                     deff=  1.49 n_eff=   3114 G=   4.26 power=0.899 PROVABILE
+delta-neutral carry, sd 0.5 %                                  deff=  3.93 n_eff=   1179 G= 543.32 power=1.000 PROVABILE
+F1 p1_hi unhedged, sd 8 %                                      deff= 27.31 n_eff=    175 G=   0.31 power=0.197 NON PROVABILE
+== T12 one learner, discrete bets (600 bets of Sharpe 0.1, cost 40 % of the edge, prior 0.1): simulation vs theory
+real: growth 0.2797+-0.0027 (theory 0.2817), traded 0.833 (continuous-time formula 0.840)
+null: growth -0.01133+-0.00025 (theory -0.01150), traded 0.1309 (formula 0.1401; ever 0.1667)
+misspecified size (believed 4x the true edge): growth on a REAL edge -0.985; correctly specified: 0.0075
+== T13 K candidates with a cost per bet (Thm 4.5): 800 bets of Sharpe 0.1 (G = 4), cost 40 %, p0 = 0.2
+K=   1 a_K= 0.98 growth|real=0.6941+-0.0176 cap=1.3845 real traded=0.954 false ever traded: 0.0000 (real), 0.3325 (null) <= 0.0000; min log-LR when traded=0.98
+K=  10 a_K= 3.28 growth|real=0.2237+-0.0101 cap=1.0564 real traded=0.707 false ever traded: 0.1340 (real), 0.2180 (null) <= 0.3375; min log-LR when traded=3.29
+K=  40 a_K= 4.67 growth|real=0.1057+-0.0069 cap=0.7523 real traded=0.475 false ever traded: 0.0995 (real), 0.1500 (null) <= 0.3656; min log-LR when traded=4.68
+K= 160 a_K= 6.06 growth|real=0.0406+-0.0040 cap=0.4524 real traded=0.270 false ever traded: 0.0678 (real), 0.0760 (null) <= 0.3727; min log-LR when traded=6.09
+== T14 transfer, synthetic perp/spot pair (phi = 0.9 per step, basis shock 8 bp): lowest basis decile
+perp price leg unpredictable (edge = carry)  basis= -32.19 bp  E db=  3.22  perp price= -0.01  carry=  4.02  spot= -3.23  predicted spot= -3.22 bp
+spot unpredictable                           basis= -32.19 bp  E db=  3.22  perp price=  3.21  carry=  4.02  spot= -0.01  predicted spot= -0.00 bp
+factor transfer beta=1.0 rho=0.982: eta2(B|X)=0.06106 rho^2 eta2(F|X)=0.06126
+factor transfer beta=0.7 rho=0.587: eta2(B|X)=0.02165 rho^2 eta2(F|X)=0.02186
+factor transfer beta=1.3 rho=0.557: eta2(B|X)=0.01961 rho^2 eta2(F|X)=0.01972

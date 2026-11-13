@@ -822,3 +822,158 @@ trasferisce** né allo spot né a un future a scadenza: sullo spot, negli stessi
 medio pari a *meno* la convergenza della base (qualche punto base fino a qualche decimo di punto percentuale, §8 S1),
 non $+0{,}48\,\%$. Ciò che potrebbe trasferirsi è solo un'eventuale componente di **prezzo** idiosincratica, che la
 misura non coperta non può né vedere né escludere (§6.5) e che la specifica S1 isola.
+
+## 8. Ponte verso i dati: previsioni falsificabili e specifiche di test
+
+Le specifiche sono scritte per essere eseguite da un altro modello sul dataset `explore_v1`. Qui **non** è stato
+eseguito nessuno di questi test: gli unici numeri letti dai dati sono le grandezze ancillari del §6.5.
+
+### 8.0 Regole comuni a tutte le specifiche
+
+1. **Lettura.** Solo `research.datakit.loader.load(kind, symbols, period="discovery")`
+   ($2020$-$01$-$01\le t<2025$-$01$-$01$). Tipi presenti in `explore_v1` com'è stato consegnato: `klines_perp`,
+   `klines_spot`, `funding`. Il tipo `metrics` (open interest) **non c'è** (fase B dell'export non chiusa nel
+   `MANIFEST.json`): nessuna specifica lo usa. La validazione ($2025$-$01$-$01\le t<2026$-$08$-$01$) si legge solo con
+   `trial_id=` l'`entry_hash` di una prova **congelata** nel registro (`config["frozen"] is True`) e solo se il cancello
+   S5 è superato. I dati dal $2026$-$08$-$01$ sono vietati (il caricatore solleva `HoldoutViolation`).
+2. **Eventi** (identici al codice F1, nessuna nuova definizione): per ogni simbolo
+   `ct = crypto.f1.carry.normalize_settlement_ms(calc_time)`, `rt = last_funding_rate`,
+   `hi, lo = crypto.events.extreme_flags(rt, p/100, min_history=270, mode="expanding")`, declustering
+   `crypto.events.decluster(ct[flag], 24 h)`, ingresso all'Open della barra oraria `entry = (ct // 1h) * 1h + 1h`,
+   uscita all'Open di `entry + H` ore. Cella primaria: $p=1$, coda `lo`, $H=24$. Gli eventi con uscita
+   $\ge2025$-$01$-$01$ sono esclusi.
+3. **Gemello spot valido**: correlazione dei log-rendimenti orari (Close) perpetual/spot $\ge0{,}9$ sulle barre comuni
+   **precedenti l'ingresso** ($\ge200$): è la regola F1 resa causale.
+4. **Grandezze per evento $i$** (log-rendimenti fra Open d'ingresso e Open d'uscita):
+   $r^A_i$ (perpetual), $r^B_i$ (spot), $k_i=-$`crypto.events.carry_long(ct, rt, entry, H)` (funding **ricevuto** dal
+   long: la funzione restituisce quello pagato), $\Delta b_i=r^A_i-r^B_i$, $b_i$ = base all'ingresso,
+   $m_i$ = log-rendimento di `BTCUSDT` (perpetual) sulla stessa finestra, $\hat\beta_i$ = pendenza OLS dei rendimenti
+   orari dello spot su quelli di BTC nelle 720 barre precedenti l'ingresso, $h_i=r^B_i-\hat\beta_im_i$ (**spot coperto**;
+   il perpetual BTC fa da proxy del future regolamentato: la differenza è la variazione di base del future, non
+   misurabile su questo dataset e dichiarata tale). Per $i=$ BTC stesso $h_i$ non è definito: escluso e contato.
+5. **Esecuzione taker pessimistica.** Prezzi all'Open orario; costo di andata e ritorno per gamba
+   $=2f+S$, con $S$ = media dei proxy di Corwin–Schultz e Abdi–Ranaldo sulle 24 barre chiuse prima dell'ingresso
+   (`crypto.f1.spread.trailing_spreads` e `combine`), e in più lo scenario di stress $2f+2S$. Commissioni: perpetual
+   $f=0{,}0005$ (`crypto/fees.json`); **spot: `null` in `fees.json`**, quindi per regola del repository nessun netto
+   senza che l'utente lo inserisca: si riportano il lordo, la commissione di pareggio e, etichettato come *ipotesi*,
+   lo scenario $f_{\rm spot}=0{,}001$; gamba di copertura (future): costo parametrico $c_{\rm fut}$, scenari $0$,
+   $0{,}001$, $0{,}002$ per andata e ritorno. Evento senza proxy di spread: escluso dai netti e contato, mai riempito.
+6. **Inferenza.** Statistica = media sugli eventi; errore standard = deviazione standard del **bootstrap a blocchi di 7
+   giorni UTC** (i blocchi contengono tutti gli eventi con ingresso in quei giorni; $B=2000$, seme $20261113$): copre
+   sia la dipendenza dentro il giorno sia la sovrapposizione delle finestre di 24–72 h fra giorni contigui. $t$ =
+   media/errore standard. Si riportano sempre $n$, il numero di giorni con eventi, $\sum_dm_d^2/n$, l'effetto minimo
+   rilevabile $(z_{0,95}+z_{0,80})\times$ES e i conteggi degli esclusi per motivo.
+7. **Registro.** Ogni esecuzione aggiunge una riga con
+   `research.registry.append_trial("frontier.S<k>", label="exploratory", config=..., dataset_window=..., metrics=...)`.
+   La famiglia di prove di questo documento è dichiarata qui: 5 specifiche, endpoint primari P1a, P1c, P2, P3, P4
+   ($K=5$); dentro ogni specifica gli endpoint secondari passano per Benjamini–Hochberg a $q=0{,}10$.
+
+### 8.1 Elenco delle previsioni
+
+| ID | Risultato | Previsione | Che cosa la falsifica |
+|---|---|---|---|
+| **P1a** | Cor. 7.2 | dopo un funding estremo negativo la base rientra: $E[\Delta b\mid\texttt{p1\_lo}]>0$, fra $+0{,}03\,\%$ e $+0{,}25\,\%$ a 24 h | $t(\overline{\Delta b})<-1{,}645$ (la base si allarga) |
+| **P1b** | Prop. 7.1 | la parte non trasferibile $\overline{k+\Delta b}$ è positiva ed è $\ge$ l'$80\,\%$ dell'edge totale sul perpetual | limite superiore al $95\,\%$ di $\overline{k+\Delta b}$ sotto l'$80\,\%$ di $\overline{R^A}$ con $\overline{R^A}>0$ |
+| **P1c** | Cor. 7.2, Prop. 6.3 | lo spot coperto negli stessi eventi **non** ha media positiva oltre i costi: $E[h]\le0$, $\hat\lambda\in[0{,}5;1{,}5]$ | limite inferiore unilaterale al $95\,\%$ di $\bar h$ maggiore del costo di andata e ritorno (allora esiste una componente di prezzo eseguibile) |
+| **P2** | Prop. 6.3(d) | $\mathrm{VR}:=\widehat{\operatorname{Var}}_{\rm blocchi}/\widehat{\operatorname{Var}}_{\rm iid}$ della media di $R^A$ in `p1_lo` fra 4 e 9; per $h$ sotto 2; rapporto d'informazione coperto/non coperto $\ge5$ | $\mathrm{VR}(R^A)<2$ o $>15$; rapporto d'informazione $<3$ |
+| **P3** | Teo. 4.4(a), 4.5(iii) | la frazione di regole placebo mai scambiate dal filtro di Bayes con costo è $\le e^{-d}$ | frazione $>2e^{-d}$ |
+| **P4** | Teo. 3.1, Cor. 3.3 | il vincitore fra $K$ celle si restringe fuori campione: $\hat s_{\rm OOS}/\hat s_{\rm IS}\le\sqrt{(1-\log K_{\rm eff}/\hat G_{\rm IS})^+}$ a meno del rumore, con $K_{\rm eff}\in[4,12]$ | rapporto medio $>0{,}9$ con $\hat G_{\rm IS}<\log12$ |
+| **P5** | Prop. 6.1, §6.5 | una regola F1 **non coperta** congelata oggi ha potenza $\le40\,\%$ in validazione | potenza calcolata con i parametri misurati da S2 $>80\,\%$ |
+
+### 8.2 S1 — Decomposizione appaiata perpetual/spot degli eventi `p1_lo` (**da eseguire per prima**)
+
+- **Che cosa decide.** Di che cosa è fatto l'effetto F1 (carry, convergenza, prezzo), se una sua parte arriva allo
+  spot, e se esiste una componente di prezzo idiosincratica eseguibile come "spot lungo + future BTC corto".
+- **Dati.** `funding`, `klines_perp`, `klines_spot`, discovery; simboli con gemello valido (§8.0.3).
+- **Calcolo.** Per ogni evento le grandezze di §8.0.4; poi le medie con il loro errore standard (§8.0.6) di:
+  $R^A=r^A+k$, $r^A$, $k$, $\Delta b$, $k+\Delta b$, $r^B$, $h$; la regressione di $\Delta b_i$ su $b_i-\tilde b_i$
+  ($\tilde b_i$ = mediana della base del simbolo sulle 720 barre precedenti) per stimare $1-\varphi_{24}$
+  condizionato all'evento; $\hat\lambda=-\bar h/\overline{\Delta b}$ con intervallo bootstrap; identità di controllo
+  $\max_i\lvert r^A_i-r^B_i-\Delta b_i\rvert<10^{-12}$.
+- **Ipotesi nulle, statistiche, soglie.**
+
+| Endpoint | $H_0$ | Statistica | Esito |
+|---|---|---|---|
+| P1a (primario) | $E[\Delta b]\le0$ | $t(\overline{\Delta b})$ | $t>2{,}33$: confermata; $t<-1{,}645$: falsificata; altrimenti indeterminata (riportare l'effetto minimo rilevabile) |
+| P1b | $E[k+\Delta b]\le0$ | $t(\overline{k+\Delta b})$ e rapporto $\overline{k+\Delta b}/\overline{R^A}$ con intervallo | misura di composizione: precisione attesa $\approx0{,}02\,\%$ per evento medio |
+| P1c (primario, decisivo) | $E[h]\le c_{\rm RT}$, con $c_{\rm RT}=(2f_{\rm spot}+S_{\rm spot})+c_{\rm fut}$ | $t_c=(\bar h-\bar c_{\rm RT})/\mathrm{ES}(\bar h)$ | $t_c>1{,}645$ nello scenario di stress: **candidato eseguibile** (si passa a S5); limite superiore al $95\,\%$ di $\bar h$ sotto $\bar c_{\rm RT}$: **F1 chiuso per lo spot** |
+| secondari | — | le stesse medie per $H=8$, $72$; per `p5_lo`; per anno; per terzile di $b_i$ | descrittivi, BH a $q=0{,}10$ |
+
+- **Potenza attesa (dal §6.5, prima di guardare gli esiti).** $\mathrm{ES}(\bar h)\approx3{,}8\,\%/\sqrt{3100}\approx0{,}07\,\%$:
+  effetto minimo rilevabile $\approx0{,}17\,\%$, **sotto** un costo di andata e ritorno realistico ($0{,}2$–$0{,}3\,\%$).
+  Quindi P1c decide in entrambi i versi: o trova una componente di prezzo più grande dei costi, o la esclude. Per
+  confronto $\mathrm{ES}(\overline{r^B})\approx0{,}2$–$0{,}3\,\%$: il livello non coperto non decide nulla.
+- **Che cosa dice la teoria.** Edge "quasi tutto carry" $\Rightarrow\lambda\approx1$, $E[h]\approx-E[\Delta b]\le0$:
+  P1c non rifiutata, F1 chiuso per lo spot. Se invece P1c è rifiutata, la premessa empirica ("quasi tutto carry") era
+  un artefatto della bassa potenza della misura non coperta, e c'è un edge di prezzo trasferibile.
+
+### 8.3 S2 — Effetto di disegno e ampiezza (solo varianze)
+
+- **Dati e calcolo.** Gli stessi eventi di S1 (anche `p1_hi`). Per $y\in\{R^A,r^B,h,\Delta b\}$:
+  $\hat\sigma_e=\operatorname{sd}(y_i)$; $\widehat{\operatorname{Var}}_{\rm iid}=\hat\sigma_e^2/n$;
+  $\widehat{\operatorname{Var}}_{\rm blocchi}$ dal bootstrap di §8.0.6; $\mathrm{VR}$ = rapporto;
+  $\hat\rho_w=(\mathrm{VR}-1)/(\sum_dm_d^2/n-1)$; informazione per unità di effetto al quadrato
+  $\mathcal I(y)=1/\widehat{\operatorname{Var}}_{\rm blocchi}(\bar y)$.
+- **Previsioni (P2).** $\mathrm{VR}(R^A,\texttt{p1\_lo})\in[4,9]$, $\mathrm{VR}(R^A,\texttt{p1\_hi})\in[15,40]$,
+  $\mathrm{VR}(h)<2$, $\operatorname{sd}(h)/\operatorname{sd}(r^B)\in[0{,}55;0{,}8]$, $\mathcal I(h)/\mathcal I(r^B)\ge5$
+  (atteso 9–19), $\mathcal I(\Delta b)/\mathcal I(r^A)\ge500$.
+- **Soglia d'esito.** Falsificata se $\mathrm{VR}(R^A,\texttt{p1\_lo})<2$ o $>15$, o se $\mathcal I(h)/\mathcal I(r^B)<3$.
+  In quel caso i numeri del §6.5 vanno rifatti con $\hat\rho_w$ e $\hat\sigma_e$ misurati (il cancello resta valido:
+  è una formula, non una stima). Nessun test sulle medie: questa specifica non consuma evidenza sull'esistenza dell'edge.
+
+### 8.4 S3 — Placebo: il filtro di Bayes con costo su regole false
+
+- **Scopo.** Verificare su rendimenti veri (code pesanti, dipendenza) che il Teo. 4.4(a) regge: è la condizione per
+  usare il filtro del §4 come regola d'ingresso prudente.
+- **Costruzione.** $K=200$ regole placebo: gli istanti degli eventi `p1_lo` di **tutti** i simboli traslati
+  circolarmente dello stesso ritardo $\ell_j=30+1{,}5\,j$ giorni ($j=1..200$), così il raggruppamento per giorno resta
+  e l'allineamento con i rendimenti no. Per ogni placebo la sequenza per giorno-evento
+  $x_d$ = media sugli eventi del giorno di $R^A_i$ lordo.
+- **Filtro** (tempo discreto, causale): edge creduto $\theta_b=0{,}0048$, costo per scommessa
+  $c_b=2f+\bar S$ (perpetual), $\kappa=c_b/\theta_b$, $p_0=0{,}1$; $\hat\sigma_d$ = deviazione standard *expanding* di
+  $x$ (almeno 60 giorni-evento, prima nessun aggiornamento);
+  $\Lambda\leftarrow\Lambda+\theta_bx_d/\hat\sigma_d^2-\theta_b^2/(2\hat\sigma_d^2)$; "scambiato" se
+  $\operatorname{logit}^{-1}\Lambda\ge\kappa$ almeno una volta.
+- **$H_0$, statistica, soglia.** $H_0$: $P(\text{scambiato})\le e^{-d}$, $d=\operatorname{logit}\kappa-\operatorname{logit}p_0$
+  (con $\kappa\approx0{,}4$: $e^{-d}\approx0{,}17$). Statistica: frazione $\hat F$ di placebo scambiati. I placebo
+  sono dipendenti (ritardi vicini): si usa un numero efficace prudente $K/4$. **P3 falsificata se
+  $\hat F>2e^{-d}$**; in tal caso il filtro gaussiano non è calibrato su questi dati e va usata una verosimiglianza
+  robusta (Oss. 4.8(b)). Secondario: lo stesso con $x_d$ costruito su $h$ (coperto), dove la previsione è più stretta.
+
+### 8.5 S4 — Restringimento per selezione fra celle
+
+- **Famiglia.** Le 12 celle F1: $p\in\{1,5\}\times$ coda $\in\{\texttt{lo},\texttt{hi}\}\times H\in\{8,24,72\}$,
+  direzione *fade*, endpoint $x_d$ = media per giorno-evento del netto sul perpetual (prezzo $+$ carry $-2f-S$).
+- **Procedura.** $B=200$ divisioni casuali dei simboli in due metà (seme $20261113$). Selezione: metà $\mathcal A$,
+  periodo 2020-01..2022-06; valutazione: metà $\mathcal B$, periodo 2022-07..2024-12. In selezione
+  $\hat s_k=\bar x/\operatorname{sd}(x)$, $\hat G_k=n_{\rm giorni}\hat s_k^2/2$, vincitore
+  $k^*=\arg\max\hat G_k$ fra le celle con $\bar x>0$; in valutazione $\hat s^{\rm OOS}_{k^*}$.
+- **Previsione (P4).** $\rho:=\operatorname{media}_B\big(\hat s^{\rm OOS}_{k^*}/\hat s^{\rm IS}_{k^*}\big)\le
+  \sqrt{(1-\log K_{\rm eff}/\overline{\hat G_{\rm IS}})^+}+2\,\mathrm{ES}$, con $K_{\rm eff}\in[4,12]$ (le celle si
+  sovrappongono: Oss. 3.5). **Falsificata se $\rho>0{,}9$ con $\overline{\hat G_{\rm IS}}<\log12=2{,}48$**: vorrebbe
+  dire che le celle non sono una famiglia "ad ago" ma copie dello stesso effetto ($K_{\rm eff}\approx1$), che è a sua
+  volta un'informazione utile. Una sola storia: l'esito è descrittivo, non confermativo.
+
+### 8.6 S5 — Cancello a priori e congelamento per la validazione
+
+Procedura, non test. Prima di congelare una regola per la validazione:
+1. con $\hat\rho_w$, $\hat\sigma_e$ di S2 e l'effetto stimato in S1 **ridotto** per la selezione
+   ($\hat s^2\to\hat s^2-2\log K/n_{\rm eff}$, Cor. 3.3, con $K$ = numero di righe del registro che hanno toccato quegli
+   eventi) si calcola `evidence.design_gate(information_from_events(n_val, ...))`, dove $n_{\rm val}$ è il numero di
+   eventi atteso in validazione alla frequenza del discovery;
+2. si congela **solo** un endpoint con potenza prevista $\ge80\,\%$ (unilaterale al $5\,\%$): per l'effetto F1 questo
+   esclude il rendimento totale non coperto (P5: potenza prevista 23–36 %) e ammette gli endpoint appaiati o coperti;
+3. la riga congelata del registro contiene: definizione degli eventi, endpoint, costi, statistica, soglia, e la
+   potenza prevista; solo allora `load(..., period="validation", trial_id=<entry_hash>)`.
+
+**P5** è falsificata se, con i parametri misurati, la potenza della regola non coperta supera l'$80\,\%$: allora la
+calibrazione del §6.5 era sbagliata per eccesso di prudenza, e lo si scrive nel registro.
+
+### 8.7 Quale test per primo, e perché
+
+**S1 (con S2 nello stesso passaggio).** (i) È l'unico test la cui risposta cambia la decisione dell'utente in entrambi
+i versi: o chiude l'effetto F1 per gli strumenti accessibili, o trova una componente di prezzo eseguibile via spot più
+future regolamentato. (ii) Ha la potenza che alla misura originale manca: errore standard $\approx0{,}07\,\%$ contro
+$0{,}2$–$0{,}3\,\%$, per la Prop. 6.3. (iii) Costa un solo passaggio su dati già scaricati (klines e funding orari),
+senza nuovi segnali e senza nuove soglie da scegliere: $K$ non cresce. (iv) Il suo esito fissa i parametri
+($\rho_w$, $\sigma_e$, $\varphi_{24}$, $\lambda$) di tutte le altre specifiche.

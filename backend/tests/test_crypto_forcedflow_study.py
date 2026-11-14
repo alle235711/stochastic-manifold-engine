@@ -35,8 +35,9 @@ class FakeStore:
                     mk.append(np.where(np.arange(len(t)) % 7 == 0, "Assignment", "Post"))
             ts, pr, mk = np.concatenate(ts), np.concatenate(pr), np.concatenate(mk)
             pr = np.where(mk == "Assignment", 1e6, pr)  # a non-book print at an absurd price must never be used
-            self.x[k] = pd.DataFrame({"ts_ms": ts, "price": pr, "quantity": 1.0, "mark_price": pr, "usd_value": pr,
-                                      "taker_side": np.int8(1), "taker_order_type": "IOC", "maker_order_type": mk})
+            side = np.where(np.arange(len(ts)) % 2 == 0, 1, -1).astype(np.int8)
+            self.x[k] = pd.DataFrame({"ts_ms": ts, "price": pr, "quantity": 10.0, "mark_price": pr, "usd_value": pr * 10,
+                                      "taker_side": side, "taker_order_type": "IOC", "maker_order_type": mk})
 
     def candles(self, k, kind, a, b):
         df = self.c[k]
@@ -61,7 +62,8 @@ class FakeStore:
                              "close": 1.0, "volume": 1.0})
 
     def instruments(self):
-        return [{"symbol": k, "retailMarginLevels": [{"initialMargin": 0.02, "maintenanceMargin": 0.01}]} for k in self.c]
+        return [{"symbol": k, "openingDate": "2022-03-22T13:15:36Z",
+                 "retailMarginLevels": [{"initialMargin": 0.02, "maintenanceMargin": 0.01}]} for k in self.c]
 
 
 def _events():
@@ -91,11 +93,20 @@ def test_g3_end_to_end_on_fake_store(tmp_path, monkeypatch):
     monkeypatch.setattr(study, "_store", lambda: st)
     monkeypatch.setattr(study, "kraken_symbol", lambda s: "PF_" + s[:-4] + "USD")
     monkeypatch.setattr(study, "PRIMARY_UNIVERSE", ("AUSDT", "BUSDT"))
-    f = study.replay_fills(ev, st, d=1, h=48, latency_s=2.0, fee=0.0005)
-    f.to_parquet(tmp_path / "g2_fills_primary.parquet")
+    monkeypatch.setattr(study, "_require", lambda prev: None)
+    for n in (1000, 2000, 3000):
+        f = study.replay_fills(ev, st, d=1, h=48, latency_s=2.0, fee=0.0005, min_usd=float(n))
+        f.to_parquet(tmp_path / f"g2_fills_size{n}.parquet")
     res = study.g3()
     r1 = res["runs"]["f1"]
     assert r1["liquidations"] == 0 and r1["legs_executed"] == 3
     # three round trips of +1.98 % gross on f x NAV (first cascade split in two coins)
     assert r1["growth_per_day"] > 0
     assert res["registry_entry"]
+
+
+def test_size_rule_blocks_thin_windows():
+    ev = _events()
+    st = FakeStore(ev)
+    f = study.replay_fills(ev, st, d=1, h=48, latency_s=2.0, fee=0.0005, min_usd=1e9)
+    assert not f.executed.any()  # no window holds 1e9 USD of taker buys

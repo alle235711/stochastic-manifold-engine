@@ -176,3 +176,23 @@ def test_unexecutable_leg_stays_in_cash():
     res = simulate(legs, books, start, start + 86_400_000, f=2.0, fee=0.0)
     assert legs[0].notional == pytest.approx(999.0)  # half of 2 x NAV; B's half stays in cash
     assert res.nav.iloc[-1] == pytest.approx(999.0 + 99.9)
+
+
+def test_amendment1_size_rule_entry_needs_taker_buys_and_exit_taker_sells():
+    """A single bid-hit print (taker SELL) at 99 is not an executable buy; a 500 USD taker buy makes the entry
+    executable and the price stays the HIGHEST eligible print of the window."""
+    t_dec = T0 + 300_000
+    t_x = t_dec + 48 * 300_000
+    ts = np.array([t_dec + 5_000], dtype=float)
+    f = replay_event(ts, np.array([99.0]), T0, 1, 48, latency_s=2.0, fee=0.0, pr_side=np.array([-1]),
+                     pr_usd=np.array([5_000.0]), min_usd=333.0)
+    assert not f.executed
+    ts = np.array([t_dec + 5_000, t_dec + 9_000, t_x + 5_000, t_x + 2_000_000, t_x + 2_010_000], dtype=float)
+    px = np.array([99.0, 100.5, 104.0, 90.0, 89.0])
+    side = np.array([-1, 1, 1, -1, -1])
+    usd = np.array([5_000.0, 500.0, 5_000.0, 200.0, 200.0])
+    f = replay_event(ts, px, T0, 1, 48, latency_s=2.0, fee=0.0, pr_side=side, pr_usd=usd, min_usd=333.0)
+    assert f.executed and f.p_buy == 100.5
+    # the exit window has only a taker BUY: no seller-initiated volume -> fallback; the later sells (400 USD within
+    # 60 s, but 2000 s > 30 min after T_x) are out of reach -> not executable, valued at the lowest print <= T_x+30m
+    assert f.exit_mode == "not_executable" and f.p_sell == 99.0

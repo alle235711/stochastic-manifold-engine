@@ -289,3 +289,34 @@ def preregistration() -> Dict[str, Any]:
         "labels": "the C1 row is `confirmatory`; every other evaluated configuration is `exploratory`",
         "audit": "one adversarial audit (Opus) on frozen code BEFORE C1 is read; its fixes are an amendment line before any result",
     }
+
+
+# ── amendment 1 (adversarial audit on frozen code, BEFORE C1 was read; registry line `crypto.forcedflow.amendment1`) ─
+# The values above are unchanged (preregistration() returns exactly registry line 1); this block adds what the audit
+# required. Nothing here was chosen after seeing an outcome: no return of any confirmation window had been computed.
+AMENDMENT_1: Dict[str, Any] = {
+    "size_rule": (
+        "G2/G3: an entry is executable only if the entry window [T_dec+L, T_dec+L+60 s] holds TAKER-BUY eligible prints worth "
+        ">= N USD (price: still the highest eligible print of the window); the exit needs TAKER-SELL prints worth >= N in "
+        "[T_x+L, T_x+L+60 s], else the first 60 s starting at a taker-sell print within 30 min that holds them, else not "
+        "executable. N = 333 USD in the G2 gate (1000 USDT x f=1 / 3 coins); G2 also reported at N = 1000, 2000, 3000 and "
+        "without the check; G3 at f uses the fills computed with N = f x 1000 (whole cascade notional on one coin). Reason "
+        "(audit 1): 35 of 74 event-bars of 2025-26 are thin coins where one bid-hit print of a few dollars made an entry "
+        "'executable' at a bid price."
+    ),
+    "kraken_windows": "1-minute trade/mark candles [T-10m, T+278m); executions [T-10m, T+15m), [T+50m, T+98m), [T+230m, T+278m): the 30-minute exit fallback is covered (audit 4). ffkraken_v1 (already frozen) is a subset; the full set is ffkraken_v2.",
+    "zero_volume_candles": "Kraken 1-minute TRADE candles with volume 0 (placeholders flat at the previous close) are dropped (audit 3); `listed` = instrument openingDate < T.",
+    "fallback_bound": "the not-executable valuation reads only [T_dec, T_x + 30 min] (audit 5)",
+    "funding": "Kraken public funding starts 2025-11-11 23:00: G2 also reported on events with T >= 2025-11-12 only, and with the mean funding paid on those imputed to the others when it is > 0 (sensitivity, not a gate) (audit 2)",
+    "c1_integrity": "events_primary.parquet is pinned by its sha256 in the amendment line; confirm() refuses another file, writes a `C1.start` line before computing any outcome and refuses if C1 or C1.start exist (audit 6)",
+    "stop_rule_in_code": "transfer/replay/portfolio refuse unless the previous gate's registry line passed (audit 7)",
+    "c1_reporting": "C1 failing with MDE > 0.00898 (in-sample estimate, DIRECTION_2 §4.4) is labelled 'not confirmed (power)'; symbol-events with a NaN outcome are counted (audit 8)",
+    "notes": [
+        "survivorship: the universe was ranked on 2022-2024 volume and the Kraken list of 2026-11-14 (look-ahead for 2021); window 0 has 13 event-bars (< 30) and 24 of its 41 symbol-events fall on 2021-12-04",
+        "d = 0 assumes the Binance OI row stamped T is known at T + 2 s: not verified",
+        "G3 books funding when a leg closes: midnight NAV marks omit funding accrued on open legs",
+        "retail margin tiers of the instrument list of 2026-11-14 are applied to 2025",
+        "403 answers of data.binance.vision would be recorded as missing days: none in the primary 2025-26 window (0 missing days)",
+        "the primary event set was recomputed after the last 2 metrics files arrived: identical (247 symbol-events, 87 event-bars)",
+    ],
+}

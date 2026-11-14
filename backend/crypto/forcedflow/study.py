@@ -41,6 +41,8 @@ REGISTRY = REPO / "docs" / "crypto" / "forcedflow" / "registry_forcedflow.jsonl"
 CELLS = [OutcomeRule().primary, *OutcomeRule().secondary]
 PRIMARY = cell_col(*OutcomeRule().primary)
 CRASH_DAY = "2025-10-10"
+FUNDING_START_MS = int(pd.Timestamp("2025-11-12", tz="UTC").timestamp() * 1000)  # Kraken public funding history starts 2025-11-11 23:00
+IN_SAMPLE_D1H48 = 0.00898  # DIRECTION_2 §4.4: mean per event-bar, d=1, 4 h (in sample)
 MIN_MS = 60_000
 
 
@@ -159,6 +161,7 @@ def _cell_report(ev: pd.DataFrame, col: str) -> dict:
     out["without_2025_10_10"] = cluster_bootstrap(rest)
     out["coins_per_bar"] = float(ev[np.isfinite(ev[col])].groupby("T").size().mean()) if len(b) else None
     out["symbol_events"] = int(np.isfinite(ev[col]).sum())
+    out["symbol_events_nan_outcome"] = int((~np.isfinite(ev[col].to_numpy(float))).sum())
     return out
 
 
@@ -176,13 +179,50 @@ def c1_decision(rep: dict) -> dict:
     wb = p["without_best_days"]["mean"]
     if wb is None or wb <= 0:
         reasons.append("pooled mean without the 5 best days <= 0")
-    return {"passed": not reasons, "fail_reasons": reasons,
+    mde = p.get("mde")
+    label = "confirmed" if not reasons else (
+        "not confirmed (power): MDE larger than the in-sample estimate" if (mde is not None and mde > IN_SAMPLE_D1H48) else "not confirmed")
+    return {"passed": not reasons, "fail_reasons": reasons, "label": label, "mde": mde, "in_sample_estimate": IN_SAMPLE_D1H48,
             "windows_evaluable_alone": [wi for wi in (0, 1) if rep[f"window{wi}"]["n_bars"] >= CoverageRule().min_event_bars_per_window]}
 
 
+def events_fingerprint() -> dict:
+    import hashlib
+    p = WORK / "events_primary.parquet"
+    ev = load_events("primary")
+    return {"sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "events": int(len(ev)),
+            "eligible": int(ev.eligible.sum()), "event_bars": int(ev[ev.eligible]["T"].nunique()),
+            "by_window": {str(k): int(v) for k, v in ev[ev.eligible].groupby("window")["T"].nunique().items()}}
+
+
+def _pinned_events_sha() -> Optional[str]:
+    for t in read_trials(REGISTRY):
+        if t["study"] == f"{STUDY}.amendment1":
+            return t["metrics"]["events_primary"]["sha256"]
+    return None
+
+
+def _gate_passed(name: str) -> bool:
+    rows = [t for t in read_trials(REGISTRY) if t["study"] == f"{STUDY}.{name}"]
+    return bool(rows) and bool(rows[-1]["metrics"]["decision"]["passed"])
+
+
+def _require(prev: str) -> None:
+    """Amendment 1: each step runs only if the previous gate's registry line says it passed."""
+    if not _gate_passed(prev):
+        raise SystemExit(f"{prev} has not passed (or has not been run): stop rule, this step is not evaluated")
+
+
 def confirm() -> dict:
-    if any(t["study"] == f"{STUDY}.C1" for t in read_trials(REGISTRY)):
-        raise SystemExit("C1 is one-shot and is already in the registry: refusing to run it again")
+    studies = {t["study"] for t in read_trials(REGISTRY)}
+    if f"{STUDY}.C1" in studies or f"{STUDY}.C1.start" in studies:
+        raise SystemExit("C1 is one-shot and is already started/in the registry: refusing to run it again")
+    pin = _pinned_events_sha()
+    fp = events_fingerprint()
+    if pin is None or fp["sha256"] != pin:
+        raise SystemExit("events_primary.parquet is not the one pinned by amendment 1: refusing")
+    _register("C1.start", "confirmatory", {"status": "C1 started: no price after T read before this line", "events": fp},
+              {"gate": Gates().C1}, "C1 start marker (one shot): written before any outcome is computed")
     ev = with_outcomes(load_events("primary"))
     res = {"cells": {}, "rule": Gates().C1}
     for d, h in CELLS:
@@ -233,12 +273,26 @@ def kraken_events(ev: pd.DataFrame) -> pd.DataFrame:
 
 
 def _candles(store, ksym: str, kind: str) -> pd.DataFrame:
+    """Amendment 1: Kraken 1-minute TRADE candles with volume 0 are placeholders flat at the previous close (no trade
+    happened): they are dropped, so the 5-minute staleness cap of G1 and the stale marks of G3 behave as declared."""
     df = store.candles(ksym, kind, 0, holdout.holdout_start_ms())
+    if kind == "trade" and "volume" in df:
+        df = df[df["volume"].to_numpy(float) > 0]
     return df.sort_values("ts_ms").drop_duplicates("ts_ms").reset_index(drop=True)
+
+
+def _opening_ms(store) -> Dict[str, int]:
+    out = {}
+    for k, i in _instruments(store).items():
+        od = i.get("openingDate")
+        if od:
+            out[k] = int(pd.Timestamp(od).timestamp() * 1000)
+    return out
 
 
 # ── G1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def transfer() -> dict:
+    _require("C1")
     store = _store()
     p = WORK / "events_primary_outcomes.parquet"
     if not p.exists():
@@ -291,9 +345,11 @@ def _covered_until(cov, t_ms: float) -> Optional[float]:
     return None
 
 
-def replay_fills(ev: pd.DataFrame, store, *, d: int, h: int, latency_s: float, fee: float) -> pd.DataFrame:
+def replay_fills(ev: pd.DataFrame, store, *, d: int, h: int, latency_s: float, fee: float,
+                 min_usd: float = 333.0) -> pd.DataFrame:
     rows = []
     cache: Dict[str, tuple] = {}
+    opening = _opening_ms(store)
     for r in ev.itertuples():
         k = r.ksym
         if k not in cache:
@@ -302,23 +358,28 @@ def replay_fills(ev: pd.DataFrame, store, *, d: int, h: int, latency_s: float, f
             cache[k] = (_prints(store, k), tr, fu, store.covered_exec_windows(k))
         (pts, ppx, pside, pusd, n_not_book), tr, fu, cov = cache[k]
         T = _ms(r.T)
-        near = tr[(tr.ts_ms >= T - 10 * MIN_MS) & (tr.ts_ms < T + 10 * MIN_MS)]
-        listed = len(near) > 0
+        listed = (k in opening and opening[k] < T) if opening else len(tr[(tr.ts_ms >= T - 10 * MIN_MS) & (tr.ts_ms < T + 10 * MIN_MS)]) > 0
         t_dec = T + d * 300_000
         t_x = t_dec + h * 300_000
         fill = replay_event(pts, ppx, T, d, h, latency_s=latency_s, fee=fee,
                             covered_until_ms=_covered_until(cov, t_x + latency_s * 1000),
                             candle_open_ms=tr.ts_ms.to_numpy(np.int64), candle_low=tr.low.to_numpy(float),
-                            fund_ts=fu.ts_ms.to_numpy(np.int64), fund_rate=fu.relative_rate.to_numpy(float))
+                            fund_ts=fu.ts_ms.to_numpy(np.int64), fund_rate=fu.relative_rate.to_numpy(float),
+                            pr_side=pside, pr_usd=pusd, min_usd=min_usd)
         a = np.searchsorted(pts, t_dec + latency_s * 1000, "left")
         b = np.searchsorted(pts, t_dec + latency_s * 1000 + 60_000, "right")
         buy_usd = float(np.nansum(pusd[a:b][pside[a:b] == 1]))
+        a2 = np.searchsorted(pts, t_x + latency_s * 1000, "left")
+        b2 = np.searchsorted(pts, t_x + latency_s * 1000 + 60_000, "right")
+        sell_usd = float(np.nansum(pusd[a2:b2][pside[a2:b2] == -1]))
         cov_entry = _covered_until(cov, t_dec + latency_s * 1000) is not None
         rows.append({"symbol": r.symbol, "ksym": k, "T": r.T, "r15": r.r15, "listed": listed, "entry_window_fetched": cov_entry,
                      "executed": fill.executed and listed, "p_buy": fill.p_buy, "p_sell": fill.p_sell, "gross": fill.gross,
                      "net": fill.net if listed else np.nan, "funding": fill.funding, "funding_missing_hours": fill.funding_missing_hours,
                      "exit_mode": fill.exit_mode, "n_entry_prints": fill.n_entry_prints, "n_exit_prints": fill.n_exit_prints,
                      "t_entry": fill.t_entry_ms, "t_exit": fill.t_exit_ms, "taker_buy_usd_entry_window": buy_usd,
+                     "taker_sell_usd_exit_window": sell_usd, "min_usd": min_usd,
+                     "funding_covered": bool(T >= FUNDING_START_MS),
                      "binance_R": getattr(r, cell_col(d, h)) if hasattr(r, cell_col(d, h)) else np.nan})
     return pd.DataFrame(rows)
 
@@ -338,23 +399,45 @@ def _g2_summary(f: pd.DataFrame) -> dict:
             "funding_missing_hours_share": float((ex.funding_missing_hours > 0).mean()) if len(ex) else None,
             "taker_buy_usd_entry_window_quantiles": ex.taker_buy_usd_entry_window.quantile([0.05, 0.25, 0.5]).to_dict() if len(ex) else {},
             "share_entry_window_buy_usd_below": {str(x): float((ex.taker_buy_usd_entry_window < x).mean()) for x in (333, 1000, 3000)} if len(ex) else {},
-            "without_2025_10_10": cluster_bootstrap(b[b.index.floor("D") != pd.Timestamp(CRASH_DAY, tz="UTC")])}
+            "without_2025_10_10": cluster_bootstrap(b[b.index.floor("D") != pd.Timestamp(CRASH_DAY, tz="UTC")]),
+            "funding": _funding_report(ex)}
+
+
+def _funding_report(ex: pd.DataFrame) -> dict:
+    """Amendment 1: Kraken funding exists only from 2025-11-11 23:00. Reported: (a) the net on the events with
+    T >= 2025-11-12 only; (b) if the mean funding paid on those is > 0, the net with that mean imputed to the others."""
+    if not len(ex) or "funding_covered" not in ex:
+        return {}
+    cov = ex[ex.funding_covered]
+    fbar = float(cov.funding.mean()) if len(cov) else float("nan")
+    out = {"events_covered": int(len(cov)), "events_uncovered": int(len(ex) - len(cov)),
+           "mean_funding_paid_covered": fbar, "net_covered_only": cluster_bootstrap(bar_values(cov, "net"))}
+    if np.isfinite(fbar) and fbar > 0:
+        imp = ex.copy()
+        imp.loc[~imp.funding_covered, "net"] = imp.loc[~imp.funding_covered, "net"] - fbar
+        out["net_with_imputed_funding"] = cluster_bootstrap(bar_values(imp, "net"))
+    else:
+        out["net_with_imputed_funding"] = "not needed: mean funding paid on covered events <= 0"
+    return out
 
 
 def replay(sensitivities: bool = False) -> dict:
+    _require("G1")
     store = _store()
     p = WORK / "events_primary_outcomes.parquet"
     ev = kraken_events(pd.read_parquet(p).assign(T=lambda x: pd.to_datetime(x["T"], utc=True)))
     X = ExecutionRule()
-    configs = [("primary", 1, 48, X.latency_s, X.fee_taker)]
+    # (name, d, h, latency, fee, min_usd); size1000/2000/3000 feed G3 (per-cascade notional f x 1000 on one coin)
+    configs = [("primary", 1, 48, X.latency_s, X.fee_taker, 333.0)]
+    configs += [(f"size{n}", 1, 48, X.latency_s, X.fee_taker, float(n)) for n in (1000, 2000, 3000)]
     if sensitivities:
-        configs += [("latency10", 1, 48, X.latency_sensitivity_s, X.fee_taker),
-                    ("cost1.5", 1, 48, X.latency_s, X.fee_taker * X.cost_multiplier_sensitivity),
-                    ("d0", 0, 48, X.latency_s, X.fee_taker), ("h12", 1, 12, X.latency_s, X.fee_taker),
-                    ("d0_h12", 0, 12, X.latency_s, X.fee_taker)]
-    res = {"rule": Gates().G2, "configs": {}}
-    for name, d, h, L, fee in configs:
-        f = replay_fills(ev, store, d=d, h=h, latency_s=L, fee=fee)
+        configs += [("latency10", 1, 48, X.latency_sensitivity_s, X.fee_taker, 333.0),
+                    ("cost1.5", 1, 48, X.latency_s, X.fee_taker * X.cost_multiplier_sensitivity, 333.0),
+                    ("d0", 0, 48, X.latency_s, X.fee_taker, 333.0), ("h12", 1, 12, X.latency_s, X.fee_taker, 333.0),
+                    ("d0_h12", 0, 12, X.latency_s, X.fee_taker, 333.0), ("no_size_check", 1, 48, X.latency_s, X.fee_taker, 0.0)]
+    res = {"rule": Gates().G2, "amendment1": "entry executable only with >= min_usd of taker-buy prints in the window (333 USD primary)", "configs": {}}
+    for name, d, h, L, fee, nmin in configs:
+        f = replay_fills(ev, store, d=d, h=h, latency_s=L, fee=fee, min_usd=nmin)
         f.to_parquet(WORK / f"g2_fills_{name}.parquet")
         s = _g2_summary(f)
         res["configs"][name] = s
@@ -369,10 +452,10 @@ def replay(sensitivities: bool = False) -> dict:
                 reasons.append("executable share < 90 %")
             res["decision"] = {"passed": not reasons, "fail_reasons": reasons}
             s["registry_entry"] = _register("G2", "exploratory", {"decision": res["decision"], **{k: s[k] for k in ("listed", "executed", "executable_share")}, "net": n},
-                                            {"gate": Gates().G2, "d": d, "h": h, "latency_s": L, "fee": fee}, "G2 replay on Kraken prints, primary")
+                                            {"gate": Gates().G2, "d": d, "h": h, "latency_s": L, "fee": fee, "min_usd": nmin}, "G2 replay on Kraken prints, primary")
         else:
             s["registry_entry"] = _register(f"G2.sensitivity.{name}", "exploratory", {"net": s["net"], "executable_share": s["executable_share"]},
-                                            {"d": d, "h": h, "latency_s": L, "fee": fee}, f"G2 sensitivity {name} (reported only)")
+                                            {"d": d, "h": h, "latency_s": L, "fee": fee, "min_usd": nmin}, f"G2 sensitivity {name} (reported only)")
     _write("g2_replay.json" if not sensitivities else "g2_replay_with_sensitivities.json", res)
     return res
 
@@ -420,10 +503,17 @@ def _bh(store, ksyms, start: pd.Timestamp, end: pd.Timestamp) -> pd.Series:
     return v
 
 
-def g3(fills_name: str = "primary") -> dict:
+def g3() -> dict:
+    """Amendment 1: the legs at f use the G2 fills computed with min_usd = f x 1000 USD (the whole cascade notional on
+    one coin: pessimistic for the size check)."""
+    _require("G2")
     store = _store()
-    fills = pd.read_parquet(WORK / f"g2_fills_{fills_name}.parquet")
-    fills["T"] = pd.to_datetime(fills["T"], utc=True)
+    fills_by_f = {}
+    for f_ in PortfolioRule().f_values:
+        fl = pd.read_parquet(WORK / f"g2_fills_size{int(f_) * 1000}.parquet")
+        fl["T"] = pd.to_datetime(fl["T"], utc=True)
+        fills_by_f[f_] = fl
+    fills = fills_by_f[PortfolioRule().f_values[0]]
     inst = _instruments(store)
     books = _books(store, fills.ksym.unique())
     ws, we = (_ts(x) for x in Windows().kraken)
@@ -436,7 +526,7 @@ def g3(fills_name: str = "primary") -> dict:
     runs += [(f"f{int(f)}_stop8", f, R.stop_sensitivity, None) for f in R.f_values]
     runs += [(f"f{int(f)}_no_2025_10_10", f, None, CRASH_DAY) for f in R.f_values]
     for name, f, stop, drop in runs:
-        legs = _legs(fills, inst, drop)
+        legs = _legs(fills_by_f[f], inst, drop)
         r = simulate(legs, books, _ms(ws), _ms(we), f=f, stop=stop)
         st = daily_stats(r.daily_ret, r.nav)
         common = r.daily_ret.index.intersection(bh_ret.index)

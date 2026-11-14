@@ -52,8 +52,10 @@ ANALYTICS_BUCKETS_PER_CALL = 2000
 LIQ_TYPES = ("Liquidation", "PartialLiquidation")
 
 # event-window geometry (offsets from T, ms)
-CANDLE_WINDOW = (-10 * MIN, 255 * MIN)
-EXEC_WINDOWS = ((-10 * MIN, 15 * MIN), (50 * MIN, 80 * MIN), (230 * MIN, 255 * MIN))
+# amendment 1 (audit, before C1): candles and the last execution window reach T+278 min and the middle one T+98 min,
+# so the 30-minute exit fallback of rules.ExecutionRule is covered for h=48 and h=12 (d in {0, 1}, L <= 10 s)
+CANDLE_WINDOW = (-10 * MIN, 278 * MIN)
+EXEC_WINDOWS = ((-10 * MIN, 15 * MIN), (50 * MIN, 98 * MIN), (230 * MIN, 278 * MIN))
 ANALYTICS_WINDOW = (-DAY, 255 * MIN)
 
 

@@ -95,6 +95,16 @@ class Fill:
     t_exit_ms: float = float("nan")
 
 
+def _side_usd(ts: np.ndarray, side: Optional[np.ndarray], usd: Optional[np.ndarray], lo: float, hi: float, want: int) -> float:
+    """USD notional of the taker prints of side `want` (+1 buy, -1 sell) with lo <= ts <= hi."""
+    if side is None or usd is None:
+        return float("inf")  # size not checked (unit tests of the price rule only)
+    a = np.searchsorted(ts, lo, side="left")
+    b = np.searchsorted(ts, hi, side="right")
+    seg = usd[a:b][side[a:b] == want]
+    return float(np.nansum(seg))
+
+
 def replay_event(
     pr_ts: np.ndarray,
     pr_price: np.ndarray,
@@ -111,38 +121,54 @@ def replay_event(
     candle_low: Optional[np.ndarray] = None,
     fund_ts: Optional[np.ndarray] = None,
     fund_rate: Optional[np.ndarray] = None,
+    pr_side: Optional[np.ndarray] = None,
+    pr_usd: Optional[np.ndarray] = None,
+    min_usd: float = 0.0,
 ) -> Fill:
-    """One long round trip on ELIGIBLE prints (already filtered and sorted by time)."""
+    """One long round trip on ELIGIBLE prints (already filtered and sorted by time).
+
+    Amendment 1 (audit, before C1): an entry is executable only if the entry window holds TAKER-BUY prints worth at
+    least `min_usd` (a market buy of that size needs sellers resting there); the price stays the highest eligible print
+    of the window. The exit symmetric: taker-sell prints worth >= min_usd in [T_x+L, T_x+L+60 s], else the first 60 s
+    starting at a taker-sell print within 30 min that holds them, else not executable (lowest trade-candle low, else
+    lowest eligible print, in [T_dec, T_x+30 min])."""
     L, W = latency_s * 1000.0, window_s * 1000.0
     t_dec = T_ms + d * 300_000
     t_x = t_dec + h * 300_000
     p_buy, n_in = worst_in(pr_ts, pr_price, t_dec + L, t_dec + L + W, "buy")
-    if n_in == 0:
-        return Fill(executed=False)
+    if n_in == 0 or _side_usd(pr_ts, pr_side, pr_usd, t_dec + L, t_dec + L + W, +1) < min_usd:
+        return Fill(executed=False, n_entry_prints=n_in)
     p_sell, n_out = worst_in(pr_ts, pr_price, t_x + L, t_x + L + W, "sell")
     mode, t_out = "window", t_x + L
-    if n_out == 0:
+    if n_out == 0 or _side_usd(pr_ts, pr_side, pr_usd, t_x + L, t_x + L + W, -1) < min_usd:
         lim = t_x + L + fallback_s * 1000.0
         if covered_until_ms is not None:
             lim = min(lim, covered_until_ms)
-        k = np.searchsorted(pr_ts, t_x + L + W, side="right")
-        if k < len(pr_ts) and pr_ts[k] <= lim:
-            t1 = float(pr_ts[k])
-            p_sell, n_out = worst_in(pr_ts, pr_price, t1, t1 + W, "sell")
-            mode, t_out = "fallback", t1
-        else:
+        k = np.searchsorted(pr_ts, t_x + L, side="right")
+        found = False
+        while k < len(pr_ts) and pr_ts[k] <= lim:
+            if pr_side is None or pr_side[k] == -1:
+                t1 = float(pr_ts[k])
+                if _side_usd(pr_ts, pr_side, pr_usd, t1, t1 + W, -1) >= min_usd:
+                    p_sell, n_out = worst_in(pr_ts, pr_price, t1, t1 + W, "sell")
+                    mode, t_out, found = "fallback", t1, True
+                    break
+            k += 1
+        if not found:
             mode = "not_executable"
             p_sell = float("nan")
+            hi = t_x + fallback_s * 1000.0
             if candle_open_ms is not None and candle_low is not None and len(candle_open_ms):
                 a = np.searchsorted(candle_open_ms, t_dec - MIN_MS, side="right")  # candles opening >= t_dec
-                b = np.searchsorted(candle_open_ms, t_x + fallback_s * 1000.0, side="left")
+                b = np.searchsorted(candle_open_ms, hi, side="left")
                 seg = candle_low[a:b]
                 seg = seg[np.isfinite(seg)]
                 if seg.size:
                     p_sell = float(np.min(seg))
-            if not np.isfinite(p_sell):  # no candle either: the lowest eligible print seen after the decision
-                p_sell = float(np.min(pr_price[(pr_ts >= t_dec)])) if np.any(pr_ts >= t_dec) else p_buy
-            t_out = t_x + fallback_s * 1000.0
+            if not np.isfinite(p_sell):  # no candle either: the lowest eligible print in [T_dec, T_x + 30 min]
+                m = (pr_ts >= t_dec) & (pr_ts <= hi)
+                p_sell = float(np.min(pr_price[m])) if np.any(m) else p_buy
+            t_out = hi
     fund, miss = (0.0, 0)
     if fund_ts is not None and fund_rate is not None:
         fund, miss = funding_fraction(fund_ts, fund_rate, t_dec + L, t_out)

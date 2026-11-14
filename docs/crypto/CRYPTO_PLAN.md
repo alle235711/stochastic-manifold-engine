@@ -303,3 +303,12 @@ costo per unità di turnover e dà un verdetto ESCLUSO / NON ESCLUSO / NON DETER
 `python -m research.ceiling map --source bulk|rec ...` (da `backend/`); `plan` mostra cosa leggerebbe senza scaricare nulla.
 Stesse regole di C0–C2: dati pubblici, nessuna chiave, nessun ordine, holdout `crypto/holdout.py` mai letto, split congelato
 per i dati registrati, una riga nel registro per esecuzione.
+
+## 13. Thinbook — funding of thin Kraken Futures perpetuals hedged on Hyperliquid (2026-11-14)
+
+Study, pre-registered rules, results and audit: `docs/crypto/THINBOOK.md` (Italian); code `backend/crypto/thinbook/`; registry
+`docs/crypto/thinbook/registry_thinbook.jsonl`; frozen dataset `thinbook_v1/` in `quantdesk-data`. The fill rule of §3 is used in
+its volume variant (a print strictly through the price fills its own quantity), plus a "phantom arbitrageur" and a hedge on a
+second venue. Outcome: gates G1 and G2 pass, G3 fails (+0.095 %/day on capital, threshold 0.10 %): **closed**. Lesson for any
+later simulator: a rule that fills a quote from an EXTERNAL price alone (the phantom arbitrageur) is not pessimistic when the
+venue trades away from that price on the other side of the quote — it must also look at the venue's own market.

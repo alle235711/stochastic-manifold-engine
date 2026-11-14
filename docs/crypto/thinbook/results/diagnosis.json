@@ -1,0 +1,76 @@
+{
+ "cell": "d5bp_S100",
+ "round_trips": 693,
+ "kraken_funding_share_in_perverse_hours": 0.43,
+ "held_hours_perverse": 1059,
+ "held_hours_total": 32656,
+ "net_usd_total": 287.43076822537967,
+ "net_usd_minus_perverse_hour_funding": 46.430768225379666,
+ "entry_by_phantom": {
+  "n": 604,
+  "net_per_notional": 0.004722747381234413
+ },
+ "entry_by_print": {
+  "n": 89,
+  "net_per_notional": 0.0002445872358225952
+ },
+ "quote_beyond_kraken_book": {
+  "n": 158,
+  "net_per_notional": 0.007411380131523749
+ },
+ "trips_with_perverse_hour": {
+  "n": 159,
+  "replay_net_per_notional": 0.01702,
+  "ci90": [
+   0.01228,
+   0.02204
+  ],
+  "taker_at_mark_net": 0.0134,
+  "taker_ci90": [
+   0.00879,
+   0.01833
+  ],
+  "funding": 0.02326
+ },
+ "trips_without_perverse_hour": {
+  "n": 534,
+  "replay_net_per_notional": 0.00031,
+  "ci90": [
+   -0.00065,
+   0.00147
+  ],
+  "taker_at_mark_net": 0.00025,
+  "taker_ci90": [
+   -0.00073,
+   0.00132
+  ],
+  "funding": 0.00586
+ },
+ "all_trips_taker_at_mark": {
+  "net": 0.00327,
+  "ci90": [
+   0.00182,
+   0.00487
+  ]
+ },
+ "universe": {
+  "symbol_hours": 407552,
+  "large_rate_hours": 2584,
+  "perverse_hours": 1311,
+  "perverse_pinned_at_cap": 325,
+  "prints_per_perverse_hour": 18.225019069412664,
+  "symbols_with_perverse_hours": 27,
+  "top": {
+   "PF_BRETTUSD": 701,
+   "PF_ZKUSD": 113,
+   "PF_BOMEUSD": 103,
+   "PF_MELANIAUSD": 90,
+   "PF_GRASSUSD": 60,
+   "PF_GOATUSD": 43,
+   "PF_WUSD": 37,
+   "PF_MONUSD": 33,
+   "PF_PNUTUSD": 28,
+   "PF_EIGENUSD": 17
+  }
+ }
+}

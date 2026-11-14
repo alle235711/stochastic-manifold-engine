@@ -1,0 +1,6058 @@
+{
+ "symbols": [
+  "PF_POPCATUSD",
+  "PF_ZENUSD",
+  "PF_BRETTUSD",
+  "PF_ENAUSD",
+  "PF_PYTHUSD",
+  "PF_RUNEUSD",
+  "PF_GOATUSD",
+  "PF_WLDUSD",
+  "PF_ASTERUSD",
+  "PF_JTOUSD",
+  "PF_APEUSD",
+  "PF_MONUSD",
+  "PF_SANDUSD",
+  "PF_TIAUSD",
+  "PF_TRUMPUSD",
+  "PF_MORPHOUSD",
+  "PF_ETCUSD",
+  "PF_FETUSD",
+  "PF_OPUSD",
+  "PF_ONDOUSD",
+  "PF_TURBOUSD",
+  "PF_SNXUSD",
+  "PF_STXUSD",
+  "PF_JUPUSD",
+  "PF_ICPUSD",
+  "PF_PENDLEUSD",
+  "PF_ALGOUSD",
+  "PF_ATOMUSD",
+  "PF_SUSHIUSD",
+  "PF_INJUSD",
+  "PF_FLOKIUSD",
+  "PF_SPXUSD",
+  "PF_VIRTUALUSD",
+  "PF_LDOUSD",
+  "PF_WLFIUSD",
+  "PF_SEIUSD",
+  "PF_WUSD",
+  "PF_ENSUSD",
+  "PF_HBARUSD",
+  "PF_BONKUSD",
+  "PF_PUMPUSD",
+  "PF_COMPUSD",
+  "PF_MELANIAUSD",
+  "PF_BCHUSD",
+  "PF_ZROUSD",
+  "PF_TRXUSD",
+  "PF_SHIBUSD",
+  "PF_ETHFIUSD",
+  "PF_GRASSUSD",
+  "PF_PNUTUSD",
+  "PF_PENGUUSD",
+  "PF_ZKUSD",
+  "PF_GALAUSD",
+  "PF_ARBUSD",
+  "PF_ORDIUSD",
+  "PF_EIGENUSD",
+  "PF_STRKUSD",
+  "PF_BOMEUSD",
+  "PF_FILUSD",
+  "PF_MOODENGUSD",
+  "PF_DYDXUSD",
+  "PF_RENDERUSD",
+  "PF_APTUSD",
+  "PF_POLUSD",
+  "PF_KASUSD"
+ ],
+ "prints_prefix": {
+  "order": [
+   "PF_POPCATUSD",
+   "PF_ZENUSD",
+   "PF_BRETTUSD",
+   "PF_ENAUSD",
+   "PF_PYTHUSD",
+   "PF_RUNEUSD",
+   "PF_GOATUSD",
+   "PF_WLDUSD",
+   "PF_ASTERUSD",
+   "PF_JTOUSD",
+   "PF_APEUSD",
+   "PF_MONUSD",
+   "PF_SANDUSD",
+   "PF_TIAUSD",
+   "PF_TRUMPUSD",
+   "PF_MORPHOUSD",
+   "PF_ETCUSD",
+   "PF_FETUSD",
+   "PF_OPUSD",
+   "PF_ONDOUSD",
+   "PF_TURBOUSD",
+   "PF_SNXUSD",
+   "PF_STXUSD",
+   "PF_JUPUSD",
+   "PF_ICPUSD",
+   "PF_PENDLEUSD",
+   "PF_ALGOUSD",
+   "PF_ATOMUSD",
+   "PF_SUSHIUSD",
+   "PF_INJUSD",
+   "PF_FLOKIUSD",
+   "PF_SPXUSD",
+   "PF_VIRTUALUSD",
+   "PF_LDOUSD",
+   "PF_WLFIUSD",
+   "PF_SEIUSD",
+   "PF_WUSD",
+   "PF_ENSUSD",
+   "PF_HBARUSD",
+   "PF_BONKUSD",
+   "PF_PUMPUSD",
+   "PF_COMPUSD",
+   "PF_MELANIAUSD",
+   "PF_BCHUSD",
+   "PF_ZROUSD",
+   "PF_TRXUSD",
+   "PF_SHIBUSD",
+   "PF_ETHFIUSD",
+   "PF_GRASSUSD",
+   "PF_PNUTUSD",
+   "PF_PENGUUSD",
+   "PF_ZKUSD",
+   "PF_GALAUSD",
+   "PF_ARBUSD",
+   "PF_ORDIUSD",
+   "PF_EIGENUSD",
+   "PF_STRKUSD",
+   "PF_BOMEUSD",
+   "PF_FILUSD",
+   "PF_MOODENGUSD",
+   "PF_DYDXUSD",
+   "PF_RENDERUSD",
+   "PF_APTUSD",
+   "PF_POLUSD",
+   "PF_AXSUSD",
+   "PF_KASUSD"
+  ],
+  "prefix": [
+   "PF_POPCATUSD",
+   "PF_ZENUSD",
+   "PF_BRETTUSD",
+   "PF_ENAUSD",
+   "PF_PYTHUSD",
+   "PF_RUNEUSD",
+   "PF_GOATUSD",
+   "PF_WLDUSD",
+   "PF_ASTERUSD",
+   "PF_JTOUSD",
+   "PF_APEUSD",
+   "PF_MONUSD",
+   "PF_SANDUSD",
+   "PF_TIAUSD",
+   "PF_TRUMPUSD",
+   "PF_MORPHOUSD",
+   "PF_ETCUSD",
+   "PF_FETUSD",
+   "PF_OPUSD",
+   "PF_ONDOUSD",
+   "PF_TURBOUSD",
+   "PF_SNXUSD",
+   "PF_STXUSD",
+   "PF_JUPUSD",
+   "PF_ICPUSD",
+   "PF_PENDLEUSD",
+   "PF_ALGOUSD",
+   "PF_ATOMUSD",
+   "PF_SUSHIUSD",
+   "PF_INJUSD",
+   "PF_FLOKIUSD",
+   "PF_SPXUSD",
+   "PF_VIRTUALUSD",
+   "PF_LDOUSD",
+   "PF_WLFIUSD",
+   "PF_SEIUSD",
+   "PF_WUSD",
+   "PF_ENSUSD",
+   "PF_HBARUSD",
+   "PF_BONKUSD",
+   "PF_PUMPUSD",
+   "PF_COMPUSD",
+   "PF_MELANIAUSD",
+   "PF_BCHUSD",
+   "PF_ZROUSD",
+   "PF_TRXUSD",
+   "PF_SHIBUSD",
+   "PF_ETHFIUSD",
+   "PF_GRASSUSD",
+   "PF_PNUTUSD",
+   "PF_PENGUUSD",
+   "PF_ZKUSD",
+   "PF_GALAUSD",
+   "PF_ARBUSD",
+   "PF_ORDIUSD",
+   "PF_EIGENUSD",
+   "PF_STRKUSD",
+   "PF_BOMEUSD",
+   "PF_FILUSD",
+   "PF_MOODENGUSD",
+   "PF_DYDXUSD",
+   "PF_RENDERUSD",
+   "PF_APTUSD",
+   "PF_POLUSD",
+   "PF_AXSUSD",
+   "PF_KASUSD"
+  ],
+  "use": [
+   "PF_POPCATUSD",
+   "PF_ZENUSD",
+   "PF_BRETTUSD",
+   "PF_ENAUSD",
+   "PF_PYTHUSD",
+   "PF_RUNEUSD",
+   "PF_GOATUSD",
+   "PF_WLDUSD",
+   "PF_ASTERUSD",
+   "PF_JTOUSD",
+   "PF_APEUSD",
+   "PF_MONUSD",
+   "PF_SANDUSD",
+   "PF_TIAUSD",
+   "PF_TRUMPUSD",
+   "PF_MORPHOUSD",
+   "PF_ETCUSD",
+   "PF_FETUSD",
+   "PF_OPUSD",
+   "PF_ONDOUSD",
+   "PF_TURBOUSD",
+   "PF_SNXUSD",
+   "PF_STXUSD",
+   "PF_JUPUSD",
+   "PF_ICPUSD",
+   "PF_PENDLEUSD",
+   "PF_ALGOUSD",
+   "PF_ATOMUSD",
+   "PF_SUSHIUSD",
+   "PF_INJUSD",
+   "PF_FLOKIUSD",
+   "PF_SPXUSD",
+   "PF_VIRTUALUSD",
+   "PF_LDOUSD",
+   "PF_WLFIUSD",
+   "PF_SEIUSD",
+   "PF_WUSD",
+   "PF_ENSUSD",
+   "PF_HBARUSD",
+   "PF_BONKUSD",
+   "PF_PUMPUSD",
+   "PF_COMPUSD",
+   "PF_MELANIAUSD",
+   "PF_BCHUSD",
+   "PF_ZROUSD",
+   "PF_TRXUSD",
+   "PF_SHIBUSD",
+   "PF_ETHFIUSD",
+   "PF_GRASSUSD",
+   "PF_PNUTUSD",
+   "PF_PENGUUSD",
+   "PF_ZKUSD",
+   "PF_GALAUSD",
+   "PF_ARBUSD",
+   "PF_ORDIUSD",
+   "PF_EIGENUSD",
+   "PF_STRKUSD",
+   "PF_BOMEUSD",
+   "PF_FILUSD",
+   "PF_MOODENGUSD",
+   "PF_DYDXUSD",
+   "PF_RENDERUSD",
+   "PF_APTUSD",
+   "PF_POLUSD",
+   "PF_KASUSD"
+  ],
+  "complete": true,
+  "downloaded_outside_prefix": []
+ },
+ "cells": [
+  {
+   "label": "d5bp_S100",
+   "delta": 0.0005,
+   "size_usd": 100.0,
+   "round_trips": 693,
+   "symbols": 44,
+   "entry_usd": 69300.0,
+   "net_usd": 287.43076822537967,
+   "net_per_round_trip": {
+    "point": 0.0041476301331223615,
+    "se": 0.001051108922825778,
+    "lower": 0.002145006761834205,
+    "lo90": 0.0025712786537332275,
+    "hi90": 0.006021034189515408
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.000623746835725593,
+    "margin_out": 0.0005579756770522387,
+    "adverse_in": -0.0027494653428608703,
+    "adverse_out": -0.0024231061837869977,
+    "basis": 0.0005828481984168386,
+    "hedge_cost": -0.0018958734992842933,
+    "fee_k": -0.0004031359432270598,
+    "fund_k": 0.0088129182833276,
+    "fund_h": -0.0010417221077593114
+   },
+   "funding_differential_per_notional": 0.009854640391086912,
+   "mean_hours_held": 48.13834113275613,
+   "notional_weighted_days": 2.005764213864839,
+   "share_round_trips_positive": 0.4025974025974026,
+   "taker_exit_share_usd": 0.012904616981182263,
+   "phantom_entry_share_usd": 0.8685428139971141,
+   "phantom_exit_share_usd": 0.8365132106411729,
+   "through_book_share_usd": 0.09197897079287924,
+   "episodes": 697,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.994261119081779,
+   "total_net_per_target_usd": 2.8743076822537965,
+   "max_abs_identity_residual_usd": 6.661338147750939e-16,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 99.99999999999999,
+     "net_usd": -0.542477494371018,
+     "fund": -0.011594377733203286,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.005424774943710181
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -1.9137783231025907,
+     "fund": 0.8256245930652251,
+     "days": 4.594902893518519,
+     "net_per_notional": -0.004784445807756476
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.013348520819700088,
+     "fund": 0.11920601961505872,
+     "days": 1.1242872685185186,
+     "net_per_notional": -0.00013348520819700087
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 4000.0,
+     "net_usd": 36.39032484430451,
+     "fund": 60.61026737048358,
+     "days": 101.09722766203704,
+     "net_per_notional": 0.009097581211076127
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.3973301359149737,
+     "fund": 0.9716389088497392,
+     "days": 2.4138298726851852,
+     "net_per_notional": 0.003973301359149737
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 91,
+     "entry_usd": 9100.0,
+     "net_usd": 97.2636905594508,
+     "fund": 160.20789639097293,
+     "days": 173.87550482638886,
+     "net_per_notional": 0.010688317643895691
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 300.0,
+     "net_usd": 2.946468714316459,
+     "fund": 2.266978879307124,
+     "days": 6.263816932870371,
+     "net_per_notional": 0.009821562381054864
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 5.4481509548077085,
+     "fund": 5.817319729620881,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05448150954807709
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -3.5291758634613353,
+     "fund": 6.157814756772838,
+     "days": 19.506898252314816,
+     "net_per_notional": -0.0023527839089742234
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 600.0,
+     "net_usd": 1.9956762910611583,
+     "fund": 4.334858004115177,
+     "days": 21.608180682870373,
+     "net_per_notional": 0.003326127151768597
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": 2.6727214758044564,
+     "fund": 10.081948563830437,
+     "days": 33.357002708333326,
+     "net_per_notional": 0.0020559395967726588
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 1200.0,
+     "net_usd": -1.611034246434102,
+     "fund": 4.789646626430087,
+     "days": 23.3053321875,
+     "net_per_notional": -0.001342528538695085
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -0.18720603272551317,
+     "fund": 9.420242300013223,
+     "days": 27.749082210648144,
+     "net_per_notional": -0.0001248040218170088
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 56,
+     "entry_usd": 5600.0,
+     "net_usd": 23.532976662247023,
+     "fund": 57.61961736624908,
+     "days": 103.82450359953701,
+     "net_per_notional": 0.0042023172611155395
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 2100.0,
+     "net_usd": 1.5775640966034994,
+     "fund": 16.76870706347611,
+     "days": 42.59364405092594,
+     "net_per_notional": 0.0007512209983826188
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 1.0907908774626385,
+     "fund": 0.14179337259678038,
+     "days": 1.124681875,
+     "net_per_notional": 0.010907908774626385
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 1.361549366650336,
+     "fund": 1.9908517115022544,
+     "days": 4.454000879629629,
+     "net_per_notional": 0.00340387341662584
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 8.62731514629055,
+     "fund": 4.630390121316861,
+     "days": 9.83421622685185,
+     "net_per_notional": 0.012324735923272215
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.47233653821479,
+     "fund": 0.07577932453315911,
+     "days": 0.9161737384259259,
+     "net_per_notional": -0.0047233653821479
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 1.253964629783798,
+     "fund": 1.803463329878475,
+     "days": 9.568579166666666,
+     "net_per_notional": 0.006269823148918991
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -1.0575035101383619,
+     "fund": -0.12001772833054178,
+     "days": 1.007732962962963,
+     "net_per_notional": -0.005287517550691809
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 72,
+     "entry_usd": 7200.0,
+     "net_usd": 58.785230004430375,
+     "fund": 102.84647913884727,
+     "days": 144.40694214120376,
+     "net_per_notional": 0.008164615278393107
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 29.360255390418626,
+     "fund": 46.06899420375964,
+     "days": 116.84427364583334,
+     "net_per_notional": 0.01174410215616745
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 3300.0,
+     "net_usd": 0.46093095285576163,
+     "fund": 17.473649091237316,
+     "days": 56.61381468749999,
+     "net_per_notional": 0.00013967604631992777
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 2.7737905765003967,
+     "fund": 17.494643290505433,
+     "days": 56.67317587962964,
+     "net_per_notional": 0.0011095162306001586
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": -3.8959842258037347,
+     "fund": 0.07269949244044498,
+     "days": 5.97276162037037,
+     "net_per_notional": -0.0055656917511481925
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.2766417637252374,
+     "fund": 5.297804160182238,
+     "days": 21.792745694444445,
+     "net_per_notional": -0.0025204936644040287
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 3500.0,
+     "net_usd": 2.6144578763784767,
+     "fund": 21.237273563858327,
+     "days": 62.6402742361111,
+     "net_per_notional": 0.0007469879646795648
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 5.807264194272392,
+     "fund": 7.623518271787692,
+     "days": 25.041143425925924,
+     "net_per_notional": 0.01451816048568098
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.09198878888383688,
+     "fund": 0.8709919084799282,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.0009198878888383688
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 100.00000000000001,
+     "net_usd": -0.520359918975012,
+     "fund": 0.034047950418255674,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.005203599189750119
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.6518690975733319,
+     "fund": 0.21538023346061555,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.0065186909757333185
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 1700.0,
+     "net_usd": 0.6315382939320844,
+     "fund": 11.046637001287877,
+     "days": 35.87061243055555,
+     "net_per_notional": 0.0003714931140776967
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -1.2797273531642435,
+     "fund": 6.732306080425197,
+     "days": 23.61049371527778,
+     "net_per_notional": -0.0009844056562801874
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 2300.0,
+     "net_usd": -6.127070350276046,
+     "fund": 7.7188627692823095,
+     "days": 23.93790553240741,
+     "net_per_notional": -0.0026639436305548026
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.5191841831019723,
+     "fund": 0.8146656435371318,
+     "days": 4.960049189814815,
+     "net_per_notional": 0.0051918418310197235
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 800.0,
+     "net_usd": 1.4507265797985696,
+     "fund": 5.710044057992499,
+     "days": 17.114105590277777,
+     "net_per_notional": 0.0018134082247482119
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.031831140883991,
+     "fund": 1.0725121140790352,
+     "days": 6.083814571759259,
+     "net_per_notional": -0.005079577852209978
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -0.32748706495127994,
+     "fund": 0.32113368578050716,
+     "days": 2.764871435185185,
+     "net_per_notional": -0.0016374353247563997
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 1900.0,
+     "net_usd": 7.412428523872925,
+     "fund": 10.365913205610028,
+     "days": 36.89357244212963,
+     "net_per_notional": 0.003901278170459434
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": 5.850253088486189,
+     "fund": 14.751138127126012,
+     "days": 35.0875650462963,
+     "net_per_notional": 0.0036564081803038685
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": -2.8500778161142146,
+     "fund": 6.83363529231053,
+     "days": 28.07503956018519,
+     "net_per_notional": -0.001781298635071384
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 42,
+     "entry_usd": 4200.0,
+     "net_usd": 20.187355069606895,
+     "fund": 42.7191743279187,
+     "days": 66.06548851851852,
+     "net_per_notional": 0.0048065131118111655
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 1800.0,
+     "net_usd": -2.785249791122245,
+     "fund": 7.102643165430751,
+     "days": 23.33634269675926,
+     "net_per_notional": -0.001547360995067914
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d5bp_S250",
+   "delta": 0.0005,
+   "size_usd": 250.0,
+   "round_trips": 693,
+   "symbols": 44,
+   "entry_usd": 173250.0,
+   "net_usd": 710.3713813836935,
+   "net_per_round_trip": {
+    "point": 0.004100267713614392,
+    "se": 0.0010508415094227102,
+    "lower": 0.0020996579992285757,
+    "lo90": 0.0025259815423230602,
+    "hi90": 0.005974587963659685
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.0006240585175008993,
+    "margin_out": 0.0005577155332402644,
+    "adverse_in": -0.002770031908441129,
+    "adverse_out": -0.0024375001198864363,
+    "basis": 0.0005828867738774912,
+    "hedge_cost": -0.0018958726582258046,
+    "fee_k": -0.00040313715490909664,
+    "fund_k": 0.008800392279695665,
+    "fund_h": -0.0010417564507625376
+   },
+   "funding_differential_per_notional": 0.009842148730458203,
+   "mean_hours_held": 48.14893619729036,
+   "notional_weighted_days": 2.0062056748870982,
+   "share_round_trips_positive": 0.3997113997113997,
+   "taker_exit_share_usd": 0.012900700121285436,
+   "phantom_entry_share_usd": 0.8859869524213564,
+   "phantom_exit_share_usd": 0.8584401736971576,
+   "through_book_share_usd": 0.09350714188149882,
+   "episodes": 697,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.994261119081779,
+   "total_net_per_target_usd": 2.841485525534774,
+   "max_abs_identity_residual_usd": 3.552713678800501e-15,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 250.00000000000003,
+     "net_usd": -1.3561937359275453,
+     "fund": -0.028985944333008225,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.005424774943710181
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -4.784445807756476,
+     "fund": 2.0640614826630634,
+     "days": 4.595349178240741,
+     "net_per_notional": -0.0047844458077564754
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -0.03337130204925037,
+     "fund": 0.29801504903764653,
+     "days": 1.1242872685185186,
+     "net_per_notional": -0.0001334852081970015
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 10000.0,
+     "net_usd": 90.88916804527358,
+     "fund": 151.51981969696675,
+     "days": 101.09722766203704,
+     "net_per_notional": 0.009088916804527359
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": 0.9301316135329805,
+     "fund": 2.4282431909130153,
+     "days": 2.4138298726851852,
+     "net_per_notional": 0.003720526454131922
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 91,
+     "entry_usd": 22750.0,
+     "net_usd": 242.96906048878284,
+     "fund": 400.50682513294197,
+     "days": 173.90152143518515,
+     "net_per_notional": 0.010679958702803641
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 750.0,
+     "net_usd": 7.366171785791148,
+     "fund": 5.667447198267812,
+     "days": 6.263816932870371,
+     "net_per_notional": 0.009821562381054864
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 13.502498083624097,
+     "fund": 14.542014154966273,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05400999233449639
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -9.001424062599655,
+     "fund": 15.394341076757222,
+     "days": 19.506898252314816,
+     "net_per_notional": -0.002400379750026575
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 1500.0,
+     "net_usd": 4.853216320515561,
+     "fund": 10.838661790510104,
+     "days": 21.63919274305556,
+     "net_per_notional": 0.003235477547010374
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": 6.681803689511146,
+     "fund": 25.2048714095761,
+     "days": 33.357002708333326,
+     "net_per_notional": 0.0020559395967726605
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 3000.0,
+     "net_usd": -4.648971388765507,
+     "fund": 11.962511495194205,
+     "days": 23.305627847222222,
+     "net_per_notional": -0.0015496571295885023
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -0.6610794136588947,
+     "fund": 23.50425278029697,
+     "days": 27.749082210648144,
+     "net_per_notional": -0.0001762878436423719
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 56,
+     "entry_usd": 14000.0,
+     "net_usd": 58.60058410343835,
+     "fund": 144.0374505307281,
+     "days": 103.83148260416664,
+     "net_per_notional": 0.004185756007388453
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 5250.0,
+     "net_usd": 3.9439102415087506,
+     "fund": 41.92176765869028,
+     "days": 42.59364405092594,
+     "net_per_notional": 0.0007512209983826191
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 2.6358780871824297,
+     "fund": 0.3542874091235362,
+     "days": 1.1246820023148147,
+     "net_per_notional": 0.010543512348729718
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 3.32974885935117,
+     "fund": 4.976129345377378,
+     "days": 4.463769456018518,
+     "net_per_notional": 0.00332974885935117
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 21.553092229790764,
+     "fund": 11.573446954419264,
+     "days": 9.835165497685184,
+     "net_per_notional": 0.01231605270273758
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.180841345536975,
+     "fund": 0.18944831133289775,
+     "days": 0.9161737384259259,
+     "net_per_notional": -0.0047233653821479
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 2.762820309303411,
+     "fund": 4.509313612578203,
+     "days": 9.568579166666666,
+     "net_per_notional": 0.005525640618606822
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -2.643758775345905,
+     "fund": -0.3000443208263546,
+     "days": 1.007732962962963,
+     "net_per_notional": -0.00528751755069181
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 72,
+     "entry_usd": 18000.0,
+     "net_usd": 144.91818691757447,
+     "fund": 255.8307182595659,
+     "days": 144.40893002314817,
+     "net_per_notional": 0.008051010384309693
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 73.38228311051843,
+     "fund": 115.16594560989375,
+     "days": 116.84438106481483,
+     "net_per_notional": 0.011741165297682949
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 8250.0,
+     "net_usd": 0.023000596115714922,
+     "fund": 43.083066265408746,
+     "days": 56.735857002314795,
+     "net_per_notional": 2.7879510443290813e-06
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 6.9344764412509905,
+     "fund": 43.73660822626357,
+     "days": 56.67317587962964,
+     "net_per_notional": 0.0011095162306001584
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": -9.739960564509335,
+     "fund": 0.18174873110111234,
+     "days": 5.97276162037037,
+     "net_per_notional": -0.005565691751148192
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -8.346347029158522,
+     "fund": 13.22364653280983,
+     "days": 21.793009189814814,
+     "net_per_notional": -0.0025681067782026223
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 8750.0,
+     "net_usd": 6.265696307659769,
+     "fund": 53.09538179998594,
+     "days": 62.64340759259258,
+     "net_per_notional": 0.0007160795780182593
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 14.390906002565893,
+     "fund": 19.057938076457248,
+     "days": 25.1092940162037,
+     "net_per_notional": 0.014390906002565894
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.22997197220959253,
+     "fund": 2.177479771199821,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.0009198878888383702
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.3008997974375298,
+     "fund": 0.08511987604563927,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.005203599189750119
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": -1.6296727439333298,
+     "fund": 0.5384505836515389,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.00651869097573332
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 4250.0,
+     "net_usd": 1.5788457348302167,
+     "fund": 27.616592503219703,
+     "days": 35.871175648148146,
+     "net_per_notional": 0.00037149311407769806
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -3.306424344039769,
+     "fund": 16.829484145803615,
+     "days": 23.611081817129634,
+     "net_per_notional": -0.0010173613366276212
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 5750.0,
+     "net_usd": -15.581293185318266,
+     "fund": 19.266027881858452,
+     "days": 23.939311365740746,
+     "net_per_notional": -0.0027097901191857855
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.1220278273138327,
+     "fund": 2.036302282368231,
+     "days": 4.960049189814815,
+     "net_per_notional": 0.004488111309255331
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 2000.0,
+     "net_usd": 3.5484330991446846,
+     "fund": 14.274856985395763,
+     "days": 17.121090532407408,
+     "net_per_notional": 0.0017742165495723424
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -5.385609177561944,
+     "fund": 2.6770385198439346,
+     "days": 6.083814571759259,
+     "net_per_notional": -0.005385609177561945
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -0.8187176623782013,
+     "fund": 0.8028342144512663,
+     "days": 2.7648714699074075,
+     "net_per_notional": -0.0016374353247564026
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 4750.0,
+     "net_usd": 18.297774326649133,
+     "fund": 25.907281164762452,
+     "days": 36.89357244212963,
+     "net_per_notional": 0.0038521630161366597
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": 14.45604324386241,
+     "fund": 36.80152779621986,
+     "days": 35.08927694444444,
+     "net_per_notional": 0.003614010810965603
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": -7.125233545772278,
+     "fund": 17.08406384388064,
+     "days": 28.075325937500004,
+     "net_per_notional": -0.0017813083864430695
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 42,
+     "entry_usd": 10500.0,
+     "net_usd": 49.810588742060155,
+     "fund": 106.75989793165743,
+     "days": 66.06646332175926,
+     "net_per_notional": 0.004743865594481919
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 4500.0,
+     "net_usd": -7.060692913918861,
+     "fund": 17.75637853485765,
+     "days": 23.358607326388892,
+     "net_per_notional": -0.001569042869759747
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d10bp_S100",
+   "delta": 0.001,
+   "size_usd": 100.0,
+   "round_trips": 687,
+   "symbols": 44,
+   "entry_usd": 68607.91243299999,
+   "net_usd": 276.8927542968108,
+   "net_per_round_trip": {
+    "point": 0.004035872022300842,
+    "se": 0.0011101268288483122,
+    "lower": 0.0019270660382062802,
+    "lo90": 0.002378901785709406,
+    "hi90": 0.006023985641785591
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.0011134961800408137,
+    "margin_out": 0.0010403340895406717,
+    "adverse_in": -0.003157533711960803,
+    "adverse_out": -0.0029195044913802913,
+    "basis": 0.0005955449401319815,
+    "hedge_cost": -0.0018958900237070868,
+    "fee_k": -0.0004033921074089248,
+    "fund_k": 0.008611185862721164,
+    "fund_h": -0.0010516312843233172
+   },
+   "funding_differential_per_notional": 0.009662817147044481,
+   "mean_hours_held": 48.54485176330261,
+   "notional_weighted_days": 2.025319990359674,
+   "share_round_trips_positive": 0.4104803493449782,
+   "taker_exit_share_usd": 0.01380861151661719,
+   "phantom_entry_share_usd": 0.8021414437400859,
+   "phantom_exit_share_usd": 0.7572234674305955,
+   "through_book_share_usd": 0.07578664998560365,
+   "episodes": 699,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.9799713876967096,
+   "total_net_per_target_usd": 2.768927542968108,
+   "max_abs_identity_residual_usd": 8.881784197001252e-16,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 99.99999999999999,
+     "net_usd": -0.48088882442026876,
+     "fund": -0.011594377733203286,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.004808888244202688
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.1200941965221918,
+     "fund": 0.7089527106663269,
+     "days": 4.950458449074074,
+     "net_per_notional": -0.005300235491305479
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.018352329320314248,
+     "fund": 0.1196811049665778,
+     "days": 1.1228983796296297,
+     "net_per_notional": 0.00018352329320314248
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 4000.0,
+     "net_usd": 35.573003806536676,
+     "fund": 59.20470491021023,
+     "days": 101.74633255787037,
+     "net_per_notional": 0.00889325095163417
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.43009960251636503,
+     "fund": 0.971784217848192,
+     "days": 2.4109530555555554,
+     "net_per_notional": 0.00430099602516365
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 90,
+     "entry_usd": 9000.0,
+     "net_usd": 98.09974737223756,
+     "fund": 157.89214280826687,
+     "days": 173.7407434722221,
+     "net_per_notional": 0.010899971930248617
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 300.0,
+     "net_usd": 2.6797607276961033,
+     "fund": 2.271653377157321,
+     "days": 6.26520582175926,
+     "net_per_notional": 0.00893253575898701
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 5.539535629671554,
+     "fund": 5.814480526277065,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05539535629671554
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -3.242076451458694,
+     "fund": 6.122301448420793,
+     "days": 19.556655069444446,
+     "net_per_notional": -0.002161384300972463
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 600.0,
+     "net_usd": 2.1665157414109935,
+     "fund": 4.294562266192607,
+     "days": 21.63707922453704,
+     "net_per_notional": 0.0036108595690183226
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": 2.768514857579635,
+     "fund": 9.860164033941508,
+     "days": 33.38662010416666,
+     "net_per_notional": 0.0021296268135227964
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 1200.0,
+     "net_usd": -2.0024793138060795,
+     "fund": 4.786179764319783,
+     "days": 23.367389756944448,
+     "net_per_notional": -0.0016687327615050663
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -0.8017030326495016,
+     "fund": 8.722270239430188,
+     "days": 27.601345949074073,
+     "net_per_notional": -0.0005344686884330011
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 55,
+     "entry_usd": 5500.0,
+     "net_usd": 21.535324875908675,
+     "fund": 54.66376208948667,
+     "days": 103.32045277777776,
+     "net_per_notional": 0.003915513613801577
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 2100.0,
+     "net_usd": 0.6455908678244637,
+     "fund": 16.596028401014422,
+     "days": 42.629689282407405,
+     "net_per_notional": 0.00030742422277355415
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 1.1920202546427554,
+     "fund": 0.14174067070279972,
+     "days": 1.124681875,
+     "net_per_notional": 0.011920202546427554
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 1.6012408603797128,
+     "fund": 1.98982602566644,
+     "days": 4.458841782407407,
+     "net_per_notional": 0.004003102150949282
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 9.067342288225301,
+     "fund": 4.613966648880215,
+     "days": 9.83282733796296,
+     "net_per_notional": 0.012953346126036144
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.4367755682746967,
+     "fund": 0.076026386465389,
+     "days": 0.9182570717592592,
+     "net_per_notional": -0.0043677556827469675
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 1.2703174739922656,
+     "fund": 1.7819529919330925,
+     "days": 9.7729390625,
+     "net_per_notional": 0.006351587369961328
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -1.3502029562128797,
+     "fund": -0.4435531674379874,
+     "days": 0.9602646064814815,
+     "net_per_notional": -0.0067510147810643985
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 71,
+     "entry_usd": 7100.0,
+     "net_usd": 56.43264864782608,
+     "fund": 99.7761875375519,
+     "days": 144.069132337963,
+     "net_per_notional": 0.00794826037293325
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 28.434566059326354,
+     "fund": 45.90116370532369,
+     "days": 116.9438577199074,
+     "net_per_notional": 0.011373826423730542
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 3300.0,
+     "net_usd": -0.2552708544988816,
+     "fund": 15.576923680588365,
+     "days": 56.81825988425926,
+     "net_per_notional": -7.735480439360048e-05
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 2.67640376807139,
+     "fund": 16.812430439146215,
+     "days": 56.731129513888895,
+     "net_per_notional": 0.001070561507228556
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 500.0,
+     "net_usd": -2.469274806843888,
+     "fund": 0.17521828951591056,
+     "days": 4.986692002314816,
+     "net_per_notional": -0.004938549613687776
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -2.5913639135879984,
+     "fund": 5.289845469409308,
+     "days": 21.842880520833337,
+     "net_per_notional": -0.0019933568566061527
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 3492.96127,
+     "net_usd": 0.24820811382888824,
+     "fund": 19.63414250458497,
+     "days": 62.08412888888889,
+     "net_per_notional": 7.105950929392592e-05
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 6.044839289354705,
+     "fund": 7.6195042772392805,
+     "days": 25.117537129629632,
+     "net_per_notional": 0.015112098223386763
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.2344030157798277,
+     "fund": 0.8716118315464619,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.002344030157798277
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.43464914320285264,
+     "fund": 0.03403339690236838,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.004346491432028527
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.5473395832707865,
+     "fund": 0.21526803121054297,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.005473395832707864
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 1700.0,
+     "net_usd": -0.20578223606379697,
+     "fund": 10.672413958691548,
+     "days": 36.39762659722222,
+     "net_per_notional": -0.0001210483741551747
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.1937319219953864,
+     "fund": 6.666582846184475,
+     "days": 23.76311081018519,
+     "net_per_notional": -0.0024567168630733743
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 2300.0,
+     "net_usd": -5.736437100123979,
+     "fund": 6.868506521725724,
+     "days": 24.069726087962966,
+     "net_per_notional": -0.0024941030870104255
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.5514742297193798,
+     "fund": 0.8142756997088961,
+     "days": 4.960743634259259,
+     "net_per_notional": 0.005514742297193798
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 800.0,
+     "net_usd": 1.4381036856988263,
+     "fund": 5.5523012444361175,
+     "days": 16.939757164351853,
+     "net_per_notional": 0.001797629607123533
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -1.8930063640085724,
+     "fund": 1.034034938206415,
+     "days": 6.076066539351851,
+     "net_per_notional": -0.004732515910021431
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -0.12629210713033484,
+     "fund": 0.32092473612152905,
+     "days": 2.764871435185185,
+     "net_per_notional": -0.0006314605356516742
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 1900.0,
+     "net_usd": 7.467431681854082,
+     "fund": 10.293689280964493,
+     "days": 37.07755791666667,
+     "net_per_notional": 0.003930227200975833
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": 5.908206969508438,
+     "fund": 14.3108829364613,
+     "days": 35.181800416666675,
+     "net_per_notional": 0.0036926293559427737
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": -3.5880113323751432,
+     "fund": 6.528923970426907,
+     "days": 27.969543958333333,
+     "net_per_notional": -0.0022425070827344646
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 4014.951163,
+     "net_usd": 19.885992209184266,
+     "fund": 41.05474867096083,
+     "days": 65.57311347222222,
+     "net_per_notional": 0.004952984831408338
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 1800.0,
+     "net_usd": -3.5415103548379343,
+     "fund": 6.745065636936022,
+     "days": 23.43519990740741,
+     "net_per_notional": -0.001967505752687741
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d10bp_S250",
+   "delta": 0.001,
+   "size_usd": 250.0,
+   "round_trips": 687,
+   "symbols": 44,
+   "entry_usd": 171287.118999,
+   "net_usd": 680.5488767225182,
+   "net_per_round_trip": {
+    "point": 0.003973146846649288,
+    "se": 0.001110857116521971,
+    "lower": 0.0018544900668293492,
+    "lo90": 0.0023080910531754575,
+    "hi90": 0.005965420934717126
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.001113570686066274,
+    "margin_out": 0.0010385372444326492,
+    "adverse_in": -0.003198427869493524,
+    "adverse_out": -0.002946567543495035,
+    "basis": 0.0005973583144873618,
+    "hedge_cost": -0.001895918266220733,
+    "fee_k": -0.0004035201665546097,
+    "fund_k": 0.00861482932082644,
+    "fund_h": -0.0010532851266004666
+   },
+   "funding_differential_per_notional": 0.009668114447426907,
+   "mean_hours_held": 48.5727443453825,
+   "notional_weighted_days": 2.028681592443844,
+   "share_round_trips_positive": 0.4032023289665211,
+   "taker_exit_share_usd": 0.014212978575169385,
+   "phantom_entry_share_usd": 0.8288374648640615,
+   "phantom_exit_share_usd": 0.7844181009124866,
+   "through_book_share_usd": 0.07738664914651128,
+   "episodes": 699,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.9785407725321889,
+   "total_net_per_target_usd": 2.7221955068900727,
+   "max_abs_identity_residual_usd": 1.7763568394002505e-15,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 250.00000000000003,
+     "net_usd": -1.2022220610506722,
+     "fund": -0.028985944333008225,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.004808888244202688
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -5.3085665076015545,
+     "fund": 1.7723024433573504,
+     "days": 4.950904733796296,
+     "net_per_notional": -0.005308566507601554
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.04588082330078619,
+     "fund": 0.29920276241644506,
+     "days": 1.1228983796296297,
+     "net_per_notional": 0.00018352329320314476
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 10000.0,
+     "net_usd": 87.06215368025855,
+     "fund": 148.0333225352353,
+     "days": 101.75967680555556,
+     "net_per_notional": 0.008706215368025854
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.0653944780088638,
+     "fund": 2.429380061710013,
+     "days": 2.4109530555555554,
+     "net_per_notional": 0.004261577912035455
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 90,
+     "entry_usd": 22500.0,
+     "net_usd": 244.6990684432458,
+     "fund": 394.68180185659844,
+     "days": 173.82684525462952,
+     "net_per_notional": 0.010875514153033146
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 750.0,
+     "net_usd": 6.699401819240263,
+     "fund": 5.679133442893307,
+     "days": 6.26520582175926,
+     "net_per_notional": 0.008932535758987017
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 13.73639085678371,
+     "fund": 14.534916146606726,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.054945563427134844
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -8.23331830767066,
+     "fund": 15.303314344021693,
+     "days": 19.556655069444446,
+     "net_per_notional": -0.002195551548712176
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 1500.0,
+     "net_usd": 4.986466443030922,
+     "fund": 10.701630043926455,
+     "days": 21.637535092592593,
+     "net_per_notional": 0.0033243109620206147
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": 6.921287143949089,
+     "fund": 24.65041008485377,
+     "days": 33.38662010416666,
+     "net_per_notional": 0.0021296268135227964
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 3000.0,
+     "net_usd": -4.913853966179741,
+     "fund": 11.962381679040494,
+     "days": 23.367414525462962,
+     "net_per_notional": -0.0016379513220599138
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -2.008627139536278,
+     "fund": 21.80527592489897,
+     "days": 27.601345949074073,
+     "net_per_notional": -0.0005356339038763407
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 55,
+     "entry_usd": 13750.0,
+     "net_usd": 53.29056189463729,
+     "fund": 136.6418709074341,
+     "days": 103.37869328703701,
+     "net_per_notional": 0.003875677228700894
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 5250.0,
+     "net_usd": 1.4747532927691052,
+     "fund": 41.48668520763311,
+     "days": 42.629689282407405,
+     "net_per_notional": 0.00028090538909887716
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 2.9039545301327228,
+     "fund": 0.3541556543885864,
+     "days": 1.1246820023148147,
+     "net_per_notional": 0.01161581812053089
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 3.9713715528877573,
+     "fund": 4.973595462228581,
+     "days": 4.463075023148148,
+     "net_per_notional": 0.003971371552887758
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 22.653234427269787,
+     "fund": 11.53238827264085,
+     "days": 9.833776608796295,
+     "net_per_notional": 0.012944705387011307
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": -1.0919389206867418,
+     "fund": 0.19006596616347238,
+     "days": 0.9182570717592592,
+     "net_per_notional": -0.0043677556827469675
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 2.921780671496802,
+     "fund": 4.45577491434682,
+     "days": 9.772939074074074,
+     "net_per_notional": 0.005843561342993605
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -3.397426374795598,
+     "fund": -1.1090527490238746,
+     "days": 0.9602646064814815,
+     "net_per_notional": -0.006794852749591196
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 71,
+     "entry_usd": 17679.206566,
+     "net_usd": 139.2934502619377,
+     "fund": 248.8994336428095,
+     "days": 144.07112153935194,
+     "net_per_notional": 0.007878942402869014
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 70.79816482221807,
+     "fund": 114.75917704017614,
+     "days": 116.9438577199074,
+     "net_per_notional": 0.011327706371554891
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 8250.0,
+     "net_usd": -2.9986335200825707,
+     "fund": 38.24199832514892,
+     "days": 57.1317527662037,
+     "net_per_notional": -0.0003634707297069783
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 6.590465798341221,
+     "fund": 41.997041475147405,
+     "days": 56.731129513888895,
+     "net_per_notional": 0.0010544745277345953
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 1250.0,
+     "net_usd": -6.455615359398888,
+     "fund": 0.4376769153589282,
+     "days": 4.986692002314816,
+     "net_per_notional": -0.005164492287519111
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -6.615658012790829,
+     "fund": 13.213337610892442,
+     "days": 21.843144016203706,
+     "net_per_notional": -0.0020355870808587166
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 8592.96127,
+     "net_usd": 1.5238203619937114,
+     "fund": 49.34401016354694,
+     "days": 62.140430173611115,
+     "net_per_notional": 0.0001773335540698546
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 15.016921497666399,
+     "fund": 19.0403398775233,
+     "days": 25.117537129629632,
+     "net_per_notional": 0.015016921497666398
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.5860075394495678,
+     "fund": 2.1790295788661536,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.0023440301577982714
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.0866228580071313,
+     "fund": 0.08508349225592113,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.004346491432028525
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.3683489581769663,
+     "fund": 0.5381700780263575,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.005473395832707865
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 4250.0,
+     "net_usd": -0.9016897614971731,
+     "fund": 26.663343665716425,
+     "days": 36.398248483796294,
+     "net_per_notional": -0.00021216229682286425
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -8.3979371111305,
+     "fund": 16.656628426843618,
+     "days": 23.7640300462963,
+     "net_per_notional": -0.0025839806495786153
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 5750.0,
+     "net_usd": -14.798886552884213,
+     "fund": 17.139668548801293,
+     "days": 24.07597143518519,
+     "net_per_notional": -0.0025737194005016023
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.2027719281557971,
+     "fund": 2.035327193537831,
+     "days": 4.960743634259259,
+     "net_per_notional": 0.004811087712623188
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 2000.0,
+     "net_usd": 3.41909299577605,
+     "fund": 13.86741900386993,
+     "days": 16.946122349537035,
+     "net_per_notional": 0.001709546497888025
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -4.7261409148430005,
+     "fund": 2.5847760503987587,
+     "days": 6.076066539351851,
+     "net_per_notional": -0.004726140914843
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -0.31573026782583535,
+     "fund": 0.8023118403038243,
+     "days": 2.7648714699074075,
+     "net_per_notional": -0.0006314605356516707
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 4750.0,
+     "net_usd": 18.264096246744923,
+     "fund": 25.71065224122431,
+     "days": 37.07814640046296,
+     "net_per_notional": 0.003845072894051563
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": 14.689592608803816,
+     "fund": 35.774047117519586,
+     "days": 35.18351399305556,
+     "net_per_notional": 0.003672398152200954
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": -9.224112727452887,
+     "fund": 16.259118999984345,
+     "days": 28.199691446759253,
+     "net_per_notional": -0.002306028181863222
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 10014.951163,
+     "net_usd": 48.98234394455136,
+     "fund": 102.58293752852163,
+     "days": 65.57726645833333,
+     "net_per_notional": 0.0048909218974043
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 4500.0,
+     "net_usd": -9.204222018520523,
+     "fund": 16.86237201885227,
+     "days": 23.447027870370373,
+     "net_per_notional": -0.0020453826707823386
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d20bp_S100",
+   "delta": 0.002,
+   "size_usd": 100.0,
+   "round_trips": 669,
+   "symbols": 44,
+   "entry_usd": 66554.105952,
+   "net_usd": 235.35631193587102,
+   "net_per_round_trip": {
+    "point": 0.0035363154319226248,
+    "se": 0.0011220249989968567,
+    "lower": 0.0014389835532711852,
+    "lo90": 0.001868854276317404,
+    "hi90": 0.0056319065921028545
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.002116716387686776,
+    "margin_out": 0.0019809964302028426,
+    "adverse_in": -0.00418147966641658,
+    "adverse_out": -0.0037707674436526684,
+    "basis": 0.0006184062813255674,
+    "hedge_cost": -0.0018955991742730402,
+    "fee_k": -0.000405368209037891,
+    "fund_k": 0.008005236166586568,
+    "fund_h": -0.00106817465950105
+   },
+   "funding_differential_per_notional": 0.009073410826087619,
+   "mean_hours_held": 49.30349347741238,
+   "notional_weighted_days": 2.063576636312953,
+   "share_round_trips_positive": 0.4020926756352765,
+   "taker_exit_share_usd": 0.020852318256956347,
+   "phantom_entry_share_usd": 0.7120516834825861,
+   "phantom_exit_share_usd": 0.6332930352167024,
+   "through_book_share_usd": 0.06586093065761248,
+   "episodes": 705,
+   "km_full_fill_12h": 0.9867738759850858,
+   "km_any_fill_12h": 0.9978574289359875,
+   "raw_full_fill_12h": 0.9347517730496454,
+   "total_net_per_target_usd": 2.3535631193587103,
+   "max_abs_identity_residual_usd": 8.881784197001252e-16,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.2958077803558117,
+     "fund": -0.01158011650597918,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.0029580778035581167
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.812312222325052,
+     "fund": 0.4251634481721393,
+     "days": 4.997130902777777,
+     "net_per_notional": -0.00703078055581263
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.009694190830995708,
+     "fund": 0.01804998532635299,
+     "days": 0.8958150462962963,
+     "net_per_notional": 9.694190830995708e-05
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 4000.0,
+     "net_usd": 28.869104607642093,
+     "fund": 53.522232213295794,
+     "days": 101.25151331018522,
+     "net_per_notional": 0.007217276151910523
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 99.99999999999999,
+     "net_usd": 0.5092766770935327,
+     "fund": 0.9713995554496374,
+     "days": 2.390096435185185,
+     "net_per_notional": 0.005092766770935328
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 88,
+     "entry_usd": 8800.0,
+     "net_usd": 87.09748313054469,
+     "fund": 149.56023558690018,
+     "days": 171.76890995370368,
+     "net_per_notional": 0.009897441264834623
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 300.0,
+     "net_usd": 2.701495041876506,
+     "fund": 2.2761523626692024,
+     "days": 6.266342777777778,
+     "net_per_notional": 0.009004983472921686
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 100.00000000000001,
+     "net_usd": 5.728921360954385,
+     "fund": 5.808456412922376,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.057289213609543845
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.591022539662716,
+     "fund": 4.641719029649433,
+     "days": 17.217151412037037,
+     "net_per_notional": -0.0027623250305097817
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 600.0,
+     "net_usd": 2.2943072375422346,
+     "fund": 3.9522693140342255,
+     "days": 21.65055792824074,
+     "net_per_notional": 0.0038238453959037245
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": 1.9779275660555609,
+     "fund": 9.02180838867701,
+     "days": 32.84762791666667,
+     "net_per_notional": 0.0015214827431196622
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 11,
+     "entry_usd": 1100.0,
+     "net_usd": -1.3918758906632909,
+     "fund": 4.593052559674707,
+     "days": 22.11390746527778,
+     "net_per_notional": -0.0012653417187848098
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 14,
+     "entry_usd": 1200.9804000000001,
+     "net_usd": 1.5306231304786715,
+     "fund": 8.361909466998807,
+     "days": 26.053651377314814,
+     "net_per_notional": 0.0012744780268509556
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 53,
+     "entry_usd": 5300.0,
+     "net_usd": 9.526931989584895,
+     "fund": 43.96373290640172,
+     "days": 101.98006403935184,
+     "net_per_notional": 0.0017975343376575273
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 2100.0,
+     "net_usd": 1.326464757828026,
+     "fund": 16.416291587591175,
+     "days": 43.074806562499994,
+     "net_per_notional": 0.0006316498846800124
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.7809168539707415,
+     "fund": 0.1464794507315712,
+     "days": 1.1232929861111112,
+     "net_per_notional": 0.007809168539707415
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 1.1833781851295069,
+     "fund": 1.9599358057446528,
+     "days": 4.365478564814815,
+     "net_per_notional": 0.0029584454628237672
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 9.853323324077932,
+     "fund": 4.490900218723858,
+     "days": 9.990192685185185,
+     "net_per_notional": 0.014076176177254188
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.3669478709232312,
+     "fund": 0.07877034483853237,
+     "days": 0.9390904050925926,
+     "net_per_notional": -0.003669478709232312
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 1.1755120200284177,
+     "fund": 1.781018912956914,
+     "days": 9.764241203703705,
+     "net_per_notional": 0.005877560100142089
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -1.09103320894501,
+     "fund": -0.44290306107089633,
+     "days": 0.8255843634259259,
+     "net_per_notional": -0.005455166044725051
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 69,
+     "entry_usd": 6900.0,
+     "net_usd": 47.1312886060928,
+     "fund": 86.61673042903304,
+     "days": 141.81743288194446,
+     "net_per_notional": 0.006830621537114899
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 29.655776966991592,
+     "fund": 44.73684087427699,
+     "days": 116.2730336226852,
+     "net_per_notional": 0.011862310786796637
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 3255.07294,
+     "net_usd": 0.7955043773773819,
+     "fund": 14.376877253984564,
+     "days": 57.19013012731481,
+     "net_per_notional": 0.0002443891095655085
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 0.35412835838369405,
+     "fund": 15.956880816454207,
+     "days": 56.42055899305555,
+     "net_per_notional": 0.0001416513433534776
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 500.0,
+     "net_usd": -1.9243149370258377,
+     "fund": 0.21693877988955393,
+     "days": 4.930334652777778,
+     "net_per_notional": -0.0038486298740516753
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.442405454760521,
+     "fund": 5.05390633259444,
+     "days": 21.52468303240741,
+     "net_per_notional": -0.002648004195969632
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 33,
+     "entry_usd": 3293.0489900000002,
+     "net_usd": -2.5626623563494144,
+     "fund": 17.40492215008122,
+     "days": 60.20595621527777,
+     "net_per_notional": -0.0007782035323894207
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 6.566836864444815,
+     "fund": 7.679359282482599,
+     "days": 25.27532474537037,
+     "net_per_notional": 0.016417092161112038
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.00000000000001,
+     "net_usd": 0.2229149322923799,
+     "fund": 0.8741635560070962,
+     "days": 2.8644154629629632,
+     "net_per_notional": 0.002229149322923799
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.9953473365267569,
+     "fund": -0.1032733698350154,
+     "days": 0.5951388888888889,
+     "net_per_notional": -0.009953473365267569
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.46543660654370445,
+     "fund": 0.14048296014386974,
+     "days": 0.9841882523148149,
+     "net_per_notional": -0.004654366065437045
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": 0.5934686897100097,
+     "fund": 10.260505784107282,
+     "days": 36.12116905092593,
+     "net_per_notional": 0.000370917931068756
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 12,
+     "entry_usd": 1200.0,
+     "net_usd": -1.1428368218914615,
+     "fund": 6.249246189646622,
+     "days": 22.88037667824074,
+     "net_per_notional": -0.0009523640182428846
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 2300.0,
+     "net_usd": -6.41211397881882,
+     "fund": 5.275899770308569,
+     "days": 24.141140324074076,
+     "net_per_notional": -0.0027878756429647045
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.5229135587206385,
+     "fund": 0.8150629554118205,
+     "days": 4.997210810185185,
+     "net_per_notional": 0.005229135587206385
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 1.8848524593550384,
+     "fund": 5.1251245140698405,
+     "days": 16.59025108796296,
+     "net_per_notional": 0.0026926463705071978
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.793527571386935,
+     "fund": 0.8397598184419968,
+     "days": 6.33597849537037,
+     "net_per_notional": -0.006983818928467338
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 0.007581618126217826,
+     "fund": 0.318213462475747,
+     "days": 2.776037777777778,
+     "net_per_notional": 3.790809063108913e-05
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 1900.0,
+     "net_usd": 7.753367520329483,
+     "fund": 9.762897850385862,
+     "days": 37.24172644675925,
+     "net_per_notional": 0.004080719747541833
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": 6.474894882266054,
+     "fund": 13.239456403802778,
+     "days": 34.900602268518526,
+     "net_per_notional": 0.0043165965881773695
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -3.0759574100831797,
+     "fund": 6.234858531149636,
+     "days": 27.553814513888888,
+     "net_per_notional": -0.0020506382733887865
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 4005.0036219999997,
+     "net_usd": 15.646301719755673,
+     "fund": 34.96425327609073,
+     "days": 66.64800939814815,
+     "net_per_notional": 0.003906688531767744
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 17,
+     "entry_usd": 1700.0,
+     "net_usd": -4.455276705351185,
+     "fund": 6.298543471274413,
+     "days": 23.191035300925925,
+     "net_per_notional": -0.002620751003147756
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d20bp_S250",
+   "delta": 0.002,
+   "size_usd": 250.0,
+   "round_trips": 669,
+   "symbols": 44,
+   "entry_usd": 166083.491664,
+   "net_usd": 561.0441266427999,
+   "net_per_round_trip": {
+    "point": 0.0033780848476971837,
+    "se": 0.0011341361303179463,
+    "lower": 0.001242684316895617,
+    "lo90": 0.0016907316512887389,
+    "hi90": 0.005486237026076512
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.0021170339702064602,
+    "margin_out": 0.0019591903435730845,
+    "adverse_in": -0.004261168342180912,
+    "adverse_out": -0.003830392530409107,
+    "basis": 0.0006215436934740242,
+    "hedge_cost": -0.0018957350848182641,
+    "fee_k": -0.00040594899064413486,
+    "fund_k": 0.008003190209491242,
+    "fund_h": -0.001070371579004793
+   },
+   "funding_differential_per_notional": 0.009073561788496035,
+   "mean_hours_held": 49.40796258511876,
+   "notional_weighted_days": 2.0705847614308417,
+   "share_round_trips_positive": 0.3991031390134529,
+   "taker_exit_share_usd": 0.022651357009143544,
+   "phantom_entry_share_usd": 0.7432994413397125,
+   "phantom_exit_share_usd": 0.6647411543885519,
+   "through_book_share_usd": 0.06950274835305786,
+   "episodes": 705,
+   "km_full_fill_12h": 0.9841586558155371,
+   "km_any_fill_12h": 0.9978574289359875,
+   "raw_full_fill_12h": 0.9276595744680851,
+   "total_net_per_target_usd": 2.2441765065711996,
+   "max_abs_identity_residual_usd": 1.7763568394002505e-15,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -0.7395194508895292,
+     "fund": -0.02895029126494795,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.0029580778035581167
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -7.175144396472014,
+     "fund": 1.058781611853188,
+     "days": 4.9975771875,
+     "net_per_notional": -0.007175144396472014
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": 0.02423547707748956,
+     "fund": 0.04512496331588278,
+     "days": 0.8958150462962963,
+     "net_per_notional": 9.694190830995826e-05
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 10000.0,
+     "net_usd": 69.19334457945845,
+     "fund": 133.89740534465855,
+     "days": 101.25521637731482,
+     "net_per_notional": 0.006919334457945845
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.4427238059228804,
+     "fund": 2.428333135487422,
+     "days": 2.390096435185185,
+     "net_per_notional": 0.005770895223691522
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 88,
+     "entry_usd": 22000.0,
+     "net_usd": 216.69073138273788,
+     "fund": 373.67560533218403,
+     "days": 171.7040052662037,
+     "net_per_notional": 0.009849578699215359
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 750.0,
+     "net_usd": 6.906793819913562,
+     "fund": 5.689271924799911,
+     "days": 6.269104895833333,
+     "net_per_notional": 0.009209058426551417
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 14.209855184990767,
+     "fund": 14.519855863219997,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.056839420739963065
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -9.508244186113572,
+     "fund": 11.599363172407996,
+     "days": 17.217473657407407,
+     "net_per_notional": -0.0029256135957272528
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 1500.0,
+     "net_usd": 4.519800796831745,
+     "fund": 9.759061161496113,
+     "days": 21.65055792824074,
+     "net_per_notional": 0.003013200531221163
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": 4.882731855433591,
+     "fund": 22.554374140540656,
+     "days": 32.848272997685186,
+     "net_per_notional": 0.001502379032441105
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 11,
+     "entry_usd": 2750.0,
+     "net_usd": -3.5082835926689158,
+     "fund": 11.482447284803634,
+     "days": 22.11393181712963,
+     "net_per_notional": -0.0012757394882432422
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 14,
+     "entry_usd": 3000.9804,
+     "net_usd": 3.8420411066319784,
+     "fund": 20.906104382142704,
+     "days": 26.299628460648147,
+     "net_per_notional": 0.001280261979262503
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 53,
+     "entry_usd": 13250.0,
+     "net_usd": 23.328769507839812,
+     "fund": 109.94252287949456,
+     "days": 102.04037423611112,
+     "net_per_notional": 0.0017606618496482877
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 5250.0,
+     "net_usd": 3.1794260980166693,
+     "fund": 41.0361766406197,
+     "days": 43.07890920138888,
+     "net_per_notional": 0.0006056049710507942
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.8611930284526859,
+     "fund": 0.36600260446051225,
+     "days": 1.1232931134259259,
+     "net_per_notional": 0.0074447721138107435
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 2.6166278081851733,
+     "fund": 4.897808194269679,
+     "days": 4.373265462962963,
+     "net_per_notional": 0.002616627808185173
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 24.60227382770737,
+     "fund": 11.224733110073219,
+     "days": 9.99114195601852,
+     "net_per_notional": 0.014058442187261355
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.00000000000003,
+     "net_usd": -0.917369677308078,
+     "fund": 0.196925862096331,
+     "days": 0.9390904050925926,
+     "net_per_notional": -0.0036694787092323112
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 2.9288797716922024,
+     "fund": 4.454253710351233,
+     "days": 9.764241215277778,
+     "net_per_notional": 0.005857759543384405
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -3.25501188205458,
+     "fund": -1.2294943806585152,
+     "days": 0.9812500000000001,
+     "net_per_notional": -0.006510023764109161
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 69,
+     "entry_usd": 17179.385712,
+     "net_usd": 113.06779340062735,
+     "fund": 216.24802096467513,
+     "days": 142.0536701736111,
+     "net_per_notional": 0.006581596996314496
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 74.04343691707251,
+     "fund": 111.9156854042173,
+     "days": 116.2809554513889,
+     "net_per_notional": 0.011846949906731602
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 8055.07294,
+     "net_usd": -0.9187443372547031,
+     "fund": 35.16004212493601,
+     "days": 57.592227743055545,
+     "net_per_notional": -0.00011405785448476685
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": -0.8483093339321672,
+     "fund": 39.80506108429871,
+     "days": 56.42055899305555,
+     "net_per_notional": -0.00013572949342914676
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 1250.0,
+     "net_usd": -5.254856660930589,
+     "fund": 0.5383305864281662,
+     "days": 4.930334652777778,
+     "net_per_notional": -0.004203885328744471
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -8.97443831821464,
+     "fund": 12.595555965026078,
+     "days": 21.525706979166667,
+     "net_per_notional": -0.0027613656363737354
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 33,
+     "entry_usd": 8093.04899,
+     "net_usd": -6.086248474911272,
+     "fund": 43.86546693337253,
+     "days": 60.31576395833332,
+     "net_per_notional": -0.0007520340581691292
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 16.439189503673674,
+     "fund": 19.171758234074115,
+     "days": 25.306974293981483,
+     "net_per_notional": 0.016439189503673676
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.5572873307309487,
+     "fund": 2.1854088900177393,
+     "days": 2.8644154629629632,
+     "net_per_notional": 0.002229149322923795
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -2.5049620291888184,
+     "fund": -0.25842706232492874,
+     "days": 0.5951388888888889,
+     "net_per_notional": -0.010019848116755273
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": -1.163591516359261,
+     "fund": 0.3512074003596743,
+     "days": 0.9841882523148149,
+     "net_per_notional": -0.004654366065437045
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": 0.6176121636691172,
+     "fund": 25.544135297267424,
+     "days": 36.20264775462963,
+     "net_per_notional": 0.0001544030409172793
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 12,
+     "entry_usd": 3000.0,
+     "net_usd": -2.6365213346277567,
+     "fund": 15.615387293963856,
+     "days": 22.88249465277778,
+     "net_per_notional": -0.000878840444875919
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 5750.0,
+     "net_usd": -17.00176359819914,
+     "fund": 13.053498688113859,
+     "days": 24.160742303240742,
+     "net_per_notional": -0.00295682845186072
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.2932647552605507,
+     "fund": 2.0356921431859503,
+     "days": 4.997210810185185,
+     "net_per_notional": 0.0051730590210422025
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 3.8891728926396216,
+     "fund": 12.768069524411821,
+     "days": 16.59901835648148,
+     "net_per_notional": 0.002222384510079784
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -7.131786381975918,
+     "fund": 2.0682233560690797,
+     "days": 6.33597849537037,
+     "net_per_notional": -0.007131786381975918
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 0.01895404531554412,
+     "fund": 0.7955336561893669,
+     "days": 2.7760378125,
+     "net_per_notional": 3.790809063108824e-05
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 4750.0,
+     "net_usd": 18.70054476733749,
+     "fund": 24.205027067610704,
+     "days": 37.80298004629629,
+     "net_per_notional": 0.003936956793123682
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": 16.08859713956587,
+     "fund": 33.0695729879396,
+     "days": 35.071172939814815,
+     "net_per_notional": 0.004290292570550898
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -8.253594785024163,
+     "fund": 15.445585827607268,
+     "days": 27.788753449074072,
+     "net_per_notional": -0.002200958609339777
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 10005.003622,
+     "net_usd": 33.51023113400294,
+     "fund": 86.5684574647206,
+     "days": 67.26314969907408,
+     "net_per_notional": 0.003349347226653402
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 17,
+     "entry_usd": 4250.0,
+     "net_usd": -11.532995501862615,
+     "fund": 15.745823183958073,
+     "days": 23.20271391203704,
+     "net_per_notional": -0.0027136460004382624
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d5bp_S100_timingB",
+   "delta": 0.0005,
+   "size_usd": 100.0,
+   "round_trips": 693,
+   "symbols": 44,
+   "entry_usd": 69300.0,
+   "net_usd": 185.88783376519388,
+   "net_per_round_trip": {
+    "point": 0.0026823641235958714,
+    "se": 0.0010520908165190263,
+    "lower": 0.0007008045246194813,
+    "lo90": 0.0011238210078533559,
+    "hi90": 0.004589912623064191
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.000623746835725593,
+    "margin_out": 0.0005579756770522387,
+    "adverse_in": -0.0027494653428608703,
+    "adverse_out": -0.0024231061837869977,
+    "basis": 0.0005828481984168386,
+    "hedge_cost": -0.0018958734992842933,
+    "fee_k": -0.0004031359432270598,
+    "fund_k": 0.007347652273801111,
+    "fund_h": -0.0010417221077593114
+   },
+   "funding_differential_per_notional": 0.008389374381560422,
+   "mean_hours_held": 48.13834113275613,
+   "notional_weighted_days": 2.005764213864839,
+   "share_round_trips_positive": 0.3578643578643579,
+   "taker_exit_share_usd": 0.012904616981182263,
+   "phantom_entry_share_usd": 0.8685428139971141,
+   "phantom_exit_share_usd": 0.8365132106411729,
+   "through_book_share_usd": 0.09197897079287924,
+   "episodes": 697,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.994261119081779,
+   "total_net_per_target_usd": 1.8588783376519387,
+   "max_abs_identity_residual_usd": 6.661338147750939e-16,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 99.99999999999999,
+     "net_usd": -0.5352720013570966,
+     "fund": -0.004388884719281932,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.005352720013570967
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.5709764280942538,
+     "fund": 0.16842648807356198,
+     "days": 4.594902893518519,
+     "net_per_notional": -0.006427441070235634
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.00397273313870164,
+     "fund": 0.12858180729605717,
+     "days": 1.1242872685185186,
+     "net_per_notional": -3.9727331387016394e-05
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 4000.0,
+     "net_usd": 29.649724508656668,
+     "fund": 53.86966703483574,
+     "days": 101.09722766203704,
+     "net_per_notional": 0.007412431127164167
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.3786913849618433,
+     "fund": 0.9530001578966089,
+     "days": 2.4138298726851852,
+     "net_per_notional": 0.0037869138496184327
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 91,
+     "entry_usd": 9100.0,
+     "net_usd": 74.81561581220289,
+     "fund": 137.759821643725,
+     "days": 173.87550482638886,
+     "net_per_notional": 0.00822149624309922
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 300.0,
+     "net_usd": 3.06563170498583,
+     "fund": 2.386141869976495,
+     "days": 6.263816932870371,
+     "net_per_notional": 0.010218772349952766
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 5.407568088154499,
+     "fund": 5.776736862967672,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05407568088154499
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -5.969984436018915,
+     "fund": 3.71700618421526,
+     "days": 19.506898252314816,
+     "net_per_notional": -0.00397998962401261
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 600.0,
+     "net_usd": 1.6274063020437524,
+     "fund": 3.9665880150977713,
+     "days": 21.608180682870373,
+     "net_per_notional": 0.002712343836739587
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": 1.6280140036724684,
+     "fund": 9.037241091698448,
+     "days": 33.357002708333326,
+     "net_per_notional": 0.0012523184643634373
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 1200.0,
+     "net_usd": -1.9794955995055936,
+     "fund": 4.421185273358596,
+     "days": 23.3053321875,
+     "net_per_notional": -0.0016495796662546614
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -1.520219418389621,
+     "fund": 8.087228914349115,
+     "days": 27.749082210648144,
+     "net_per_notional": -0.0010134796122597473
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 56,
+     "entry_usd": 5600.0,
+     "net_usd": 11.964109189778751,
+     "fund": 46.050749893780825,
+     "days": 103.82450359953701,
+     "net_per_notional": 0.0021364480696033487
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 2100.0,
+     "net_usd": -2.8148217802986757,
+     "fund": 12.376321186573934,
+     "days": 42.59364405092594,
+     "net_per_notional": -0.0013403913239517504
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 1.1859263710049825,
+     "fund": 0.23692886613912445,
+     "days": 1.124681875,
+     "net_per_notional": 0.011859263710049826
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 1.3633853579709267,
+     "fund": 1.9926877028228451,
+     "days": 4.454000879629629,
+     "net_per_notional": 0.003408463394927317
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 8.679995410490832,
+     "fund": 4.6830703855171425,
+     "days": 9.83421622685185,
+     "net_per_notional": 0.012399993443558332
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.48515558118550806,
+     "fund": 0.06296028156244106,
+     "days": 0.9161737384259259,
+     "net_per_notional": -0.00485155581185508
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 1.2415445116065231,
+     "fund": 1.7910432117012,
+     "days": 9.568579166666666,
+     "net_per_notional": 0.0062077225580326155
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -1.4465855048506913,
+     "fund": -0.5090997230428713,
+     "days": 1.007732962962963,
+     "net_per_notional": -0.007232927524253457
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 72,
+     "entry_usd": 7200.0,
+     "net_usd": 44.38638437612903,
+     "fund": 88.447633510546,
+     "days": 144.40694214120376,
+     "net_per_notional": 0.006164775607795698
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 27.654504537917774,
+     "fund": 44.3632433512588,
+     "days": 116.84427364583334,
+     "net_per_notional": 0.011061801815167109
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 3300.0,
+     "net_usd": -1.573307347706818,
+     "fund": 15.439410790674742,
+     "days": 56.61381468749999,
+     "net_per_notional": -0.0004767598023353994
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 0.4519867649680356,
+     "fund": 15.17283947897307,
+     "days": 56.67317587962964,
+     "net_per_notional": 0.00018079470598721424
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": -4.123993030556212,
+     "fund": -0.1553093123120331,
+     "days": 5.97276162037037,
+     "net_per_notional": -0.005891418615080303
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.9316784480559543,
+     "fund": 4.642767475851521,
+     "days": 21.792745694444445,
+     "net_per_notional": -0.003024368036966119
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 3500.0,
+     "net_usd": -5.163508617312668,
+     "fund": 13.459307070167187,
+     "days": 62.6402742361111,
+     "net_per_notional": -0.001475288176375048
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 5.652055782092988,
+     "fund": 7.468309859608288,
+     "days": 25.041143425925924,
+     "net_per_notional": 0.014130139455232471
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.07756664242639577,
+     "fund": 0.8565697620224871,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.0007756664242639577
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 100.00000000000001,
+     "net_usd": -0.5381631773062671,
+     "fund": 0.016244692087000585,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.00538163177306267
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.8611516945641395,
+     "fund": 0.006097636469807847,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.008611516945641395
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 1700.0,
+     "net_usd": -1.3883972529289939,
+     "fund": 9.0267014544268,
+     "days": 35.87061243055555,
+     "net_per_notional": -0.0008167042664288199
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -2.5398410327542007,
+     "fund": 5.472192400835239,
+     "days": 23.61049371527778,
+     "net_per_notional": -0.001953723871349385
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 2300.0,
+     "net_usd": -10.241338499289446,
+     "fund": 3.6045946202689083,
+     "days": 23.93790553240741,
+     "net_per_notional": -0.004452755869256281
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.5087930154320224,
+     "fund": 0.8042744758671818,
+     "days": 4.960049189814815,
+     "net_per_notional": 0.005087930154320224
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 800.0,
+     "net_usd": 0.6086926349443182,
+     "fund": 4.868010113138248,
+     "days": 17.114105590277777,
+     "net_per_notional": 0.0007608657936803978
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.477461283940942,
+     "fund": 0.6268819710220845,
+     "days": 6.083814571759259,
+     "net_per_notional": -0.006193653209852355
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -0.281229864039966,
+     "fund": 0.3673908866918211,
+     "days": 2.764871435185185,
+     "net_per_notional": -0.0014061493201998302
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 1900.0,
+     "net_usd": 7.18321227218047,
+     "fund": 10.136696953917568,
+     "days": 36.89357244212963,
+     "net_per_notional": 0.0037806380379897214
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": 4.377753090096183,
+     "fund": 13.278638128736004,
+     "days": 35.0875650462963,
+     "net_per_notional": 0.0027360956813101147
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": -3.4440521296395192,
+     "fund": 6.239660978785223,
+     "days": 28.07503956018519,
+     "net_per_notional": -0.0021525325810246997
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 42,
+     "entry_usd": 4200.0,
+     "net_usd": 12.666258237339797,
+     "fund": 35.1980774956516,
+     "days": 66.06548851851852,
+     "net_per_notional": 0.00301577577079519
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 1800.0,
+     "net_usd": -4.796380372928919,
+     "fund": 5.091512583624078,
+     "days": 23.33634269675926,
+     "net_per_notional": -0.0026646557627382885
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d5bp_S250_timingB",
+   "delta": 0.0005,
+   "size_usd": 250.0,
+   "round_trips": 693,
+   "symbols": 44,
+   "entry_usd": 173250.0,
+   "net_usd": 457.17076648505713,
+   "net_per_round_trip": {
+    "point": 0.0026387923029440527,
+    "se": 0.0010514888016844707,
+    "lower": 0.0006607769147299288,
+    "lo90": 0.001084350851335082,
+    "hi90": 0.0045518561227848725
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.0006240585175008993,
+    "margin_out": 0.0005577155332402644,
+    "adverse_in": -0.002770031908441129,
+    "adverse_out": -0.0024375001198864363,
+    "basis": 0.0005828867738774912,
+    "hedge_cost": -0.0018958726582258046,
+    "fee_k": -0.00040313715490909664,
+    "fund_k": 0.0073389168690253265,
+    "fund_h": -0.0010417564507625376
+   },
+   "funding_differential_per_notional": 0.008380673319787865,
+   "mean_hours_held": 48.14893619729036,
+   "notional_weighted_days": 2.0062056748870982,
+   "share_round_trips_positive": 0.3578643578643579,
+   "taker_exit_share_usd": 0.012900700121285436,
+   "phantom_entry_share_usd": 0.8859869524213564,
+   "phantom_exit_share_usd": 0.8584401736971576,
+   "through_book_share_usd": 0.09350714188149882,
+   "episodes": 697,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.994261119081779,
+   "total_net_per_target_usd": 1.8286830659402284,
+   "max_abs_identity_residual_usd": 1.7763568394002505e-15,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 250.00000000000003,
+     "net_usd": -1.3381800033927418,
+     "fund": -0.010972211798204824,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.0053527200135709664
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -6.427441070235634,
+     "fund": 0.4210662201839047,
+     "days": 4.595349178240741,
+     "net_per_notional": -0.006427441070235634
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -0.009931832846754418,
+     "fund": 0.3214545182401425,
+     "days": 1.1242872685185186,
+     "net_per_notional": -3.9727331387017675e-05
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 10000.0,
+     "net_usd": 74.04273308150933,
+     "fund": 134.67338473320245,
+     "days": 101.09722766203704,
+     "net_per_notional": 0.007404273308150932
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": 0.8835569272363146,
+     "fund": 2.3816685046163495,
+     "days": 2.4138298726851852,
+     "net_per_notional": 0.003534227708945259
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 91,
+     "entry_usd": 22750.0,
+     "net_usd": 186.8502123866054,
+     "fund": 344.3879770307648,
+     "days": 173.90152143518515,
+     "net_per_notional": 0.008213196148861776
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 750.0,
+     "net_usd": 7.664079262464575,
+     "fund": 5.965354674941238,
+     "days": 6.263816932870371,
+     "net_per_notional": 0.010218772349952766
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 13.400387451374822,
+     "fund": 14.439903522716998,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05360154980549929
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -15.103710394740318,
+     "fund": 9.292054744616554,
+     "days": 19.506898252314816,
+     "net_per_notional": -0.004027656105264085
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 1500.0,
+     "net_usd": 3.932173456036703,
+     "fund": 9.917618926031246,
+     "days": 21.63919274305556,
+     "net_per_notional": 0.0026214489706911353
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": 4.070035009181179,
+     "fund": 22.593102729246123,
+     "days": 33.357002708333326,
+     "net_per_notional": 0.0012523184643634397
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 3000.0,
+     "net_usd": -5.56549617537178,
+     "fund": 11.045986708587932,
+     "days": 23.305627847222222,
+     "net_per_notional": -0.0018551653917905932
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -3.995182887642313,
+     "fund": 20.170149306313544,
+     "days": 27.749082210648144,
+     "net_per_notional": -0.0010653821033712835
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 56,
+     "entry_usd": 14000.0,
+     "net_usd": 29.672037509950115,
+     "fund": 115.10890393723989,
+     "days": 103.83148260416664,
+     "net_per_notional": 0.0021194312507107223
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 5250.0,
+     "net_usd": -7.037054450746693,
+     "fund": 30.94080296643483,
+     "days": 42.59364405092594,
+     "net_per_notional": -0.001340391323951751
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 2.8737525948002265,
+     "fund": 0.592161916741333,
+     "days": 1.1246820023148147,
+     "net_per_notional": 0.011495010379200907
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 3.3332138008767602,
+     "fund": 4.979594286902969,
+     "days": 4.463769456018518,
+     "net_per_notional": 0.00333321380087676
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 21.68545498879801,
+     "fund": 11.705809713426508,
+     "days": 9.835165497685184,
+     "net_per_notional": 0.012391688565027434
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.21288895296377,
+     "fund": 0.1574007039061026,
+     "days": 0.9161737384259259,
+     "net_per_notional": -0.00485155581185508
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 2.7315796905241605,
+     "fund": 4.4780729937989525,
+     "days": 9.568579166666666,
+     "net_per_notional": 0.005463159381048321
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -3.6164637621267284,
+     "fund": -1.2727493076071783,
+     "days": 1.007732962962963,
+     "net_per_notional": -0.007232927524253457
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 72,
+     "entry_usd": 18000.0,
+     "net_usd": 109.15592336952616,
+     "fund": 220.06845471151757,
+     "days": 144.40893002314817,
+     "net_per_notional": 0.006064217964973676
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 69.12420820424988,
+     "fund": 110.90787070362526,
+     "days": 116.84438106481483,
+     "net_per_notional": 0.01105987331267998
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 8250.0,
+     "net_usd": -4.752715773873763,
+     "fund": 38.30734989541928,
+     "days": 56.735857002314795,
+     "net_per_notional": -0.000576086760469547
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 1.1299669124200924,
+     "fund": 37.93209869743268,
+     "days": 56.67317587962964,
+     "net_per_notional": 0.00018079470598721478
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": -10.30998257639053,
+     "fund": -0.38827328078008244,
+     "days": 5.97276162037037,
+     "net_per_notional": -0.0058914186150803025
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -9.98162943872699,
+     "fund": 11.588364123241364,
+     "days": 21.793009189814814,
+     "net_per_notional": -0.0030712705965313817
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 8750.0,
+     "net_usd": -13.178212872775362,
+     "fund": 33.65147261955079,
+     "days": 62.64340759259258,
+     "net_per_notional": -0.001506081471174327
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 14.009069088908886,
+     "fund": 18.676101162800244,
+     "days": 25.1092940162037,
+     "net_per_notional": 0.014009069088908886
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.19391660606598982,
+     "fund": 2.141424405056218,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.0007756664242639593
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.3454079432656676,
+     "fund": 0.04061173021750149,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.005381631773062671
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": -2.152879236410349,
+     "fund": 0.015244091174519473,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.008611516945641396
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 4250.0,
+     "net_usd": -3.470993132322481,
+     "fund": 22.566753636067002,
+     "days": 35.871175648148146,
+     "net_per_notional": -0.000816704266428819
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -6.4566844257258005,
+     "fund": 13.679224064117587,
+     "days": 23.611081817129634,
+     "net_per_notional": -0.001986672130992554
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 5750.0,
+     "net_usd": -25.83294032549444,
+     "fund": 9.014380741682274,
+     "days": 23.939311365740746,
+     "net_per_notional": -0.004492685273999033
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.0966830738493742,
+     "fund": 2.0109575289037727,
+     "days": 4.960049189814815,
+     "net_per_notional": 0.004386732295397497
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 2000.0,
+     "net_usd": 1.4436521058831302,
+     "fund": 12.17007599213421,
+     "days": 17.121090532407408,
+     "net_per_notional": 0.0007218260529415652
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -6.499202259506003,
+     "fund": 1.5634454378998768,
+     "days": 6.083814571759259,
+     "net_per_notional": -0.0064992022595060026
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -0.7030746600999167,
+     "fund": 0.918477216729551,
+     "days": 2.7648714699074075,
+     "net_per_notional": -0.0014061493201998334
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 4750.0,
+     "net_usd": 17.72611089020153,
+     "fund": 25.335617728314855,
+     "days": 36.89357244212963,
+     "net_per_notional": 0.0037318128189897954
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": 10.797188649614515,
+     "fund": 33.14267320197197,
+     "days": 35.08927694444444,
+     "net_per_notional": 0.002699297162403629
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": -8.610168293317098,
+     "fund": 15.599129096335815,
+     "days": 28.075325937500004,
+     "net_per_notional": -0.0021525420733292744
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 42,
+     "entry_usd": 10500.0,
+     "net_usd": 31.048496158226616,
+     "fund": 87.99780534782393,
+     "days": 66.06646332175926,
+     "net_per_notional": 0.0029569996341168208
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 4500.0,
+     "net_usd": -12.093424265271507,
+     "fund": 12.723647183505,
+     "days": 23.358607326388892,
+     "net_per_notional": -0.002687427614504779
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d10bp_S100_timingB",
+   "delta": 0.001,
+   "size_usd": 100.0,
+   "round_trips": 687,
+   "symbols": 44,
+   "entry_usd": 68607.91243299999,
+   "net_usd": 185.38254463321235,
+   "net_per_round_trip": {
+    "point": 0.002702057795655133,
+    "se": 0.001105318669141187,
+    "lower": 0.000633732727508792,
+    "lo90": 0.0010497963958314212,
+    "hi90": 0.004725464932280342
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.0011134961800408137,
+    "margin_out": 0.0010403340895406717,
+    "adverse_in": -0.003157533711960803,
+    "adverse_out": -0.0029195044913802913,
+    "basis": 0.0005955449401319815,
+    "hedge_cost": -0.0018958900237070868,
+    "fee_k": -0.0004033921074089248,
+    "fund_k": 0.007277371636075454,
+    "fund_h": -0.0010516312843233172
+   },
+   "funding_differential_per_notional": 0.008329002920398771,
+   "mean_hours_held": 48.54485176330261,
+   "notional_weighted_days": 2.025319990359674,
+   "share_round_trips_positive": 0.363901018922853,
+   "taker_exit_share_usd": 0.01380861151661719,
+   "phantom_entry_share_usd": 0.8021414437400859,
+   "phantom_exit_share_usd": 0.7572234674305955,
+   "through_book_share_usd": 0.07578664998560365,
+   "episodes": 699,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.9799713876967096,
+   "total_net_per_target_usd": 1.8538254463321235,
+   "max_abs_identity_residual_usd": 8.881784197001252e-16,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 99.99999999999999,
+     "net_usd": -0.47368333140634744,
+     "fund": -0.004388884719281932,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.004736833314063475
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.658439684708735,
+     "fund": 0.17060722247978366,
+     "days": 4.950458449074074,
+     "net_per_notional": -0.006646099211771838
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.027763506973718516,
+     "fund": 0.12909228261998207,
+     "days": 1.1228983796296297,
+     "net_per_notional": 0.00027763506973718514
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 4000.0,
+     "net_usd": 29.484436723609182,
+     "fund": 53.11613782728273,
+     "days": 101.74633255787037,
+     "net_per_notional": 0.007371109180902296
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.41146133304020804,
+     "fund": 0.953145948372035,
+     "days": 2.4109530555555554,
+     "net_per_notional": 0.00411461333040208
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 90,
+     "entry_usd": 9000.0,
+     "net_usd": 77.55424209713763,
+     "fund": 137.34663753316687,
+     "days": 173.7407434722221,
+     "net_per_notional": 0.00861713801079307
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 300.0,
+     "net_usd": 2.7963824440080107,
+     "fund": 2.3882750934692285,
+     "days": 6.26520582175926,
+     "net_per_notional": 0.009321274813360036
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 5.498972785477506,
+     "fund": 5.773917682083018,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.054989727854775065
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -5.667961548424573,
+     "fund": 3.696416351454915,
+     "days": 19.556655069444446,
+     "net_per_notional": -0.0037786410322830487
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 600.0,
+     "net_usd": 1.7969155272044923,
+     "fund": 3.924962051986106,
+     "days": 21.63707922453704,
+     "net_per_notional": 0.0029948592120074874
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": 1.7223189716023448,
+     "fund": 8.813968147964218,
+     "days": 33.38662010416666,
+     "net_per_notional": 0.001324860747386419
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 1200.0,
+     "net_usd": -2.3860976562042397,
+     "fund": 4.4025614219216225,
+     "days": 23.367389756944448,
+     "net_per_notional": -0.001988414713503533
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -1.5795776214157162,
+     "fund": 7.944395650663971,
+     "days": 27.601345949074073,
+     "net_per_notional": -0.0010530517476104776
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 55,
+     "entry_usd": 5500.0,
+     "net_usd": 10.51043460802139,
+     "fund": 43.63887182159937,
+     "days": 103.32045277777776,
+     "net_per_notional": 0.0019109881105493435
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 2100.0,
+     "net_usd": -3.5823343135213084,
+     "fund": 12.368103219668651,
+     "days": 42.629689282407405,
+     "net_per_notional": -0.0017058734826291945
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 1.2871203466439098,
+     "fund": 0.23684076270395416,
+     "days": 1.124681875,
+     "net_per_notional": 0.012871203466439099
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 1.602940760082737,
+     "fund": 1.991525925369464,
+     "days": 4.458841782407407,
+     "net_per_notional": 0.004007351900206842
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 9.134712200012727,
+     "fund": 4.681336560667637,
+     "days": 9.83282733796296,
+     "net_per_notional": 0.013049588857161037
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.44949448708798634,
+     "fund": 0.06330746765209941,
+     "days": 0.9182570717592592,
+     "net_per_notional": -0.004494944870879864
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 1.2594385084099569,
+     "fund": 1.7710740263507838,
+     "days": 9.7729390625,
+     "net_per_notional": 0.0062971925420497845
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -1.3392494958880279,
+     "fund": -0.43259970711313567,
+     "days": 0.9602646064814815,
+     "net_per_notional": -0.006696247479440139
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 71,
+     "entry_usd": 7100.0,
+     "net_usd": 43.30274539651559,
+     "fund": 86.64628428624145,
+     "days": 144.069132337963,
+     "net_per_notional": 0.006098978224861351
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 26.80963327817622,
+     "fund": 44.276230924173554,
+     "days": 116.9438577199074,
+     "net_per_notional": 0.010723853311270489
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 3300.0,
+     "net_usd": -1.5245563587363322,
+     "fund": 14.30763817635091,
+     "days": 56.81825988425926,
+     "net_per_notional": -0.0004619867753746461
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 0.5233899313262345,
+     "fund": 14.659416602401064,
+     "days": 56.731129513888895,
+     "net_per_notional": 0.0002093559725304938
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 500.0,
+     "net_usd": -2.6785162109711482,
+     "fund": -0.03402311461135003,
+     "days": 4.986692002314816,
+     "net_per_notional": -0.0053570324219422965
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.2389217508901926,
+     "fund": 4.642287632107114,
+     "days": 21.842880520833337,
+     "net_per_notional": -0.0024914782699155327
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 3492.96127,
+     "net_usd": -6.062201686041144,
+     "fund": 13.323732704714942,
+     "days": 62.08412888888889,
+     "net_per_notional": -0.0017355479255116804
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 5.900627773759197,
+     "fund": 7.4752927616437725,
+     "days": 25.117537129629632,
+     "net_per_notional": 0.014751569434397992
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.21997060444946315,
+     "fund": 0.8571794202160974,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.0021997060444946316
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.452444791678014,
+     "fund": 0.016237748427207033,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.00452444791678014
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.7565131545729035,
+     "fund": 0.006094459908425894,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.007565131545729035
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 1700.0,
+     "net_usd": -2.0377445034669717,
+     "fund": 8.840451691288374,
+     "days": 36.39762659722222,
+     "net_per_notional": -0.0011986732373335128
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -4.527378462013486,
+     "fund": 5.332936306166375,
+     "days": 23.76311081018519,
+     "net_per_notional": -0.0034825988169334505
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 2300.0,
+     "net_usd": -9.398562492210825,
+     "fund": 3.2063811296388733,
+     "days": 24.069726087962966,
+     "net_per_notional": -0.004086331518352532
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.5410854010041429,
+     "fund": 0.8038868709936593,
+     "days": 4.960743634259259,
+     "net_per_notional": 0.005410854010041429
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 800.0,
+     "net_usd": 0.5911817925548413,
+     "fund": 4.705379351292131,
+     "days": 16.939757164351853,
+     "net_per_notional": 0.0007389772406935516
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -2.3362682017802525,
+     "fund": 0.5907731004347352,
+     "days": 6.076066539351851,
+     "net_per_notional": -0.0058406705044506315
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -0.08005682295343758,
+     "fund": 0.3671600202984263,
+     "days": 2.764871435185185,
+     "net_per_notional": -0.0004002841147671879
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 1900.0,
+     "net_usd": 7.261176878245525,
+     "fund": 10.087434477355938,
+     "days": 37.07755791666667,
+     "net_per_notional": 0.003821672041181855
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": 4.450264704276442,
+     "fund": 12.852940671229309,
+     "days": 35.181800416666675,
+     "net_per_notional": 0.0027814154401727765
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": -4.100124637433698,
+     "fund": 6.016810665368354,
+     "days": 27.969543958333333,
+     "net_per_notional": -0.002562577898396061
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 4014.951163,
+     "net_usd": 13.297179850312238,
+     "fund": 34.4659363120888,
+     "days": 65.57311347222222,
+     "net_per_notional": 0.003311915714655042
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 1800.0,
+     "net_usd": -5.271723578226014,
+     "fund": 5.014852413547942,
+     "days": 23.43519990740741,
+     "net_per_notional": -0.0029287353212366744
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d10bp_S250_timingB",
+   "delta": 0.001,
+   "size_usd": 250.0,
+   "round_trips": 687,
+   "symbols": 44,
+   "entry_usd": 171287.118999,
+   "net_usd": 453.67231009760127,
+   "net_per_round_trip": {
+    "point": 0.00264860727852075,
+    "se": 0.0011074047420506314,
+    "lower": 0.0005733550808598711,
+    "lo90": 0.0009933393282998003,
+    "hi90": 0.004663764063871877
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.001113570686066274,
+    "margin_out": 0.0010385372444326492,
+    "adverse_in": -0.003198427869493524,
+    "adverse_out": -0.002946567543495035,
+    "basis": 0.0005973583144873618,
+    "hedge_cost": -0.001895918266220733,
+    "fee_k": -0.0004035201665546097,
+    "fund_k": 0.0072902897526979,
+    "fund_h": -0.0010532851266004666
+   },
+   "funding_differential_per_notional": 0.008343574879298366,
+   "mean_hours_held": 48.5727443453825,
+   "notional_weighted_days": 2.028681592443844,
+   "share_round_trips_positive": 0.35953420669577874,
+   "taker_exit_share_usd": 0.014212978575169385,
+   "phantom_entry_share_usd": 0.8288374648640615,
+   "phantom_exit_share_usd": 0.7844181009124866,
+   "through_book_share_usd": 0.07738664914651128,
+   "episodes": 699,
+   "km_full_fill_12h": 1.0,
+   "km_any_fill_12h": 1.0,
+   "raw_full_fill_12h": 0.9785407725321889,
+   "total_net_per_target_usd": 1.8146892403904051,
+   "max_abs_identity_residual_usd": 3.552713678800501e-15,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 250.00000000000003,
+     "net_usd": -1.1842083285158687,
+     "fund": -0.010972211798204824,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.004736833314063474
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -6.654405511335947,
+     "fund": 0.42646343962295846,
+     "days": 4.950904733796296,
+     "net_per_notional": -0.006654405511335946
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.06940876743429653,
+     "fund": 0.3227307065499554,
+     "days": 1.1228983796296297,
+     "net_per_notional": 0.0002776350697371861
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 10000.0,
+     "net_usd": 71.85385389859849,
+     "fund": 132.8250227535752,
+     "days": 101.75967680555556,
+     "net_per_notional": 0.007185385389859849
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.018801256214805,
+     "fund": 2.3827868399159544,
+     "days": 2.4109530555555554,
+     "net_per_notional": 0.00407520502485922
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 90,
+     "entry_usd": 22500.0,
+     "net_usd": 193.3291129664704,
+     "fund": 343.311846379823,
+     "days": 173.82684525462952,
+     "net_per_notional": 0.008592405020732018
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 750.0,
+     "net_usd": 6.99095611002003,
+     "fund": 5.970687733673076,
+     "days": 6.26520582175926,
+     "net_per_notional": 0.00932127481336004
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 13.63433028068233,
+     "fund": 14.432855570505344,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05453732112272932
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -14.297964991659546,
+     "fund": 9.238667660032808,
+     "days": 19.556655069444446,
+     "net_per_notional": -0.0038127906644425456
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 1500.0,
+     "net_usd": 4.061674783843708,
+     "fund": 9.776838384739243,
+     "days": 21.637535092592593,
+     "net_per_notional": 0.002707783189229139
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": 4.30579742900586,
+     "fund": 22.03492036991054,
+     "days": 33.38662010416666,
+     "net_per_notional": 0.0013248607473864186
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 12,
+     "entry_usd": 3000.0,
+     "net_usd": -5.871783242658913,
+     "fund": 11.004452402561322,
+     "days": 23.367414525462962,
+     "net_per_notional": -0.0019572610808863042
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -3.953157725603151,
+     "fund": 19.860745338832096,
+     "days": 27.601345949074073,
+     "net_per_notional": -0.0010541753934941735
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 55,
+     "entry_usd": 13750.0,
+     "net_usd": 25.726217348186914,
+     "fund": 109.07752636098378,
+     "days": 103.37869328703701,
+     "net_per_notional": 0.0018709976253226846
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 5250.0,
+     "net_usd": -9.096787224313566,
+     "fund": 30.91514469055044,
+     "days": 42.629689282407405,
+     "net_per_notional": -0.0017327213760597268
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 3.1417405338975457,
+     "fund": 0.5919416581534094,
+     "days": 1.1246820023148147,
+     "net_per_notional": 0.012566962135590182
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 3.974648966133802,
+     "fund": 4.9768728754746245,
+     "days": 4.463075023148148,
+     "net_per_notional": 0.003974648966133802
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 22.8223212927821,
+     "fund": 11.701475138153159,
+     "days": 9.833776608796295,
+     "net_per_notional": 0.013041326453018342
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": -1.1237362177199657,
+     "fund": 0.1582686691302484,
+     "days": 0.9182570717592592,
+     "net_per_notional": -0.004494944870879863
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 2.894347097707124,
+     "fund": 4.428341340557141,
+     "days": 9.772939074074074,
+     "net_per_notional": 0.005788694195414248
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -3.3700524569387786,
+     "fund": -1.0816788311670558,
+     "days": 0.9602646064814815,
+     "net_per_notional": -0.006740104913877557
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 71,
+     "entry_usd": 17679.206566,
+     "net_usd": 107.98235341864763,
+     "fund": 217.58833679951937,
+     "days": 144.07112153935194,
+     "net_per_notional": 0.0061078732812769616
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 66.73810681139184,
+     "fund": 110.6991190293499,
+     "days": 116.9438577199074,
+     "net_per_notional": 0.010678097089822695
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 8250.0,
+     "net_usd": -5.978384218984667,
+     "fund": 35.262247626246825,
+     "days": 57.1317527662037,
+     "net_per_notional": -0.0007246526326042021
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 1.2364891198540096,
+     "fund": 36.6430647966602,
+     "days": 56.731129513888895,
+     "net_per_notional": 0.00019783825917664153
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 1250.0,
+     "net_usd": -6.978340917726315,
+     "fund": -0.08504864296849907,
+     "days": 4.986692002314816,
+     "net_per_notional": -0.005582672734181051
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -8.233990175509387,
+     "fund": 11.595005448173884,
+     "days": 21.843144016203706,
+     "net_per_notional": -0.0025335354386182727
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 35,
+     "entry_usd": 8592.96127,
+     "net_usd": -14.20168105225137,
+     "fund": 33.61850874930185,
+     "days": 62.140430173611115,
+     "net_per_notional": -0.0016527109346847284
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 14.655610473748258,
+     "fund": 18.67902885360516,
+     "days": 25.117537129629632,
+     "net_per_notional": 0.014655610473748257
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.5499265111236566,
+     "fund": 2.1429485505402424,
+     "days": 2.877083333333333,
+     "net_per_notional": 0.002199706044494627
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.1311119791950348,
+     "fund": 0.04059437106801765,
+     "days": 0.7520833333333333,
+     "net_per_notional": -0.00452444791678014
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -1.891282886432259,
+     "fund": 0.015236149771064854,
+     "days": 0.9999671643518518,
+     "net_per_notional": -0.007565131545729036
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 17,
+     "entry_usd": 4250.0,
+     "net_usd": -5.480618414704734,
+     "fund": 22.084415012508863,
+     "days": 36.398248483796294,
+     "net_per_notional": -0.0012895572740481728
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -11.734873635390151,
+     "fund": 13.31969190258396,
+     "days": 23.7640300462963,
+     "net_per_notional": -0.003610730349350816
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 5750.0,
+     "net_usd": -23.919733046417157,
+     "fund": 8.018822055268346,
+     "days": 24.07597143518519,
+     "net_per_notional": -0.004159953573289941
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.1774330234532633,
+     "fund": 2.0099882888352973,
+     "days": 4.960743634259259,
+     "net_per_notional": 0.004709732093813053
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 8,
+     "entry_usd": 2000.0,
+     "net_usd": 1.3029977428726618,
+     "fund": 11.751323750966542,
+     "days": 16.946122349537035,
+     "net_per_notional": 0.0006514988714363309
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -5.834286538093764,
+     "fund": 1.476630427147995,
+     "days": 6.076066539351851,
+     "net_per_notional": -0.005834286538093764
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -0.20014205738359236,
+     "fund": 0.9179000507460673,
+     "days": 2.7648714699074075,
+     "net_per_notional": -0.00040028411476718473
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 4750.0,
+     "net_usd": 17.7520057544883,
+     "fund": 25.198561748967688,
+     "days": 37.07814640046296,
+     "net_per_notional": 0.003737264369365958
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": 11.044499841693414,
+     "fund": 32.12895435040919,
+     "days": 35.18351399305556,
+     "net_per_notional": 0.0027611249604233535
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": -10.486314923732404,
+     "fund": 14.99691680370483,
+     "days": 28.199691446759253,
+     "net_per_notional": -0.002621578730933101
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 10014.951163,
+     "net_usd": 32.5623800592574,
+     "fund": 86.16297364322767,
+     "days": 65.57726645833333,
+     "net_per_notional": 0.003251376819445545
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 18,
+     "entry_usd": 4500.0,
+     "net_usd": -13.529847845339958,
+     "fund": 12.536746192032828,
+     "days": 23.447027870370373,
+     "net_per_notional": -0.0030066328545199908
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d20bp_S100_timingB",
+   "delta": 0.002,
+   "size_usd": 100.0,
+   "round_trips": 669,
+   "symbols": 44,
+   "entry_usd": 66554.105952,
+   "net_usd": 169.15471669990418,
+   "net_per_round_trip": {
+    "point": 0.002541612035505391,
+    "se": 0.0011128939691736643,
+    "lower": 0.0005094089319736857,
+    "lo90": 0.0009152688525689777,
+    "hi90": 0.004619060805165764
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.002116716387686776,
+    "margin_out": 0.0019809964302028426,
+    "adverse_in": -0.00418147966641658,
+    "adverse_out": -0.0037707674436526684,
+    "basis": 0.0006184062813255674,
+    "hedge_cost": -0.0018955991742730402,
+    "fee_k": -0.000405368209037891,
+    "fund_k": 0.007010532770169335,
+    "fund_h": -0.00106817465950105
+   },
+   "funding_differential_per_notional": 0.008078707429670385,
+   "mean_hours_held": 49.30349347741238,
+   "notional_weighted_days": 2.063576636312953,
+   "share_round_trips_positive": 0.3781763826606876,
+   "taker_exit_share_usd": 0.020852318256956347,
+   "phantom_entry_share_usd": 0.7120516834825861,
+   "phantom_exit_share_usd": 0.6332930352167024,
+   "through_book_share_usd": 0.06586093065761248,
+   "episodes": 705,
+   "km_full_fill_12h": 0.9867738759850858,
+   "km_any_fill_12h": 0.9978574289359875,
+   "raw_full_fill_12h": 0.9347517730496454,
+   "total_net_per_target_usd": 1.6915471669990418,
+   "max_abs_identity_residual_usd": 8.881784197001252e-16,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.2886111501869259,
+     "fund": -0.00438348633709339,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.002886111501869259
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -3.0845568171259203,
+     "fund": 0.15291885337127126,
+     "days": 4.997130902777777,
+     "net_per_notional": -0.007711392042814801
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.023041540339712785,
+     "fund": 0.03139733483507007,
+     "days": 0.8958150462962963,
+     "net_per_notional": 0.00023041540339712786
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 4000.0,
+     "net_usd": 24.641750666876597,
+     "fund": 49.2948782725303,
+     "days": 101.25151331018522,
+     "net_per_notional": 0.006160437666719149
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 99.99999999999999,
+     "net_usd": 0.49069903549033234,
+     "fund": 0.952821913846437,
+     "days": 2.390096435185185,
+     "net_per_notional": 0.004906990354903324
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 88,
+     "entry_usd": 8800.0,
+     "net_usd": 72.26020499090251,
+     "fund": 134.7229574472579,
+     "days": 171.76890995370368,
+     "net_per_notional": 0.008211386930784376
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 300.0,
+     "net_usd": 2.818831712577505,
+     "fund": 2.3934890333702015,
+     "days": 6.266342777777778,
+     "net_per_notional": 0.009396105708591684
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 100.00000000000001,
+     "net_usd": 5.688400999650435,
+     "fund": 5.767936051618426,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.056884009996504344
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -4.755079376198312,
+     "fund": 3.4776621931138383,
+     "days": 17.217151412037037,
+     "net_per_notional": -0.0036577533663063938
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 600.0,
+     "net_usd": 1.9501545937455353,
+     "fund": 3.608116670237526,
+     "days": 21.65055792824074,
+     "net_per_notional": 0.003250257656242559
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": 0.9404607667529236,
+     "fund": 7.984341589374372,
+     "days": 32.84762791666667,
+     "net_per_notional": 0.0007234313590407104
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 11,
+     "entry_usd": 1100.0,
+     "net_usd": -1.7630516675929053,
+     "fund": 4.221876782745093,
+     "days": 22.11390746527778,
+     "net_per_notional": -0.0016027742432662775
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 14,
+     "entry_usd": 1200.9804000000001,
+     "net_usd": 1.0737572483802178,
+     "fund": 7.905043584900352,
+     "days": 26.053651377314814,
+     "net_per_notional": 0.0008940672540369665
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 53,
+     "entry_usd": 5300.0,
+     "net_usd": 3.10202645082299,
+     "fund": 37.538827367639804,
+     "days": 101.98006403935184,
+     "net_per_notional": 0.0005852880095892434
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 2100.0,
+     "net_usd": -2.733312700759528,
+     "fund": 12.356514129003621,
+     "days": 43.074806562499994,
+     "net_per_notional": -0.0013015774765521562
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.876416589286576,
+     "fund": 0.24197918604740565,
+     "days": 1.1232929861111112,
+     "net_per_notional": 0.00876416589286576
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 1.1920155498430542,
+     "fund": 1.9685731704582003,
+     "days": 4.365478564814815,
+     "net_per_notional": 0.0029800388746076354
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 10.060462307751207,
+     "fund": 4.698039202397132,
+     "days": 9.990192685185185,
+     "net_per_notional": 0.014372089011073152
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.3787132074321316,
+     "fund": 0.06700500832963201,
+     "days": 0.9390904050925926,
+     "net_per_notional": -0.003787132074321316
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 1.1646142714492156,
+     "fund": 1.770121164377712,
+     "days": 9.764241203703705,
+     "net_per_notional": 0.005823071357246078
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": -1.0569282641777562,
+     "fund": -0.4087981163036425,
+     "days": 0.8255843634259259,
+     "net_per_notional": -0.005284641320888781
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 69,
+     "entry_usd": 6900.0,
+     "net_usd": 37.1366165266741,
+     "fund": 76.62205834961438,
+     "days": 141.81743288194446,
+     "net_per_notional": 0.005382118337199145
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": 28.235062340100335,
+     "fund": 43.316126247385725,
+     "days": 116.2730336226852,
+     "net_per_notional": 0.011294024936040134
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 3255.07294,
+     "net_usd": -0.48550319936733544,
+     "fund": 13.09586967723984,
+     "days": 57.19013012731481,
+     "net_per_notional": -0.00014915278653243803
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 2500.0,
+     "net_usd": -1.3134040169329522,
+     "fund": 14.289348441137564,
+     "days": 56.42055899305555,
+     "net_per_notional": -0.0005253616067731809
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 500.0,
+     "net_usd": -2.1641111900490273,
+     "fund": -0.022857473133635484,
+     "days": 4.930334652777778,
+     "net_per_notional": -0.004328222380098054
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 1300.0,
+     "net_usd": -3.9933539921447148,
+     "fund": 4.502957795210246,
+     "days": 21.52468303240741,
+     "net_per_notional": -0.003071810763188242
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 33,
+     "entry_usd": 3293.0489900000002,
+     "net_usd": -7.523963734380843,
+     "fund": 12.443620772049782,
+     "days": 60.20595621527777,
+     "net_per_notional": -0.0022848016404337923
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": 6.425247391645577,
+     "fund": 7.537769809683362,
+     "days": 25.27532474537037,
+     "net_per_notional": 0.016063118479113944
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 100.00000000000001,
+     "net_usd": 0.2088397074917867,
+     "fund": 0.860088331206503,
+     "days": 2.8644154629629632,
+     "net_per_notional": 0.0020883970749178667
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.9919636174662206,
+     "fund": -0.09988965077447921,
+     "days": 0.5951388888888889,
+     "net_per_notional": -0.009919636174662206
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": -0.5975922453753076,
+     "fund": 0.008327321312266546,
+     "days": 0.9841882523148149,
+     "net_per_notional": -0.005975922453753077
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 16,
+     "entry_usd": 1600.0,
+     "net_usd": -0.921827816274773,
+     "fund": 8.7452092781225,
+     "days": 36.12116905092593,
+     "net_per_notional": -0.0005761423851717331
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 12,
+     "entry_usd": 1200.0,
+     "net_usd": -2.1855401012306954,
+     "fund": 5.2065429103073875,
+     "days": 22.88037667824074,
+     "net_per_notional": -0.0018212834176922462
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 2300.0,
+     "net_usd": -9.458033990663205,
+     "fund": 2.229979758464186,
+     "days": 24.141140324074076,
+     "net_per_notional": -0.004112188691592698
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 100.0,
+     "net_usd": 0.5128097162538284,
+     "fund": 0.8049591129450104,
+     "days": 4.997210810185185,
+     "net_per_notional": 0.005128097162538284
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 7,
+     "entry_usd": 700.0,
+     "net_usd": 1.2940431285853418,
+     "fund": 4.534315183300144,
+     "days": 16.59025108796296,
+     "net_per_notional": 0.0018486330408362026
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 400.0,
+     "net_usd": -3.170243477793392,
+     "fund": 0.4630439120355393,
+     "days": 6.33597849537037,
+     "net_per_notional": -0.00792560869448348
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 200.0,
+     "net_usd": 0.054253318072612355,
+     "fund": 0.36488516242214153,
+     "days": 2.776037777777778,
+     "net_per_notional": 0.00027126659036306176
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 1900.0,
+     "net_usd": 8.060558447180236,
+     "fund": 10.070088777236618,
+     "days": 37.24172644675925,
+     "net_per_notional": 0.00424239918272644
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": 5.3276851279274435,
+     "fund": 12.092246649464169,
+     "days": 34.900602268518526,
+     "net_per_notional": 0.0035517900852849622
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 15,
+     "entry_usd": 1500.0,
+     "net_usd": -3.5417380804700462,
+     "fund": 5.769077860762771,
+     "days": 27.553814513888888,
+     "net_per_notional": -0.002361158720313364
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 4005.0036219999997,
+     "net_usd": 11.659030101474404,
+     "fund": 30.976981657809453,
+     "days": 66.64800939814815,
+     "net_per_notional": 0.0029111159943601183
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 17,
+     "entry_usd": 1700.0,
+     "net_usd": -5.634737183748306,
+     "fund": 5.119082992877291,
+     "days": 23.191035300925925,
+     "net_per_notional": -0.0033145512845578267
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  },
+  {
+   "label": "d20bp_S250_timingB",
+   "delta": 0.002,
+   "size_usd": 250.0,
+   "round_trips": 669,
+   "symbols": 44,
+   "entry_usd": 166083.491664,
+   "net_usd": 397.37416107018026,
+   "net_per_round_trip": {
+    "point": 0.002392616852456953,
+    "se": 0.0011258551679803018,
+    "lower": 0.0003268286987706683,
+    "lo90": 0.0007459003115535746,
+    "hi90": 0.004497489635718748
+   },
+   "lower_level": 0.9833333333333333,
+   "terms_per_notional": {
+    "margin_in": 0.0021170339702064602,
+    "margin_out": 0.0019591903435730845,
+    "adverse_in": -0.004261168342180912,
+    "adverse_out": -0.003830392530409107,
+    "basis": 0.0006215436934740242,
+    "hedge_cost": -0.0018957350848182641,
+    "fee_k": -0.00040594899064413486,
+    "fund_k": 0.007017722214251009,
+    "fund_h": -0.001070371579004793
+   },
+   "funding_differential_per_notional": 0.008088093793255802,
+   "mean_hours_held": 49.40796258511876,
+   "notional_weighted_days": 2.0705847614308417,
+   "share_round_trips_positive": 0.375186846038864,
+   "taker_exit_share_usd": 0.022651357009143544,
+   "phantom_entry_share_usd": 0.7432994413397125,
+   "phantom_exit_share_usd": 0.6647411543885519,
+   "through_book_share_usd": 0.06950274835305786,
+   "episodes": 705,
+   "km_full_fill_12h": 0.9841586558155371,
+   "km_any_fill_12h": 0.9978574289359875,
+   "raw_full_fill_12h": 0.9276595744680851,
+   "total_net_per_target_usd": 1.589496644280721,
+   "max_abs_identity_residual_usd": 3.552713678800501e-15,
+   "passed": true,
+   "by_symbol": [
+    {
+     "symbol": "PF_APEUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -0.7215278754673147,
+     "fund": -0.010958715842733481,
+     "days": 0.044444444444444446,
+     "net_per_notional": -0.0028861115018692586
+    },
+    {
+     "symbol": "PF_ASTERUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -7.851258396717592,
+     "fund": 0.38266761160760976,
+     "days": 4.9975771875,
+     "net_per_notional": -0.007851258396717591
+    },
+    {
+     "symbol": "PF_ATOMUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": 0.057603850849282254,
+     "fund": 0.07849333708767547,
+     "days": 0.8958150462962963,
+     "net_per_notional": 0.00023041540339712905
+    },
+    {
+     "symbol": "PF_BOMEUSD",
+     "round_trips": 40,
+     "entry_usd": 10000.0,
+     "net_usd": 58.646593798408254,
+     "fund": 123.35065456360836,
+     "days": 101.25521637731482,
+     "net_per_notional": 0.005864659379840826
+    },
+    {
+     "symbol": "PF_BONKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.396324790442815,
+     "fund": 2.3819341200073567,
+     "days": 2.390096435185185,
+     "net_per_notional": 0.005585299161771261
+    },
+    {
+     "symbol": "PF_BRETTUSD",
+     "round_trips": 88,
+     "entry_usd": 22000.0,
+     "net_usd": 179.58701942745728,
+     "fund": 336.5718933769036,
+     "days": 171.7040052662037,
+     "net_per_notional": 0.008163046337611694
+    },
+    {
+     "symbol": "PF_COMPUSD",
+     "round_trips": 3,
+     "entry_usd": 750.0,
+     "net_usd": 7.2000518448809885,
+     "fund": 5.982529949767336,
+     "days": 6.269104895833333,
+     "net_per_notional": 0.009600069126507984
+    },
+    {
+     "symbol": "PF_DYDXUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 14.107900816114636,
+     "fund": 14.417901494343866,
+     "days": 3.3164318749999997,
+     "net_per_notional": 0.05643160326445854
+    },
+    {
+     "symbol": "PF_EIGENUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -12.416692059139667,
+     "fund": 8.6909152993819,
+     "days": 17.217473657407407,
+     "net_per_notional": -0.003820520633581436
+    },
+    {
+     "symbol": "PF_ENSUSD",
+     "round_trips": 6,
+     "entry_usd": 1500.0,
+     "net_usd": 3.660989202980823,
+     "fund": 8.900249567645192,
+     "days": 21.65055792824074,
+     "net_per_notional": 0.002440659468653882
+    },
+    {
+     "symbol": "PF_ETHFIUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": 2.2888684823023135,
+     "fund": 19.960510767409378,
+     "days": 32.848272997685186,
+     "net_per_notional": 0.0007042672253237888
+    },
+    {
+     "symbol": "PF_FETUSD",
+     "round_trips": 11,
+     "entry_usd": 2750.0,
+     "net_usd": -4.436323258112986,
+     "fund": 10.554407619359562,
+     "days": 22.11393181712963,
+     "net_per_notional": -0.0016132084574956313
+    },
+    {
+     "symbol": "PF_FLOKIUSD",
+     "round_trips": 14,
+     "entry_usd": 3000.9804,
+     "net_usd": 2.6939907958015703,
+     "fund": 19.758054071312298,
+     "days": 26.299628460648147,
+     "net_per_notional": 0.0008977035624096613
+    },
+    {
+     "symbol": "PF_GOATUSD",
+     "round_trips": 53,
+     "entry_usd": 13250.0,
+     "net_usd": 7.167407807058386,
+     "fund": 93.78116117871316,
+     "days": 102.04037423611112,
+     "net_per_notional": 0.0005409364382685574
+    },
+    {
+     "symbol": "PF_GRASSUSD",
+     "round_trips": 21,
+     "entry_usd": 5250.0,
+     "net_usd": -6.949980579524203,
+     "fund": 30.906769963078837,
+     "days": 43.07890920138888,
+     "net_per_notional": -0.0013238058246712767
+    },
+    {
+     "symbol": "PF_ICPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 2.09997814050421,
+     "fund": 0.6047877165120368,
+     "days": 1.1232931134259259,
+     "net_per_notional": 0.00839991256201684
+    },
+    {
+     "symbol": "PF_INJUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 2.637392419905627,
+     "fund": 4.918572805990133,
+     "days": 4.373265462962963,
+     "net_per_notional": 0.002637392419905627
+    },
+    {
+     "symbol": "PF_JTOUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 25.120784271541005,
+     "fund": 11.74324355390685,
+     "days": 9.99114195601852,
+     "net_per_notional": 0.014354733869452003
+    },
+    {
+     "symbol": "PF_JUPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.00000000000003,
+     "net_usd": -0.9467830185803289,
+     "fund": 0.16751252082408008,
+     "days": 0.9390904050925926,
+     "net_per_notional": -0.003787132074321315
+    },
+    {
+     "symbol": "PF_KASUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 2.9018334474253002,
+     "fund": 4.427207386084331,
+     "days": 9.764241215277778,
+     "net_per_notional": 0.005803666894850601
+    },
+    {
+     "symbol": "PF_LDOUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": -3.16466330351748,
+     "fund": -1.1391458021214154,
+     "days": 0.9812500000000001,
+     "net_per_notional": -0.00632932660703496
+    },
+    {
+     "symbol": "PF_MELANIAUSD",
+     "round_trips": 69,
+     "entry_usd": 17179.385712,
+     "net_usd": 89.80773196495808,
+     "fund": 192.98795952900585,
+     "days": 142.0536701736111,
+     "net_per_notional": 0.0052276451248327435
+    },
+    {
+     "symbol": "PF_MONUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": 70.4942895262279,
+     "fund": 108.36653801337266,
+     "days": 116.2809554513889,
+     "net_per_notional": 0.011279086324196464
+    },
+    {
+     "symbol": "PF_MOODENGUSD",
+     "round_trips": 33,
+     "entry_usd": 8055.07294,
+     "net_usd": -4.035469040677312,
+     "fund": 32.04331742151341,
+     "days": 57.592227743055545,
+     "net_per_notional": -0.0005009847919114327
+    },
+    {
+     "symbol": "PF_MORPHOUSD",
+     "round_trips": 25,
+     "entry_usd": 6250.0,
+     "net_usd": -4.966310938230024,
+     "fund": 35.68705948000085,
+     "days": 56.42055899305555,
+     "net_per_notional": -0.0007946097501168039
+    },
+    {
+     "symbol": "PF_ORDIUSD",
+     "round_trips": 5,
+     "entry_usd": 1250.0,
+     "net_usd": -5.854004989297987,
+     "fund": -0.06081774193923192,
+     "days": 4.930334652777778,
+     "net_per_notional": -0.00468320399143839
+    },
+    {
+     "symbol": "PF_PENDLEUSD",
+     "round_trips": 13,
+     "entry_usd": 3250.0,
+     "net_usd": -10.335787617430885,
+     "fund": 11.234206665809836,
+     "days": 21.525706979166667,
+     "net_per_notional": -0.0031802423438248876
+    },
+    {
+     "symbol": "PF_PNUTUSD",
+     "round_trips": 33,
+     "entry_usd": 8093.04899,
+     "net_usd": -18.602016742063665,
+     "fund": 31.34969866622013,
+     "days": 60.31576395833332,
+     "net_per_notional": -0.0022985177483849217
+    },
+    {
+     "symbol": "PF_POPCATUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": 16.08811206907245,
+     "fund": 18.820680799472896,
+     "days": 25.306974293981483,
+     "net_per_notional": 0.01608811206907245
+    },
+    {
+     "symbol": "PF_PUMPUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 0.5220992687294654,
+     "fund": 2.150220828016256,
+     "days": 2.8644154629629632,
+     "net_per_notional": 0.002088397074917862
+    },
+    {
+     "symbol": "PF_PYTHUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": -2.496530146983679,
+     "fund": -0.2499951801197895,
+     "days": 0.5951388888888889,
+     "net_per_notional": -0.009986120587934716
+    },
+    {
+     "symbol": "PF_RENDERUSD",
+     "round_trips": 1,
+     "entry_usd": 249.99999999999997,
+     "net_usd": -1.493980613438269,
+     "fund": 0.02081830328066634,
+     "days": 0.9841882523148149,
+     "net_per_notional": -0.005975922453753077
+    },
+    {
+     "symbol": "PF_RUNEUSD",
+     "round_trips": 16,
+     "entry_usd": 4000.0,
+     "net_usd": -3.1677991377468917,
+     "fund": 21.75872399585141,
+     "days": 36.20264775462963,
+     "net_per_notional": -0.000791949784436723
+    },
+    {
+     "symbol": "PF_SNXUSD",
+     "round_trips": 12,
+     "entry_usd": 3000.0,
+     "net_usd": -5.241974691600808,
+     "fund": 13.009933936990807,
+     "days": 22.88249465277778,
+     "net_per_notional": -0.0017473248972002691
+    },
+    {
+     "symbol": "PF_SPXUSD",
+     "round_trips": 23,
+     "entry_usd": 5750.0,
+     "net_usd": -24.483571486149433,
+     "fund": 5.571690800163562,
+     "days": 24.160742303240742,
+     "net_per_notional": -0.004258012432373814
+    },
+    {
+     "symbol": "PF_STRKUSD",
+     "round_trips": 1,
+     "entry_usd": 250.0,
+     "net_usd": 1.2706948269173504,
+     "fund": 2.01312221484275,
+     "days": 4.997210810185185,
+     "net_per_notional": 0.005082779307669401
+    },
+    {
+     "symbol": "PF_STXUSD",
+     "round_trips": 7,
+     "entry_usd": 1750.0,
+     "net_usd": 2.41623356399396,
+     "fund": 11.29513019576616,
+     "days": 16.59901835648148,
+     "net_per_notional": 0.0013807048937108342
+    },
+    {
+     "symbol": "PF_SUSHIUSD",
+     "round_trips": 4,
+     "entry_usd": 1000.0,
+     "net_usd": -8.072374669658448,
+     "fund": 1.1276350683865506,
+     "days": 6.33597849537037,
+     "net_per_notional": -0.008072374669658447
+    },
+    {
+     "symbol": "PF_TRUMPUSD",
+     "round_trips": 2,
+     "entry_usd": 500.0,
+     "net_usd": 0.13563329518153022,
+     "fund": 0.912212906055353,
+     "days": 2.7760378125,
+     "net_per_notional": 0.00027126659036306045
+    },
+    {
+     "symbol": "PF_TURBOUSD",
+     "round_trips": 19,
+     "entry_usd": 4750.0,
+     "net_usd": 19.473695895198993,
+     "fund": 24.978178195472193,
+     "days": 37.80298004629629,
+     "net_per_notional": 0.004099725451620841
+    },
+    {
+     "symbol": "PF_WUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": 13.220540361824707,
+     "fund": 30.201516210198434,
+     "days": 35.071172939814815,
+     "net_per_notional": 0.003525477429819922
+    },
+    {
+     "symbol": "PF_ZENUSD",
+     "round_trips": 15,
+     "entry_usd": 3750.0,
+     "net_usd": -9.365794213798678,
+     "fund": 14.33338639883275,
+     "days": 27.788753449074072,
+     "net_per_notional": -0.0024975451236796476
+    },
+    {
+     "symbol": "PF_ZKUSD",
+     "round_trips": 41,
+     "entry_usd": 10005.003622,
+     "net_usd": 23.46274985920141,
+     "fund": 76.52097618991914,
+     "days": 67.26314969907408,
+     "net_per_notional": 0.0023451015857314807
+    },
+    {
+     "symbol": "PF_ZROUSD",
+     "round_trips": 17,
+     "entry_usd": 4250.0,
+     "net_usd": -14.481515878662352,
+     "fund": 12.79730280715834,
+     "days": 23.20271391203704,
+     "net_per_notional": -0.0034074155008617297
+    }
+   ],
+   "fallbacks": {
+    "fstar": 0,
+    "pi_missing": 0,
+    "missing_kraken_rate_hours": 2728,
+    "missing_hl_rate_hours": 0,
+    "non_book_prints_excluded": 183255
+   }
+  }
+ ],
+ "g2": {
+  "passed": true,
+  "selected": "d5bp_S100",
+  "passing": [
+   "d5bp_S100",
+   "d5bp_S250",
+   "d10bp_S100",
+   "d10bp_S250",
+   "d20bp_S100",
+   "d20bp_S250"
+  ]
+ },
+ "per_symbol_data": [
+  {
+   "symbol": "PF_POPCATUSD",
+   "prints": 640199,
+   "q75": 0.001003744336803336,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ZENUSD",
+   "prints": 140192,
+   "q75": 0.0019240955390506798,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_BRETTUSD",
+   "prints": 42595,
+   "q75": 0.004284123180508637,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ENAUSD",
+   "prints": 689716,
+   "q75": 0.0010077506229887734,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_PYTHUSD",
+   "prints": 233316,
+   "q75": 0.0014881796796594737,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_RUNEUSD",
+   "prints": 141402,
+   "q75": 0.0016814592183839738,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_GOATUSD",
+   "prints": 149391,
+   "q75": 0.0023999777910984066,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_WLDUSD",
+   "prints": 1128238,
+   "q75": 0.0009842196656288937,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ASTERUSD",
+   "prints": 64553,
+   "q75": 0.0020267408670626708,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_JTOUSD",
+   "prints": 293464,
+   "q75": 0.0021025852120426514,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_APEUSD",
+   "prints": 477883,
+   "q75": 0.0012191252851057044,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_MONUSD",
+   "prints": 21029,
+   "q75": 0.004694582984582363,
+   "index_minutes": 318858
+  },
+  {
+   "symbol": "PF_SANDUSD",
+   "prints": 55373,
+   "q75": 0.0021269682377635935,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_TIAUSD",
+   "prints": 323710,
+   "q75": 0.00125693611916608,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_TRUMPUSD",
+   "prints": 612882,
+   "q75": 0.0009727608001730004,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_MORPHOUSD",
+   "prints": 25456,
+   "q75": 0.003335096294414419,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ETCUSD",
+   "prints": 134732,
+   "q75": 0.0008710968747686065,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_FETUSD",
+   "prints": 528066,
+   "q75": 0.0017354452540622178,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_OPUSD",
+   "prints": 311743,
+   "q75": 0.0010958062961796688,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ONDOUSD",
+   "prints": 693124,
+   "q75": 0.0009192213379747294,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_TURBOUSD",
+   "prints": 200780,
+   "q75": 0.002107780729199482,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_SNXUSD",
+   "prints": 141592,
+   "q75": 0.002038032309666371,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_STXUSD",
+   "prints": 153039,
+   "q75": 0.0016406367608330363,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_JUPUSD",
+   "prints": 163244,
+   "q75": 0.0017275934260716497,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ICPUSD",
+   "prints": 806464,
+   "q75": 0.0011765224660278129,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_PENDLEUSD",
+   "prints": 107249,
+   "q75": 0.0019827521710900076,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ALGOUSD",
+   "prints": 413604,
+   "q75": 0.0012141023493852376,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ATOMUSD",
+   "prints": 547908,
+   "q75": 0.000723658715413994,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_SUSHIUSD",
+   "prints": 256463,
+   "q75": 0.0010705809433321223,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_INJUSD",
+   "prints": 826203,
+   "q75": 0.0011189692848770916,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_FLOKIUSD",
+   "prints": 104136,
+   "q75": 0.0017989483861956257,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_SPXUSD",
+   "prints": 299264,
+   "q75": 0.0022119344112726813,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_VIRTUALUSD",
+   "prints": 346015,
+   "q75": 0.0012875464930838243,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_LDOUSD",
+   "prints": 231012,
+   "q75": 0.0015028060564114265,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_WLFIUSD",
+   "prints": 143753,
+   "q75": 0.0018735555820060812,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_SEIUSD",
+   "prints": 222930,
+   "q75": 0.0011106013393335779,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_WUSD",
+   "prints": 96236,
+   "q75": 0.0019544364204435727,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ENSUSD",
+   "prints": 89007,
+   "q75": 0.001784246484054397,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_HBARUSD",
+   "prints": 511467,
+   "q75": 0.0006825196951447676,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_BONKUSD",
+   "prints": 189607,
+   "q75": 0.0013461075171052883,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_PUMPUSD",
+   "prints": 246739,
+   "q75": 0.001718606633835995,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_COMPUSD",
+   "prints": 102143,
+   "q75": 0.0017796936910494665,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_MELANIAUSD",
+   "prints": 44683,
+   "q75": 0.003970104445364775,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_BCHUSD",
+   "prints": 1231181,
+   "q75": 0.0006714003151370163,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ZROUSD",
+   "prints": 132662,
+   "q75": 0.0026041376936406513,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_TRXUSD",
+   "prints": 355920,
+   "q75": 0.0003118921360874549,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_SHIBUSD",
+   "prints": 1152143,
+   "q75": 0.0005629111056478786,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ETHFIUSD",
+   "prints": 25704,
+   "q75": 0.002446128689164051,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_GRASSUSD",
+   "prints": 96538,
+   "q75": 0.0031634822179702204,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_PNUTUSD",
+   "prints": 90974,
+   "q75": 0.0020300903179313323,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_PENGUUSD",
+   "prints": 571604,
+   "q75": 0.0011328847694653532,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ZKUSD",
+   "prints": 89978,
+   "q75": 0.002351890042385174,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_GALAUSD",
+   "prints": 671778,
+   "q75": 0.0008983926890694383,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ARBUSD",
+   "prints": 895635,
+   "q75": 0.0006879806591217896,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_ORDIUSD",
+   "prints": 144365,
+   "q75": 0.0021183526240619033,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_EIGENUSD",
+   "prints": 43115,
+   "q75": 0.0021018578116577258,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_STRKUSD",
+   "prints": 507377,
+   "q75": 0.0015268495557203554,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_BOMEUSD",
+   "prints": 53185,
+   "q75": 0.0025093678652834406,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_FILUSD",
+   "prints": 1564789,
+   "q75": 0.0006439303429481846,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_MOODENGUSD",
+   "prints": 206459,
+   "q75": 0.0021856130173909527,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_DYDXUSD",
+   "prints": 266902,
+   "q75": 0.0016427185712322157,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_RENDERUSD",
+   "prints": 563088,
+   "q75": 0.0013677164295388122,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_APTUSD",
+   "prints": 419345,
+   "q75": 0.0009269243406042627,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_POLUSD",
+   "prints": 370356,
+   "q75": 0.0010229159722093817,
+   "index_minutes": 378720
+  },
+  {
+   "symbol": "PF_KASUSD",
+   "prints": 231167,
+   "q75": 0.0019199140099824819,
+   "index_minutes": 378720
+  }
+ ]
+}

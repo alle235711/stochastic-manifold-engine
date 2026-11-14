@@ -75,6 +75,9 @@ def g2_cell(
         "phantom_entry_share_usd": float(sum(rt["phantom_in_usd"] for rt in round_trips) / tot_usd) if tot_usd else float("nan"),
         "phantom_exit_share_usd": (float(sum(rt["phantom_out_usd"] for rt in round_trips)
                                          / max(sum(rt["exit_usd"] for rt in round_trips), 1e-12)) if n else float("nan")),
+        "through_book_share_usd": (float(sum(rt.get("through_usd", 0.0) for rt in round_trips)
+                                         / max(sum(rt["entry_usd"] + rt["exit_usd"] for rt in round_trips), 1e-12))
+                                   if n else float("nan")),
         "episodes": n_ep,
         "km_full_fill_12h": km_full,
         "km_any_fill_12h": km_any,

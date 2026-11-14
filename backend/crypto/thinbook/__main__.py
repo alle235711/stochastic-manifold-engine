@@ -195,6 +195,7 @@ def sensitivity_cells(base: ReplayConfig) -> List[ReplayConfig]:
         replace(base, funding_timing="B"),
         replace(base, whole_order=True),
         replace(base, kraken_maker_fee=_RR.kraken_taker_fee),  # amendment 1: every Kraken fill pays the taker fee
+        replace(base, hedge_half_spread=0.0015),  # amendment 2: +10 bp adverse on every hedge leg (price-model risk)
     ]
 
 
@@ -216,6 +217,7 @@ def cmd_replay(args) -> Dict[str, Any]:
     else:
         cfgs = grid_cells()
         n_cells = len(cfgs)
+        cfgs = cfgs + [replace(c, funding_timing="B") for c in cfgs]  # amendment 2: timing B reported next to A
     _log(f"replay: {len(rows)} symbols (prints prefix {len(use['prefix'])}/{len(use['order'])}, complete={use['complete']}), {len(cfgs)} configurations")
     jobs = [(r, root, cfgs) for r in rows]
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
@@ -228,7 +230,7 @@ def cmd_replay(args) -> Dict[str, Any]:
         eps = [e for p in per for e in p["cells"][lab]["episodes"]]
         cell = A.g2_cell(rts, eps, cfg, start_ms=start, end_ms=end, n_cells=n_cells)
         cell["by_symbol"] = A.by_symbol(rts)
-        cell["fallbacks"] = {k: int(sum(p["cells"][lab]["fallbacks"][k] for p in per)) for k in ("fstar", "pi_missing", "missing_kraken_rate_hours")}
+        cell["fallbacks"] = {k: int(sum(p["cells"][lab]["fallbacks"][k] for p in per)) for k in ("fstar", "pi_missing", "missing_kraken_rate_hours", "missing_hl_rate_hours", "non_book_prints_excluded")}
         cells.append(cell)
         _csv(out / f"round_trips_{lab}.csv", rts)
         _register(args, "crypto.thinbook.replay" + (".sensitivity" if args.sensitivities else ""), asdict(cfg),
@@ -237,7 +239,7 @@ def cmd_replay(args) -> Dict[str, Any]:
         s = cell["net_per_round_trip"]
         _log(f"  {lab:<28} trips {cell['round_trips']:>5}  net/trip {s['point']:+.5f}  lower {s['lower']:+.5f}  "
              f"KM fill {cell['km_full_fill_12h']:.2f}  {'PASS' if cell['passed'] else 'fail'}")
-    sel = A.select_cell(cells) if not args.sensitivities else None
+    sel = A.select_cell([c for c in cells if "timingB" not in c["label"]]) if not args.sensitivities else None
     res = {"symbols": [r["symbol"] for r in rows], "prints_prefix": use, "cells": cells, "g2": sel,
            "per_symbol_data": [{k: v for k, v in p.items() if k != "cells"} for p in per]}
     _dump(out / "replay.json", res)

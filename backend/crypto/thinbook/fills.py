@@ -13,7 +13,7 @@ Rules (rules.ReplayRule):
   * phantom arbitrageur: I^h_m > p_m (1+φ) (ask) or I^l_m < p_m (1−φ) (bid) fills the whole remainder at p_m in
     minute m (event stamped at the last millisecond of the minute, after that minute's prints);
   * the hedge of a fill in minute m is priced at the worst index of that minute (F* = I^h_m for our sells,
-    I^l_m for our buys); without an index candle for the fill minute F* = our own price (zero margin; counted).
+    I^l_m for our buys); without an index candle for the fill minute F* = the print's own price (counted).
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ class SideEvents:
     pi: np.ndarray  # Hyperliquid premium used for the hedge (0 where unknown)
     qty: np.ndarray  # available coin quantity (inf for a phantom fill)
     kind: np.ndarray  # PRINT / PHANTOM
+    through: np.ndarray = None  # diagnostic: our price lies beyond the last opposite-side print of the last 10 min
     n_fstar_fallback: int = 0
     n_pi_missing: int = 0
 
@@ -86,6 +87,7 @@ def _side(pan: SymbolPanel, *, sell: bool, f0, quote, latency_ms: int, phantom: 
     t2 = pan.start_ms + (m2 + 1) * MIN_MS - 1
     p2, f2 = quote[m2], f0[m2]
     q2, k2 = np.full(m2.size, np.inf), np.full(m2.size, PHANTOM, np.int8)
+    px_all = np.concatenate((px[hit], p2))  # the print's own price (the quote for a phantom event)
     t = np.concatenate((t1, t2)).astype(np.int64)
     m = np.concatenate((m1, m2)).astype(np.int64)
     p = np.concatenate((p1, p2))
@@ -96,11 +98,20 @@ def _side(pan: SymbolPanel, *, sell: bool, f0, quote, latency_ms: int, phantom: 
     t, m, p, f, qty, kind = t[order], m[order], p[order], f[order], qty[order], kind[order]
     fstar = worst[m]
     bad = ~np.isfinite(fstar)
-    fstar = np.where(bad, p, fstar)
+    fstar = np.where(bad, px_all[order], fstar)  # no index candle: the print went through p, so F* is at least there
     pi = pi_end[m // 60]
     miss = ~np.isfinite(pi)
+    # diagnostic only (no effect on fills or P&L): was our quote probably THROUGH the Kraken book? An ask below the
+    # last taker-Sell print (a price at which the book was bidding) of the last 10 minutes, or a bid above the last
+    # taker-Buy print, would have executed at once as a taker in reality.
+    opp = pan.p_side == -want
+    ot, op = pan.p_ts[opp], pan.p_price[opp]
+    j = np.searchsorted(ot, t, side="left") - 1
+    recent = (j >= 0) & ((t - ot[np.maximum(j, 0)]) <= 10 * MIN_MS) if ot.size else np.zeros(t.size, bool)
+    ref = op[np.maximum(j, 0)] if ot.size else np.zeros(t.size)
+    through = recent & ((p < ref) if sell else (p > ref))
     return SideEvents(
-        t=t, m=m, p=p, f0=f, fstar=fstar, pi=np.where(miss, 0.0, pi), qty=qty, kind=kind,
+        t=t, m=m, p=p, f0=f, fstar=fstar, pi=np.where(miss, 0.0, pi), qty=qty, kind=kind, through=through,
         n_fstar_fallback=int(bad.sum()), n_pi_missing=int(miss.sum()),
     )
 

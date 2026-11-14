@@ -17,6 +17,9 @@ import numpy as np
 
 HOUR_MS = 3_600_000
 MIN_MS = 60_000
+# maker order types of an execution against the book; "Assignment" / "Unwind" are liquidation assignments at a
+# price set by the engine, not prints through resting orders, and never fill a quote of ours
+BOOK_MAKER_TYPES = ("Post", "Limit")
 
 
 def n_hours(start_ms: int, end_ms: int) -> int:
@@ -132,6 +135,7 @@ class SymbolPanel:
     p_qty: np.ndarray = field(default_factory=lambda: np.zeros(0))
     p_side: np.ndarray = field(default_factory=lambda: np.zeros(0, np.int8))
     p_mark: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    n_non_book_prints: int = 0
 
     @property
     def n_hours(self) -> int:
@@ -202,6 +206,12 @@ def build_panel(
     if prints is not None and len(prints["ts_ms"]):
         t = np.asarray(prints["ts_ms"], np.int64)
         keep = (t >= start_ms) & (t < end_ms)
+        if "maker_order_type" in prints:  # only executions against a RESTING order are book prints
+            mk = np.asarray([str(x) for x in prints["maker_order_type"]])
+            book = np.isin(mk, BOOK_MAKER_TYPES)
+            pan.n_non_book_prints = int(np.sum(keep & ~book))
+            keep &= book
+        keep &= np.asarray(prints["taker_side"], np.int8) != 0
         order = np.argsort(t[keep], kind="stable")
         pan.p_ts = t[keep][order]
         pan.p_price = np.asarray(prints["price"], float)[keep][order]

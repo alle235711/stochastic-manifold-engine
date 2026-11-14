@@ -122,6 +122,8 @@ class SymbolSim:
         self.cum_a = np.concatenate(([0.0], np.cumsum(self.ak_eff)))
         hp = self.f0_h[:nh] * pan.fh
         self.cum_h = np.cumsum(np.where(np.isfinite(hp), hp, 0.0))
+        self.n_missing_fh = int(np.sum(~np.isfinite(pan.fh)))
+        self.n_non_book_prints = int(pan.n_non_book_prints)
         # last taker print on each side before every slot
         t_slot = pan.start_ms + mx.astype(np.int64) * MIN_MS
         self.last_buy = self._last_print(pan, +1, t_slot)
@@ -138,6 +140,7 @@ class SymbolSim:
         self.filled_usd = 0.0
         self.deadline_k = -1
         self.no_entry_k = -1  # slot of the last taker exit: a new entry is possible from the next hour only
+        self.entry_on_fresh = False
         self.exit_reason = ""
         self.last_b, self.last_stamp = 0, 0
         self.cash_k = self.cash_h = 0.0
@@ -190,7 +193,7 @@ class SymbolSim:
             self.rt[term] += v
 
     def _fill(self, qk: float, p: float, f0: float, fstar: float, pi: float, m: int, fee_rate: float, t_ms: int,
-              phantom: bool = False, taker: bool = False) -> None:
+              phantom: bool = False, taker: bool = False, through: bool = False) -> None:
         q_old = self.q
         entry = abs(q_old + qk) > abs(q_old)
         # funding with the old position: Hyperliquid stamps up to the fill minute; Kraken to the minute's end
@@ -201,7 +204,7 @@ class SymbolSim:
             self.rt = dict.fromkeys(TERMS, 0.0)
             self.rt.update(symbol=self.symbol, dir=int(np.sign(qk)), t_first=int(t_ms), entry_usd=0.0, exit_usd=0.0,
                            n_entry=0, n_exit=0, phantom_in_usd=0.0, phantom_out_usd=0.0, taker_out_usd=0.0,
-                           cash=0.0)
+                           through_usd=0.0, cash=0.0)
         c = self.cfg.hedge_fee + self.cfg.hedge_half_spread
         h = fstar * (1.0 + pi) * ((1.0 + c) if qk < 0 else (1.0 - c))
         basis = qk * fstar * pi
@@ -216,6 +219,7 @@ class SymbolSim:
         self.cash_h += qk * h
         self.rt["cash"] += qk * (h - p) - fee
         usd = abs(qk) * p
+        self.rt["through_usd"] += usd if through else 0.0
         if entry:
             self.rt["entry_usd"] += usd
             self.rt["n_entry"] += 1
@@ -254,24 +258,36 @@ class SymbolSim:
         self._ep = None
 
     # ── decisions on the hour ────────────────────────────────────────────────────────────────────────────────
-    def taker_exit(self, k: int, reason: str) -> None:
-        """Close the whole position as a taker in the exit minute of slot k."""
+    def taker_exit(self, k: int, reason: str, worst_hour: bool = False) -> None:
+        """Close the whole position as a taker in the exit minute of slot k.
+
+        `worst_hour` (liquidations): both legs are closed at the worst prices of the hour k−1, the prices that
+        triggered the check, not at the prices the market came back to."""
         if self.q == 0.0:
             return
         qk = -self.q
         mark, f0 = float(self.mark_h[k]), float(self.f0_h[k])
         if qk > 0:  # buy to close a short: the last taker Buy print or the mark, whichever is higher
-            base = np.nanmax([self.last_buy[k], mark]) if np.isfinite([self.last_buy[k], mark]).any() else f0
-            p, fstar = base * (1.0 + self.q75), float(self.il_x[k])
+            cands = [self.last_buy[k], mark] + ([self.mh_hr[k - 1]] if worst_hour and k >= 1 else [])
+            base = np.nanmax(cands) if np.isfinite(cands).any() else f0
+            fstar = float(self.il_x[k])
+            if worst_hour and k >= 1 and np.isfinite(self.il_hr[k - 1]):
+                fstar = min(fstar, float(self.il_hr[k - 1])) if np.isfinite(fstar) else float(self.il_hr[k - 1])
+            p = base * (1.0 + self.q75)
         else:
-            base = np.nanmin([self.last_sell[k], mark]) if np.isfinite([self.last_sell[k], mark]).any() else f0
-            p, fstar = base * (1.0 - self.q75), float(self.ih_x[k])
+            cands = [self.last_sell[k], mark] + ([self.ml_hr[k - 1]] if worst_hour and k >= 1 else [])
+            base = np.nanmin(cands) if np.isfinite(cands).any() else f0
+            fstar = float(self.ih_x[k])
+            if worst_hour and k >= 1 and np.isfinite(self.ih_hr[k - 1]):
+                fstar = max(fstar, float(self.ih_hr[k - 1])) if np.isfinite(fstar) else float(self.ih_hr[k - 1])
+            p = base * (1.0 - self.q75)
         if not np.isfinite(f0):
             f0 = p
         if not np.isfinite(fstar):
             fstar = f0
         self.exit_reason = reason
         self.no_entry_k = k
+        self._close_episode(self.start_ms + k * HOUR_MS, False)
         t_ms = self.start_ms + int(self.mx[k]) * MIN_MS
         self._fill(qk, float(p), f0, fstar, float(self.pi_x[k]), int(self.mx[k]), self.cfg.kraken_taker_fee, t_ms,
                    taker=True)
@@ -305,18 +321,29 @@ class SymbolSim:
 
     def start_entry(self, k: int) -> None:
         self.mode, self.dir, self.filled_usd = OPEN, (-1 if self.s[k] > 0 else 1), 0.0
+        self.entry_on_fresh = True  # granted at this slot by `room`: not asked twice in the same hour
         self._ep = {"symbol": self.symbol, "t_start": self.start_ms + k * HOUR_MS + self.lat_ms, "t_any": None,
                     "t_end": None, "full": False}
 
-    def refresh_entry(self, k: int) -> None:
+    def wants_top_up(self, k: int) -> bool:
+        """An OPEN symbol that would quote its entry at slot k (carry and remaining size), capacity aside."""
+        if self.mode != OPEN:
+            return False
+        carry = -self.dir * self.s[k]
+        return bool(carry >= self.cfg.theta_in) and self.filled_usd < self.cfg.size_usd * (1.0 - 1e-9)
+
+    def refresh_entry(self, k: int, allowed: bool = True) -> None:
+        """Entry quoting on/off for the hour; `allowed` is the capacity grant (rules: "start (or continue)")."""
         if self.mode != OPEN:
             self.entry_on = False
             return
-        carry = -self.dir * self.s[k]
-        on = bool(carry >= self.cfg.theta_in) and self.filled_usd < self.cfg.size_usd * (1.0 - 1e-9)
+        on = self.wants_top_up(k) and allowed
         if self.entry_on and not on:
             self._close_episode(self.start_ms + k * HOUR_MS, False)
         self.entry_on = on
+        if not on and self.q == 0.0:  # nothing filled and no quote: the reservation is released
+            self._close_episode(self.start_ms + k * HOUR_MS, False)
+            self.mode, self.dir = FLAT, 0
 
     # ── fills inside the hour ────────────────────────────────────────────────────────────────────────────────
     def run_hour(self, k: int) -> None:
@@ -351,7 +378,8 @@ class SymbolSim:
             ph = ev.kind[i] == PHANTOM
             fq = rem if (ph or cfg.whole_order) else min(rem, float(ev.qty[i]))
             self._fill(sign * fq, p, float(ev.f0[i]), float(ev.fstar[i]), float(ev.pi[i]), int(ev.m[i]),
-                       cfg.kraken_maker_fee, int(ev.t[i]), phantom=bool(ph))
+                       cfg.kraken_maker_fee, int(ev.t[i]), phantom=bool(ph),
+                       through=bool(ev.through[i]) if ev.through is not None else False)
             if entry and self.filled_usd >= size * (1.0 - 1e-9):
                 self.entry_on = False
                 self._close_episode(int(ev.t[i]), True)
@@ -419,26 +447,38 @@ class PortfolioState:
     def in_transit(self, venue: Optional[int] = None) -> float:
         return float(sum(x[2] for x in self.transit if venue is None or x[1] == venue))
 
+    def check_liquidation(self, sims: Sequence[SymbolSim], k: int) -> None:
+        """Liquidation check at slot k on the worst prices of the hour k−1 (every position at once).
+
+        On a hit every position on both venues is closed by the taker rule AT THOSE WORST PRICES (a wick that
+        reverts inside the hour is paid in full), the liquidated venue forfeits its maintenance requirement, and
+        no symbol may start a new entry in this slot."""
+        if k < 1:
+            return
+        a = self.account(sims, k, worst=True)
+        hit_k, hit_h = a["ek"] < a["mm_k"], a["eh"] < a["mm_h"]
+        if not ((hit_k or hit_h) and a["gross"] > 0):
+            return
+        t_ms = sims[0].start_ms + k * HOUR_MS
+        for s in sims:
+            s._close_episode(t_ms, False)
+            s.no_entry_k = k
+            if s.q != 0.0:
+                s.taker_exit(k, "liquidation", worst_hour=True)
+            elif s.mode == OPEN:
+                s.mode, s.dir, s.entry_on = FLAT, 0, False
+        pen = (a["mm_k"] if hit_k else 0.0) + (a["mm_h"] if hit_h else 0.0)
+        if hit_k:
+            self.adj_k -= a["mm_k"]
+        if hit_h:
+            self.adj_h -= a["mm_h"]
+        self.penalty_paid += pen
+        self.liquidations.append({"k": k, "kraken": bool(hit_k), "hedge": bool(hit_h), "ek": a["ek"],
+                                  "eh": a["eh"], "mm_k": a["mm_k"], "mm_h": a["mm_h"], "gross": a["gross"]})
+
     def hourly(self, sims: Sequence[SymbolSim], k: int) -> None:
         c = self.cfg
-        if k >= 1:  # liquidation check on the worst prices of the hour that just ended
-            a = self.account(sims, k, worst=True)
-            hit_k, hit_h = a["ek"] < a["mm_k"], a["eh"] < a["mm_h"]
-            if (hit_k or hit_h) and a["gross"] > 0:
-                for s in sims:
-                    if s.q != 0.0:
-                        s.taker_exit(k, "liquidation")
-                    elif s.mode == OPEN:
-                        s.mode, s.dir, s.entry_on = FLAT, 0, False
-                        s._close_episode(s.start_ms + k * HOUR_MS, False)
-                pen = (a["mm_k"] if hit_k else 0.0) + (a["mm_h"] if hit_h else 0.0)
-                if hit_k:
-                    self.adj_k -= a["mm_k"]
-                if hit_h:
-                    self.adj_h -= a["mm_h"]
-                self.penalty_paid += pen
-                self.liquidations.append({"k": k, "kraken": bool(hit_k), "hedge": bool(hit_h), "ek": a["ek"],
-                                          "eh": a["eh"], "mm_k": a["mm_k"], "mm_h": a["mm_h"], "gross": a["gross"]})
+        self.check_liquidation(sims, k)
         if k % 24 == 0:
             for x in [x for x in self.transit if x[0] <= k]:
                 if x[1] == 0:
@@ -469,14 +509,21 @@ class PortfolioState:
                     self.transfer_paid += cost
                     self.transfers.append({"k": k, "from": "kraken" if rich_is_k else "hedge", "amount": x})
 
-    def room(self, sims: Sequence[SymbolSim], k: int, cand: SymbolSim) -> bool:
+    def room(self, sims: Sequence[SymbolSim], k: int, cand: SymbolSim, continuing: bool = False) -> bool:
+        """Capacity rule for a symbol that starts (or, `continuing`, keeps) quoting its entry at slot k.
+
+        `refused_entries` counts refusals per hour (a symbol refused for 5 hours counts 5)."""
         a = self.account(sims, k)
         size, lev = cand.cfg.size_usd, self.cfg.leverage
+        res, im_k, im_h, need = a["reserved"], a["im_k"], a["im_h"], size
+        if continuing:  # its own reservation is already inside the totals: take it out, then ask for it again
+            need = max(abs(cand.q) * cand.marks(k)[0], size)
+            res, im_k, im_h = res - need, im_k - cand.im * need, im_h - need / cand.hl_lev
         ok = (
-            a["reserved"] + size <= lev * a["ek"]
-            and a["reserved"] + size <= lev * a["eh"]
-            and a["im_k"] + cand.im * size <= a["ek"]
-            and a["im_h"] + size / cand.hl_lev <= a["eh"]
+            res + need <= lev * a["ek"]
+            and res + need <= lev * a["eh"]
+            and im_k + cand.im * need <= a["ek"]
+            and im_h + need / cand.hl_lev <= a["eh"]
         )
         if not ok:
             self.refused_entries += 1
@@ -513,11 +560,19 @@ def run(sims: Sequence[SymbolSim], port: Optional[PortfolioConfig] = None) -> Di
                 sims[i].start_entry(k)
         for s in sims:
             if s.mode != FLAT:
-                s.refresh_entry(k)
+                allowed = True
+                if ps is not None and s.wants_top_up(k) and not s.entry_on_fresh:
+                    allowed = ps.room(sims, k, s, continuing=True)
+                s.entry_on_fresh = False
+                s.refresh_entry(k, allowed)
                 s.run_hour(k)
     for s in sims:
         if s.q != 0.0:
             s.accrue(nh)
+    if ps is not None:
+        ps.check_liquidation(sims, nh)  # the last hour of the window is checked too
+    for s in sims:
+        if s.q != 0.0:
             s.taker_exit(nh, "window_end")
         s._close_episode(s.start_ms + nh * HOUR_MS, False)
     out: Dict[str, Any] = {
@@ -528,6 +583,8 @@ def run(sims: Sequence[SymbolSim], port: Optional[PortfolioConfig] = None) -> Di
             "fstar": int(sum(s.ask.n_fstar_fallback + s.bid.n_fstar_fallback for s in sims)),
             "pi_missing": int(sum(s.ask.n_pi_missing + s.bid.n_pi_missing for s in sims)),
             "missing_kraken_rate_hours": int(sum(s.n_missing_ak for s in sims)),
+            "missing_hl_rate_hours": int(sum(s.n_missing_fh for s in sims)),
+            "non_book_prints_excluded": int(sum(s.n_non_book_prints for s in sims)),
         },
     }
     if ps is not None:

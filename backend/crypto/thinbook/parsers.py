@@ -169,7 +169,8 @@ def parse_kraken_executions(
         rows["quantity"].append(_f(_g(ex, "quantity")))
         rows["mark_price"].append(_f(_g(ex, "markPrice")))
         rows["usd_value"].append(_f(_g(ex, "usdValue")))
-        rows["taker_side"].append(1 if _g(tk, "direction") == "Buy" else -1)
+        d = _g(tk, "direction")
+        rows["taker_side"].append(1 if d == "Buy" else (-1 if d == "Sell" else 0))  # 0 = unknown: fills nothing
         rows["taker_order_ts_ms"].append(_i(_g(tk, "timestamp")))
         rows["taker_limit_price"].append(_f(_g(tk, "limitPrice")))
         rows["taker_order_qty"].append(_f(_g(tk, "quantity")))

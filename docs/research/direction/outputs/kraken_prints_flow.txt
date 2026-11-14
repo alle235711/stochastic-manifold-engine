@@ -1,0 +1,9 @@
+symbol         prints     buy%   USD/day   med gap spread_med spread_q25  mk1h(b/s)    mkrSz$  takers/d
+PF_BRETTUSD      1428      49%     32759      0.5m     0.145%    -0.109% -0.24/-0.22%       398        97   maker edge at fill 0.080%, +1h mark move for the maker -0.230% (net -0.150%)
+PF_MELANIAUSD    1529      54%     32722      0.0m     0.274%     0.013% -0.19/-0.11%      1523       105   maker edge at fill 0.461%, +1h mark move for the maker -0.152% (net 0.309%)
+PF_GOATUSD       2306      45%     53976      0.1m     0.366%     0.000% -0.23/-0.43%       398       152   maker edge at fill 0.315%, +1h mark move for the maker -0.338% (net -0.023%)
+PF_BOMEUSD       1856      55%     23577      0.3m     0.099%    -0.089% -0.26/-0.03%       597       125   maker edge at fill 0.222%, +1h mark move for the maker -0.159% (net 0.063%)
+PF_MEWUSD        3098      58%     39388      0.1m     0.137%    -0.053% -0.12/-0.08%        67       183   maker edge at fill 0.098%, +1h mark move for the maker -0.102% (net -0.004%)
+PF_MONUSD        1894      46%     44457      0.6m     0.585%     0.041% +0.06/-0.20%       594       116   maker edge at fill 0.206%, +1h mark move for the maker -0.082% (net 0.124%)
+PF_ZKUSD         1487      44%     26935      0.2m     0.373%     0.038% -0.17/-0.06%       135        88   maker edge at fill 0.218%, +1h mark move for the maker -0.110% (net 0.108%)
+PF_WIFUSD       17276      53%    375408      0.0m     0.111%     0.000% -0.08/-0.10%       361      1044   maker edge at fill 0.058%, +1h mark move for the maker -0.092% (net -0.034%)

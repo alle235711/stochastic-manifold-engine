@@ -1,0 +1,38 @@
+n symbols: 181
+median USD volume/day in [   1e+07,    1e+12): n=  5  mean|funding|/day: median 0.0210%  mean 0.0290%   signed mean/day: median -0.0035%  share(|f|>0.3%/d): 0.005
+median USD volume/day in [   1e+06,    1e+07): n= 22  mean|funding|/day: median 0.0376%  mean 0.0492%   signed mean/day: median -0.0081%  share(|f|>0.3%/d): 0.014
+median USD volume/day in [   1e+05,    1e+06): n= 42  mean|funding|/day: median 0.0659%  mean 0.0808%   signed mean/day: median -0.0204%  share(|f|>0.3%/d): 0.034
+median USD volume/day in [   1e+04,    1e+05): n= 46  mean|funding|/day: median 0.1593%  mean 0.2470%   signed mean/day: median -0.0371%  share(|f|>0.3%/d): 0.169
+median USD volume/day in [   1e+03,    1e+04): n= 50  mean|funding|/day: median 0.6244%  mean 0.6912%   signed mean/day: median -0.0764%  share(|f|>0.3%/d): 0.382
+median USD volume/day in [   0e+00,    1e+03): n= 16  mean|funding|/day: median 0.3665%  mean 0.6778%   signed mean/day: median -0.0270%  share(|f|>0.3%/d): 0.313
+most liquid 30:
+  PF_XBTUSD        tradfi=False medUSD/d=   327433611 mean/day=+0.0057% mean|.|/day=0.0147% sd/day=0.0183%
+  PF_ETHUSD        tradfi=False medUSD/d=   124139309 mean/day=+0.0065% mean|.|/day=0.0162% sd/day=0.0206%
+  PF_SOLUSD        tradfi=False medUSD/d=    43488417 mean/day=-0.0036% mean|.|/day=0.0271% sd/day=0.0383%
+  PF_ZECUSD        tradfi=False medUSD/d=    17608808 mean/day=-0.0113% mean|.|/day=0.0658% sd/day=0.1122%
+  PF_XRPUSD        tradfi=False medUSD/d=    17310238 mean/day=-0.0035% mean|.|/day=0.0210% sd/day=0.0280%
+  PF_ADAUSD        tradfi=False medUSD/d=     6958925 mean/day=-0.0087% mean|.|/day=0.0256% sd/day=0.0340%
+  PF_DOGEUSD       tradfi=False medUSD/d=     6013192 mean/day=+0.0032% mean|.|/day=0.0222% sd/day=0.0312%
+  PF_SUIUSD        tradfi=False medUSD/d=     5908648 mean/day=+0.0001% mean|.|/day=0.0269% sd/day=0.0373%
+  PF_HYPEUSD       tradfi=False medUSD/d=     3192625 mean/day=+0.0135% mean|.|/day=0.0496% sd/day=0.0703%
+  PF_TAOUSD        tradfi=False medUSD/d=     3160011 mean/day=-0.0212% mean|.|/day=0.0514% sd/day=0.0813%
+  PF_AVAXUSD       tradfi=False medUSD/d=     2968157 mean/day=-0.0119% mean|.|/day=0.0286% sd/day=0.0367%
+  PF_NEARUSD       tradfi=False medUSD/d=     2571707 mean/day=-0.0113% mean|.|/day=0.0461% sd/day=0.0618%
+  PF_XAUTUSD       tradfi=False medUSD/d=     2388754 mean/day=+0.0149% mean|.|/day=0.0346% sd/day=0.0487%
+  PF_LINKUSD       tradfi=False medUSD/d=     2121400 mean/day=+0.0010% mean|.|/day=0.0207% sd/day=0.0275%
+  PF_PEPEUSD       tradfi=False medUSD/d=     2057591 mean/day=-0.0140% mean|.|/day=0.0407% sd/day=0.0562%
+  PF_BNBUSD        tradfi=False medUSD/d=     1946777 mean/day=+0.0068% mean|.|/day=0.0277% sd/day=0.0378%
+  PF_SPCXXUSD      tradfi=False medUSD/d=     1727886 mean/day=+0.1252% mean|.|/day=0.2180% sd/day=0.7379%
+  PF_WIFUSD        tradfi=False medUSD/d=     1420522 mean/day=-0.0297% mean|.|/day=0.0508% sd/day=0.0769%
+  PF_FARTCOINUSD   tradfi=False medUSD/d=     1377364 mean/day=+0.0248% mean|.|/day=0.0585% sd/day=0.0744%
+  PF_CRVUSD        tradfi=False medUSD/d=     1244820 mean/day=-0.0182% mean|.|/day=0.0423% sd/day=0.0520%
+  PF_XLMUSD        tradfi=False medUSD/d=     1227964 mean/day=-0.0078% mean|.|/day=0.0335% sd/day=0.0451%
+  PF_DOTUSD        tradfi=False medUSD/d=     1178385 mean/day=-0.0311% mean|.|/day=0.0466% sd/day=0.0616%
+  PF_LTCUSD        tradfi=False medUSD/d=     1085017 mean/day=-0.0044% mean|.|/day=0.0248% sd/day=0.0325%
+  PF_XMRUSD        tradfi=False medUSD/d=     1043170 mean/day=+0.0346% mean|.|/day=0.0651% sd/day=0.0856%
+  PF_AAVEUSD       tradfi=False medUSD/d=     1025896 mean/day=-0.0083% mean|.|/day=0.0241% sd/day=0.0324%
+  PF_DASHUSD       tradfi=False medUSD/d=     1016424 mean/day=-0.0715% mean|.|/day=0.1132% sd/day=0.2709%
+  PF_UNIUSD        tradfi=False medUSD/d=     1009255 mean/day=-0.0143% mean|.|/day=0.0311% sd/day=0.0395%
+  PF_BCHUSD        tradfi=False medUSD/d=      828733 mean/day=-0.0121% mean|.|/day=0.0400% sd/day=0.0538%
+  PF_ARBUSD        tradfi=False medUSD/d=      701994 mean/day=-0.0128% mean|.|/day=0.0286% sd/day=0.0374%
+  PF_FILUSD        tradfi=False medUSD/d=      618904 mean/day=-0.0242% mean|.|/day=0.0401% sd/day=0.0493%

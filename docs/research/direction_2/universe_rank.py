@@ -1,15 +1,22 @@
+"""
+Universe of V1 (DIRECTION_2 §4.3): Binance USDT perpetuals of explore_v1 listed before 2021-12-01 whose base has a
+crypto perpetual PF_<BASE>USD on Kraken Futures (instrument list saved from GET /derivatives/api/v3/instruments),
+ranked by median daily quote volume 2022-2024 (1h klines through research.datakit.loader, discovery period).
+
+Run (from backend/): python ../docs/research/direction_2/universe_rank.py <kraken_instruments.json> <explore_v1_root> <out.csv>
+"""
 import json, os, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, os.getcwd())
-os.environ["DATAKIT_ROOT"] = "/home/user/quantdesk-data/explore_v1"
+os.environ["DATAKIT_ROOT"] = sys.argv[2]
 from research.datakit.loader import load
-kr = json.load(open("/tmp/claude-0/-home-user/b1c47073-92a6-5523-a422-8c3c53ddaa8e/scratchpad/probe/kr_instr.json"))["instruments"]
+kr = json.load(open(sys.argv[1]))["instruments"]
 kbases = set()
 for i in kr:
     s = i["symbol"]
     if s.startswith("PF_") and s.endswith("USD") and i.get("category") not in ("xStocks", "Forex") and not i.get("tradfi"):
         kbases.add(s[3:-3])
-uni = pd.read_csv("/home/user/quantdesk-data/explore_v1/universe.csv")
+uni = pd.read_csv(os.path.join(sys.argv[2], "universe.csv"))
 uni = uni[(uni.tradfi == False)]
 def base_of(sym):
     b = sym[:-4] if sym.endswith("USDT") else None
@@ -30,5 +37,5 @@ d = k.groupby(["symbol", k.t.dt.floor("D")])[qv].sum().groupby("symbol").median(
 cov = k.groupby("symbol").size() / (3 * 365.25 * 24)
 out = pd.DataFrame({"median_daily_quote_usd": d, "coverage_1h": cov}).sort_values("median_daily_quote_usd", ascending=False)
 out["kraken"] = out.index.map(lambda s: "PF_" + base_of(s) + "USD")
-out.to_csv("/tmp/claude-0/-home-user/b1c47073-92a6-5523-a422-8c3c53ddaa8e/scratchpad/rank.csv")
+out.to_csv(sys.argv[3])
 print(out.head(45).to_string())

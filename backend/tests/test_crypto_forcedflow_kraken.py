@@ -181,8 +181,8 @@ def test_event_window_merging_and_no_refetch(tmp_path):
                            ("ETHUSDT", "PF_ETHUSD", "2025-03-01T10:00:00Z")])
     plan = kr.plan_event_windows(pd.read_csv(p))
     t1, t2 = ms("2025-03-01T10:00:00Z"), ms("2025-03-01T10:20:00Z")
-    assert plan["PF_XBTUSD"]["candles"] == [(t1 - 10 * kr.MIN, t2 + 255 * kr.MIN)]  # merged: one window
-    assert plan["PF_XBTUSD"]["analytics"] == [(t1 - kr.DAY, t2 + 255 * kr.MIN)]
+    assert plan["PF_XBTUSD"]["candles"] == [(t1 + kr.CANDLE_WINDOW[0], t2 + kr.CANDLE_WINDOW[1])]  # merged: one window
+    assert plan["PF_XBTUSD"]["analytics"] == [(t1 + kr.ANALYTICS_WINDOW[0], t2 + kr.ANALYTICS_WINDOW[1])]
     ex_w = plan["PF_XBTUSD"]["executions"]
     # [T1-10, T1+15), [T1+50, T1+80), [T1+230, T1+255) and the same shifted by 20 min: first two shifted overlap T1+15..T2-10
     assert ex_w[0] == (t1 - 10 * kr.MIN, t2 + 15 * kr.MIN) and all(b > a for a, b in ex_w)
@@ -191,8 +191,8 @@ def test_event_window_merging_and_no_refetch(tmp_path):
     assert not res["errors"]
     n_first = len(fake.calls)
     st = kr.KrakenStore(tmp_path / "cache")
-    c = st.candles("PF_XBTUSD", "trade", t1 - 10 * kr.MIN, t2 + 255 * kr.MIN)
-    assert len(c) == 265 + 20 and c["ts_ms"].is_unique
+    c = st.candles("PF_XBTUSD", "trade", t1 + kr.CANDLE_WINDOW[0], t2 + kr.CANDLE_WINDOW[1])
+    assert len(c) == (kr.CANDLE_WINDOW[1] - kr.CANDLE_WINDOW[0]) // kr.MIN + 20 and c["ts_ms"].is_unique
     ex = st.executions("PF_XBTUSD", 0, CUT)
     assert len(ex) == 4 * len(ex_w) and "uid" not in ex.columns and ex["ts_ms"].is_monotonic_increasing
     assert not st.analytics("PF_XBTUSD", "open-interest", 0, CUT).empty
@@ -207,7 +207,7 @@ def test_covered_exec_windows_semantics(tmp_path):
     st = kr.KrakenStore(tmp_path / "c")
     t = ms("2025-03-01T10:00:00Z")
     cov = st.covered_exec_windows("PF_XBTUSD")
-    assert cov == [(t - 10 * kr.MIN, t + 15 * kr.MIN), (t + 50 * kr.MIN, t + 80 * kr.MIN), (t + 230 * kr.MIN, t + 255 * kr.MIN)]
+    assert cov == [(t + a, t + b) for a, b in kr.EXEC_WINDOWS]
     assert st.covered_exec_windows("PF_NOPE") == []  # never fetched
     # a gap between windows is "not fetched", not "no prints"
     assert not any(a <= t + 30 * kr.MIN < b for a, b in cov)

@@ -100,6 +100,8 @@ def _copy_parquet(p: Path, out: Path) -> None:
     back = pq.read_table(out)
     if not back.equals(t):
         raise ValueError(f"{p.name}: re-encoded copy differs from the source")
+    if out.stat().st_size >= p.stat().st_size:  # index candles repeat values: the dictionary encoding is smaller
+        shutil.copy2(p, out)
 
 
 def export_dataset(src_root, dest_dir, *, dataset: str = "thinbook_v1",

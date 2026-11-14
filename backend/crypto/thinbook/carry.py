@@ -1,3 +1,4 @@
+# flake8: noqa: E501
 """
 crypto/thinbook/carry.py — phase 2: the carry map (funding only, instantaneous entry and exit at the hour). Pure.
 

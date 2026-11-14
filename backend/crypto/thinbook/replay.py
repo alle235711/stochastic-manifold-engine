@@ -1,3 +1,4 @@
+# flake8: noqa: E501
 """
 crypto/thinbook/replay.py — phases 3 and 4: the execution replay and the two-venue portfolio (pure; no I/O).
 

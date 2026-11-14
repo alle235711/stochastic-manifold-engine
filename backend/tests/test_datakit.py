@@ -481,11 +481,18 @@ def test_loader_is_the_only_reader_of_the_dataset_in_the_backend():
     backend = Path(__file__).resolve().parents[1]
     pat = re.compile(r"read_parquet|read_table|ParquetFile|ParquetDataset|pyarrow\.dataset|pq\.read_pandas")
     offenders = []
+    # crypto/thinbook has its own frozen dataset (thinbook_v1) and its own parquet store; it is exempt from the
+    # "single reader" rule ONLY because it never names this dataset (checked below), so it cannot read explore_v1
+    thinbook = Path("crypto/thinbook")
     for p in backend.rglob("*.py"):
         rel = p.relative_to(backend)
         if rel.parts[0] in ("tests", "venv", ".venv") or rel == Path("research/datakit/loader.py"):
             continue
-        if pat.search(p.read_text(encoding="utf-8", errors="ignore")):
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if thinbook in rel.parents:
+            assert not re.search(r"explore_v1|datakit", text), rel
+            continue
+        if pat.search(text):
             offenders.append(str(rel))
     assert offenders == []
     tree = ast.parse((backend / "research/datakit/export.py").read_text())

@@ -1,3 +1,4 @@
+# flake8: noqa: E501
 """
 crypto/thinbook/analysis.py — the pre-registered statistics of gates G2 and G3 (pure; no I/O).
 """

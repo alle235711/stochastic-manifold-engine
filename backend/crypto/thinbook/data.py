@@ -1,3 +1,4 @@
+# flake8: noqa: E501
 """
 crypto/thinbook/data.py — I/O glue between the frozen store and the pure modules (reads only; no network).
 

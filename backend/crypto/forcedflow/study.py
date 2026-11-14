@@ -408,13 +408,15 @@ def _bh(store, ksyms, start: pd.Timestamp, end: pd.Timestamp) -> pd.Series:
     vals = {}
     for k in ksyms:
         dly = store.daily_trade(k).sort_values("ts_ms")
-        s = pd.Series(dly.close.to_numpy(float), index=pd.to_datetime(dly.ts_ms + 86_400_000, unit="ms", utc=True))
+        s = pd.Series(dly.close.to_numpy(float),
+                      index=pd.DatetimeIndex(pd.to_datetime((dly.ts_ms.to_numpy(np.int64) + 86_400_000), unit="ms", utc=True)))
         if _ms(start) not in set(dly.ts_ms.to_numpy(np.int64)):
             continue
         vals[k] = s
     df = pd.DataFrame(vals).sort_index()
     df = df[(df.index > start) & (df.index <= end)].ffill()
     v = (df / df.iloc[0]).mean(axis=1)
+    v.attrs["n_coins"] = int(df.shape[1])
     return v
 
 
@@ -429,7 +431,7 @@ def g3(fills_name: str = "primary") -> dict:
     res = {"rule": Gates().G3, "runs": {}}
     bh = _bh(store, [kraken_symbol(s) for s in PRIMARY_UNIVERSE], ws, we)
     bh_ret = bh.pct_change().dropna()
-    res["buy_and_hold"] = {"n_coins": None, **daily_stats(bh_ret, bh)}
+    res["buy_and_hold"] = {"n_coins": int(bh.attrs.get("n_coins", 0)), **daily_stats(bh_ret, bh)}
     runs = [(f"f{int(f)}", f, None, None) for f in R.f_values]
     runs += [(f"f{int(f)}_stop8", f, R.stop_sensitivity, None) for f in R.f_values]
     runs += [(f"f{int(f)}_no_2025_10_10", f, None, CRASH_DAY) for f in R.f_values]

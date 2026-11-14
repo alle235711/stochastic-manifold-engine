@@ -1,0 +1,4 @@
+A >=1e6    n= 26  autocorr of daily funding: lag1 0.51  lag3 0.23  lag7 0.17 | slope(next 3d mean on today) 0.35 | when |today|>0.3%/d (8% of days): today |f| 0.688%/d -> next-3d signed-in-direction 0.400%/d
+B 1e5-1e6  n= 42  autocorr of daily funding: lag1 0.56  lag3 0.25  lag7 0.17 | slope(next 3d mean on today) 0.39 | when |today|>0.3%/d (9% of days): today |f| 0.533%/d -> next-3d signed-in-direction 0.226%/d
+C 1e4-1e5  n= 45  autocorr of daily funding: lag1 0.45  lag3 0.15  lag7 0.08 | slope(next 3d mean on today) 0.28 | when |today|>0.3%/d (20% of days): today |f| 0.682%/d -> next-3d signed-in-direction 0.257%/d
+D 1e3-1e4  n= 50  autocorr of daily funding: lag1 0.42  lag3 0.19  lag7 0.08 | slope(next 3d mean on today) 0.29 | when |today|>0.3%/d (40% of days): today |f| 1.045%/d -> next-3d signed-in-direction 0.396%/d

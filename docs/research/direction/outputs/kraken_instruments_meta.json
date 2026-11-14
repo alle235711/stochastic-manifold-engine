@@ -1,0 +1,4778 @@
+{
+"fetched": "2026-11-13",
+"note": "metadata only (no prices): symbol, base, tradfi, openingDate, tickSize, maxRelativeFundingRate, fundingRateCoefficient, impactMidSize, platformsPermitted, first retail margin tier",
+"instruments": [
+{
+"symbol": "PF_XBTUSD",
+"base": "BTC",
+"tradfi": false,
+"openingDate": "2022-03-22T13:15:36Z",
+"tickSize": 1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.08,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.01,
+"maintenanceMargin": 0.005
+}
+},
+{
+"symbol": "PF_ETHUSD",
+"base": "ETH",
+"tradfi": false,
+"openingDate": "2022-03-22T13:18:45Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.1,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.01,
+"maintenanceMargin": 0.005
+}
+},
+{
+"symbol": "PF_ADAUSD",
+"base": "ADA",
+"tradfi": false,
+"openingDate": "2022-03-22T14:11:11Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 15000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_XRPUSD",
+"base": "XRP",
+"tradfi": false,
+"openingDate": "2022-03-22T14:12:21Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SOLUSD",
+"base": "SOL",
+"tradfi": false,
+"openingDate": "2022-03-22T14:16:56Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 130.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.01,
+"maintenanceMargin": 0.005
+}
+},
+{
+"symbol": "PF_UNIUSD",
+"base": "UNI",
+"tradfi": false,
+"openingDate": "2022-03-22T14:17:50Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 560.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ATOMUSD",
+"base": "ATOM",
+"tradfi": false,
+"openingDate": "2022-03-22T14:23:24Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_BCHUSD",
+"base": "BCH",
+"tradfi": false,
+"openingDate": "2022-03-22T14:29:03Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 18.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_DOTUSD",
+"base": "DOT",
+"tradfi": false,
+"openingDate": "2022-03-22T14:31:32Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4400.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_FILUSD",
+"base": "FIL",
+"tradfi": false,
+"openingDate": "2022-03-22T14:34:28Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_LINKUSD",
+"base": "LINK",
+"tradfi": false,
+"openingDate": "2022-03-22T14:36:54Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 450.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_LTCUSD",
+"base": "LTC",
+"tradfi": false,
+"openingDate": "2022-03-22T14:39:25Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 70.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_AVAXUSD",
+"base": "AVAX",
+"tradfi": false,
+"openingDate": "2022-03-22T14:54:24Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 450.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_XMRUSD",
+"base": "XMR",
+"tradfi": false,
+"openingDate": "2022-03-22T14:56:19Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 8.5,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_LUNA2USD",
+"base": "LUNA2",
+"tradfi": false,
+"openingDate": "2022-06-01T15:58:59Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 17000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_OPUSD",
+"base": "OP",
+"tradfi": false,
+"openingDate": "2022-06-02T20:31:59Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 16000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_NEARUSD",
+"base": "NEAR",
+"tradfi": false,
+"openingDate": "2022-06-13T12:56:12Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_APEUSD",
+"base": "APE",
+"tradfi": false,
+"openingDate": "2022-06-13T12:56:33Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 25000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_DOGEUSD",
+"base": "DOGE",
+"tradfi": false,
+"openingDate": "2022-06-20T12:57:30Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 45000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_TRXUSD",
+"base": "TRX",
+"tradfi": false,
+"openingDate": "2022-06-20T12:57:37Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_MANAUSD",
+"base": "MANA",
+"tradfi": false,
+"openingDate": "2022-06-27T12:57:24Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 24000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CRVUSD",
+"base": "CRV",
+"tradfi": false,
+"openingDate": "2022-06-27T12:57:27Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 24000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_AAVEUSD",
+"base": "AAVE",
+"tradfi": false,
+"openingDate": "2022-06-27T12:57:38Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 64.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SNXUSD",
+"base": "SNX",
+"tradfi": false,
+"openingDate": "2022-07-06T12:58:59Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_XTZUSD",
+"base": "XTZ",
+"tradfi": false,
+"openingDate": "2022-07-06T12:59:04Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 16000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_XLMUSD",
+"base": "XLM",
+"tradfi": false,
+"openingDate": "2022-07-06T12:59:08Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ALGOUSD",
+"base": "ALGO",
+"tradfi": false,
+"openingDate": "2022-07-06T12:59:13Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 64000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SANDUSD",
+"base": "SAND",
+"tradfi": false,
+"openingDate": "2022-07-13T12:58:09Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 63000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_COMPUSD",
+"base": "COMP",
+"tradfi": false,
+"openingDate": "2022-07-13T12:58:19Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 140.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_YFIUSD",
+"base": "YFI",
+"tradfi": false,
+"openingDate": "2022-07-13T12:58:23Z",
+"tickSize": 1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.51,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_CHZUSD",
+"base": "CHZ",
+"tradfi": false,
+"openingDate": "2022-07-20T12:59:13Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 200000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_LPTUSD",
+"base": "LPT",
+"tradfi": false,
+"openingDate": "2022-07-20T12:59:15Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2100.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_BATUSD",
+"base": "BAT",
+"tradfi": false,
+"openingDate": "2022-07-20T12:59:19Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_AXSUSD",
+"base": "AXS",
+"tradfi": false,
+"openingDate": "2022-08-03T12:56:50Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_GALAUSD",
+"base": "GALA",
+"tradfi": false,
+"openingDate": "2022-08-03T12:56:57Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1500000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_ETCUSD",
+"base": "ETC",
+"tradfi": false,
+"openingDate": "2022-08-03T12:57:01Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 630.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_KAVAUSD",
+"base": "KAVA",
+"tradfi": false,
+"openingDate": "2022-08-10T12:55:41Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 14000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_GRTUSD",
+"base": "GRT",
+"tradfi": false,
+"openingDate": "2022-08-17T12:58:37Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 42000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_FLOWUSD",
+"base": "FLOW",
+"tradfi": false,
+"openingDate": "2022-08-17T12:58:41Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 70000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_ZECUSD",
+"base": "ZEC",
+"tradfi": false,
+"openingDate": "2022-08-24T12:58:14Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4.1,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_QTUMUSD",
+"base": "QTUM",
+"tradfi": false,
+"openingDate": "2022-08-24T12:58:17Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_DASHUSD",
+"base": "DASH",
+"tradfi": false,
+"openingDate": "2022-08-24T12:58:20Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 100.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_1INCHUSD",
+"base": "1INCH",
+"tradfi": false,
+"openingDate": "2022-08-24T12:58:23Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 12000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_SUSHIUSD",
+"base": "SUSHI",
+"tradfi": false,
+"openingDate": "2022-08-31T12:59:35Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 12100.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_RUNEUSD",
+"base": "RUNE",
+"tradfi": false,
+"openingDate": "2022-09-07T12:59:07Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4800.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_EGLDUSD",
+"base": "EGLD",
+"tradfi": false,
+"openingDate": "2022-09-07T12:59:10Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 400.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_DYDXUSD",
+"base": "DYDX",
+"tradfi": false,
+"openingDate": "2022-09-07T12:59:13Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 11000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_ICPUSD",
+"base": "ICP",
+"tradfi": false,
+"openingDate": "2022-09-14T12:59:31Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ALICEUSD",
+"base": "ALICE",
+"tradfi": false,
+"openingDate": "2022-09-21T12:59:36Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7700.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ENSUSD",
+"base": "ENS",
+"tradfi": false,
+"openingDate": "2022-09-28T12:59:43Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 300.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_QNTUSD",
+"base": "QNT",
+"tradfi": false,
+"openingDate": "2022-10-12T12:59:23Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.2,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_IMXUSD",
+"base": "IMX",
+"tradfi": false,
+"openingDate": "2022-10-12T12:59:27Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 12500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_APTUSD",
+"base": "APT",
+"tradfi": false,
+"openingDate": "2022-10-19T09:53:17Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_LDOUSD",
+"base": "LDO",
+"tradfi": false,
+"openingDate": "2023-03-08T12:59:35Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_USDCUSD",
+"base": "USDC",
+"tradfi": false,
+"openingDate": "2023-03-11T17:13:18Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_USDTUSD",
+"base": "USDT",
+"tradfi": false,
+"openingDate": "2023-03-11T17:14:46Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ARBUSD",
+"base": "ARB",
+"tradfi": false,
+"openingDate": "2023-03-23T14:30:10Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 23000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_FETUSD",
+"base": "FET",
+"tradfi": false,
+"openingDate": "2023-03-23T14:30:12Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 41000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_STXUSD",
+"base": "STX",
+"tradfi": false,
+"openingDate": "2023-03-30T13:00:04Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CVXUSD",
+"base": "CVX",
+"tradfi": false,
+"openingDate": "2023-03-30T13:00:11Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 630.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_JASMYUSD",
+"base": "JASMY",
+"tradfi": false,
+"openingDate": "2023-04-05T13:00:10Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 361000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_INJUSD",
+"base": "INJ",
+"tradfi": false,
+"openingDate": "2023-04-05T13:00:14Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 800.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SUIUSD",
+"base": "SUI",
+"tradfi": false,
+"openingDate": "2023-05-03T12:19:18Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_PEPEUSD",
+"base": "PEPE",
+"tradfi": false,
+"openingDate": "2023-05-25T10:52:25Z",
+"tickSize": 1e-10,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1150000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SHIBUSD",
+"base": "SHIB",
+"tradfi": false,
+"openingDate": "2023-05-30T12:24:14Z",
+"tickSize": 1e-09,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1100000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_WLDUSD",
+"base": "WLD",
+"tradfi": false,
+"openingDate": "2023-08-02T13:00:03Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_CFXUSD",
+"base": "CFX",
+"tradfi": false,
+"openingDate": "2023-08-09T13:00:11Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 19000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PAXGUSD",
+"base": "PAXG",
+"tradfi": false,
+"openingDate": "2023-08-16T13:00:09Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.75,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_AGLDUSD",
+"base": "AGLD",
+"tradfi": false,
+"openingDate": "2023-08-23T13:00:16Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_SEIUSD",
+"base": "SEI",
+"tradfi": false,
+"openingDate": "2023-09-06T13:00:07Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 74000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_BNBUSD",
+"base": "BNB",
+"tradfi": false,
+"openingDate": "2023-11-22T13:00:11Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_PYTHUSD",
+"base": "PYTH",
+"tradfi": false,
+"openingDate": "2023-11-29T13:00:11Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 50000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_TIAUSD",
+"base": "TIA",
+"tradfi": false,
+"openingDate": "2023-11-29T13:00:13Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 17000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_JTOUSD",
+"base": "JTO",
+"tradfi": false,
+"openingDate": "2023-12-21T12:04:35Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_BONKUSD",
+"base": "BONK",
+"tradfi": false,
+"openingDate": "2023-12-21T12:04:39Z",
+"tickSize": 1e-09,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 820000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_KASUSD",
+"base": "KAS",
+"tradfi": false,
+"openingDate": "2024-01-09T12:57:13Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 64600.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_WIFUSD",
+"base": "WIF",
+"tradfi": false,
+"openingDate": "2024-01-22T12:04:57Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 36000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ORDIUSD",
+"base": "ORDI",
+"tradfi": false,
+"openingDate": "2024-01-24T12:59:17Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_JUPUSD",
+"base": "JUP",
+"tradfi": false,
+"openingDate": "2024-02-01T13:03:17Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 11000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_STRKUSD",
+"base": "STRK",
+"tradfi": false,
+"openingDate": "2024-02-21T11:34:49Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 62000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_WUSD",
+"base": "W",
+"tradfi": false,
+"openingDate": "2024-04-08T13:02:46Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 76000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ONDOUSD",
+"base": "ONDO",
+"tradfi": false,
+"openingDate": "2024-04-11T15:06:13Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SAGAUSD",
+"base": "SAGA",
+"tradfi": false,
+"openingDate": "2024-04-12T17:06:44Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 54000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_BOMEUSD",
+"base": "BOME",
+"tradfi": false,
+"openingDate": "2024-04-24T12:50:10Z",
+"tickSize": 1e-07,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3300000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_ENAUSD",
+"base": "ENA",
+"tradfi": false,
+"openingDate": "2024-04-24T13:00:20Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 23000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SUPERUSD",
+"base": "SUPER",
+"tradfi": false,
+"openingDate": "2024-04-25T12:07:01Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_BICOUSD",
+"base": "BICO",
+"tradfi": false,
+"openingDate": "2024-05-01T12:08:37Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 83000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ETHFIUSD",
+"base": "ETHFI",
+"tradfi": false,
+"openingDate": "2024-05-09T15:01:30Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2700.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MOVRUSD",
+"base": "MOVR",
+"tradfi": false,
+"openingDate": "2024-05-15T13:02:59Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_FLOKIUSD",
+"base": "FLOKI",
+"tradfi": false,
+"openingDate": "2024-05-15T13:03:04Z",
+"tickSize": 1e-08,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 85000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_C98USD",
+"base": "C98",
+"tradfi": false,
+"openingDate": "2024-05-22T13:02:24Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 110000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PENDLEUSD",
+"base": "PENDLE",
+"tradfi": false,
+"openingDate": "2024-05-29T13:22:47Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 740.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CTSIUSD",
+"base": "CTSI",
+"tradfi": false,
+"openingDate": "2024-05-29T13:23:10Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 34000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_TURBOUSD",
+"base": "TURBO",
+"tradfi": false,
+"openingDate": "2024-06-05T12:10:50Z",
+"tickSize": 1e-07,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1540000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_TLMUSD",
+"base": "TLM",
+"tradfi": false,
+"openingDate": "2024-06-05T12:10:54Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 730000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PIXELUSD",
+"base": "PIXEL",
+"tradfi": false,
+"openingDate": "2024-06-10T12:10:36Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 210000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PEOPLEUSD",
+"base": "PEOPLE",
+"tradfi": false,
+"openingDate": "2024-06-11T14:24:57Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 140000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_BRETTUSD",
+"base": "BRETT",
+"tradfi": false,
+"openingDate": "2024-06-18T13:20:30Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 300000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_POPCATUSD",
+"base": "POPCAT",
+"tradfi": false,
+"openingDate": "2024-06-18T13:26:33Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 50000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MEWUSD",
+"base": "MEW",
+"tradfi": false,
+"openingDate": "2024-06-18T13:26:52Z",
+"tickSize": 1e-07,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3307000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_BBUSD",
+"base": "BB",
+"tradfi": false,
+"openingDate": "2024-06-20T12:12:15Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 74000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_TRBUSD",
+"base": "TRB",
+"tradfi": false,
+"openingDate": "2024-06-20T17:46:21Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 54.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ZROUSD",
+"base": "ZRO",
+"tradfi": false,
+"openingDate": "2024-06-21T10:31:03Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_PORTALUSD",
+"base": "PORTAL",
+"tradfi": false,
+"openingDate": "2024-06-25T11:46:53Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 140000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_HBARUSD",
+"base": "HBAR",
+"tradfi": false,
+"openingDate": "2024-06-25T11:47:03Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 76000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_TAOUSD",
+"base": "TAO",
+"tradfi": false,
+"openingDate": "2024-06-27T11:58:07Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 13.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_NOTUSD",
+"base": "NOT",
+"tradfi": false,
+"openingDate": "2024-07-09T12:11:24Z",
+"tickSize": 1e-07,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_MNTUSD",
+"base": "MNT",
+"tradfi": false,
+"openingDate": "2024-07-11T12:17:35Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_RENDERUSD",
+"base": "RENDER",
+"tradfi": false,
+"openingDate": "2024-07-30T13:29:28Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ZKUSD",
+"base": "ZK",
+"tradfi": false,
+"openingDate": "2024-08-01T15:41:50Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 150000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MOGUSD",
+"base": "MOG",
+"tradfi": false,
+"openingDate": "2024-08-15T14:10:22Z",
+"tickSize": 1e-11,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7900000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_SYNUSD",
+"base": "SYN",
+"tradfi": false,
+"openingDate": "2024-08-22T14:12:12Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 12000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_POLUSD",
+"base": "POL",
+"tradfi": false,
+"openingDate": "2024-09-19T13:07:27Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 54000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_RSRUSD",
+"base": "RSR",
+"tradfi": false,
+"openingDate": "2024-09-25T12:43:05Z",
+"tickSize": 1e-07,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 600000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_EIGENUSD",
+"base": "EIGEN",
+"tradfi": false,
+"openingDate": "2024-10-09T12:17:34Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 11000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_NEIROUSD",
+"base": "NEIRO",
+"tradfi": false,
+"openingDate": "2024-10-09T12:17:39Z",
+"tickSize": 1e-08,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 11000000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ACEUSD",
+"base": "ACE",
+"tradfi": false,
+"openingDate": "2024-10-09T12:17:47Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.02,
+"fundingRateCoefficient": 8,
+"impactMidSize": 9900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CATIUSD",
+"base": "CATI",
+"tradfi": false,
+"openingDate": "2024-10-15T12:15:04Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_LQTYUSD",
+"base": "LQTY",
+"tradfi": false,
+"openingDate": "2024-10-22T13:26:40Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5100.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_RAYUSD",
+"base": "RAY",
+"tradfi": false,
+"openingDate": "2024-10-24T14:26:48Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 580.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ROSEUSD",
+"base": "ROSE",
+"tradfi": false,
+"openingDate": "2024-10-24T18:21:39Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 220000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_GOATUSD",
+"base": "GOAT",
+"tradfi": false,
+"openingDate": "2024-10-24T20:39:45Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 78000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_MOODENGUSD",
+"base": "MOODENG",
+"tradfi": false,
+"openingDate": "2024-10-31T16:08:24Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 43000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_SSVUSD",
+"base": "SSV",
+"tradfi": false,
+"openingDate": "2024-11-07T14:23:44Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 310.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ONTUSD",
+"base": "ONT",
+"tradfi": false,
+"openingDate": "2024-11-14T17:40:32Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 23600.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_KAIAUSD",
+"base": "KAIA",
+"tradfi": false,
+"openingDate": "2024-11-14T18:25:23Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.01,
+"fundingRateCoefficient": 8,
+"impactMidSize": 43000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_GRASSUSD",
+"base": "GRASS",
+"tradfi": false,
+"openingDate": "2024-11-14T18:29:59Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CAKEUSD",
+"base": "CAKE",
+"tradfi": false,
+"openingDate": "2024-11-19T13:31:28Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 680.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PNUTUSD",
+"base": "PNUT",
+"tradfi": false,
+"openingDate": "2024-11-26T12:35:38Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 18000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_MORPHOUSD",
+"base": "MORPHO",
+"tradfi": false,
+"openingDate": "2024-11-26T12:53:24Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_ZENUSD",
+"base": "ZEN",
+"tradfi": false,
+"openingDate": "2024-12-05T11:52:37Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 450.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_CSPRUSD",
+"base": "CSPR",
+"tradfi": false,
+"openingDate": "2024-12-05T11:52:43Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 640000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_IOTXUSD",
+"base": "IOTX",
+"tradfi": false,
+"openingDate": "2024-12-19T16:40:03Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 391000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_SPXUSD",
+"base": "SPX",
+"tradfi": false,
+"openingDate": "2024-12-19T16:40:21Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6300.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CROUSD",
+"base": "CRO",
+"tradfi": false,
+"openingDate": "2024-12-20T16:38:09Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 26300.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"dlt",
+"dlt_onboarding",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PENGUUSD",
+"base": "PENGU",
+"tradfi": false,
+"openingDate": "2024-12-20T16:38:14Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 425000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_USUALUSD",
+"base": "USUAL",
+"tradfi": false,
+"openingDate": "2025-01-15T12:17:19Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 74000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_CHILLGUYUSD",
+"base": "CHILLGUY",
+"tradfi": false,
+"openingDate": "2025-01-15T12:19:50Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 91000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_TRUMPUSD",
+"base": "TRUMP",
+"tradfi": false,
+"openingDate": "2025-01-18T14:14:00Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 2500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_MELANIAUSD",
+"base": "MELANIA",
+"tradfi": false,
+"openingDate": "2025-01-20T11:59:52Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 18600.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_FARTCOINUSD",
+"base": "FARTCOIN",
+"tradfi": false,
+"openingDate": "2025-01-20T17:48:35Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 18000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_VIRTUALUSD",
+"base": "VIRTUAL",
+"tradfi": false,
+"openingDate": "2025-01-20T17:48:39Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6800.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_HYPEUSD",
+"base": "HYPE",
+"tradfi": false,
+"openingDate": "2025-01-24T15:24:02Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 90.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_ARCUSD",
+"base": "ARC",
+"tradfi": false,
+"openingDate": "2025-01-28T10:29:32Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 27000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_BIOUSD",
+"base": "BIO",
+"tradfi": false,
+"openingDate": "2025-01-28T10:36:40Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 46700.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_COOKIEUSD",
+"base": "COOKIE",
+"tradfi": false,
+"openingDate": "2025-02-04T17:03:25Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 71900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_DEXEUSD",
+"base": "DEXE",
+"tradfi": false,
+"openingDate": "2025-02-04T17:04:10Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_KAITOUSD",
+"base": "KAITO",
+"tradfi": false,
+"openingDate": "2025-03-11T12:50:34Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.01,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_GPSUSD",
+"base": "GPS",
+"tradfi": false,
+"openingDate": "2025-03-14T11:46:52Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 120000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_EURUSD",
+"base": "EUR",
+"tradfi": true,
+"openingDate": "2025-04-17T12:59:47Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.001,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3500.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_GBPUSD",
+"base": "GBP",
+"tradfi": true,
+"openingDate": "2025-04-17T12:59:50Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.001,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3100.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CHFUSD",
+"base": "CHF",
+"tradfi": true,
+"openingDate": "2025-04-24T12:14:04Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.001,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1600.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SYRUPUSD",
+"base": "SYRUP",
+"tradfi": false,
+"openingDate": "2025-05-19T10:58:08Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6700.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_MUBARAKUSD",
+"base": "MUBARAK",
+"tradfi": false,
+"openingDate": "2025-05-22T15:19:41Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 28000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_SPKUSD",
+"base": "SPK",
+"tradfi": false,
+"openingDate": "2025-06-25T15:04:41Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 71000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PUMPUSD",
+"base": "PUMP",
+"tradfi": false,
+"openingDate": "2025-07-14T18:26:38Z",
+"tickSize": 1e-06,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1100000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_WLFIUSD",
+"base": "WLFI",
+"tradfi": false,
+"openingDate": "2025-09-01T17:32:20Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 25000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_XAUTUSD",
+"base": "XAUT",
+"tradfi": false,
+"openingDate": "2025-09-11T14:23:55Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.75,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_SOONUSD",
+"base": "SOON",
+"tradfi": false,
+"openingDate": "2025-09-25T12:21:43Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 3000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_ASTERUSD",
+"base": "ASTER",
+"tradfi": false,
+"openingDate": "2025-09-25T18:27:45Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.02,
+"maintenanceMargin": 0.01
+}
+},
+{
+"symbol": "PF_XPLUSD",
+"base": "XPL",
+"tradfi": false,
+"openingDate": "2025-09-26T14:52:38Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 33000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_OPENUSD",
+"base": "OPEN",
+"tradfi": false,
+"openingDate": "2025-10-09T12:06:41Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_RIVERUSD",
+"base": "RIVER",
+"tradfi": false,
+"openingDate": "2025-11-06T13:05:26Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1700.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_ZBTUSD",
+"base": "ZBT",
+"tradfi": false,
+"openingDate": "2025-11-06T13:34:31Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 15000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_NIGHTUSD",
+"base": "NIGHT",
+"tradfi": false,
+"openingDate": "2025-12-12T13:00:58Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 51000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_GLDXUSD",
+"base": "GLDx",
+"tradfi": false,
+"openingDate": "2025-12-17T13:50:31Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 8.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_QQQXUSD",
+"base": "QQQx",
+"tradfi": false,
+"openingDate": "2025-12-17T13:50:34Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SPYXUSD",
+"base": "SPYx",
+"tradfi": false,
+"openingDate": "2025-12-17T13:50:38Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MONUSD",
+"base": "MON",
+"tradfi": false,
+"openingDate": "2025-12-22T13:42:28Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 120000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_ZIGUSD",
+"base": "ZIG",
+"tradfi": false,
+"openingDate": "2026-01-16T14:37:45Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 27100.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_TSLAXUSD",
+"base": "TSLAx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:27:33Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_NVDAXUSD",
+"base": "NVDAx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:27:50Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 12.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MSTRXUSD",
+"base": "MSTRx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:28:19Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 16.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_HOODXUSD",
+"base": "HOODx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:38:07Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 25.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_GOOGLXUSD",
+"base": "GOOGLx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:38:25Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CRCLXUSD",
+"base": "CRCLx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:39:10Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 40.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_AAPLXUSD",
+"base": "AAPLx",
+"tradfi": false,
+"openingDate": "2026-02-06T09:39:17Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 8.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_CFGUSD",
+"base": "CFG",
+"tradfi": false,
+"openingDate": "2026-02-26T15:48:07Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 13500.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_OPNUSD",
+"base": "OPN",
+"tradfi": false,
+"openingDate": "2026-03-06T09:47:05Z",
+"tickSize": 1e-05,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 19000.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_WTIOILUSD",
+"base": "WTIOIL",
+"tradfi": false,
+"openingDate": "2026-05-28T11:55:27Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_SPCXXUSD",
+"base": "SPCXx",
+"tradfi": false,
+"openingDate": "2026-06-06T22:46:51Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_OPENAIXUSD",
+"base": "OPENAIx",
+"tradfi": false,
+"openingDate": "2026-06-15T11:22:55Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 7e-06,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.2,
+"maintenanceMargin": 0.1
+}
+},
+{
+"symbol": "PF_XAGUSD",
+"base": "XAG",
+"tradfi": false,
+"openingDate": "2026-07-23T11:51:59Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_AMZNXUSD",
+"base": "AMZNx",
+"tradfi": false,
+"openingDate": "2026-08-05T12:02:19Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_COINXUSD",
+"base": "COINx",
+"tradfi": false,
+"openingDate": "2026-08-05T12:02:31Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 15.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_METAXUSD",
+"base": "METAx",
+"tradfi": false,
+"openingDate": "2026-08-05T12:02:38Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 4.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_XAUUSD",
+"base": "XAU",
+"tradfi": false,
+"openingDate": "2026-08-05T12:02:49Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.5,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.04,
+"maintenanceMargin": 0.02
+}
+},
+{
+"symbol": "PF_NATGASUSD",
+"base": "NATGAS",
+"tradfi": false,
+"openingDate": "2026-08-13T11:42:03Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 300.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_XCUUSD",
+"base": "XCU",
+"tradfi": false,
+"openingDate": "2026-08-13T11:42:33Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 150.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_BRENTOILUSD",
+"base": "BRENTOIL",
+"tradfi": false,
+"openingDate": "2026-08-20T11:23:08Z",
+"tickSize": 0.001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_US100USD",
+"base": "US100",
+"tradfi": false,
+"openingDate": "2026-08-25T12:51:42Z",
+"tickSize": 1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.03,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_NBISUSD",
+"base": "NBIS",
+"tradfi": false,
+"openingDate": "2026-09-03T11:58:25Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SKHYUSD",
+"base": "SKHY",
+"tradfi": false,
+"openingDate": "2026-09-03T11:58:27Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SAMSUNGUSD",
+"base": "SAMSUNG",
+"tradfi": false,
+"openingDate": "2026-09-03T11:58:27Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SNDKUSD",
+"base": "SNDK",
+"tradfi": false,
+"openingDate": "2026-09-03T11:58:28Z",
+"tickSize": 0.1,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 0.7,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SOXLUSD",
+"base": "SOXL",
+"tradfi": false,
+"openingDate": "2026-09-03T11:58:29Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_SOXSUSD",
+"base": "SOXS",
+"tradfi": false,
+"openingDate": "2026-09-03T11:58:29Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_INTCUSD",
+"base": "INTC",
+"tradfi": false,
+"openingDate": "2026-09-23T11:55:00Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MUUSD",
+"base": "MU",
+"tradfi": false,
+"openingDate": "2026-09-23T11:55:25Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_TREADUSD",
+"base": "TREAD",
+"tradfi": false,
+"openingDate": "2026-09-24T12:26:46Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1200.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_PONSUSD",
+"base": "PONS",
+"tradfi": false,
+"openingDate": "2026-09-25T11:16:07Z",
+"tickSize": 0.0001,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 7900.0,
+"platformsPermitted": [
+"beaufort_fiduciaries",
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_OURAXUSD",
+"base": "OURAx",
+"tradfi": false,
+"openingDate": "2026-10-01T09:59:14Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 7e-06,
+"fundingRateCoefficient": 8,
+"impactMidSize": 20.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_MOONSHOTXUSD",
+"base": "MOONSHOTx",
+"tradfi": false,
+"openingDate": "2026-10-01T10:00:46Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 7e-06,
+"fundingRateCoefficient": 8,
+"impactMidSize": 15.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+},
+{
+"symbol": "PF_EWYUSD",
+"base": "EWY",
+"tradfi": false,
+"openingDate": "2026-10-15T11:39:21Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 6.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_MRVLUSD",
+"base": "MRVL",
+"tradfi": false,
+"openingDate": "2026-10-15T11:47:09Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_AMDUSD",
+"base": "AMD",
+"tradfi": false,
+"openingDate": "2026-10-15T11:48:55Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 1.6,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_PLTRUSD",
+"base": "PLTR",
+"tradfi": false,
+"openingDate": "2026-10-21T11:25:37Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 5.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_EWZUSD",
+"base": "EWZ",
+"tradfi": false,
+"openingDate": "2026-10-21T11:26:05Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 0.005,
+"fundingRateCoefficient": 8,
+"impactMidSize": 25.0,
+"platformsPermitted": [
+"europa",
+"europa_crypto",
+"mtf",
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.05,
+"maintenanceMargin": 0.025
+}
+},
+{
+"symbol": "PF_ANTXUSD",
+"base": "ANTx",
+"tradfi": false,
+"openingDate": "2026-11-13T12:29:18Z",
+"tickSize": 0.01,
+"maxRelativeFundingRate": 7e-06,
+"fundingRateCoefficient": 8,
+"impactMidSize": 10.0,
+"platformsPermitted": [
+"payward_digital_solutions"
+],
+"retailMarginLevels": {
+"numNonContractUnits": 0.0,
+"initialMargin": 0.1,
+"maintenanceMargin": 0.05
+}
+}
+]
+}

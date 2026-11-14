@@ -1,0 +1,34 @@
+symbols with >=30d before the cut: 181  symbol-hours: 1095409
+pooled per-DAY-equivalent funding (rate*24): mean -0.0268%  mean|.| 0.3367%  q1 -3.248%  q50 -0.0247%  q99 6.000%  min -48.00%  max 12.00%
+  share of symbol-hours with |rate|*24 > 0.1%/day: 41.654%
+  share of symbol-hours with |rate|*24 > 0.3%/day: 18.364%
+  share of symbol-hours with |rate|*24 > 0.5%/day: 10.831%
+  share of symbol-hours with |rate|*24 > 1.0%/day: 5.328%
+  share of symbol-hours with |rate|*24 > 2.0%/day: 3.268%
+top 25 by mean |funding| per day:
+  PF_NEIROUSD      base=NEIRO    tradfi=False n= 6285 from=2025-11-11 mean/day=+0.656% mean|.|/day=3.156% q1=-12.00% q99=+12.00% share>0.3%/d=0.68 share>1%/d=0.566
+  PF_MOGUSD        base=MOG      tradfi=False n= 6285 from=2025-11-11 mean/day=+1.122% mean|.|/day=3.106% q1=-12.00% q99=+12.00% share>0.3%/d=0.86 share>1%/d=0.464
+  PF_ZIGUSD        base=ZIG      tradfi=False n= 4711 from=2026-01-16 mean/day=+0.539% mean|.|/day=2.997% q1=-12.00% q99=+12.00% share>0.3%/d=0.71 share>1%/d=0.601
+  PF_CFGUSD        base=CFG      tradfi=False n= 3728 from=2026-02-26 mean/day=+0.249% mean|.|/day=1.338% q1=-6.00% q99=+6.00% share>0.3%/d=0.90 share>1%/d=0.454
+  PF_SOONUSD       base=SOON     tradfi=False n= 6285 from=2025-11-11 mean/day=-0.224% mean|.|/day=1.322% q1=-6.00% q99=+8.20% share>0.3%/d=0.64 share>1%/d=0.351
+  PF_OPENUSD       base=OPEN     tradfi=False n= 6285 from=2025-11-11 mean/day=-0.318% mean|.|/day=1.299% q1=-12.00% q99=+6.00% share>0.3%/d=0.52 share>1%/d=0.232
+  PF_BRETTUSD      base=BRETT    tradfi=False n= 6285 from=2025-11-11 mean/day=+0.255% mean|.|/day=1.160% q1=-11.07% q99=+6.00% share>0.3%/d=0.55 share>1%/d=0.188
+  PF_SYNUSD        base=SYN      tradfi=False n= 6285 from=2025-11-11 mean/day=-0.019% mean|.|/day=1.136% q1=-6.00% q99=+6.00% share>0.3%/d=0.44 share>1%/d=0.276
+  PF_KAITOUSD      base=KAITO    tradfi=False n= 6285 from=2025-11-11 mean/day=-0.220% mean|.|/day=1.109% q1=-6.00% q99=+6.00% share>0.3%/d=0.46 share>1%/d=0.214
+  PF_ZBTUSD        base=ZBT      tradfi=False n= 6285 from=2025-11-11 mean/day=+0.202% mean|.|/day=1.083% q1=-6.00% q99=+6.00% share>0.3%/d=0.42 share>1%/d=0.180
+  PF_FLOWUSD       base=FLOW     tradfi=False n= 6285 from=2025-11-11 mean/day=-0.290% mean|.|/day=1.071% q1=-6.00% q99=+6.00% share>0.3%/d=0.38 share>1%/d=0.231
+  PF_AGLDUSD       base=AGLD     tradfi=False n= 6285 from=2025-11-11 mean/day=-0.311% mean|.|/day=1.050% q1=-12.00% q99=+6.00% share>0.3%/d=0.43 share>1%/d=0.194
+  PF_RAYUSD        base=RAY      tradfi=False n= 6285 from=2025-11-11 mean/day=-0.152% mean|.|/day=0.980% q1=-6.00% q99=+6.19% share>0.3%/d=0.41 share>1%/d=0.150
+  PF_ALICEUSD      base=ALICE    tradfi=False n= 6285 from=2025-11-11 mean/day=-0.168% mean|.|/day=0.940% q1=-6.00% q99=+6.00% share>0.3%/d=0.56 share>1%/d=0.231
+  PF_DEXEUSD       base=DEXE     tradfi=False n= 6285 from=2025-11-11 mean/day=-0.589% mean|.|/day=0.912% q1=-12.00% q99=+3.49% share>0.3%/d=0.50 share>1%/d=0.164
+  PF_MUBARAKUSD    base=MUBARAK  tradfi=False n= 6285 from=2025-11-11 mean/day=+0.106% mean|.|/day=0.874% q1=-6.00% q99=+12.00% share>0.3%/d=0.47 share>1%/d=0.106
+  PF_SYRUPUSD      base=SYRUP    tradfi=False n= 6285 from=2025-11-11 mean/day=+0.023% mean|.|/day=0.858% q1=-2.05% q99=+6.00% share>0.3%/d=0.72 share>1%/d=0.119
+  PF_OPNUSD        base=OPN      tradfi=False n= 3542 from=2026-03-06 mean/day=-0.194% mean|.|/day=0.821% q1=-6.00% q99=+6.00% share>0.3%/d=0.48 share>1%/d=0.147
+  PF_MOVRUSD       base=MOVR     tradfi=False n= 6285 from=2025-11-11 mean/day=-0.186% mean|.|/day=0.785% q1=-6.00% q99=+6.00% share>0.3%/d=0.56 share>1%/d=0.148
+  PF_BIOUSD        base=BIO      tradfi=False n= 6285 from=2025-11-11 mean/day=+0.134% mean|.|/day=0.779% q1=-5.01% q99=+6.00% share>0.3%/d=0.46 share>1%/d=0.150
+  PF_CHILLGUYUSD   base=CHILLGUY tradfi=False n= 6285 from=2025-11-11 mean/day=+0.038% mean|.|/day=0.765% q1=-6.00% q99=+6.00% share>0.3%/d=0.46 share>1%/d=0.139
+  PF_MELANIAUSD    base=MELANIA  tradfi=False n= 6285 from=2025-11-11 mean/day=+0.033% mean|.|/day=0.715% q1=-4.33% q99=+9.43% share>0.3%/d=0.49 share>1%/d=0.120
+  PF_NOTUSD        base=NOT      tradfi=False n= 6285 from=2025-11-11 mean/day=+0.062% mean|.|/day=0.702% q1=-4.81% q99=+6.00% share>0.3%/d=0.52 share>1%/d=0.141
+  PF_USUALUSD      base=USUAL    tradfi=False n= 6285 from=2025-11-11 mean/day=+0.445% mean|.|/day=0.701% q1=-0.77% q99=+6.00% share>0.3%/d=0.32 share>1%/d=0.104
+  PF_CVXUSD        base=CVX      tradfi=False n= 6285 from=2025-11-11 mean/day=+0.196% mean|.|/day=0.701% q1=-2.02% q99=+6.00% share>0.3%/d=0.42 share>1%/d=0.119
+median symbol: mean|.|/day = 0.1410%

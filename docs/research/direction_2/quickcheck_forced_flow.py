@@ -246,8 +246,8 @@ def load_symbol(workdir: Path, s: str):
 # ───────────────────────── events ─────────────────────────
 def events_for_symbol(close: pd.Series, oi: pd.Series, s: str):
     grid = pd.date_range(START + timedelta(minutes=5), END, freq="5min", inclusive="left")
-    C = close.reindex(grid).to_numpy()
-    O = oi.reindex(grid).to_numpy()
+    C = np.array(close.reindex(grid).to_numpy(), dtype=float)
+    O = np.array(oi.reindex(grid).to_numpy(), dtype=float)
     O[O <= 0] = np.nan
     out = []
     lr = np.log(C)

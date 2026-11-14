@@ -1,0 +1,7 @@
+taker order types: {'IoC': 45254, 'Limit': 22107, 'Market': 11723, 'FillOrKill': 639, 'PartialLiquidation': 525, 'Liquidation': 50}
+analytics sum 1100.51 nonzero buckets 41 of 289
+Liquidation                      bucket=open  sum_qty    118.24 sum_usd       8838 corr +0.970 buckets_equal 248/289 nonzero_equal 0/41
+Liquidation                      bucket=close sum_qty    118.24 sum_usd       8838 corr -0.006 buckets_equal 246/289 nonzero_equal 0/41
+Liquidation+PartialLiquidation   bucket=open  sum_qty   1100.51 sum_usd      82712 corr +1.000 buckets_equal 289/289 nonzero_equal 41/41
+Liquidation+PartialLiquidation   bucket=close sum_qty   1100.51 sum_usd      82712 corr -0.007 buckets_equal 226/289 nonzero_equal 0/41
+total traded usd that day 75605599.0

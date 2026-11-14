@@ -67,6 +67,8 @@ class ReplayConfig:
             extra.append("timing" + self.funding_timing)
         if self.hedge_half_spread != _RR.hedge_half_spread:
             extra.append(f"hs{self.hedge_half_spread * 1e4:g}bp")
+        if self.kraken_maker_fee != _RR.kraken_maker_fee:
+            extra.append(f"kfee{self.kraken_maker_fee * 1e4:g}bp")
         return f"d{self.delta * 1e4:g}bp_S{self.size_usd:g}" + ("_" + "_".join(extra) if extra else "")
 
 
@@ -135,6 +137,7 @@ class SymbolSim:
         self.entry_on = False
         self.filled_usd = 0.0
         self.deadline_k = -1
+        self.no_entry_k = -1  # slot of the last taker exit: a new entry is possible from the next hour only
         self.exit_reason = ""
         self.last_b, self.last_stamp = 0, 0
         self.cash_k = self.cash_h = 0.0
@@ -268,6 +271,7 @@ class SymbolSim:
         if not np.isfinite(fstar):
             fstar = f0
         self.exit_reason = reason
+        self.no_entry_k = k
         t_ms = self.start_ms + int(self.mx[k]) * MIN_MS
         self._fill(qk, float(p), f0, fstar, float(self.pi_x[k]), int(self.mx[k]), self.cfg.kraken_taker_fee, t_ms,
                    taker=True)
@@ -294,7 +298,7 @@ class SymbolSim:
 
     def entry_request(self, k: int) -> float:
         """|s_T| if a flat symbol wants to start quoting at slot k, else 0."""
-        if self.mode != FLAT:
+        if self.mode != FLAT or k == self.no_entry_k:
             return 0.0
         s = self.s[k]
         return float(abs(s)) if np.isfinite(s) and abs(s) >= self.cfg.theta_in else 0.0

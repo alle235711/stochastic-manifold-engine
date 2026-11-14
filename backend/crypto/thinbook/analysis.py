@@ -175,3 +175,37 @@ def by_symbol(round_trips: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
     for d in rows:
         d["net_per_notional"] = d["net_usd"] / d["entry_usd"] if d["entry_usd"] > 0 else float("nan")
     return rows
+
+
+def hedge_model_error(pan, h_ts_ms: Sequence[int], h_close: Sequence[float], scale: float = 1.0) -> Dict[str, float]:
+    """How far the hedge-price model I × (1 + π̄) is from real Hyperliquid prices (descriptive check).
+
+    `h_ts_ms`, `h_close`: Hyperliquid 1 h candles (open time, close). The close of the candle opened at t is compared
+    with the Kraken index close of the last minute before t + 1h times (1 + average premium of that hour); `scale`
+    is 1000 for k-prefixed coins. Returns the bias (median), the mean and the 90 % quantile of the absolute error,
+    and the same with π = 0."""
+    from .panel import ffill
+
+    t = np.asarray(h_ts_ms, np.int64)
+    c = np.asarray(h_close, float) / scale
+    k1 = (t + HOUR_MS - pan.start_ms) // HOUR_MS
+    ok = (k1 >= 1) & (k1 < pan.n_hours)
+    k1, c = k1[ok], c[ok]
+    if k1.size == 0 or pan.ic.size == 0:
+        return {"n": 0}
+    idx = ffill(pan.ic, 5)[60 * k1 - 1]
+    prem = pan.pih[k1]
+    good = np.isfinite(idx) & np.isfinite(prem) & np.isfinite(c) & (idx > 0)
+    if good.sum() < 50:
+        return {"n": int(good.sum())}
+    e = c[good] / (idx[good] * (1.0 + prem[good])) - 1.0
+    e0 = c[good] / idx[good] - 1.0
+    return {
+        "n": int(good.sum()),
+        "bias_median": float(np.median(e)),
+        "mean_abs": float(np.mean(np.abs(e))),
+        "q90_abs": float(np.quantile(np.abs(e), 0.90)),
+        "q99_abs": float(np.quantile(np.abs(e), 0.99)),
+        "mean_abs_without_premium": float(np.mean(np.abs(e0))),
+        "bias_median_without_premium": float(np.median(e0)),
+    }

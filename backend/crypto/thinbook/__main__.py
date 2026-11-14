@@ -98,6 +98,7 @@ def cmd_map(args) -> Dict[str, Any]:
     trades: List[Dict[str, Any]] = []
     sig: Dict[str, int] = {}
     per_symbol: List[Dict[str, Any]] = []
+    hedge_check: List[Dict[str, Any]] = []
     for r in mem:
         pan = D.load_panel(r, root, prices=True, prints=False)
         tr = C.carry_trades(pan)
@@ -110,6 +111,10 @@ def cmd_map(args) -> Dict[str, Any]:
                            **d, "signal_days": sig[r["symbol"]], "trades": len(tr), "days_held": days,
                            "differential_sum": diff,
                            "differential_per_day_held": diff / days if days > 0 else float("nan")})
+        h1 = D._try(D.store.load_hl_candles, "1h", r["hl_coin"], root)
+        if h1 is not None:
+            scale = 1000.0 if r["hl_coin"].startswith(R.HL_KILO_PREFIX) and not r["base"].startswith("K") else 1.0
+            hedge_check.append({"symbol": r["symbol"], **A.hedge_model_error(pan, h1["ts_ms"], h1["close"], scale)})
     g1 = C.g1(trades, sig, start_ms=start, end_ms=end)
     # the same statistic by liquidity band (descriptive)
     bands = {}
@@ -118,8 +123,13 @@ def cmd_map(args) -> Dict[str, Any]:
         bands[name] = C.g1([t for t in trades if t["symbol"] in syms], {s: v for s, v in sig.items() if s in syms},
                            start_ms=start, end_ms=end)
         bands[name]["symbols"] = len(syms)
+    hc = [h for h in hedge_check if h.get("n", 0) >= 50]
+    hedge = {"symbols": len(hc),
+             **{k: float(np.median([h[k] for h in hc])) for k in ("bias_median", "mean_abs", "q90_abs", "q99_abs",
+                                                               "mean_abs_without_premium", "bias_median_without_premium") if hc},
+             "note": "median across symbols of the per-symbol statistics; Hyperliquid 1 h candle close vs Kraken index × (1 + hourly average premium), window 2026-04-19 .. 2026-07-31"}
     res = {"universe_members": len(mem), "status_counts": _counts(uni["rows"]), "g1": g1, "bands": bands,
-           "per_symbol": per_symbol}
+           "hedge_model_check": hedge, "hedge_model_by_symbol": hedge_check, "per_symbol": per_symbol}
     _dump(out / "map.json", res)
     _csv(out / "map_symbols.csv", per_symbol)
     _csv(out / "map_trades.csv", trades)

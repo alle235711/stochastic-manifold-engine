@@ -181,7 +181,7 @@ class SymbolSim:
     def accrue(self, k: int) -> None:
         """Bring both funding legs up to the slot k (before any decision or fill of that slot)."""
         self._accrue_h(k)
-        self._accrue_k(int(self.mx[k]) if k < self.nh else self.nm)
+        self._accrue_k(int(self.mx[k]))  # for k = nh this is the START of the last minute (the window-end exit)
 
     # ── bookkeeping ──────────────────────────────────────────────────────────────────────────────────────────
     def _add(self, term: str, v: float) -> None:

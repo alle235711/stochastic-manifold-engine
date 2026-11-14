@@ -100,7 +100,7 @@ certa alla risoluzione, commissioni nulle) sarebbero stati il candidato più nat
 | Kraken Futures, `GET /api/charts/v1/analytics/<S>/{open-interest, liquidation-volume, aggressor-differential, long-short-ratio}?since=&to=&interval=300` | **open interest a 5 minuti (apertura, massimo, minimo, chiusura) e volume delle liquidazioni a 5 minuti della venue di esecuzione** | righe presenti già nel 2022 (PF_XBTUSD, PF_SOLUSD); il filtro `to` è rispettato | **verificato su un giorno** (§4.2): liquidazioni = somma delle quantità in monete delle stampe `Liquidation` + `PartialLiquidation`, secchiello etichettato dall'apertura; apertura dell'open interest = chiusura del secchiello precedente nel 100 % dei casi |
 | Kraken Futures, `GET /api/charts/v1/{trade,mark,spot}/<S>/1m` | candele a 1 minuto di scambi, mark e indice | presenti nel 2022 per PF_SOLUSD | 2000 candele per chiamata |
 | Kraken Futures, `GET /api/history/v3/market/<S>/executions` | ogni stampa pubblica, con tipo d'ordine del taker (`Liquidation` compreso) | stampe presenti nel 2023 e nel 2024 per PF_SOLUSD | paginazione; volumi grandi sui simboli liquidi |
-| Binance, `bapi/composite/v1/public/cms/article/list/query` | annunci con orario al millisecondo: 2294 di quotazione, 446 di ritiro | dal 2017 | nessun filtro di data: tagliare alla lettura |
+| Binance, `bapi/composite/v1/public/cms/article/list/query` | annunci con orario al millisecondo: 2294 di quotazione, 446 di ritiro | data del primo annuncio non verificata | nessun filtro di data: tagliare alla lettura |
 | Coinbase Exchange, OKX, Bitvavo, Deribit, Upbit (`market/all`) | API pubbliche | — | non esplorate oltre la raggiungibilità |
 | Yahoo Finance (429), Stooq (irraggiungibile), avvisi Upbit (403), Hyperliquid oltre 5000 barre | — | — | Hyperliquid: la microstruttura della finestra pre-agosto non è più recuperabile |
 
@@ -312,7 +312,7 @@ un servizio venduto in un mercato competitivo.
 | **A′** | **Flusso forzato, forma ristretta: comprare i crolli da liquidazione ($\ge4\,\%$ in 15 minuti con open interest in caduta) sui perpetual liquidi, da taker su Kraken, uscita a orizzonte fisso** | **scelta** (§4.4, §6), da confermare su dati nuovi prima di tutto | K-a: $+0{,}9$/$+1{,}3\,\%$ per cascata contro 0,1–0,3 % (in campione); K-b: meccanismo verificato; K-d: storia 2021–2026; K-e: Kraken regolamentata; K-f: nessun libro sottile, nessun funding, nessuna quotazione passiva; K-g: un test confermativo da un'ora |
 | B | Annunci di quotazione e ritiro (Binance, Upbit, Coinbase): attenzione e flussi lenti dopo l'annuncio | seconda scelta, rinviata | dati raggiungibili (2294 + 446 annunci con orario al ms); ma i primi secondi sono una gara di velocità persa in partenza, la versione "contro il rialzo" passa per perpetual il cui funding prezza la discesa (lezione F1), e il token spesso non è quotato sulla venue operativa. I ritiri sono un caso particolare di A (vendite forzate) e vi rientrano |
 | C | Mercati di previsione (Polymarket, Kalshi): favoriti sottoprezzati, vincoli logici fra contratti, premi di liquidità | **esclusa per accesso** | oscurati dall'ADM dal 2026-07-27 (§2.1) |
-| D | Perpetual su azioni fuori orario (xStocks di Kraken, X-Perps di OKX): convergenza alla riapertura del mercato di riferimento | rinviata | meccanismo pulito (convergenza certa), ma storia corta: su Kraken 3 strumenti dal 2025-12-17 e 7 dal 2026-02-06, su OKX dal 2026-03-30, cioè 20–30 fine settimana prima del 2026-08-01; frequenza al più giornaliera. Buon candidato per i registratori dell'utente (§8) |
+| D | Perpetual su azioni fuori orario (xStocks di Kraken, X-Perps di OKX): convergenza alla riapertura del mercato di riferimento | rinviata | meccanismo pulito (convergenza certa), ma storia corta: su Kraken 3 strumenti dal 2025-12-17 e 7 dal 2026-02-06, su OKX dal 2026-03-30, cioè 20–30 fine settimana prima del 2026-08-01; frequenza al più giornaliera. Buon candidato per i registratori dell'utente (§9) |
 | E | Ordini passivi profondi sui perpetual **sottili** di Kraken durante le liquidazioni, coperti su Hyperliquid | esclusa (K-f) | stessa venue, stessi libri, stessa copertura e stessa uscita della direzione chiusa: variante diretta |
 | F | Stati "degeneri" del funding di Kraken (`THINBOOK.md` §8.2) | esclusa (K-f) | variante diretta; capacità minuscola per costruzione |
 | G | Prendere le quotazioni ferme dei perpetual sottili di Kraken quando l'indice si muove (l'altra metà della selezione avversa di THINBOOK) | esclusa (K-f) | stessi strumenti e stessa base fra venue; gara di latenza |
@@ -329,23 +329,217 @@ un servizio venduto in un mercato competitivo.
 
 ## 6. Piano per la sessione successiva
 
-*(in completamento)*
+**Domanda.** Dopo un crollo da liquidazione (ribasso $\ge4\,\%$ in 15 minuti con open interest in caduta) su un
+perpetual liquido, un taker che compra su Kraken Futures e rivende dopo un orizzonte fisso guadagna, al netto di
+tutto e nel caso pessimistico? Quanto al giorno sul capitale (1000 USDT)?
+
+**La regola R★ da congelare** (è la cella del §4.4; nessun parametro nuovo):
+
+| Voce | Regola |
+|---|---|
+| Barre | 5 minuti, chiusura $C_T$ all'istante $T$ = apertura + 5 min; $\hat\sigma_T$ = deviazione dei rendimenti logaritmici a 5 minuti sulle 288 barre precedenti ($\ge250$ valide) |
+| Evento | $r^{(15)}_T=\ln(C_T/C_{T-15\,\mathrm{min}})\le-4\,\%$ **e** $r^{(15)}_T/(\hat\sigma_T\sqrt3)\le-4$ **e** $z^{(15)}_{OI,T}\le-2$ ($\Delta OI$ in monete su 15 minuti, standardizzato con la deviazione dei $\Delta OI$ a 5 minuti delle 288 barre precedenti $\times\sqrt3$). **Declustering esattamente come nella V1** (`events_for_symbol` di `quickcheck_forced_flow.py` con finestra di 15 minuti e $Z=4$): i candidati sono tutte le barre con $\lvert z^{(15)}\rvert\ge4$, di **entrambi i segni**; un candidato a meno di 12 barre dal precedente candidato tenuto è scartato; solo dopo si applicano i filtri di segno, ampiezza e open interest |
+| Cascata | tutti i simboli che scattano allo stesso $T$, peso uguale (la statistica è per **barra-evento**) |
+| Entrata / uscita | primaria $d=1$ (5 minuti dopo $T$), uscita dopo $h=48$ barre (4 ore); secondarie $d=0$, $h=12$ |
+| Statistica | media per barra-evento del rientro; limite inferiore unilaterale al 95 % dal bootstrap a grappoli per giorno UTC (2000 estrazioni, seme 20261114); sempre riportati anche la media senza i 5 giorni migliori e il 2025-10-10 da solo |
+| Universo | primario: i 40 della V1; secondario: tutti i perpetual USDT di Binance con un perpetual cripto `PF_<BASE>USD` su Kraken, quotati da almeno 90 giorni |
+
+**Finestre** (decise ora):
+
+| Uso | Binance (identificatore e prezzi) | Kraken (esecuzione) |
+|---|---|---|
+| ipotesi generata (già guardata: non serve più come prova) | 2022-01-01 → 2024-12-31 | — |
+| **conferma** (mai guardata con questa ipotesi) | **2021-06-01 → 2021-12-31** (primo mese con `metrics`; verificare la copertura) **e 2025-01-01 → 2026-07-31** | 2025-01-01 → 2026-07-31 |
+| verifica finale (mai in quella sessione) | dal 2026-08-01 | dal 2026-08-01 |
+
+**Fasi e cancelli** (soglie dichiarate qui; non si spostano dopo aver visto i numeri):
+
+| Fase | Tempo | Che cosa | Cancello (abbandono se fallisce) |
+|---|---|---|---|
+| 0 | 0:00–0:20 | lettura; **pre-registrazione** nel registro del nuovo studio: R★, finestre, cancelli, regole d'esecuzione e di portafoglio, **prima** di scaricare qualunque dato delle finestre di conferma | — |
+| 1 | 0:20–1:10 | strato dati (delegato a Sonnet): `metrics` e klines 5 m di Binance per le finestre di conferma; `analytics` (open interest, liquidazioni), candele 1 m di scambi/mark/indice e stampe di Kraken **solo nelle finestre degli eventi**; taglio alla lettura e test con riga sentinella | integrità (nessuna riga fuori finestra negli array) |
+| 2 | 1:10–1:40 | **C1 — conferma su Binance**, un solo colpo, universo primario | **fallisce** se la media per barra-evento ($d=1$, 4 h) nelle due finestre unite è $\le0$ o il suo limite inferiore unilaterale al 95 % è $\le0$, **oppure** se è $\le0$ in una delle due finestre prese da sola, **oppure** se è $\le0$ senza i 5 giorni migliori. **Se C1 fallisce la direzione è chiusa**: si scrive il rapporto e ci si ferma (nessuna variante) |
+| 3 | 1:40–2:20 | **G1 — trasferimento a Kraken** (2025-01 → 2026-07): gli stessi eventi, rientro misurato sulle candele 1 m degli scambi di Kraken con lo stesso $d,h$; secondaria: identificatore costruito con l'open interest e le liquidazioni di Kraken | fallisce se la media per barra-evento su Kraken è $\le0$ o inferiore alla metà di quella di Binance sugli stessi eventi |
+| 4 | 2:20–3:10 | **G2 — esecuzione sulle stampe reali di Kraken**: compra al prezzo **peggiore** stampato fra $T_{\rm dec}+L$ e $T_{\rm dec}+L+60$ s ($L=2$ s; sensibilità 10 s), rivende allo stesso modo all'orizzonte; commissione taker 0,05 % per lato; nessuna stampa nella finestra → nessun ingresso (contato); stampe con maker `Assignment`/`Unwind` escluse; mai la chiusura della candela come prezzo eseguito | fallisce se il netto medio per barra-evento è $\le+0{,}10\,\%$ o il suo limite inferiore unilaterale al 90 % è $\le0$, o se meno del 90 % degli eventi ha stampe eseguibili |
+| 5 | 3:10–3:50 | **G3 — portafoglio** su 1000 USDT su Kraken: nozionale per cascata $f\times$NAV diviso fra le monete che scattano (al più 3, le più ampie), $f\in\{1,2,3\}$, esposizione totale $\le5\times$NAV; margine e liquidazione simulati con i `retailMarginLevels` ai prezzi peggiori del minuto; nessuno stop nella regola primaria (stop a −8 % per posizione come sensibilità); NAV a mezzanotte UTC; Newey–West, MDE, drawdown; confronto con il buy-and-hold equipesato delle stesse monete e con la cassa | fallisce se il netto è $<0{,}10\,\%$ al giorno a $f\le3$, se c'è una liquidazione a $f\le2$, o se togliendo i 5 giorni migliori il netto diventa $\le0$ |
+| 6 | 3:50–4:30 | audit avversario (Opus) a codice fermo; sensibilità: $d=0$, $h=12$, latenza 10 s, costo × 1,5, universo largo, senza il 2025-10-10, ESMA 2:1 ($f\le2$) | il segno deve reggere |
+| 7 | 4:30–5:00 | rapporto (`docs/crypto/FORCED_FLOW.md`), CLAUDE.md, PR in bozza; solo se C1–G3 passano: **bozza** di protocollo per la verifica finale sui dati dal 2026-08-01 (archivio Binance e API Kraken sono pubblici: non serve un registratore), mai eseguita in quella sessione | — |
+
+**Potenza** (dal §4.4). Con la dispersione osservata, la sola finestra 2025–2026 dà un MDE di circa 0,9 % per
+barra-evento: un effetto vero pari alla metà di quello stimato passerebbe C1 solo una volta su tre. La finestra 2021
+(sette mesi di mercato rialzista con cascate frequenti) serve a recuperare potenza senza riusare dati già guardati;
+l'universo largo è riportato ma non entra nel cancello. Un C1 fallito per mancanza di potenza va scritto come tale
+("non confermato", con l'MDE), non come "smentito".
+
+**Deleghe.**
+- *Sonnet* (dall'inizio, in parallelo): scaricatori con ripresa, cache, checksum e taglio alla lettura (Binance
+  `metrics`/klines; Kraken `analytics`, candele, stampe a finestre); parser puri; test (riga sentinella, invarianza al
+  troncamento: sostituire i dati da un istante in poi non cambia nessuna decisione precedente; contabilità di un giro
+  costruito a mano al centesimo); esportazione del dataset congelato Kraken `ffkraken_v1/` in `quantdesk-data`
+  (l'archivio Binance è permanente, quello di Kraken non si sa).
+- *Opus* (una volta, a codice fermo, prima di leggere C1): audit di (i) causalità dell'evento (orario dell'open
+  interest, finestre di 15 minuti, istante di decisione), (ii) pessimismo dell'esecuzione nelle cascate (dove il
+  replay è più generoso della realtà: è la lezione dell'arbitraggista fantasma di THINBOOK §5.4), (iii) indipendenza
+  dei dati di conferma da quelli che hanno generato l'ipotesi, (iv) contabilità.
+- *Modello principale*: pre-registrazione, lettura dei risultati, rapporto.
+
+**Criteri di abbandono, riassunti.** Uno basta: C1 fallito (direzione chiusa); G1, G2 o G3 falliti (chiusa come
+strada verso l'1 %, con il termine responsabile: rientro, trasferimento, costo d'esecuzione o coda). Un risultato fra
+0,1 e 1 % al giorno che supera tutti i cancelli è un risultato parziale, riportato come "edge = X ± errore" con la
+leva che servirebbe e il suo rischio.
 
 ## 7. Prompt per la sessione successiva
 
-*(in completamento)*
+```text
+Modello: Opus 5.5, effort Extra. Sessione su `alle235711/stochastic-manifold-engine`, con anche
+`alle235711/quantdesk-data`. Ramo `research/forced-flow` da `main` (se la PR "direction-2" non è
+ancora unita, parti da `research/direction-2`). Limite: circa 5 ore. Sonnet e Opus disponibili
+come subagenti.
+
+# Crolli da liquidazione: conferma su dati nuovi, poi esecuzione pessimistica su Kraken
+
+## Obiettivo generale (invariato)
++1 % al giorno netto su 1000 USDT, nel caso pessimistico (costi reali, nessun look-ahead), rispetto
+al buy-and-hold delle stesse monete nello stesso periodo, poi automatizzato con dati reali. Non
+esiste una soglia di successo da raggiungere a ogni costo: "edge = X ± errore", "non confermato" e
+"direzione chiusa" sono risultati validi.
+
+## Leggi prima (fonti, non riassunti)
+1. docs/research/DIRECTION_2.md, tutto: la lezione delle direzioni chiuse (§1), accessi e sorgenti
+   (§2), aritmetica (§3, §3.1), modello e identificazione (§4.1–4.2), verifica V1 e diagnosi post hoc
+   (§4.3–4.4), piano e cancelli (§6), limiti (§8).
+2. docs/research/direction_2/: script (quickcheck_forced_flow.py contiene il codice degli eventi da
+   riusare), uscite JSON e registro registry_direction2.jsonl (4 righe: pre-registrazione, risultati,
+   diagnosi post hoc, potenza).
+3. docs/crypto/THINBOOK.md §5.4 e §6 (come una regola scritta per essere pessimistica diventò
+   generosa; che cosa ha trovato l'audit), docs/research/CEILING_THEORY.md §5 (Cor. 5.5), CLAUDE.md
+   per i confini dei pacchetti.
+
+## Domanda
+Dopo un crollo da liquidazione su un perpetual liquido, un taker che compra su Kraken Futures e
+rivende dopo un orizzonte fisso guadagna, al netto di tutto e nel caso pessimistico? Quanto al giorno
+sul capitale?
+
+## Regola R★ (da congelare nel registro PRIMA di scaricare i dati delle finestre di conferma)
+Barre di 5 minuti; C_T chiusura all'istante T (apertura + 5 min); sigma_T = deviazione dei rendimenti
+logaritmici a 5 minuti sulle 288 barre precedenti (>= 250 valide).
+Evento al simbolo s e all'istante T se TUTTE:
+  r15 = ln(C_T / C_{T-15min}) <= -4 %;
+  r15 / (sigma_T * sqrt(3)) <= -4;
+  zOI15 <= -2, con dOI15 = OI_T / OI_{T-15min} - 1 (open interest in monete, Binance metrics
+  sum_open_interest con create_time == T) standardizzato con la deviazione dei dOI a 5 minuti delle
+  288 barre precedenti * sqrt(3);
+  declustering ESATTAMENTE come events_for_symbol di quickcheck_forced_flow.py (w = 3, Z = 4): i
+  candidati sono tutte le barre con |z15| >= 4 di entrambi i segni; un candidato a meno di 12 barre
+  dal precedente candidato tenuto è scartato; solo dopo si applicano segno, ampiezza e open interest
+  (porta quella funzione nel pacchetto con un test di equivalenza su un mese del 2022: stessi
+  eventi, stessi orari).
+Cascata = tutti i simboli che scattano allo stesso T, peso uguale; statistica per barra-evento.
+Primaria: entrata d = 1 barra dopo T, uscita dopo h = 48 barre (4 ore). Secondarie: d = 0, h = 12.
+Universo primario: i 40 simboli di docs/research/direction_2/quickcheck_forced_flow.py (UNIVERSE);
+secondario: tutti i perpetual USDT di Binance con un perpetual cripto PF_<BASE>USD su Kraken.
+Intervalli: bootstrap a grappoli per giorno UTC, 2000 estrazioni, seme 20261114.
+
+## Dati (tutti pubblici; nessuna chiave; nessun ordine)
+Finestre di conferma, MAI guardate con questa ipotesi: Binance 2021-06-01 <= t < 2022-01-01 e
+2025-01-01 <= t < 2026-08-01; Kraken 2025-01-01 <= t < 2026-08-01. Il 2022–2024 di Binance ha
+generato l'ipotesi: non è una prova (il solo giorno che precede ogni finestra si legge come
+riscaldamento delle 288 barre, mai per un rendimento). Dal 2026-08-01: MAI letto (riusa crypto/holdout.py;
+HoldoutViolation non va mai catturata). Il taglio va applicato ALLA LETTURA, nel parser, con un
+test a riga sentinella, anche dove l'endpoint ha un filtro di data.
+- data.binance.vision: futures/um/daily/metrics/<S>/<S>-metrics-<D>.zip (open interest a 5 minuti;
+  righe con create_time) e futures/um/monthly/klines/<S>/5m/; verifica i .CHECKSUM; timestamp solo
+  con crypto.bulk.normalize_epoch_ms.
+- Kraken Futures (host futures.kraken.com, solo GET):
+  /api/charts/v1/analytics/<S>/{open-interest,liquidation-volume}?since=<s>&to=<s>&interval=300
+  (open interest: [apertura, massimo, minimo, chiusura]; liquidation-volume = somma delle quantità,
+  in monete, delle stampe con taker Liquidation o PartialLiquidation; secchiello etichettato dalla
+  sua APERTURA, quindi noto solo 5 minuti dopo: verificato su un giorno in DIRECTION_2.md §4.2,
+  ricontrollalo su 5 giorni a caso);
+  /api/charts/v1/{trade|mark|spot}/<S>/1m?from=<s>&to=<s> (2000 candele per chiamata);
+  /api/history/v3/market/<S>/executions?since=<ms>&before=<ms>&sort=asc (+ continuation_token):
+  scarica SOLO le finestre [T - 10 min, T + h + 10 min] degli eventi (un giorno di PF_SOLUSD sono
+  ~80 mila stampe).
+- Non usare libri ordini o ticker correnti (sono dati del periodo riservato).
+Congela i dati Kraken usati in un dataset `ffkraken_v1/` nel repo quantdesk-data (parquet zstd,
+MANIFEST.json con sha256, righe, primo e ultimo orario; file < 90 MB; mai sovrascritto).
+
+## Codice
+Pacchetto nuovo backend/crypto/forcedflow/ con gli stessi confini di crypto/f1 e crypto/thinbook
+(dati pubblici; nessun import da agent/, services/, execution/, reader/, crypto/thinbook/; models/
+solo se puro); moduli puri (eventi, statistica, esecuzione, portafoglio) separati dall'I/O; CLI
+`python -m crypto.forcedflow fetch|confirm|transfer|replay|portfolio|all`. tests/test_crypto_no_orders.py
+deve continuare a passare (nessun verbo HTTP di scrittura, nessuna stringa di ordine, conto o
+chiave). Registro dello studio: docs/crypto/forcedflow/registry_forcedflow.jsonl con
+research/registry.py (riga 1 = pre-registrazione; ogni configurazione valutata una riga; label
+exploratory salvo la riga di C1, label confirmatory).
+
+## Ordine e cancelli (da DIRECTION_2.md §6; non spostarli dopo aver visto i numeri)
+0. Pre-registrazione (R★, finestre, cancelli, regole di esecuzione e portafoglio) con commit e push
+   PRIMA di scaricare i dati di conferma.
+1. Dati (delegato).
+2. C1 — conferma su Binance, un colpo, universo primario: fallisce se la media per barra-evento
+   (d = 1, 4 h) nelle due finestre unite è <= 0 o il limite inferiore unilaterale al 95 % è <= 0,
+   oppure se è <= 0 in una delle due finestre, oppure se è <= 0 senza i 5 giorni migliori. Riporta
+   sempre MDE, d = 0, h = 12, universo largo, il 2025-10-10 da solo. SE C1 FALLISCE: rapporto e stop.
+3. G1 — trasferimento: stessi eventi, rientro sulle candele 1 m degli scambi di Kraken; fallisce se
+   la media per barra-evento è <= 0 o meno della metà di quella di Binance sugli stessi eventi.
+4. G2 — esecuzione sulle stampe reali di Kraken: compra al prezzo PEGGIORE stampato fra T_dec + L e
+   T_dec + L + 60 s (L = 2 s; sensibilità 10 s), rivende allo stesso modo all'orizzonte, commissione
+   taker 0,05 % per lato; niente stampe → niente ingresso (contato); maker Assignment/Unwind esclusi;
+   mai la chiusura della candela come prezzo eseguito. Fallisce se il netto medio per barra-evento è
+   <= +0,10 % o il limite inferiore unilaterale al 90 % è <= 0, o se meno del 90 % degli eventi ha
+   stampe eseguibili.
+5. G3 — portafoglio su 1000 USDT su Kraken: nozionale per cascata f × NAV diviso fra al più 3 monete
+   (le più ampie), f in {1, 2, 3}, esposizione totale <= 5 × NAV, margini e liquidazione dai
+   retailMarginLevels ai prezzi peggiori del minuto, nessuno stop (stop −8 % come sensibilità), NAV a
+   mezzanotte UTC, Newey–West, MDE, drawdown, confronto con il buy-and-hold equipesato e con la cassa.
+   Fallisce se < 0,10 % al giorno a f <= 3, se c'è una liquidazione a f <= 2, o se senza i 5 giorni
+   migliori il netto è <= 0.
+6. Audit (Opus) a codice fermo, prima di leggere C1; sensibilità: d = 0, h = 12, latenza 10 s,
+   costo × 1,5, universo largo, senza il 2025-10-10, f <= 2 (scenario ESMA 2:1).
+7. Rapporto. Solo se C1–G3 passano: bozza del protocollo per la verifica finale sui dati dal
+   2026-08-01 (un colpo, registrato, mai eseguito in questa sessione).
+Se un cancello fallisce, fermati lì: scrivi quale termine ha chiuso la direzione e consegna. Non
+cercare varianti per salvarla; una variante nuova è una prova nuova e va dichiarata come tale.
+
+## Deleghe
+- Sonnet, dall'inizio e in parallelo: scaricatori e parser (Binance metrics e klines; Kraken
+  analytics, candele, stampe a finestre), cache, checksum, taglio alla lettura, export ffkraken_v1,
+  test (sentinella, invarianza al troncamento, contabilità di un giro costruito a mano al centesimo).
+- Opus, una volta, a codice fermo e prima di C1: audit avversario di causalità dell'evento, pessimismo
+  dell'esecuzione nelle cascate, indipendenza dei dati di conferma, contabilità. Correggi ciò che
+  trova prima di leggere i risultati.
+- Tu: pre-registrazione, lettura dei risultati, rapporto.
+
+## Vincoli
+Nessun ordine reale, nessuna chiave, nessun endpoint di conto. Non toccare backend/agent/,
+backend/crypto/thinbook/ né i protocolli congelati. Dati reali per ogni evidenza di mercato; i dati
+sintetici servono solo a verificare il codice. Nessuna lettura dal 2026-08-01. Le sessioni web a
+volte si congelano: committa e fai push presto e spesso (la pre-registrazione per prima).
+
+## Consegna
+docs/crypto/FORCED_FLOW.md (metodo, R★, risultati con intervalli, esito di ogni cancello,
+sensibilità, cosa non è verificato), codice e test, dataset ffkraken_v1 su quantdesk-data,
+aggiornamento di CLAUDE.md, commit, push, PR in bozza. Report finale breve in italiano: C1 confermato
+o no (con MDE), il numero netto % al giorno con errore se si arriva a G3, quale cancello ha deciso,
+che cosa faresti dopo.
+```
 
 ## 8. Che cosa non è verificato, e contatti con il periodo riservato
 
+- **La scelta finale (A′) è nata *dopo* aver visto i dati.** La cella "crolli $\ge4\,\%$" è la migliore di circa
+  40 × 4 numeri guardati nella diagnosi; il 42 % del suo totale viene da 5 giorni. Tutti i numeri del §3.1 e del
+  §4.4 sono in campione e vanno letti come tetti ottimistici. Per questo la sessione successiva comincia con C1.
 - **Allineamento temporale dell'open interest.** Che la riga `metrics` di Binance con `create_time` $=T$ sia l'open
-  interest *a* $T$ (e non la fine del secchiello $[T,T+5\,\mathrm{min})$) non è documentato in ciò che ho letto: V1 usa
-  il ritardo $d=1$ come difesa e riporta un controllo di correlazione ai ritardi $-1,0,+1$ (§4). Per Kraken
-  (`analytics`) la convenzione dell'orario del secchiello e l'unità del volume di liquidazione **non sono verificate**:
-  è il cancello G0 della sessione successiva.
+  interest *a* $T$ non è documentato in ciò che ho letto; la correlazione fra $\lvert r_t\rvert$ e $\lvert\Delta OI_{t+k}\rvert$, massima
+  a $k=0$ e simmetrica, è coerente con l'allineamento alla chiusura della barra ma non esclude scarti di qualche
+  secondo o minuto dentro la barra. Per questo $d=1$ resta la cella primaria e $d=0$ è secondaria. Per Kraken
+  l'unità e l'etichetta del secchiello delle liquidazioni sono verificate su **un** giorno di un simbolo.
+- **Esecuzione nelle cascate.** Nessun numero di questa sessione include forchetta, scivolamento o la possibilità di
+  non trovare controparte; nelle cascate sono proprio questi a crescere.
 - **Trasferimento Binance → Kraken.** V1 misura su Binance, che non è una venue operativa. Che lo stesso effetto
   esista sui prezzi di Kraken (con l'open interest di Kraken o di Binance come identificatore) è da misurare (G1).
-- **Esecuzione.** V1 entra ed esce alle chiusure delle barre a 5 minuti, senza forchetta né scivolamento: i costi sono
-  parametri. Nelle cascate la forchetta si allarga; la sessione successiva deve usare le stampe reali di Kraken.
 - **Sopravvivenza.** L'universo è scelto con l'elenco strumenti di Kraken di oggi e la liquidità mediana dell'intera
   finestra; i perpetual ritirati mancano.
 - **Accessi** (Kraken per residenti italiani, ESMA 2:1, Hyperliquid, oscuramento di Polymarket): fonti secondarie,
@@ -360,3 +554,44 @@ l'elenco strumenti di Kraken di oggi contiene le date di apertura di tre perpetu
 nessuna candela, stampa, funding o open interest successivo al 2026-07-31 è stato richiesto: tutte le richieste di
 `analytics`, candele e stampe di Kraken avevano `to`/`before` $\le$ 2026-07-02, e quelle di Binance si fermano al
 2024-12-31.
+
+## 9. Azioni per te, fuori dalle sessioni
+
+1. **Accessi** (come in `DIRECTION.md` §8): idoneità ai derivati su Kraken Pro, elenco dei contratti visibili, leva
+   offerta. A′ usa **una sola venue** (Kraken, posizioni lunghe, nessuna copertura): Hyperliquid non serve.
+2. **Fonte dell'open interest in tempo reale.** Per eseguire A′ dal vivo serve l'open interest a 5 minuti nel momento
+   in cui la barra si chiude. Verifica dal tuo computer se l'API pubblica dei futures di Binance (dati di mercato,
+   senza conto) risponde dall'Italia; in alternativa Bybit, OKX o Hyperliquid espongono l'open interest pubblicamente.
+   Dal sandbox cloud non si può provare (Binance risponde 451 agli indirizzi USA).
+3. **Nessun registratore nuovo è necessario per la verifica finale**: l'archivio di Binance e le API storiche di
+   Kraken coprono anche il periodo dal 2026-08-01. I registratori sul portatile restano utili per una cosa sola che le
+   API non danno: **il libro ordini di Kraken durante le cascate** (quanto costa davvero comprare 1000–3000 USD nel
+   momento peggiore), da puntare sui perpetual liquidi.
+4. **Rischio regolamentare**: con la leva ESMA 2:1 ($f\le2$) il tetto del §3.1 cambia poco nella riga $d=1$
+   ($f^*=2{,}6$: il 95 % della crescita massima) e scende di circa un terzo nelle righe $d=0$ ($f^*\approx5$); la
+   sessione successiva riporta lo scenario $f\le2$.
+
+## Appendice — riprodurre la verifica V1
+
+```bash
+cd backend
+python ../docs/research/direction_2/quickcheck_forced_flow.py prereg        # solo per un registro nuovo
+python ../docs/research/direction_2/quickcheck_forced_flow.py fetch /percorso/ff_data   # ~45 mila file, ~1 GB, 20-40 min
+python ../docs/research/direction_2/quickcheck_forced_flow.py run /percorso/ff_data
+python ../docs/research/direction_2/diagnosis_v1_posthoc.py /percorso/ff_data
+python ../docs/research/direction_2/posthoc_power.py /percorso/ff_data
+python -m research.registry verify ../docs/research/direction_2/registry_direction2.jsonl
+```
+
+Universo: `universe_rank.py <elenco strumenti Kraken JSON> <radice explore_v1> <uscita.csv>` (lettura solo con
+`research.datakit.loader`, periodo discovery). Controllo delle liquidazioni di Kraken:
+`scripts/kraken_fetch_executions.py` e `scripts/kraken_liq_units.py` (istruzioni nell'intestazione). Ambiente usato:
+Python 3.13, numpy 2.5, pandas 3.0, scipy 1.18, pyarrow 26.0.1, httpx 0.28. Tempi: scarico ~40 minuti dal sandbox,
+analisi ~9 minuti su un core.
+
+| Riga del registro | Studio | Che cosa |
+|---|---|---|
+| 1 | `direction2.quickcheck_forced_flow.prereg` | celle e regole K1/K2, prima di ogni scarico |
+| 2 | `direction2.quickcheck_forced_flow` | risultati della V1 (K1 fallisce, K2 passa) |
+| 3 | `direction2.quickcheck_forced_flow.posthoc_diagnosis` | *post hoc*: allineamento, dipendenza dall'ampiezza, frequenza |
+| 4 | `direction2.quickcheck_forced_flow.posthoc_power` | *post hoc*: dispersione, concentrazione e MDE della cella scelta |

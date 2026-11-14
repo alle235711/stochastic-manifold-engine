@@ -4,6 +4,8 @@ Data: 2026-11-14. Ramo `research/direction-2`. Sessione di sola scelta: nessun o
 modifica a `backend/agent/`, a `backend/crypto/thinbook/`, ai protocolli congelati o a `quantdesk-data`. Ogni numero di
 mercato viene da dati reali precedenti al 2026-08-01; script, uscite e registro sono in `docs/research/direction_2/`.
 
+> **Esito della sessione successiva (2026-11-14, `docs/crypto/FORCED_FLOW.md`):** il test confermativo C1 su dati mai guardati **fallisce** (media per barra-evento $-0{,}04\,\%$, IC 90 % $[-0{,}92;+0{,}79]$, 87 barre-evento): A′ è chiusa.
+
 ## 0. Decisione in breve
 
 1. **La lezione delle tre direzioni chiuse** (C1, F1, libri sottili di Kraken): ogni volta il reddito lordo era il

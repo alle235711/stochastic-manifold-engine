@@ -138,7 +138,7 @@ def export(root_out: Path, src_root: Path = DEFAULT_ROOT) -> dict:
             extras.append((f"coverage/{p.name}", "fetch coverage (ms half-open intervals)"))
     extra_entries = [{"path": rel, "kind": "metadata", "sha256": _sha256(out / rel), "bytes": (out / rel).stat().st_size,
                       "source_endpoint": s} for rel, s in extras]
-    manifest = {"dataset": "ffkraken_v1", "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    manifest = {"dataset": out.name, "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "cutoff_exclusive": "2026-08-01T00:00:00Z",
                 "note": "times are int64 ms UTC; candle ts_ms is the OPEN; analytics ts_ms is the bucket OPEN; "
                         "funding ts_ms is the stamp T of the rate (mean premium of [T-1h, T) / 8)",

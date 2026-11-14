@@ -8,6 +8,11 @@ C2 adds crypto/record_equity (Alpaca stock MARKET DATA). It needs a key pair, so
 pinned here: credentials.py may name ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY (and is the only reader of a secret
 and the only importer of dotenv), alpaca.auth_message may build the documented auth frame. Every host in the
 package is the market-data stream host; no trading host or trading path, no HTTP client, data channels only.
+
+thinbook (Kraken Futures public data + Hyperliquid read-only info queries) has exactly one pinned exemption: the
+Hyperliquid info endpoint takes its read-only queries as a POST body, so crypto/thinbook/net.py::hyperliquid_info is the
+only `.post(` call allowed in the tree; it refuses every query type outside HL_READ_ONLY_TYPES and posts only to
+HL_INFO_URL. Every other thinbook module is GET-only through PublicGet and names no host.
 """
 
 import ast
@@ -163,13 +168,34 @@ def _constants_with_function(tree):
     return out
 
 
+THINBOOK = BACKEND / "crypto" / "thinbook"
+THINBOOK_NET = THINBOOK / "net.py"
+
+
+def _calls_with_function(tree):
+    """(call node, name of the innermost enclosing function or '')."""
+    out = []
+
+    def visit(node, fn):
+        for ch in ast.iter_child_nodes(node):
+            name = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+            if isinstance(ch, ast.Call):
+                out.append((ch, fn))
+            visit(ch, name)
+
+    visit(tree, "")
+    return out
+
+
 def test_no_http_write_verbs_and_no_order_account_or_key_strings():
     bad = []
     for f in FILES:
         tree = ast.parse(f.read_text())
         docs = _docstring_nodes(tree)  # docstrings may DESCRIBE the prohibition; code strings may not mention it
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in WRITE_VERBS:
+        for node, fn in _calls_with_function(tree):
+            if isinstance(node.func, ast.Attribute) and node.func.attr in WRITE_VERBS:
+                if f == THINBOOK_NET and node.func.attr == "post" and fn == "hyperliquid_info":
+                    continue  # the one pinned exemption (see the module docstring)
                 bad.append(f"{f.name}:{node.lineno} .{node.func.attr}()")
         for node, fn in _constants_with_function(tree):
             if id(node) in docs or not FORBIDDEN_STRINGS.search(node.value):
@@ -292,3 +318,54 @@ def test_crypto_reads_no_environment_secrets():
 def test_generated_data_is_gitignored():
     text = (BACKEND.parent / ".gitignore").read_text()
     assert "backend/data/crypto/" in text
+
+
+# ── thinbook: the pinned Hyperliquid read-only POST ──────────────────────────────────────────────
+def test_thinbook_files_are_scanned():
+    names = {p.name for p in THINBOOK.glob("*.py")}
+    assert {"net.py", "parsers.py", "store.py", "fetch.py", "window.py"} <= names
+    assert all(p in FILES for p in THINBOOK.glob("*.py"))
+
+
+def test_thinbook_single_post_exemption_is_exactly_hyperliquid_info():
+    posts = []
+    for f in THINBOOK.glob("*.py"):
+        for node, fn in _calls_with_function(ast.parse(f.read_text())):
+            if isinstance(node.func, ast.Attribute) and node.func.attr in WRITE_VERBS:
+                posts.append((f.name, node.func.attr, fn))
+    assert posts == [("net.py", "post", "hyperliquid_info")], posts
+
+
+def test_hyperliquid_info_refuses_non_whitelisted_types_without_network():
+    import pytest
+
+    from crypto.thinbook import net
+
+    class Boom:
+        def post(self, *a, **k):
+            raise AssertionError("network used")
+
+    for kind in ("order", "exchange", "clearinghouseState", "userFills", "metaAndAssetCtxs"):
+        with pytest.raises(ValueError):
+            net.hyperliquid_info({"type": kind}, client=Boom())
+
+
+def test_hyperliquid_constants_are_pinned():
+    from crypto.thinbook import net
+
+    assert net.HL_READ_ONLY_TYPES == {"meta", "fundingHistory", "candleSnapshot"}
+    assert net.HL_INFO_URL == "https://api.hyperliquid.xyz/info"
+
+
+def test_thinbook_hosts_are_the_two_public_ones_and_no_exchange_path():
+    allowed = {"futures.kraken.com", "api.hyperliquid.xyz"}
+    hosts = set()
+    for f in THINBOOK.glob("*.py"):
+        text = f.read_text()
+        assert "/exchange" not in text, f
+        tree = ast.parse(text)
+        docs = _docstring_nodes(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
+                hosts |= set(re.findall(r"https?://([A-Za-z0-9.-]+)", node.value))
+    assert hosts <= allowed, hosts

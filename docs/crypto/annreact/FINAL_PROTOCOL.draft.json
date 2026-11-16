@@ -1,0 +1,19 @@
+{
+  "status": "DRAFT - not frozen, never run. Written 2026-11-16 after C1 passed; to be frozen in the registry before any forward event is scored.",
+  "why_forward_and_not_the_holdout": "0.09 events/day and sd 11.97 % per event: about 65 events (two years) are needed to see a 3.7 % effect with 80 % power; the holdout since 2026-08-01 holds about ten. The holdout stays untouched.",
+  "design": "forward paper trading: every event is scored from data recorded live by the user (announcement first-seen time from annwatch, prints of the chosen venue); no historical price is used",
+  "events": "Binance announcements of the families FL (Futures Will Launch, spot before) and SL (Binance Will List, perpetual before), same title rules as docs/research/direction_3/count_confirmation_events.py, from the freeze date on; an event counts only if the token trades on the chosen venue at t0",
+  "decision_time": "t_seen = local time at which annwatch first saw the announcement (NOT releaseDate); the latency t_seen - releaseDate is reported for every event",
+  "entry": "highest taker-buy print of the chosen venue in [t_seen + 1 s, t_seen + 6 s]; none -> no trade (counted)",
+  "exit": "lowest taker-sell print in [t_seen + 300 s, t_seen + 305 s]; none -> the position is marked at the lowest taker-sell print of the next 60 s, else counted as unresolved and scored at -100 % of the stake in a sensitivity",
+  "outcome": "G = ln(exit / entry) minus the venue's taker fees on both legs",
+  "preconditions_to_start": [
+    "annwatch has run for at least 4 weeks and the 90th percentile of t_seen - releaseDate is <= 5 s (C1 post hoc: each second of entry uncertainty costs about 0.5 %; at 30 s the capture is zero)",
+    "a venue the user can trade on lists the token at t0 for at least a third of the events of the last 12 months"
+  ],
+  "primary_endpoint": "mean net G per event; day-cluster bootstrap, 2000 draws, seed 20261116",
+  "gate": "passes if the mean is >= +0.50 % and the one-sided 95 % lower bound is > 0, with at least 40 events; evaluated ONCE, when the 40th event is scored or after 18 months, whichever comes first; no interim look decides anything",
+  "futility": "stop and close if after 20 events the mean net G is below -1.0 % (declared now; the only interim rule)",
+  "always_reported": ["latency distribution", "per-year means", "mean without the 5 best days", "events without entry or exit", "the same events scored at Binance prices with rule R_ann (D = 3 s from releaseDate) as the benchmark"],
+  "not_part_of_this_protocol": "family DL (short side after delisting announcements): a separate exploration -> confirmation cycle, only if a shortable instrument exists"
+}

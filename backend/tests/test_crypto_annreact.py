@@ -225,3 +225,46 @@ def test_boundaries_public_get_only():
     for name in ("rules.py", "capture.py", "stats.py", "parsers.py"):
         src = (PKG / name).read_text()
         assert "httpx" not in src and "open(" not in src
+
+
+def test_portfolio_one_position_at_a_time_and_accounting_to_the_cent():
+    from crypto.annreact import portfolio as pf
+    start = 1_704_067_200_000
+    t0 = np.array([start + 1000, start + 1000, start + 400_000, start + 2 * 86_400_000])   # two events share t0
+    g = np.array([np.log(1.10), np.log(2.0), np.log(0.95), np.nan])
+    r = pf.simulate(t0, g, f=1.0, cost=0.002, start_ms=start, end_ms=start + 3 * 86_400_000)
+    assert r["traded"] == 2 and r["skipped_position_open"] == 1                # the second event of the same t0 is skipped
+    assert r["nav_end"] == pytest.approx(1000 * (1 + 0.10 - 0.002) * (1 - 0.05 - 0.002))
+    assert r["days"] == 3 and r["daily_log"][1] == 0 and r["daily_log"][2] == 0
+    assert r["log_growth_per_day"] == pytest.approx(np.log(r["nav_end"] / 1000) / 3)
+    assert r["max_drawdown_pct"] == 0.0                                          # daily NAV: both trades fall on day 0
+    later = pf.simulate(np.array([start, start + 86_400_000 + 5]), np.array([np.log(1.10), np.log(0.90)]), 1.0, 0.0, start, start + 3 * 86_400_000)
+    assert later["max_drawdown_pct"] == pytest.approx(0.10)
+    half = pf.simulate(t0, g, f=0.5, cost=0.0, start_ms=start, end_ms=start + 3 * 86_400_000)
+    assert half["nav_end"] == pytest.approx(1000 * 1.05 * 0.975)
+    busy = pf.simulate(np.array([start, start + 304_000, start + 305_000]), np.zeros(3), 1.0, 0.0, start, start + 86_400_000)
+    assert busy["traded"] == 2 and busy["skipped_position_open"] == 1
+    assert pf.newey_west_se(np.array([1.0, -1.0] * 50), lag=0) == pytest.approx(0.1)
+
+
+def test_side_capture_uses_only_prints_of_the_right_side_and_the_worst_of_the_window():
+    t0 = 1_700_000_000_250
+    ts = np.array([t0 + 2999, t0 + 3000, t0 + 4000, t0 + 8000, t0 + 8001, t0 + 300_000, t0 + 301_000, t0 + 305_001])
+    px = np.array([50.0, 10.0, 12.0, 11.0, 99.0, 20.0, 18.0, 1.0])
+    qty = np.ones(8)
+    buy = np.array([True, True, True, True, True, False, False, False])
+    c = study.side_capture(ts, px, qty, buy, t0, 3, 300)
+    assert c["status"] == "ok" and c["G"] == pytest.approx(np.log(18.0 / 12.0)) and c["buy_usd_in_entry_window"] == 33.0
+    wrong_side = study.side_capture(ts, px, qty, ~buy, t0, 3, 300)             # only sells in the entry window: no trade
+    assert wrong_side["status"] == "no_entry" and np.isnan(wrong_side["G"])
+    no_exit = study.side_capture(ts[:5], px[:5], qty[:5], buy[:5], t0, 3, 300)
+    assert no_exit["status"] == "no_exit"
+
+
+def test_sides_parser_maps_buyer_maker_to_taker_sell():
+    ms = 1_700_000_000_123
+    z = _zip(f"1,10.5,2,1,1,{ms},true,true\n2,11.5,3,2,2,{ms + 1},false,true\n")
+    ts, px, q, tb = parsers.parse_aggtrades_sides_zip(z)
+    assert tb.tolist() == [False, True] and q.tolist() == [2.0, 3.0] and px.tolist() == [10.5, 11.5]
+    z = _zip(f"agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n1,10.5,2,1,1,{ms},True\n")
+    assert parsers.parse_aggtrades_sides_zip(z)[3].tolist() == [False]

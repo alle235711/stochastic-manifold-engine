@@ -14,7 +14,7 @@ registro (catena di hash, 15 righe) sono in `docs/research/direction_3/`.
    trasversale orario ha Sharpe 1,6 **a costo zero**. Il lancio di un nuovo perpetual, come evento a orario noto, non
    lascia nulla dopo il primo minuto.
 2. **Un solo numero non è zero, ed è una questione di secondi.** Quando Binance annuncia un nuovo perpetual per una
-   moneta che ha già lo spot, il prezzo sale in media del 5,9 % in cinque minuti (7,9 % nel 2023, positivo nell'85 %
+   moneta che ha già lo spot, il prezzo sale in media del 5,9 % in cinque minuti (7,9 % nel 2023, positivo nel 91 %
    dei casi). Il salto avviene **fra 1 e 3 secondi dopo l'orario di pubblicazione**. Un programma che compra nel
    secondo che comincia 2–3 secondi dopo l'annuncio, al prezzo **massimo** di quel secondo, e rivende dopo cinque
    minuti al prezzo **minimo**, incassa $+0{,}99\,\%$ lordo per evento (IC 90 % $[+0{,}21;+1{,}77]$, 92 eventi
@@ -79,13 +79,13 @@ risultati. Le soglie (KQ1…KQ8) sono nell'intestazione degli script e non sono 
 
 *Che cosa sono.* Contratti perpetui su azioni ed ETF americani, scambiati sempre, anche a borsa chiusa. Prima del
 2026-08-01 Kraken Futures ne aveva undici (SPY, QQQ, oro dal 2025-12-17; TSLA, NVDA, MSTR, HOOD, GOOGL, CRCL, AAPL
-dal 2026-02-06), tutti con `mtf: true` ed `europa` fra le piattaforme ammesse. Binance ne ha una ventina
-(dal 2026-01-28): non è una venue operativa, ma il suo archivio pubblico dà klines a 1 minuto, prezzo indice, premio
+dal 2026-02-06; SpaceX dal 2026-06-06), tutti con `mtf: true` ed `europa` fra le piattaforme ammesse. Binance ne ha
+più di venti fra azioni, ETF e metalli (le azioni dal 2026-01-28): non è una venue operativa, ma il suo archivio pubblico dà klines a 1 minuto, prezzo indice, premio
 e stampe. Hyperliquid ne ha più di cento su mercati costruiti da terzi (`xyz` e altri); OKX ha X-Perps su azioni dal
 2026-06-09. Era la direzione D di `DIRECTION.md` e di `DIRECTION_2.md`, rinviata per mancanza di dati: i dati ora
 ci sono. Nove sottostanti comuni a Kraken e Binance, febbraio–luglio 2026.
 
-*Descrittivo.* I perpetual di azioni di Kraken scambiano 55–390 mila USD al giorno ciascuno, con stampe nell'1–9 %
+*Descrittivo.* I perpetual di azioni di Kraken scambiano 55–390 mila USD al giorno ciascuno, con stampe nello 0,5–9 %
 dei minuti. Lo scarto fra il prezzo mark di Kraken e il prezzo Binance ha deviazione robusta di 5–13 punti base in
 settimana e 9–26 nel fine settimana, e si dimezza in 10–30 minuti. Il funding di Kraken vale in valore assoluto
 0,09–0,33 % al giorno (Hyperliquid 0,02–0,06 %), è quasi scorrelato da quello delle altre venue e nei fine
@@ -272,7 +272,8 @@ rischio è un altro: essere io la controparte lenta di chi è entrato un secondo
 ### 5.2 Che cosa è misurato e che cosa no
 
 Misurato (2020–2023, prezzi spot di Binance): l'orario di pubblicazione precede il movimento; la curva della
-cattura in funzione del ritardo (§2.3); dispersione e concentrazione. **Non misurato:** il 2024–2026; le altre
+cattura in funzione del ritardo (§2.3); dispersione e concentrazione. Il movimento a cinque minuti supera il 2 %
+nel 70 % degli eventi e il 10 % nel 17 %. **Non misurato:** il 2024–2026; le altre
 famiglie di annunci; i prezzi sulle venue dove puoi operare; il tempo che passa fra la pubblicazione e il momento
 in cui un programma tuo la vede.
 
@@ -635,6 +636,9 @@ python -m research.registry verify ../docs/research/direction_3/registry_directi
 ```
 
 I comandi `prereg` e `run` aggiungono righe al registro: per rifare i conti senza toccarlo, copia la cartella.
+L'elenco degli annunci scaricato oggi (titoli e orari, già tagliato al 2026-07-31) e la tabella dei 135 eventi di
+esplorazione sono in `docs/research/direction_3/data/`: servono alla prova di equivalenza E0 anche se l'elenco
+pubblico cambiasse.
 Ambiente usato: Python 3.13, numpy, pandas, pyarrow, scipy, httpx. Tempi: scarichi 1–6 minuti ciascuno, analisi
 sotto il minuto.
 

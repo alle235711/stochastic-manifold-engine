@@ -1,4 +1,4 @@
-"""CLI: python -m crypto.annreact prereg|fetch|equiv|confirm|report (from backend/)."""
+"""CLI: python -m crypto.annreact prereg|fetch|equiv|confirm|portfolio|posthoc|posthoc-onset|posthoc-sides|posthoc-split|report (from backend/)."""
 from __future__ import annotations
 
 import sys
@@ -17,6 +17,16 @@ def main(argv=None) -> int:
         return study.cmd_equiv()
     if cmd == "confirm":
         return study.cmd_confirm()
+    if cmd == "portfolio":
+        return study.cmd_portfolio()
+    if cmd == "posthoc":
+        return study.cmd_posthoc()
+    if cmd == "posthoc-onset":
+        return study.cmd_posthoc_onset()
+    if cmd == "posthoc-sides":
+        return study.cmd_posthoc_sides()
+    if cmd == "posthoc-split":
+        return study.cmd_posthoc_split()
     if cmd == "report":
         return study.cmd_report()
     print(__doc__)

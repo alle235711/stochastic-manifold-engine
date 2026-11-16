@@ -150,3 +150,36 @@ def load_bars(key: str, root: Path):
     if df.empty:
         return None
     return (df["open_time"].to_numpy(dtype=np.int64), df["high"].to_numpy(), df["low"].to_numpy(), df["close"].to_numpy())
+
+
+def fetch_prints(key: str, source: str, symbol: str, t0: int, root: Path, end_day: str) -> dict:
+    """Post-hoc side check: the prints of [t0 - 5 s, t0 + 20 min) with price, quantity and taker side."""
+    from crypto.annreact.parsers import parse_aggtrades_sides_zip
+    meta_p, out_p = root / f"{key}.json", root / f"{key}.parquet"
+    if meta_p.exists():
+        return json.loads(meta_p.read_text())
+    root.mkdir(parents=True, exist_ok=True)
+    market = "futures/um" if source == "perp" else "spot"
+    limit = holdout.holdout_start_ms()
+    parts = []
+    client = httpx.Client(timeout=180, follow_redirects=True)
+    try:
+        for d in event_days(t0, end_day):
+            content, _ = get_zip(client, f"{market}/daily/aggTrades/{symbol}/{symbol}-aggTrades-{d}.zip")
+            if content is None:
+                continue
+            ts, px, qty, buy = parse_aggtrades_sides_zip(content, what=f"{symbol} aggTrades {d}")
+            if ts.size and int(ts.max()) >= limit:
+                raise holdout.HoldoutViolation(f"{symbol} aggTrades {d}: row at {int(ts.max())} ms is inside the holdout")
+            m = (ts >= t0 - 5_000) & (ts < t0 + rules.WINDOW_AFTER_MS)
+            parts.append(pd.DataFrame({"ts": ts[m], "price": px[m], "qty": qty[m], "taker_buy": buy[m]}))
+    finally:
+        client.close()
+    if not parts:
+        meta = {"key": key, "status": "no_file", "symbol": symbol}
+    else:
+        df = pd.concat(parts).sort_values("ts", kind="stable")
+        df.to_parquet(out_p, index=False)
+        meta = {"key": key, "status": "ok", "symbol": symbol, "rows": int(len(df))}
+    meta_p.write_text(json.dumps(meta))
+    return meta

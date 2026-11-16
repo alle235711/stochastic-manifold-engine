@@ -1,0 +1,173 @@
+{
+ "cells": {
+  "f0.5_c0.001": {
+   "ci90_log_growth_per_day": [
+    0.0005273789157403127,
+    0.002493571598049606
+   ],
+   "cost": 0.001,
+   "days": 943,
+   "f": 0.5,
+   "log_growth_per_day": 0.0014415361905145256,
+   "max_drawdown_log": 0.15830053288325718,
+   "max_drawdown_pct": 0.14640678941236218,
+   "mean_daily_simple_return": 0.0016175225532752842,
+   "nav_end": 3893.7341295028396,
+   "nw_se_per_day": 0.0006970698433396553,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f0.5_c0.002": {
+   "ci90_log_growth_per_day": [
+    0.0004896092088880481,
+    0.0024470245680047655
+   ],
+   "cost": 0.002,
+   "days": 943,
+   "f": 0.5,
+   "log_growth_per_day": 0.0014023986168948139,
+   "max_drawdown_log": 0.16238245377237792,
+   "max_drawdown_pct": 0.14988398771716238,
+   "mean_daily_simple_return": 0.0015776353074495211,
+   "nav_end": 3752.6486439957175,
+   "nw_se_per_day": 0.0006946621472627386,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f0.5_c0.008": {
+   "ci90_log_growth_per_day": [
+    0.00025898283114490973,
+    0.0021951443658156603
+   ],
+   "cost": 0.008,
+   "days": 943,
+   "f": 0.5,
+   "log_growth_per_day": 0.0011671664295024081,
+   "max_drawdown_log": 0.18933774810684112,
+   "max_drawdown_pct": 0.17249302942171674,
+   "mean_daily_simple_return": 0.0013383341018480723,
+   "nav_end": 3006.0831221293324,
+   "nw_se_per_day": 0.0006809456320608275,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f1.0_c0.001": {
+   "ci90_log_growth_per_day": [
+    0.0008872417176303334,
+    0.004503479562483099
+   ],
+   "cost": 0.001,
+   "days": 943,
+   "f": 1.0,
+   "log_growth_per_day": 0.002585768889492668,
+   "max_drawdown_log": 0.323656952714221,
+   "max_drawdown_pct": 0.2765016060261384,
+   "mean_daily_simple_return": 0.003216713714128662,
+   "nav_end": 11454.470182833533,
+   "nw_se_per_day": 0.0012912073045771467,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f1.0_c0.002": {
+   "ci90_log_growth_per_day": [
+    0.0008038513340682102,
+    0.004415074807020009
+   ],
+   "cost": 0.002,
+   "days": 943,
+   "f": 1.0,
+   "log_growth_per_day": 0.0025082414815200058,
+   "max_drawdown_log": 0.33199936623739923,
+   "max_drawdown_pct": 0.2825122224287808,
+   "mean_daily_simple_return": 0.0031366981348553012,
+   "nav_end": 10646.931377547467,
+   "nw_se_per_day": 0.0012868867878976851,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f1.0_c0.008": {
+   "ci90_log_growth_per_day": [
+    0.0003487872860057484,
+    0.003944719514181944
+   ],
+   "cost": 0.008,
+   "days": 943,
+   "f": 1.0,
+   "log_growth_per_day": 0.0020414652649626617,
+   "max_drawdown_log": 0.39260895387288053,
+   "max_drawdown_pct": 0.32470723341799046,
+   "mean_daily_simple_return": 0.002656693736627658,
+   "nav_end": 6855.846177522543,
+   "nw_se_per_day": 0.0012625261586192802,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f2.0_c0.001": {
+   "ci90_log_growth_per_day": [
+    0.0012235163171334992,
+    0.007587867827312404
+   ],
+   "cost": 0.001,
+   "days": 943,
+   "f": 2.0,
+   "log_growth_per_day": 0.004235248447336531,
+   "max_drawdown_log": 0.6773811129599192,
+   "max_drawdown_pct": 0.4920544961073162,
+   "mean_daily_simple_return": 0.006360101858569694,
+   "nav_end": 54262.820432546854,
+   "nw_se_per_day": 0.0022867391436592736,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f2.0_c0.002": {
+   "ci90_log_growth_per_day": [
+    0.0010784240444545485,
+    0.007447389870834977
+   ],
+   "cost": 0.002,
+   "days": 943,
+   "f": 2.0,
+   "log_growth_per_day": 0.004081222826963176,
+   "max_drawdown_log": 0.6948807972018995,
+   "max_drawdown_pct": 0.5008660573983118,
+   "mean_daily_simple_return": 0.00619910634953564,
+   "nav_end": 46926.996389338834,
+   "nw_se_per_day": 0.002279739375552983,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  },
+  "f2.0_c0.008": {
+   "ci90_log_growth_per_day": [
+    0.00013924495573554147,
+    0.006534215521843941
+   ],
+   "cost": 0.008,
+   "days": 943,
+   "f": 2.0,
+   "log_growth_per_day": 0.003150541568134046,
+   "max_drawdown_log": 0.8407594759341794,
+   "max_drawdown_pct": 0.568617225849398,
+   "mean_daily_simple_return": 0.005233489604981381,
+   "nav_end": 19510.654456667675,
+   "nw_se_per_day": 0.002241359887620729,
+   "ruined": false,
+   "skipped_position_open": 10,
+   "traded": 75
+  }
+ },
+ "gate_G2": {
+  "best_log_growth_per_day_f_le_1_c_0.20pct": 0.0025082414815200058,
+  "passed": true,
+  "rule": "fails if net < 0.10 % per day at f <= 1 and round-trip cost 0.20 % (read as: the better of f = 0.5 and f = 1, compound log growth per calendar day)"
+ },
+ "not_computed": "equal-weight buy-and-hold of the same coins over the whole window (no daily prices fetched)",
+ "prices": "Binance prices at exchange timestamps (phase 3); NOT a venue the user can trade on"
+}

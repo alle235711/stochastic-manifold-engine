@@ -49,6 +49,10 @@ Kraken G1 (fase 4), il registratore `annwatch` (fase 6), l'audit di un secondo m
 AD e DL sono stati scaricati e sono riportati. Non calcolato: il buy-and-hold equipesato delle stesse monete
 sull'intera finestra (la posizione dura cinque minuti; il confronto è con la cassa).
 
+Dopo C1, con il tempo rimasto, il registratore `annwatch` è stato **scritto e provato con un server finto**
+(`backend/crypto/annreact/annwatch.py`, `tests/test_crypto_annwatch.py`), ma **non eseguito** contro l'endpoint reale:
+nessuna latenza è stata misurata in questa sessione.
+
 ## 3. Cancello E0 ed emendamento 1
 
 Sugli eventi di esplorazione ($t_0<2023$-$12$-$20$) il codice nuovo ridà i numeri di
@@ -201,7 +205,10 @@ l'obiettivo dell'1 % al giorno non è raggiunto in nessuna lettura.
 - I prezzi e la liquidità nei primi secondi su una venue utilizzabile (Kraken, Hyperliquid, OKX, Bybit per clienti SEE).
 - Se la continuazione del 2025 esista ancora (2026 negativo su 13 eventi).
 - La famiglia DL come strategia: prima occhiata, 22 giorni, strumento per vendere allo scoperto non individuato.
-- Nessun audit di un secondo modello; i controlli sono i test (`tests/test_crypto_annreact.py`, 17 test).
+- Nessun audit di un secondo modello; i controlli sono i test (`tests/test_crypto_annreact.py`, 17 test;
+  `tests/test_crypto_annwatch.py`, 5 test).
+- `annwatch` non è mai stato eseguito contro l'endpoint reale: formato della risposta e intestazioni sono quelli
+  osservati dalla sessione precedente (`docs/research/direction_3/announcements.py`), non riletti oggi.
 - Il buy-and-hold equipesato delle stesse monete sull'intera finestra non è calcolato.
 - Nulla dal 2026-08-01 è stato letto: la verifica finale non è stata toccata.
 
@@ -209,10 +216,13 @@ l'obiettivo dell'1 % al giorno non è raggiunto in nessuna lettura.
 
 In ordine; il primo passo decide se gli altri hanno senso.
 
-1. **Misurare la latenza (`annwatch`, Sonnet, mezza giornata).** Il registratore descritto in DIRECTION_3 §7 punto 6:
-   interroga l'elenco pubblico degli annunci, annota l'orario locale in cui vede ogni annuncio nuovo e `releaseDate`;
-   nessun prezzo. Va tenuto acceso 4–8 settimane sul computer dell'utente, insieme a un secondo canale se disponibile
-   (canale Telegram ufficiale, flusso annunci con chiave). **Regola di decisione da scrivere prima:** se il 90° percentile
+1. **Misurare la latenza con `annwatch` (già scritto; lo avvia l'utente).** Interroga l'elenco pubblico degli annunci
+   (una richiesta per catalogo ogni 2 s, `pageSize` ruotato da 1 a 50), annota l'orario locale in cui vede ogni
+   annuncio nuovo, `releaseDate`, le intestazioni `age` e `x-cache`; nessun prezzo, nessun titolo salvato; si ferma
+   dopo tre rifiuti consecutivi (403/418/429). Dal proprio computer, con l'orologio sincronizzato:
+   `cd backend && python -m crypto.annreact.annwatch run`, poi `... annwatch summary`. Va tenuto acceso 4–8 settimane
+   (servono almeno 20 annunci). Compito per Sonnet: aggiungere un secondo canale se disponibile (canale Telegram
+   ufficiale, flusso annunci con chiave) e confrontare le due latenze. **Regola di decisione da scrivere prima:** se il 90° percentile
    della latenza supera 5 s la strada è chiusa come operazione al dettaglio (tabella §6c); se supera 30 s è chiusa
    senza appello (tabella §4).
 2. **Copertura delle venue (Sonnet).** Per gli 86 eventi: su quale venue utilizzabile la moneta era quotata a $t_0$, e
@@ -240,7 +250,9 @@ python -m crypto.annreact equiv              # cancello E0 (scrive una riga nel 
 python -m crypto.annreact fetch primary      # FL e SL; poi: fetch AD,DL
 python -m crypto.annreact confirm            # C1: rifiuta, è a colpo unico (già nel registro)
 python -m crypto.annreact report             # ristampa c1_confirm.json
-python -m pytest tests/test_crypto_annreact.py -q
+python -m pytest tests/test_crypto_annreact.py tests/test_crypto_annwatch.py -q
+python -m crypto.annreact.annwatch run       # registratore di latenza (sul computer dell'utente; nessun prezzo)
+python -m crypto.annreact.annwatch summary
 python -m research.registry verify ../docs/crypto/annreact/registry_annreact.jsonl
 ```
 

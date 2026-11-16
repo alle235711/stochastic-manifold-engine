@@ -295,11 +295,11 @@ Con i numeri in campione della cella primaria: $m=1{,}0\,\%$ lordo, $\sigma=4{,}
 giro $c=0{,}10\,\%$ su una venue da 5 punti base per lato. Crescita per evento a frazione $f$:
 $f(m-c)-\tfrac12f^2\sigma^2$.
 
-| frazione $f$ del capitale per evento | crescita per evento | al giorno con $\nu=0{,}10$ (FL+SL) | con $\nu=0{,}24$ (tutte le famiglie Binance) | $\nu$ necessario per l'1 % |
+| frazione $f$ del capitale per evento | crescita per evento | al giorno con $\nu=0{,}09$ (FL+SL) | con $\nu=0{,}23$ (tutte le famiglie Binance) | $\nu$ necessario per l'1 % |
 |---|---|---|---|---|
-| 1 | $0{,}80\,\%$ | $0{,}08\,\%$ | $0{,}19\,\%$ | 1,2 |
-| 2 | $1{,}40\,\%$ | $0{,}14\,\%$ | $0{,}34\,\%$ | 0,7 |
-| 4,4 (Kelly pieno; il capitale oscilla del 20–80 % per evento) | $2{,}0\,\%$ | $0{,}20\,\%$ | $0{,}48\,\%$ | 0,5 |
+| 1 | $0{,}80\,\%$ | $0{,}07\,\%$ | $0{,}18\,\%$ | 1,2 |
+| 2 | $1{,}40\,\%$ | $0{,}13\,\%$ | $0{,}32\,\%$ | 0,7 |
+| 4,4 (Kelly pieno; il capitale oscilla del 20–80 % per evento) | $2{,}0\,\%$ | $0{,}18\,\%$ | $0{,}46\,\%$ | 0,5 |
 
 Tre letture. (i) Con i soli annunci di Binance il tetto è 0,1–0,3 % al giorno a rischio sopportabile. (ii) L'1 %
 chiede 0,7–1,2 eventi utili al giorno: è l'ordine di grandezza di tutti gli annunci di quotazione dei grandi
@@ -365,8 +365,9 @@ di Binance e rivende dopo cinque minuti guadagna ancora? E su una venue dove l'u
 | 7 | 4:30–5:00 | rapporto `docs/crypto/ANNOUNCEMENTS.md`, CLAUDE.md, PR in bozza; solo se C1 passa: **bozza** del protocollo per la verifica finale | — |
 
 **Potenza.** Con $\sigma\approx5\,\%$ e 86 eventi in 74 giorni l'errore standard è circa $0{,}54\,\%$ e l'MDE
-$1{,}34\,\%$: un effetto vero dell'1 % passa C1 circa 6 volte su 10, uno dello 0,5 % 1 volta su 4. Non si può fare
-meglio con i soli annunci di Binance. Un C1 fallito con stima positiva e MDE sopra l'1 % va scritto come "non
+$1{,}34\,\%$. Poiché C1 chiede un limite inferiore sopra lo $0{,}10\,\%$, la media osservata deve arrivare a circa
+$1{,}0\,\%$: un effetto vero dell'1 % passa C1 circa una volta su due, uno dello 0,5 % una volta su cinque. Non si
+può fare meglio con i soli annunci di Binance. Un C1 fallito con stima positiva e MDE sopra l'1 % va scritto come "non
 confermato (potenza)"; la direzione resta chiusa lo stesso.
 
 **Deleghe a Sonnet** (in parallelo dall'inizio): (a) annunci e costruzione degli eventi con prova di equivalenza
@@ -381,3 +382,268 @@ risultati, rapporto.
 chiusa, nessuna variante (né altre soglie, né altri ritardi, né altre famiglie promosse a primarie). G2 fallito:
 chiusa come strada verso l'1 %, riportata come "edge = X ± errore". G1 non determinabile non chiude nulla: sposta
 la misura dell'esecuzione sul periodo riservato, con un protocollo scritto prima.
+
+## 7. Prompt per la sessione successiva
+
+```text
+Modello: Opus 5.5, effort Extra. Sessione su `alle235711/stochastic-manifold-engine`, con anche
+`alle235711/quantdesk-data`. Ramo `research/announcements` da `main` (se la PR "direction-3" non è
+ancora unita, parti da `research/direction-3`). Limite: circa 5 ore. Sonnet disponibile come subagente.
+
+# Reazione agli annunci di quotazione: conferma su dati mai guardati, poi esecuzione
+
+## Obiettivo generale (invariato)
++1 % al giorno netto su 1000 USDT, nel caso pessimistico (costi reali, nessun look-ahead), rispetto
+al buy-and-hold dello stesso asset nello stesso periodo, poi automatizzato con dati reali. Non esiste
+una soglia di successo da raggiungere a ogni costo: "edge = X ± errore", "non confermato" e
+"direzione chiusa" sono risultati validi. Nota dall'inizio: anche se tutto fosse confermato, con i
+soli annunci di Binance l'ordine di grandezza atteso è 0,1–0,3 % al giorno (DIRECTION_3.md §5.3).
+
+## Leggi prima (fonti, non riassunti)
+1. docs/research/DIRECTION_3.md, tutto: le otto verifiche (§2), che cosa è misurato e che cosa no
+   (§5.2), perché può essere un miraggio (§5.4), regola, finestre, fasi e cancelli (§6), limiti (§8).
+2. docs/research/direction_3/: announcements.py (elenco annunci, taglio nel parser),
+   quickcheck_futlaunch.py (eventi, parse_symbols), quickcheck_futlaunch_seconds.py (profilo e cattura
+   al secondo: è il codice da portare), i JSON dei risultati, count_confirmation_events.py e
+   confirmation_events_metadata.csv, registry_direction3.jsonl (15 righe).
+3. docs/crypto/FORCED_FLOW.md §4 (che cosa trovò l'audit: stampe dal lato sbagliato, conferma
+   ripetibile) e §5 (come si scrive un cancello fallito); backend/crypto/forcedflow/study.py e stats.py
+   (il modello da seguire per C1 a colpo unico); CLAUDE.md per i confini dei pacchetti.
+
+## Ambiente
+Nel sandbox cloud mancano pyarrow, scipy e httpx: installali con pip. data.binance.vision,
+www.binance.com/bapi (annunci), futures.kraken.com e api.kraken.com rispondono dal sandbox.
+
+## Domanda
+Nei dati 2024–2026, mai guardati, un programma che compra pochi secondi dopo un annuncio di
+quotazione di Binance e rivende dopo cinque minuti guadagna ancora, ai prezzi peggiori del secondo?
+E quanto ne resta su una venue dove l'utente può operare?
+
+## Regola R_ann (congelala nel registro PRIMA di scaricare un prezzo della finestra di conferma)
+t0 = releaseDate dell'annuncio (ms, dall'elenco pubblico); s0 = floor(t0 / 1000) * 1000.
+Barre da 1 secondo etichettate dall'apertura, solo con volume > 0, con massimo, minimo e chiusura.
+  - spot: klines 1s dell'archivio, data/spot/daily/klines/<S>/1s/<S>-1s-<giorno>.zip (dal 2025 gli
+    orari sono in microsecondi: leggi solo con crypto.bulk.parse_klines_zip / normalize_epoch_ms);
+  - perpetual: data/futures/um/daily/aggTrades/<P>/<P>-aggTrades-<giorno>.zip; la barra del secondo
+    ha per massimo e minimo il massimo e il minimo dei prezzi stampati in quel secondo.
+Entrata: prima barra con apertura in [s0 + D, s0 + D + 5) secondi, al MASSIMO. Nessuna barra: nessuna
+operazione (contata). Uscita: prima barra con apertura in [s0 + X, s0 + X + 5), al MINIMO. Nessuna
+barra: evento senza esito (contato). G(D, X) = ln(uscita / entrata), lordo. Lato corto (ritiri):
+vendita al minimo della barra d'entrata, riacquisto al massimo di quella d'uscita.
+Cella primaria: D = 3, X = 300. Secondarie: D in {1, 2, 5, 10, 30}, X in {60, 900}.
+Statistica: media per evento; bootstrap a grappoli per giorno UTC di t0, 2000 estrazioni, seme
+20261116; MDE = 2,486 * errore standard.
+
+## Eventi
+L'elenco è già fissato da soli metadati: docs/research/direction_3/confirmation_events_metadata.csv
+(sha256 a2e6fc509259351c3970cd268d261a5eb06b1fa6c12aa99b8f4757fa14619f67; 618 righe). Famiglie:
+  FL = family FUT_LAUNCH con spot_before (56 eventi): prezzo = spot <ticker>USDT;
+  SL = family SPOT_LIST con perp_before (30): prezzo = perpetual USD-M, il primo fra <ticker>USDT,
+       1000<ticker>USDT, 1000000<ticker>USDT che ha il file klines 1m del giorno prima;
+  AD = family AIRDROP con perp_before (36): prezzo = perpetual, come SL;
+  DL = family DELIST_SPOT con spot_before (94 eventi in 23 giorni), lato corto: prezzo = spot.
+Esclusi gli eventi con t0 >= 2026-07-31 23:30 UTC. Rigenera l'elenco con
+count_confirmation_events.py e confrontalo con il file: se differisce, vale il file committato e la
+differenza va scritta nel rapporto. Le definizioni (espressioni regolari sui titoli) sono quelle di
+count_confirmation_events.py e announcements.py: non cambiarle.
+
+## Finestre
+- Esplorazione, t0 < 2023-12-20: già guardata per FL (103 eventi). Ogni occhiata nuova va nel registro.
+- Conferma, 2024-01-01 <= t0 < 2026-07-31 23:30: MAI guardata. Nessun prezzo oltre t0 + 20 minuti.
+- Dal 2026-08-01: MAI letto, in nessuna forma (riusa crypto/holdout.py; HoldoutViolation non va mai
+  catturata). L'elenco annunci non ha un filtro di data: il taglio va applicato NEL PARSER, prima che
+  una riga entri in una tabella, con un test a riga sentinella. Non stampare righe grezze.
+
+## Codice
+Pacchetto nuovo backend/crypto/annreact/, stessi confini di crypto/forcedflow (dati pubblici, solo
+GET; nessun import da agent/, services/, execution/, reader/, models/). Puoi importare, senza
+modificarli, crypto.bulk, crypto.holdout, research.registry e, da crypto.forcedflow, kraken.py,
+parsers_kraken.py e stats.py. Non toccare backend/agent/, backend/crypto/thinbook/,
+backend/crypto/forcedflow/ né i protocolli congelati. Moduli puri (regole, eventi, cattura,
+portafoglio) separati dall'I/O (annunci, archivio, Kraken). CLI:
+`python -m crypto.annreact fetch|events|equiv|explore|confirm|kraken|portfolio|report`.
+tests/test_crypto_no_orders.py deve continuare a passare. Registro dello studio:
+docs/crypto/annreact/registry_annreact.jsonl (riga 1 = pre-registrazione; label exploratory, salvo le
+righe di C1, label confirmatory).
+
+## Ordine e cancelli (da DIRECTION_3.md §6; non spostarli dopo aver visto i numeri)
+0. Pre-registrazione (regola, famiglie, hash dell'elenco eventi, cancelli) con commit e push PRIMA
+   di scaricare un prezzo della finestra di conferma.
+1. Dati (delegato a Sonnet). Cancello E0, equivalenza: sugli eventi di esplorazione
+   (quickcheck_futlaunch.py: 135 simboli riconosciuti, 103 eventi utili) il codice nuovo deve ridare
+   i numeri di quickcheck_futlaunch_seconds.json: cella D = 3, X = 300, tutti: 92 eventi, media
+   0,0099; solo 2023: 67 eventi, media 0,010764. Finché non torna, non si va avanti.
+2. Facoltativo, SOLO sulla finestra di esplorazione, registrato: filtro causale d'entrata "a s0 + D
+   il prezzo è già salito di almeno z rispetto a un secondo prima di s0", z in {1 %, 2 %, 3 %}. Tieni
+   al più una soglia, e solo se ha almeno 30 eventi e limite inferiore dell'IC 90 % > 0: diventa
+   l'ipotesi secondaria H2 (riportata, non decide).
+3. C1 — conferma, UN COLPO, famiglie FL e SL unite, cella primaria. Scrivi nel registro una riga
+   C1.start prima di calcolare un solo rendimento; `confirm` deve rifiutare se C1 è già nel registro
+   o se l'hash dell'elenco eventi non coincide. PASSA se: media >= +0,50 % E limite inferiore
+   unilaterale al 95 % > +0,10 % E media > 0 in ciascuna delle due famiglie con almeno 20 eventi.
+   Riporta sempre: AD, DL, H2, tutte le celle secondarie, media senza i 5 giorni migliori, per anno,
+   MDE, eventi senza barra d'entrata o d'uscita. SE C1 FALLISCE: rapporto e stop. Se fallisce con
+   stima positiva e MDE > 1 %, l'etichetta è "non confermato (potenza)": la direzione resta chiusa.
+4. G1 — esecuzione su Kraken, per gli eventi con un mercato Kraken aperto prima di t0 (perpetual:
+   openingDate dell'elenco strumenti; spot: una stampa prima di t0 da
+   GET https://api.kraken.com/0/public/Trades?pair=<P>&since=<ns>, che dà prezzo, volume, orario, lato
+   b/s e tipo m/l). Acquisto al prezzo PIÙ ALTO fra le stampe con taker compratore in
+   [t0 + D, t0 + D + 5] s; vendita al PIÙ BASSO fra quelle con taker venditore in [t0 + X, t0 + X + 5] s;
+   nessuna stampa dal lato giusto: nessuna operazione (contata). Commissioni per lato: 0,05 %
+   (perpetual), 0,40 % (spot). Con meno di 30 eventi eseguibili l'esito è "non determinabile dalla
+   storia" (è l'esito atteso: 11 eventi hanno un perpetual Kraken) e non chiude nulla. Con almeno 30:
+   passa se il netto medio è > 0 con limite inferiore al 90 % > 0.
+5. G2 — portafoglio su 1000 USDT ai prezzi di C1: frazione f in {0,5; 1; 2} per evento, una posizione
+   per volta, costo di giro 0,10 %, 0,20 %, 0,80 %; NAV giornaliero, Newey–West, drawdown, confronto
+   con la cassa (per una detenzione di cinque minuti il buy-and-hold dello stesso asset coincide con
+   la posizione: riporta comunque il buy-and-hold equipesato delle stesse monete sull'intera finestra).
+   Fallisce se il netto è < 0,10 % al giorno a f <= 1 e costo 0,20 %.
+6. annwatch: un registratore che l'utente farà girare sul suo computer. Interroga l'elenco pubblico
+   (https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=48|161
+   &pageNo=1&pageSize=k, ruotando k da 1 a 50: ogni k è una chiave di cache diversa; i parametri
+   sconosciuti danno 400) e scrive, per ogni annuncio nuovo, l'orario locale in cui lo ha visto,
+   releaseDate, le intestazioni age e x-cache. NESSUN prezzo: non tocca i dati di mercato riservati.
+   Si ferma su 403/418/429 ripetuti. Test con un server finto. Uscita in backend/data/annwatch/
+   (ignorata da git). Fatto noto: il 2026-11-16 l'elenco era servito da una cache con risposte
+   vecchie fino a 44 secondi.
+7. Rapporto. Solo se C1 passa: BOZZA del protocollo per la verifica finale sugli annunci dal
+   2026-08-01 (un colpo, registrato, mai eseguito in questa sessione), che comprenda la misura
+   dell'esecuzione sulla venue scelta dall'utente.
+Se un cancello fallisce, fermati lì: scrivi quale termine ha chiuso la direzione e consegna. Non
+cercare varianti per salvarla (altre soglie, altri ritardi, altre famiglie promosse a primarie): una
+variante nuova è una prova nuova e va dichiarata come tale, in un'altra sessione.
+
+## Deleghe a Sonnet (in parallelo dall'inizio, compiti con ingressi e uscite precisi)
+a. Annunci ed eventi: porta announcements.py e la costruzione degli eventi nel pacchetto, con test
+   (riga sentinella oltre il taglio; stesso elenco di eventi di oggi).
+b. Barre da 1 secondo: lettore dello spot 1s e costruttore dalle aggTrades (in streaming, tenendo
+   solo [t0 - 180 s, t0 + 1200 s]); verifica dei .CHECKSUM; test di unità degli orari (ms e µs) e di
+   invarianza al troncamento (sostituire i dati dopo un istante non cambia nessun prezzo d'entrata
+   deciso prima).
+c. Stampe di Kraken attorno agli eventi (perpetual: fetch_executions_window esistente; spot: Trades).
+d. annwatch e i suoi test.
+e. A codice fermo e PRIMA di C1, audit con questa lista: unità degli orari; nessun dato successivo
+   all'istante di decisione; evento = primo annuncio per moneta e famiglia; insieme di eventi fissato
+   dall'hash; C1 non ripetibile; lato delle stampe nel replay Kraken. Correggi ciò che trova e
+   registralo come emendamento prima di C1.
+Tu (Opus): pre-registrazione, cattura e statistica, lettura dei risultati, rapporto.
+
+## Vincoli
+Nessun ordine reale, nessuna chiave, nessun endpoint di conto. Dati reali per ogni evidenza di
+mercato; i dati sintetici servono solo ai test del codice. Nessuna lettura dal 2026-08-01. In
+quantdesk-data si possono solo aggiungere cartelle nuove. Le sessioni web a volte si congelano:
+committa e fai push presto e spesso (la pre-registrazione per prima).
+
+## Consegna
+docs/crypto/ANNOUNCEMENTS.md (regola, eventi, E0, C1 con intervalli e MDE, esito di ogni cancello,
+che cosa non è verificato), codice e test, aggiornamento di CLAUDE.md, commit, push, PR in bozza.
+Report finale breve in italiano: C1 confermato o no (con il numero e l'MDE), quale cancello ha
+deciso, il netto % al giorno con errore se si arriva a G2, e che cosa faresti dopo. Se C1 fallisce,
+di' chiaramente che DIRECTION_3.md §9 raccomanda di cambiare domanda anziché cercare un'altra
+direzione.
+```
+
+## 8. Che cosa non è verificato
+
+- **Il 2024–2026.** Tutti i numeri sugli annunci vengono da eventi precedenti al 2023-12-20, 67 su 103 nel solo 2023.
+- **L'orario di pubblicazione.** Che `releaseDate` sia l'istante in cui l'annuncio diventa visibile è dedotto dai
+  prezzi (nessun movimento prima, reazione 1–3 secondi dopo), non letto in una documentazione. Non so quando lo
+  vede chi interroga l'elenco pubblico: la cache osservata (44 secondi) è una sola misura, di oggi, da un nodo
+  americano.
+- **L'esecuzione.** I prezzi sono quelli spot di Binance, che non è una venue operativa. Il massimo e il minimo
+  di una barra da un secondo sono il caso peggiore *in quel secondo*, non una garanzia sulla quantità: nel primo
+  quartile degli eventi fra 3 e 8 secondi si scambiano meno di 1700 USD.
+- **Gli eventi senza barra** (11–14 su 103, i meno liquidi) sono esclusi dalla media: è una selezione lieve, a
+  favore.
+- **Il riconoscimento dei titoli.** Espressioni regolari scritte oggi; 135 simboli riconosciuti su 271 annunci
+  "Futures Will Launch" precedenti al 2024 (i titoli del 2021 non sono riconosciuti). Gli eventi non riconosciuti
+  non sono stati guardati.
+- **KQ1** entra a prezzi di stampa senza guardare il lato (limite superiore); **KQ4** usa il prezzo Binance del
+  minuto come prezzo esterno; **KQ5** ignora il funding; **KQ6** appartiene a una famiglia chiusa.
+- **Accessi e commissioni** (Kraken per residenti italiani, 0,05 % sui perpetual e 0,40 % sullo spot, Hyperliquid,
+  OKX e Bybit per clienti SEE): fonti secondarie o memoria, come in `DIRECTION.md` §2.1 e §7.
+- **Le probabilità del §0** sono giudizi soggettivi.
+- `DISCOVERY_FRONTIER.md` non ha ancora avuto un audit indipendente; qui ne uso solo l'idea del cancello a priori.
+
+## 9. Se fallisce, e azioni per te
+
+**Se C1 fallisce.** Non proporrei una sesta direzione. Il quadro, dopo undici backtest sui modelli, cinque
+direzioni e otto verifiche rapide, è coerente con la teoria del progetto: senza un vantaggio di velocità, di costo
+o d'informazione il netto atteso è zero, e un conto da 1000 USDT non ha nessuno dei tre. Le domande che restano
+utili sono altre: quale rendimento *più basso* è raggiungibile e dimostrabile (l'epoca Elfo v4 è già disegnata per
+misurarlo senza soglia di successo), oppure quale dei tre vantaggi si può costruire.
+
+**Azioni per te, fuori dalle sessioni.**
+
+1. **Dove potresti eseguire.** Per questa direzione servono perpetual o spot a commissioni basse sulle monete
+   appena annunciate. Verifica sul tuo conto che cosa offrono Kraken (perpetual e spot), OKX e Bybit per clienti
+   SEE, e decidi se Hyperliquid è accettabile anche come venue principale, non solo come copertura: è una tua
+   decisione, non una mia raccomandazione.
+2. **Sapere dell'annuncio.** Quando la sessione successiva consegna `annwatch`, fallo girare due–quattro settimane.
+   Registra solo quando vedi un annuncio, mai un prezzo: non consuma il periodo riservato. Se il ritardo tipico
+   supera i 10 secondi, la direzione è chiusa qualunque cosa dica C1. Prova anche dal tuo computer se gli avvisi
+   di Upbit rispondono (dal sandbox danno 403): sono la sorgente con più eventi.
+3. **I registratori sul portatile** restano utili per una cosa che la storia non dà: il libro e le stampe di
+   Hyperliquid e OKX nei secondi dopo un annuncio. Tutto ciò che registrano è periodo riservato: prima il
+   protocollo, poi una sola lettura.
+
+## Appendice — riprodurre
+
+```bash
+cd backend
+python ../docs/research/direction_3/quickcheck_tradfi.py fetch DATI            # Binance, Kraken, Hyperliquid
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_tradfi.py run DATI              # KQ1, KQ2, funding
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_tradfi2.py fetch DATI           # stampe Kraken, indici Binance
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_tradfi2.py run-markout DATI     # KQ4
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_tradfi2.py run-close DATI       # KQ3
+```
+
+```bash
+DATAKIT_ROOT=/percorso/quantdesk-data/explore_v1 python ../docs/research/direction_3/quickcheck_breadth.py run   # KQ5
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_deepquotes.py run DATI          # KQ6
+```
+
+```bash
+python ../docs/research/direction_3/announcements.py fetch ANNUNCI             # titoli e orari, taglio nel parser
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_futlaunch.py fetch ANNUNCI EVENTI && python ../docs/research/direction_3/quickcheck_futlaunch.py run ANNUNCI EVENTI   # KQ7
+```
+
+```bash
+python ../docs/research/direction_3/quickcheck_futlaunch_seconds.py fetch EVENTI && python ../docs/research/direction_3/quickcheck_futlaunch_seconds.py run EVENTI   # KQ8
+```
+
+```bash
+python -m research.registry verify ../docs/research/direction_3/registry_direction3.jsonl
+```
+
+I comandi `prereg` e `run` aggiungono righe al registro: per rifare i conti senza toccarlo, copia la cartella.
+Ambiente usato: Python 3.13, numpy, pandas, pyarrow, scipy, httpx. Tempi: scarichi 1–6 minuti ciascuno, analisi
+sotto il minuto.
+
+| Riga del registro | Studio | Che cosa |
+|---|---|---|
+| 1–2 | `direction3.quickcheck_tradfi` | pre-registrazione e risultati di KQ1, KQ2, funding |
+| 3–6 | `direction3.quickcheck_markout`, `direction3.quickcheck_close` | pre-registrazioni e risultati di KQ4 e KQ3 |
+| 7–8 | `direction3.quickcheck_breadth` | KQ5 |
+| 9–10 | `direction3.quickcheck_deepquotes` | KQ6 |
+| 11–12 | `direction3.quickcheck_futlaunch` | KQ7 |
+| 13–14 | `direction3.quickcheck_futlaunch_seconds` | KQ8 |
+| 15 | `direction3.quickcheck_futlaunch_seconds.dispersion` | dispersione e concentrazione della cella scelta (*post hoc*, descrittiva) |

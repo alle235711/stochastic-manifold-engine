@@ -100,7 +100,8 @@ def bars_aggtrades(client: httpx.Client, market: str, symbol: str, t0: int, end_
         ts, px = parse_aggtrades_zip(content, what=f"{symbol} aggTrades {d}")
         if ts.size and int(ts.max()) >= limit:
             raise holdout.HoldoutViolation(f"{symbol} aggTrades {d}: row at {int(ts.max())} ms is inside the holdout")
-        m = (ts >= t0 - rules.WINDOW_BEFORE_MS) & (ts < t0 + rules.WINDOW_AFTER_MS)
+        sec = ts // 1000 * 1000          # cut by the LABEL of the second (as the klines are), not by the print time:
+        m = (sec >= t0 - rules.WINDOW_BEFORE_MS) & (sec < t0 + rules.WINDOW_AFTER_MS)   # no partial second at the edges
         t, hi, lo, cl = bars_from_trades(ts[m], px[m])
         cnt = np.bincount(np.searchsorted(t, ts[m] // 1000 * 1000), minlength=t.size) if t.size else np.zeros(0)
         parts.append(pd.DataFrame({"open_time": t, "high": hi, "low": lo, "close": cl, "volume": cnt.astype(float)}))

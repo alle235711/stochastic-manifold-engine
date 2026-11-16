@@ -96,3 +96,15 @@ PREREG = {
     "multiplicity_note": "this is the one confirmatory test of direction 3; eight exploratory quick checks preceded it "
                          "(registry_direction3.jsonl) and the primary cell passed in sample with t about 2",
 }
+
+# Amendment 1 (2026-11-16, before C1.start; found by gate E0b, no confirmation return computed): in the aggTrades path
+# the event window was cut by the print time, which left one PARTIAL second at the start of the window (label
+# t0 - 180.x s); the klines path cuts by the label of the second. Fixed: both cut by the label. On the E0b event the
+# 1098 common bars had identical high, low and close; no cell of the rule reads a bar before s0 - 60 s.
+AMENDMENT_1 = {
+    "what": "aggTrades path: window cut by the label of the second instead of the print time",
+    "found_by": "E0b (1099 bars from spot aggTrades vs 1098 spot 1s klines; the extra bar was the partial second at "
+                "t0 - 180.774 s; high, low, close identical on the 1098 common bars)",
+    "effect_on_rule": "none: no cell reads a bar before s0 - 60 s; perpetual events re-fetched with the fixed code "
+                      "before C1.start",
+}

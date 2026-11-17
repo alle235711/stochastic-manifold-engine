@@ -260,3 +260,75 @@ Dipendenze nel sandbox: `pip install scipy httpx pyarrow pytest`. I dati per eve
 `backend/data/crypto/annreact/` (ignorata da git; riscaricabili dall'archivio, con `.CHECKSUM`). Registro: riga 1
 pre-registrazione; 2 E0 (E0b fallito su una barra di bordo); 3 emendamento 1; 4 E0 (passa); 5–6 `C1.start` e `C1`
 (confermative); 7 G2; 8–11 diagnosi post hoc. Nessuna cartella aggiunta a `quantdesk-data`.
+
+## 11. Controlli dopo la consegna (2026-11-17; solo descrittivi)
+
+Due controlli chiesti dopo la consegna. Nessuna variante di C1, nessun prezzo dal 2026-08-01, ogni occhiata registrata
+come post hoc (registro: righe 12–13 `annreact.posthoc_top10`, la 13 sostituisce la 12; riga 14
+`annreact.annwatch_live_probe`).
+
+### 11.1 I dieci eventi che fanno il 96 % di C1
+
+Script `docs/crypto/annreact/posthoc_top10.py`, risultati `results/c1_posthoc_top10.{json,csv}`. I dieci eventi con
+$G(3,300)$ più alto sommano $3{,}053$ su $3{,}182$ (96 %); gli altri 75 hanno media $+0{,}17\,\%$. Sono 9 annunci in 9
+giorni (ALPINE e ASR sono lo stesso annuncio): 4 FL del 2024, 2 FL e 4 SL del 2025, nessuno del 2026.
+
+**Che cosa si è stampato su Binance** nel secondo d'entrata e nel secondo d'uscita di C1. "Acquisti" = controvalore
+delle stampe con taker compratore; "vendite" = con taker venditore. Tra parentesi il prezzo d'entrata rispetto al
+prezzo prima dell'annuncio.
+
+| data (UTC) | moneta | fam. | $G$ C1 | entrata: prezzo | acquisti / vendite nel secondo (USD) | uscita: prezzo | vendite / acquisti nel secondo (USD) | al limite di banda |
+|---|---|---|---|---|---|---|---|---|
+| 2025-10-25 03:02:18 | GIGGLE | SL, perp | $+54{,}8\,\%$ | 99,28 ($+15{,}1\,\%$) | 18 879 / 54 623 | 171,78 | 93 719 / 24 685 | sì |
+| 2024-08-20 08:30:06 | VOXEL | FL, spot | $+38{,}0\,\%$ | 0,1681 ($+15{,}6\,\%$) | 1 118 / 1 511 | 0,2458 | 13 640 / 13 046 | no (spot) |
+| 2025-11-13 10:00:26 | BANK | SL, perp | $+37{,}1\,\%$ | 0,09261 ($+18{,}4\,\%$) | 40 063 / 4 759 | 0,13417 | 31 100 / 12 623 | sì (limite in salita) |
+| 2025-05-06 07:38:20 | ALPINE | FL, spot | $+30{,}1\,\%$ | 0,909 ($+15{,}5\,\%$) | **774** / 1 245 | 1,228 | **136** / 361 | no (spot) |
+| 2024-08-19 07:00:08 | SYS | FL, spot | $+27{,}9\,\%$ | 0,1172 ($+9{,}5\,\%$) | 6 308 / 1 244 | 0,1549 | **142** / 2 287 | no (spot) |
+| 2025-01-10 08:55:27 | COOKIE | SL, perp | $+25{,}5\,\%$ | 0,5816 ($+14{,}9\,\%$) | 12 116 / 84 715 | 0,7506 | 24 694 / 10 687 | sì |
+| 2024-08-22 08:30:03 | ALPACA | FL, spot | $+25{,}5\,\%$ | 0,1587 ($+19{,}9\,\%$) | 4 932 / 35 869 | 0,2047 | 1 383 / 92 | no (spot) |
+| 2025-05-06 07:38:20 | ASR | FL, spot | $+25{,}4\,\%$ | 1,552 ($+14{,}0\,\%$) | 2 345 / 2 026 | 2,000 | 5 357 / 29 496 | no (spot) |
+| 2024-09-20 09:30:12 | FIO | FL, spot | $+22{,}5\,\%$ | 0,03512 ($+24{,}3\,\%$) | 2 738 / 1 114 | 0,04399 | **282** / 505 | no (spot) |
+| 2025-02-09 07:10:31 | 1000CHEEMS | SL, perp | $+18{,}6\,\%$ | 0,0011047 ($+14{,}9\,\%$) | 3 609 / 15 344 | 0,001331 | 11 555 / 2 998 | sì |
+
+Tre letture.
+
+1. **I quattro perpetual entrano al limite di banda.** Nel secondo $s_0+2$ il prezzo sale d'un colpo fino a
+   $+14{,}9$–$15{,}3\,\%$ e lì si ferma; nel secondo d'entrata tutte le stampe stanno a quel livello o sopra (BANK: il
+   limite sta già salendo, da $+15{,}0$ a $+18{,}4\,\%$). In tre casi su quattro il secondo d'entrata è fatto
+   soprattutto di **vendite** (GIGGLE 54 623 contro 18 879 di acquisti; COOKIE 84 715 contro 12 116; CHEEMS 15 344
+   contro 3 609): c'è una coda di ordini d'acquisto fermi al limite, colpita dai venditori. Un ordine che arriva in
+   quel secondo si mette in fondo alla coda: il prezzo di C1 è stampato, ma l'esecuzione di un ordine nuovo a quel
+   prezzo non è garantita. Il limite è **dedotto dalle stampe** (prima salita che si ferma fra $+14$ e $+16\,\%$): i
+   metadati dei futures di Binance non sono leggibili dal sandbox (HTTP 451).
+2. **La liquidità sta nel secondo della prima salita, non in quello d'entrata.** Nel secondo in cui il mercato
+   reagisce i taker compratori scambiano da 78 000 a 955 000 USD; nel secondo d'entrata di C1, uno o due secondi dopo,
+   da 774 a 40 063 USD (mediana 4 270). Sullo spot un ordine da 1000 USDT è dello stesso ordine dell'intero flusso
+   d'acquisto del secondo in due eventi (ALPINE 774 USD, VOXEL 1 118): sposterebbe lui stesso il prezzo. Nei cinque
+   secondi della finestra d'entrata il flusso è almeno 8 900 USD.
+3. **L'uscita al minimo del secondo non è sempre sostenuta.** In tre eventi i taker venditori del secondo d'uscita
+   scambiano meno di 300 USD (ALPINE 136, SYS 142, FIO 282), meno della posizione da vendere; nei cinque secondi
+   d'uscita il minimo è 2 040 USD (FIO).
+
+**Dove l'utente poteva operare la moneta all'istante $t_0$.** Solo metadati degli strumenti (date di quotazione),
+nessun prezzo richiesto. Monete confrontate per sigla (un omonimo su un'altra venue è possibile, non verificato).
+
+| venue | fonte (GET, nessun prezzo) | quotate a $t_0$ fra le dieci | note |
+|---|---|---|---|
+| Kraken perpetual | `futures.kraken.com/derivatives/api/v3/instruments`, `openingDate` | **0** | COOKIE aperto il 2025-02-04, 25 giorni dopo l'annuncio; le altre nove assenti oggi |
+| Hyperliquid | `meta` (soli nomi) | **0** | nessuna delle dieci è nell'elenco di oggi (che conserva anche i mercati chiusi); `meta` non ha date, quindi la verifica sui record di funding in $[t_0-48\text{ h},\,t_0]$ non è servita |
+| OKX, host SEE | `eea.okx.com/api/v5/public/instruments`, `listTime` | **0** | il perpetual GIGGLE è stato quotato il 2025-10-25 alle 07:00, quattro ore **dopo** l'annuncio; nessuna in spot |
+| Kraken spot | `api.kraken.com/0/public/AssetPairs` | non determinabile | i metadati **non hanno una data di quotazione**; oggi sono quotate COOKIE e CHEEMS (EUR, USD), le altre otto no |
+| Bybit SEE | `api.bybit.eu`, `api.bybit.com` | non determinabile | HTTP 403 dal sandbox (blocco geografico) |
+
+Limiti: gli elenchi sono quelli di oggi; uno strumento quotato a $t_0$ e ritirato in seguito non compare (Kraken
+perpetual, OKX). Controllo di sanità: ETH è presente in tutti e cinque gli elenchi (209 perpetual Kraken, 665 basi spot
+Kraken, 489 e 529 basi OKX spot e swap, 235 mercati Hyperliquid). "Quotata" non vuol dire "liquida in quei secondi".
+
+**Conclusione in una riga: dei dieci eventi che fanno il 96 % di C1, nessuno risulta eseguibile dall'utente a $t_0$ su
+una venue verificabile (Kraken perpetual, Hyperliquid, OKX SEE: 0 su 10); al più due (COOKIE, CHEEMS) se Kraken spot
+li quotava già, cosa che i metadati non dicono; Bybit non è determinabile dal sandbox.**
+
+Conseguenza per la lettura di C1: il guadagno confermato è concentrato su monete che a $t_0$ esistevano, per quanto
+si può verificare, solo su Binance. Sugli altri 75 eventi la media è $+0{,}17\,\%$, e sugli 8 che avevano un perpetual
+Kraken $-0{,}79\,\%$ (§7, punto 3). Per l'utente la cifra di C1 non è un edge disponibile: è la misura di un fatto
+di mercato che avviene altrove.

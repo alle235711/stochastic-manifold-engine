@@ -268,3 +268,29 @@ def test_sides_parser_maps_buyer_maker_to_taker_sell():
     assert tb.tolist() == [False, True] and q.tolist() == [2.0, 3.0] and px.tolist() == [10.5, 11.5]
     z = _zip(f"agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n1,10.5,2,1,1,{ms},True\n")
     assert parsers.parse_aggtrades_sides_zip(z)[3].tolist() == [False]
+
+
+def test_entry_exit_detail_hand_built_band_and_sides():
+    t0 = 1_700_000_000_250
+    s0 = t0 // 1000 * 1000
+    #        time,          price, qty, taker buys
+    rows = [(s0 + 2100, 114.9, 1.0, True),      # onset second 2: sweep up to +14.9 %
+            (s0 + 3100, 114.6, 2.0, False),     # entry second 3: sells into the bids at the band ...
+            (s0 + 3200, 115.0, 1.0, True),      # ... one taker buy at the high
+            (s0 + 9000, 130.0, 1.0, True),
+            (s0 + 300_100, 150.0, 2.0, False),  # exit second: a taker sell at the low
+            (s0 + 300_200, 151.0, 1.0, True)]
+    ts, px, q, tb = (np.array(c) for c in zip(*rows))
+    d = study.entry_exit_detail(ts, px, q, tb, t0, pre_price=100.0)
+    assert d["onset_second_s"] == 2 and d["onset_high_vs_pre"] == pytest.approx(0.149) and d["first_sweep_stops_at_15pct"]
+    assert d["entry_second_s"] == 3 and d["entry_price"] == 115.0 and d["entry_max_taker_buy_price"] == 115.0
+    assert d["entry_usd_taker_buy"] == 115.0 and d["entry_usd_taker_sell"] == pytest.approx(229.2)
+    assert d["entry_at_or_above_first_stop"] and d["entry_distinct_prices"] == 2
+    assert d["exit_price"] == 150.0 and d["exit_min_taker_sell_price"] == 150.0 and d["exit_usd_taker_sell"] == 300.0
+    assert d["exit_usd_taker_buy"] == 151.0 and d["G"] == pytest.approx(np.log(150.0 / 115.0))
+    low = study.entry_exit_detail(ts, np.where(ts == s0 + 3100, 110.0, px), q, tb, t0, pre_price=100.0)
+    assert not low["entry_at_or_above_first_stop"]                  # the entry second traded 4 % below the first stop
+    spot = study.entry_exit_detail(ts, np.where(ts == s0 + 2100, 108.0, px), q, tb, t0, pre_price=100.0)
+    assert not spot["first_sweep_stops_at_15pct"] and spot["onset_high_vs_pre"] == pytest.approx(0.08)
+    none = study.entry_exit_detail(ts[:1], px[:1], q[:1], tb[:1], t0, pre_price=100.0)
+    assert "entry_price" not in none and "G" not in none

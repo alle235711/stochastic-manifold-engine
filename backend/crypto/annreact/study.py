@@ -527,3 +527,59 @@ def cmd_posthoc_split() -> int:
     for c, s_ in {**res["cells"], **{"first_second_right_side " + k: v for k, v in res["first_second_right_side_by_year"].items()}}.items():
         print(f"  {c:32s} n={s_['n']} mean {100*s_['mean']:+.2f}% med {100*s_['median']:+.2f}% CI90 [{100*s_['ci90'][0]:+.2f}, {100*s_['ci90'][1]:+.2f}]")
     return 0
+
+
+ONSET_BAND = (0.14, 0.16)       # a first sweep that stops between +14 % and +16 %: the signature of a +15 % price band
+
+
+def entry_exit_detail(ts, price, qty, taker_buy, t0: int, pre_price: float, d: int = 3, x: int = 300, slot_s: int = 5) -> dict:
+    """Post hoc, descriptive: what printed in the C1 entry second and in the C1 exit second of one event.
+
+    Entry second = first traded second opening in [s0 + d, s0 + d + slot) (C1 buys at its HIGH); exit second = first traded
+    second in [s0 + x, s0 + x + slot) (C1 sells at its LOW). `pre_price` = last price before s0 (from the bars).
+    Onset second = first second from s0 whose highest print is >= 2 % above `pre_price`. `first_sweep_stops_at_15pct` = the
+    onset second's highest print is +14 % .. +16 % above the pre-price; `entry_at_or_above_first_stop` = no print of the
+    entry second is more than 1 % below that level. Both true on a USD-M perpetual = the entry is at the price band
+    (the band itself is inferred from the prints: the exchange filter was not read)."""
+    ts = np.asarray(ts, dtype=np.int64)
+    price, qty, taker_buy = np.asarray(price, float), np.asarray(qty, float), np.asarray(taker_buy, bool)
+    s0 = int(t0) // 1000 * 1000
+    sec = ts // 1000 * 1000
+    usd = price * qty
+    out = {"pre_price": float(pre_price)}
+
+    def first_second(off):
+        m = (sec >= s0 + off * 1000) & (sec < s0 + (off + slot_s) * 1000)
+        return int(sec[m].min()) if m.any() else None
+
+    after = sec >= s0
+    onset_stop = float("nan")
+    hit = after & (price >= pre_price * 1.02)
+    if hit.any():
+        o = int(sec[hit].min())
+        onset_stop = float(price[sec == o].max())
+        out.update(onset_second_s=(o - s0) / 1000, onset_high_vs_pre=onset_stop / pre_price - 1,
+                   onset_usd_taker_buy=float(usd[(sec == o) & taker_buy].sum()))
+    out["first_sweep_stops_at_15pct"] = bool(ONSET_BAND[0] <= onset_stop / pre_price - 1 <= ONSET_BAND[1]) if hit.any() else False
+    e, q = first_second(d), first_second(x)
+    if e is not None:
+        m = sec == e
+        hi, lo = float(price[m].max()), float(price[m].min())
+        mb = m & taker_buy
+        out.update(entry_second_s=(e - s0) / 1000, entry_price=hi, entry_vs_pre=hi / pre_price - 1, entry_low_vs_pre=lo / pre_price - 1,
+                   entry_distinct_prices=int(np.unique(price[m]).size),
+                   entry_max_taker_buy_price=float(price[mb].max()) if mb.any() else float("nan"),
+                   entry_usd_taker_buy=float(usd[mb].sum()), entry_usd_taker_sell=float(usd[m & ~taker_buy].sum()),
+                   entry_usd_taker_buy_5s=float(usd[(ts >= t0 + d * 1000) & (ts <= t0 + (d + slot_s) * 1000) & taker_buy].sum()),
+                   entry_at_or_above_first_stop=bool(hit.any() and lo >= onset_stop * 0.99))
+    if q is not None:
+        m = sec == q
+        lo = float(price[m].min())
+        ms = m & ~taker_buy
+        out.update(exit_second_s=(q - s0) / 1000, exit_price=lo, exit_vs_pre=lo / pre_price - 1,
+                   exit_min_taker_sell_price=float(price[ms].min()) if ms.any() else float("nan"),
+                   exit_usd_taker_sell=float(usd[ms].sum()), exit_usd_taker_buy=float(usd[m & taker_buy].sum()),
+                   exit_usd_taker_sell_5s=float(usd[(ts >= t0 + x * 1000) & (ts <= t0 + (x + slot_s) * 1000) & ~taker_buy].sum()))
+    if e is not None and q is not None:
+        out["G"] = float(np.log(out["exit_price"] / out["entry_price"]))
+    return out

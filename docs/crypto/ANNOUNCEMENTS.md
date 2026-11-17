@@ -51,7 +51,8 @@ sull'intera finestra (la posizione dura cinque minuti; il confronto è con la ca
 
 Dopo C1, con il tempo rimasto, il registratore `annwatch` è stato **scritto e provato con un server finto**
 (`backend/crypto/annreact/annwatch.py`, `tests/test_crypto_annwatch.py`), ma **non eseguito** contro l'endpoint reale:
-nessuna latenza è stata misurata in questa sessione.
+nessuna latenza è stata misurata in questa sessione. *Aggiornamento del 2026-11-17: una prova dal vivo di due minuti
+e le correzioni che ne sono seguite sono in §11.2.*
 
 ## 3. Cancello E0 ed emendamento 1
 
@@ -205,10 +206,10 @@ l'obiettivo dell'1 % al giorno non è raggiunto in nessuna lettura.
 - I prezzi e la liquidità nei primi secondi su una venue utilizzabile (Kraken, Hyperliquid, OKX, Bybit per clienti SEE).
 - Se la continuazione del 2025 esista ancora (2026 negativo su 13 eventi).
 - La famiglia DL come strategia: prima occhiata, 22 giorni, strumento per vendere allo scoperto non individuato.
-- Nessun audit di un secondo modello; i controlli sono i test (`tests/test_crypto_annreact.py`, 17 test;
-  `tests/test_crypto_annwatch.py`, 5 test).
-- `annwatch` non è mai stato eseguito contro l'endpoint reale: formato della risposta e intestazioni sono quelli
-  osservati dalla sessione precedente (`docs/research/direction_3/announcements.py`), non riletti oggi.
+- Nessun audit di un secondo modello; i controlli sono i test (`tests/test_crypto_annreact.py`, 18 test;
+  `tests/test_crypto_annwatch.py`, 12 test; conteggi del 2026-11-17).
+- `annwatch` è stato provato dal vivo una sola volta, per due minuti, senza che uscisse alcun annuncio (§11.2): la
+  latenza su annunci veri non è misurata.
 - Il buy-and-hold equipesato delle stesse monete sull'intera finestra non è calcolato.
 - Nulla dal 2026-08-01 è stato letto: la verifica finale non è stata toccata.
 
@@ -217,10 +218,12 @@ l'obiettivo dell'1 % al giorno non è raggiunto in nessuna lettura.
 In ordine; il primo passo decide se gli altri hanno senso.
 
 1. **Misurare la latenza con `annwatch` (già scritto; lo avvia l'utente).** Interroga l'elenco pubblico degli annunci
-   (una richiesta per catalogo ogni 2 s, `pageSize` ruotato da 1 a 50), annota l'orario locale in cui vede ogni
-   annuncio nuovo, `releaseDate`, le intestazioni `age` e `x-cache`; nessun prezzo, nessun titolo salvato; si ferma
-   dopo tre rifiuti consecutivi (403/418/429). Dal proprio computer, con l'orologio sincronizzato:
-   `cd backend && python -m crypto.annreact.annwatch run`, poi `... annwatch summary`. Va tenuto acceso 4–8 settimane
+   (una richiesta per catalogo ogni 5 s, sui soli `pageSize` accettati, scegliendo la copia in cache che scade per
+   prima), annota l'orario locale in cui vede ogni annuncio nuovo, `releaseDate`, le intestazioni `age` e `x-cache`;
+   nessun prezzo, nessun titolo salvato; dopo un rifiuto (403/418/429) attende, al terzo di fila si ferma. Istruzioni
+   complete per Linux in §11.2. Avviso, da §11.2: la cache dell'elenco pubblico impone un ritardo minimo di circa
+   7,5 s in media e 13,5 s al 90° percentile, quindi da questo canale la soglia di 5 s non è raggiungibile; la misura
+   serve a confermarlo e a dare la base per un canale più veloce. Va tenuto acceso 4–8 settimane
    (servono almeno 20 annunci). Compito per Sonnet: aggiungere un secondo canale se disponibile (canale Telegram
    ufficiale, flusso annunci con chiave) e confrontare le due latenze. **Regola di decisione da scrivere prima:** se il 90° percentile
    della latenza supera 5 s la strada è chiusa come operazione al dettaglio (tabella §6c); se supera 30 s è chiusa

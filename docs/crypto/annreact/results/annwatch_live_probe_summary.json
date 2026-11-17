@@ -1,0 +1,69 @@
+{
+ "age_header_present_share": 0.75,
+ "age_s": {
+  "max": 114.0,
+  "p50": 97.5,
+  "p90": 100.6
+ },
+ "article_fields": [
+  "code",
+  "id",
+  "releaseDate",
+  "title",
+  "type"
+ ],
+ "cache_control": [
+  "None"
+ ],
+ "distinct_top_ids_per_catalog": {
+  "161": 1,
+  "48": 1
+ },
+ "elapsed_ms": {
+  "p50": 38.5,
+  "p90": 197.5
+ },
+ "median_local_minus_server_clock_ms_age_corrected": 374.5,
+ "new_records": [],
+ "new_records_during_probe": 0,
+ "newest_release_age_s_per_catalog": {
+  "161": 1812508.677,
+  "48": 511990.31
+ },
+ "ok": 26,
+ "page_size_respected_share": 0.8461538461538461,
+ "page_sizes_not_respected": [
+  3
+ ],
+ "page_sizes_tried": [
+  1,
+  2,
+  3,
+  5,
+  10,
+  15,
+  20,
+  50
+ ],
+ "parsed_equals_raw": true,
+ "requests": 125,
+ "sorted_by_release_desc_share": 1.0,
+ "status_counts": {
+  "200": 26,
+  "400": 94,
+  "429": 5
+ },
+ "top_is_latest_share": 1.0,
+ "unknown_parameter_status": null,
+ "watcher_counts": {
+  "errors": 94,
+  "ignored_old": 0,
+  "new": 0,
+  "ok": 26,
+  "polls": 125
+ },
+ "x_cache_counts": {
+  "Hit from cloudfront": 18,
+  "Miss from cloudfront": 6
+ }
+}

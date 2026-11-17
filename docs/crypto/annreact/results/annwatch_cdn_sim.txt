@@ -1,0 +1,4 @@
+rotation  delay s: mean  22.0  p50  14.2  p90  55.2  max 124.1  share <= 5 s 0.29
+expiry    delay s: mean  16.1  p50  10.6  p90  38.6  max  77.9  share <= 5 s 0.33
+staggered delay s: mean  13.8  p50   9.3  p90  34.0  max  69.0  share <= 5 s 0.32
+bound TTL/K = 15.0 s (worst case with copies evenly spread), mean TTL/(2K) = 7.5 s

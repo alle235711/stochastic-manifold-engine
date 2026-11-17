@@ -429,6 +429,21 @@ segno non è garantito. Non misurato qui.
 
 ## 8. La griglia: ore × budget × capitale
 
+### 8.1 Che cosa costa costruire ciascuno, e in quanto tempo
+
+Ore di sviluppo con Claude Code: stime mie, non misure. Settimane = ore / (ore settimanali) alle tre colonne della
+griglia.
+
+| | denaro | ore | settimane a 3 / 10 / 20 h | rischio legale | rischio operativo |
+|---|---|---|---|---|---|
+| V1 annunci | 0–25 €/mese (VPS facoltativo); un canale veloce costa ≥ 500 USD/mese (fuori griglia) | 40–80 | 13–27 / 4–8 / 2–4 | reagire a un annuncio pubblico non è abuso (MiCA art. 87, lettura); le venue con copertura più ampia non sono autorizzate nell'UE (nessuna tutela MiFID, possibile oscuramento) | ordini in pochi secondi su monete che saltano del 15 %; al limite di banda l'esecuzione a quel prezzo non è garantita (`ANNOUNCEMENTS.md` §11.1); chiavi di trading da custodire |
+| V2 corse | 5–100 €/mese | 80–150 | 27–50 / 8–15 / 4–8 | **possibile obbligo di autorizzazione**: la MiFID II esenta il conto proprio salvo chi applica tecniche HFT (infrastruttura di prossimità + alta frequenza di messaggi, art. 2(1)(d)(iii) e 4(1)(40), VERIFICATO); i perpetual di Kraken sono strumenti finanziari su un MTF; le soglie di messaggi (regolamento delegato 2017/565, art. 19) non sono state rilette | inventario e quotazioni vecchie colpite; disconnessioni |
+| Costo (Lighter, maker Hyperliquid) | 0 € | 10–20 | 3–7 / 1–2 / 1 | venue non autorizzate; termini di Lighter non trovati; la dichiarazione ESMA rende "probabilmente" CFD i perpetual offerti al dettaglio UE | rischio di controparte e di ponte (bridge); nessuna protezione dal saldo negativo |
+| Informazione (E0 del Lettore) | 0 € (quota gratuita di Gemini, chiave di un LLM, non di trading) | 5–10 per eseguirlo (il codice c'è) | 2–3 / 1 / 1 | nessuno | nessuno (è una misura) |
+| Carry su Kraken SEE | 0 € | 5–10, poi ~1 h/settimana | 2–3 / 1 / 1 | venue regolamentata: leva 2:1, chiusura al 50 % del margine, protezione dal saldo negativo (se Kraken applica le misure ESMA) | **a 2:1 il corto viene chiuso con un rialzo di circa il 25 %** (margine iniziale 50 % del nozionale, chiusura sotto la metà): serve ribilanciare vendendo spot, e ogni vendita realizza plusvalenze al 33 % mentre la perdita del corto sta in un altro cesto (lettura NON VERIFICATA) |
+
+### 8.2 Le celle
+
 | | 0 €/mese | 20 €/mese | 100 €/mese |
 |---|---|---|---|
 | **3 h/settimana** | eseguire misure (`annwatch`, `latency_probe`), carry manuale | come a sinistra + VPS: utile solo per misurare la latenza dal VPS | idem; nessun vantaggio nuovo |

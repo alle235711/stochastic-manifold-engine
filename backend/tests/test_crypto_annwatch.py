@@ -13,52 +13,115 @@ def _payload(arts):
 
 
 class Fake:
-    def __init__(self, script):
-        self.script, self.requests, self.now = script, [], 1_800_000_000.0
+    """A fake list endpoint: `feed[catalog]` is the list of articles newest first; like the real one it returns the
+    first `pageSize` of them. `status[catalog]` is an optional script of HTTP statuses (one per request)."""
+
+    def __init__(self, feed, status=None):
+        self.feed, self.status, self.requests, self.now = feed, status or {}, [], 1_800_000_000.0
 
     def handler(self, req: httpx.Request) -> httpx.Response:
         self.requests.append(req)
-        cat = int(req.url.params["catalogId"])
-        status, arts = self.script[cat].pop(0) if self.script[cat] else (200, [])
-        return httpx.Response(status, json=_payload(arts), headers={"age": "7", "x-cache": "Hit from cloudfront",
-                                                                     "date": "Sat, 15 Jan 2027 08:00:00 GMT"})
+        cat, k = int(req.url.params["catalogId"]), int(req.url.params["pageSize"])
+        script = self.status.get(cat) or []
+        code = script.pop(0) if script else 200
+        return httpx.Response(code, json=_payload(self.feed[cat][:k]), headers={"age": "7", "x-cache": "Hit from cloudfront",
+                                                                               "date": "Sat, 15 Jan 2027 08:00:00 GMT"})
 
-    def watcher(self):
-        return aw.Watcher(httpx.Client(transport=httpx.MockTransport(self.handler)), clock=lambda: self.now)
+    def watcher(self, **kw):
+        self.slept = []
+        kw.setdefault("sleep", self.slept.append)
+        return aw.Watcher(httpx.Client(transport=httpx.MockTransport(self.handler)), clock=lambda: self.now, **kw)
 
 
-def test_baseline_is_not_recorded_and_a_new_announcement_gets_its_latency_and_family():
-    t = 1_800_000_000_000
-    old = (1, "Binance Will List Foo (FOO)", t - 5_000_000)
-    new = (2, "Binance Futures Will Launch USDⓈ-Margined BARUSDT Perpetual Contract", t + 1_000)
-    gone = (9, "Binance Will Delist ABC, XYZ on 2027-01-20", t + 2_000)
-    f = Fake({48: [(200, [old]), (200, [old]), (200, [new, old])], 161: [(200, []), (200, []), (200, [gone])]})
+T = 1_800_000_000_000
+OLD = [(i, f"Binance Will List Old{i} (OLD{i})", T - 3_600_000 * i) for i in range(1, 61)]      # 60 old listings, hourly
+
+
+def test_baseline_uses_the_largest_page_and_old_articles_are_never_new():
+    f = Fake({48: list(OLD), 161: []})
     w = f.watcher()
-    assert w.poll_once() == []                                  # baseline of catalogue 48; 161 answered empty: no baseline yet
+    assert w.poll_once() == []                                  # baseline request
+    assert [int(q.url.params["pageSize"]) for q in f.requests] == [50, 50]
+    for _ in range(20):                                         # the rotation over the accepted sizes, twice and more
+        f.now += 5
+        assert w.poll_once() == []
+    sizes = [int(q.url.params["pageSize"]) for q in f.requests if q.url.params["catalogId"] == "48"]
+    assert sizes[1:9] == [1, 2, 3, 5, 10, 15, 20, 50] and sizes[9:17] == sizes[1:9] and w.counts["new"] == 0
+    assert set(sizes) <= set(aw.PAGE_SIZES) and aw.PAGE_SIZES == (1, 2, 3, 5, 10, 15, 20, 50)
+    assert all(q.method == "GET" and "cms/article/list/query" in str(q.url) for q in f.requests)
+
+
+def test_an_old_article_scrolling_into_the_page_is_ignored_not_recorded():
+    f = Fake({48: list(OLD), 161: []})
+    w = f.watcher()
+    w.poll_once()
+    del f.feed[48][3]                                           # an article is removed: the 51st scrolls into the top 50
+    w.fresh_until[48] = {k: (0.0 if k == 50 else 9e18) for k in aw.PAGE_SIZES}   # next request of catalogue 48: pageSize 50
+    f.now += 2
+    assert w.poll_once() == [] and w.counts["ignored_old"] == 1 and w.counts["new"] == 0
+
+
+def test_a_new_announcement_gets_its_latency_family_and_headers_once():
+    f = Fake({48: list(OLD), 161: [(900, "Binance Will Delist AAA on 2027-01-10", T - 86_400_000)]})
+    w = f.watcher()
+    w.poll_once()
     f.now += 2
     assert w.poll_once() == []
-    f.now += 2                                                  # local clock: t + 4 s
+    f.feed[48].insert(0, (1000, "Binance Futures Will Launch USDⓈ-Margined BARUSDT Perpetual Contract", T + 3_000))
+    f.feed[161].insert(0, (901, "Binance Will Delist ABC, XYZ on 2027-01-20", T + 3_500))
+    f.now += 2                                                  # local clock: T + 4 s
     recs = w.poll_once()
-    assert [r["id"] for r in recs] == [2]                       # the delisting list had no baseline before: its first content is baseline
+    assert [(r["id"], r["family"], r["latency_ms"], r["catalog"]) for r in recs] == [(1000, "FL", 1_000, 48), (901, "DL", 500, 161)]
     r = recs[0]
-    assert r["latency_ms"] == 3_000 and r["family"] == "FL" and r["catalog"] == 48 and r["poll_gap_ms"] == 2_000
-    assert r["age"] == "7" and r["x_cache"] == "Hit from cloudfront" and "title" not in r
-    assert w.poll_once() == []                                  # seen once, never recorded twice
-    assert all(q.method == "GET" for q in f.requests)
-    sizes = [int(q.url.params["pageSize"]) for q in f.requests if q.url.params["catalogId"] == "48"]
-    assert sizes == [1, 2, 3, 4]                                # rotating cache keys
-    assert all("cms/article/list/query" in str(q.url) for q in f.requests)
+    assert r["poll_gap_ms"] == 2_000 and r["age"] == "7" and r["x_cache"] == "Hit from cloudfront" and "title" not in r
+    f.now += 2
+    assert w.poll_once() == [] and w.counts["new"] == 2         # seen once, never recorded twice
 
 
-def test_three_refusals_in_a_row_stop_the_watcher():
-    f = Fake({48: [(429, []), (200, []), (429, []), (418, []), (403, [])], 161: [(200, [])] * 5})
+def test_an_empty_catalogue_does_not_block_the_rotation_of_the_other():
+    f = Fake({48: list(OLD), 161: []})
+    w = f.watcher()
+    for _ in range(4):
+        w.poll_once()
+    assert [int(q.url.params["pageSize"]) for q in f.requests if q.url.params["catalogId"] == "48"] == [50, 1, 2, 3]
+    assert [int(q.url.params["pageSize"]) for q in f.requests if q.url.params["catalogId"] == "161"] == [50, 50, 50, 50]
+
+
+def test_an_empty_first_answer_is_not_a_baseline():
+    f = Fake({48: [], 161: []})
     w = f.watcher()
     w.poll_once()
-    w.poll_once()                                               # a good answer resets the strikes
-    w.poll_once()
-    w.poll_once()
+    assert w.baseline_ms[48] is None
+    f.feed[48] = list(OLD)
+    f.now += 2
+    assert w.poll_once() == [] and w.baseline_ms[48] is not None and w.cycle[48] == 0  # still the baseline request (pageSize 50)
+    assert [int(q.url.params["pageSize"]) for q in f.requests if q.url.params["catalogId"] == "48"] == [50, 50]
+
+
+def test_refusals_back_off_and_three_in_a_row_stop_the_watcher():
+    f = Fake({48: list(OLD), 161: []}, status={48: [200, 429, 200, 429, 418, 403]})
+    w = f.watcher()
+    for _ in range(5):                                          # a good answer in between resets the strikes
+        w.poll_once()
+    assert f.slept == [60.0, 60.0, 120.0]                       # wait 60 s after the 1st refusal in a row, 120 s after the 2nd
     with pytest.raises(aw.Blocked):
         w.poll_once()
+
+
+def test_repeated_bad_requests_stop_the_watcher_and_one_good_answer_resets():
+    f = Fake({48: list(OLD), 161: list(OLD)}, status={48: [200, 400, 400, 200], 161: [200, 400, 400]})
+    w = f.watcher()
+    for _ in range(3):
+        w.poll_once()
+    assert w.bad_requests == 4 and f.slept == []                # a 400 is never waited on
+    w.poll_once()                                               # 48 answers 200: the count restarts
+    assert w.bad_requests == 0
+    g = Fake({48: list(OLD), 161: list(OLD)}, status={48: [200] + [400] * 5, 161: [200] + [400] * 5})
+    w = g.watcher()
+    w.poll_once()
+    with pytest.raises(aw.Blocked, match="400"):
+        for _ in range(3):
+            w.poll_once()
 
 
 def test_family_rules_and_parser_skip_malformed_rows():
@@ -91,3 +154,31 @@ def test_annwatch_names_one_host_one_path_and_never_a_market_data_endpoint():
     assert urls == [aw.URL]
     for word in ("klines", "aggTrades", "ticker", "depth", "data.binance.vision", "fapi", "/api/v3"):
         assert word not in src
+
+
+def test_summary_reports_the_cdn_age_of_the_answers_that_carried_the_new_announcements():
+    base = {"seen_local_ms": 10_000, "server_date_ms": 9_000, "family": "SL", "poll_gap_ms": 5_000}
+    recs = [{**base, "latency_ms": 100_000, "age": "97"}, {**base, "latency_ms": 3_000, "age": None}] * 3
+    s = aw.summarise(recs)
+    assert s["cdn_age_s"] == {"share_with_age": 0.5, "p50": 97.0, "p90": 97.0}
+
+
+def test_next_page_size_follows_the_cdn_expiry_not_a_fixed_rotation():
+    class Ages(Fake):
+        ages = {1: "110", 2: "0", 3: "0", 5: "0", 10: "0", 15: "0", 20: "0", 50: "0"}
+
+        def handler(self, req):
+            r = super().handler(req)
+            r.headers["age"] = self.ages[int(req.url.params["pageSize"])]
+            return r
+
+    f = Ages({48: list(OLD), 161: list(OLD)})
+    w = f.watcher()
+    for _ in range(9):                                          # baseline + one pass over the 8 keys
+        w.poll_once()
+        f.now += 5
+    sizes = [int(q.url.params["pageSize"]) for q in f.requests if q.url.params["catalogId"] == "48"]
+    assert sizes[0] == 50 and sizes[1:8] == [1, 2, 3, 5, 10, 15, 20]   # baseline (50), then the never-seen keys in order
+    # key 1 came back 110 s old at t + 5 s: its copy expired at t + 15 s, before the baseline copy of 50 (t + 120 s)
+    assert w.fresh_until[48][1] == pytest.approx(1_800_000_000.0 + 5 + aw.CDN_TTL_S - 110)
+    assert sizes[8] == 1

@@ -332,3 +332,117 @@ Conseguenza per la lettura di C1: il guadagno confermato è concentrato su monet
 si può verificare, solo su Binance. Sugli altri 75 eventi la media è $+0{,}17\,\%$, e sugli 8 che avevano un perpetual
 Kraken $-0{,}79\,\%$ (§7, punto 3). Per l'utente la cifra di C1 non è un edge disponibile: è la misura di un fatto
 di mercato che avviene altrove.
+
+### 11.2 `annwatch` sull'endpoint reale
+
+Una sola prova dal sandbox, il 2026-11-17 dalle 07:58 alle 08:00 UTC: 125 richieste in 124 s (due cataloghi, una
+richiesta ciascuno ogni 2 s, pageSize ruotato da 1 a 50). Nessun prezzo, nessun dato di mercato; dal corpo delle
+risposte sono stati conservati solo id e `releaseDate`, non i titoli. Diagnostica completa in
+`results/annwatch_live_probe_{summary.json,diag.jsonl}`; registro, riga 14 (`annreact.annwatch_live_probe`).
+
+| Che cosa | Misurato |
+|---|---|
+| Formato della risposta | quello atteso: `data.catalogs[0].articles[]` con `id`, `code`, `title`, `releaseDate` (ms) e un campo nuovo `type`; articoli in ordine di `releaseDate` decrescente in tutte le 26 risposte valide; il parser legge tutte le righe |
+| `pageSize` | **accettati solo 1, 2, 3, 5, 10, 15, 20, 50**; ogni altro valore fra 1 e 50 dà HTTP 400 (94 risposte). Con 3 l'endpoint restituisce 20 articoli |
+| Cache | ogni valore di `pageSize` è una copia CloudFront distinta (`x-cache`: 18 Hit, 6 Miss). `age` fino a 114 s, mediana 97 s sulle risposte Hit. **Durata della copia circa 120 s**: la chiave 50 del catalogo 48 aveva `age` 40 a $t=0$ e 19 a $t=99{,}7$ s; la chiave 5, 50 a 9,7 s e 29 a 109,7 s. Un Miss arriva senza `age` (copia appena presa dall'origine). Nessuna intestazione `cache-control` |
+| Limite di frequenza | HTTP 429 dopo circa 120 richieste in 120 s; tre 429 di fila sul catalogo 48 hanno fermato il registratore, come previsto dalla sua regola |
+| Annunci nuovi durante la prova | nessuno (ultimo annuncio: 5,9 giorni prima nel catalogo 48, 21 giorni prima nel 161) |
+| Orologio | ora locale del sandbox meno intestazione `date` del server, corretta per `age`: +0,37 s in mediana |
+| Non raggiunti | raffica sulla stessa chiave e parametro sconosciuto (la prova si è fermata prima); il 400 per un parametro sconosciuto era già stato visto il 2026-11-16 |
+
+**Che cosa non funzionava, e la correzione** (`backend/crypto/annreact/annwatch.py`; test
+`tests/test_crypto_annwatch.py`, 12 test, server finto che rispetta `pageSize`):
+
+1. *La rotazione 1…50 mandava 42 richieste su 50 in errore 400.* Ora `PAGE_SIZES = (1, 2, 3, 5, 10, 15, 20, 50)`;
+   cinque 400 di fila fermano il registratore (vorrebbe dire che l'endpoint ha cambiato formato).
+2. *Una richiesta ogni secondo superava il limite.* Intervallo predefinito 5 s per giro (due richieste, 24 al minuto;
+   minimo consentito 2 s). Dopo un 403/418/429 attende 60 s, poi 120 s; il terzo rifiuto di fila ferma il programma.
+3. *La rotazione fissa non sfrutta la cache.* A ogni giro ora chiede, per catalogo, la chiave la cui copia scade per
+   prima (scadenza = ora di ricezione + 120 s − `age`).
+4. *La base iniziale* usa la pagina da 50, e un articolo vecchio che entra in una pagina più corta non è registrato
+   come nuovo (deve avere `releaseDate` successiva alla base meno 10 minuti).
+5. Ogni annuncio nuovo porta con sé l'`age` della copia che lo conteneva: `summary` riporta separatamente quanta parte
+   della latenza è età della cache.
+6. Nuovo comando `probe` (al più 10 minuti, usato una volta qui): diagnostica dell'endpoint senza registrare annunci.
+
+**Conseguenza per la strategia** (derivazione, non misura). Ogni chiave porta contenuto nuovo al più una volta ogni
+120 s, e le chiavi sono 8 per catalogo. Anche con le copie distribuite nel modo migliore possibile, un annuncio
+diventa visibile dopo un ritardo uniforme su $[0,\,120/8]=[0,\,15]$ s: media $\ge7{,}5$ s, 90° percentile
+$\ge13{,}5$ s. Nessuna strategia di interrogazione di questo elenco può arrivare al 90° percentile $\le5$ s chiesto
+dalla bozza di protocollo.
+
+Una simulazione (`docs/crypto/annreact/annwatch_cdn_sim.py`, nessuna rete; risultati in `results/annwatch_cdn_sim.txt`)
+assume che nessun altro chieda le stesse chiavi. Dà questi ritardi:
+
+| strategia | mediana | 90° percentile | quota $\le5$ s |
+|---|---|---|---|
+| rotazione fissa | 14 s | 55 s | 29 % |
+| per scadenza (quella di `annwatch`) | 11 s | 39 s | 33 % |
+
+Con le curve di §4 (circa −0,5 % per ogni secondo d'entrata in più, zero a 30 s), dall'elenco pubblico la cattura
+attesa è vicina a zero. Restano da misurare canali diversi: il flusso ufficiale di annunci per chi ha una chiave,
+Telegram, i fornitori a pagamento. Questo **non** è una prova sul campo: la prova è far girare `annwatch` per
+settimane. Altri utenti che chiedono le stesse chiavi possono renderle più fresche, ma non più spesso di una volta
+ogni 120 s.
+
+**Istruzioni per il computer dell'utente** (Linux; serve solo Python ≥ 3.10 con `httpx` e `numpy`; nessuna chiave,
+nessun prezzo).
+
+1. Orologio sincronizzato. Controllare con `timedatectl`, che deve dire `System clock synchronized: yes`. Se no,
+   abilitarlo con il primo comando qui sotto e controllare lo scarto con il secondo (`chrony` è un'alternativa):
+   ```bash
+   sudo timedatectl set-ntp true
+   ```
+   ```bash
+   timedatectl timesync-status
+   ```
+2. Ambiente, dalla radice del repository sul ramo `research/fable-final` (o `main` dopo l'unione):
+   ```bash
+   python3 -m venv ~/annwatch-venv && ~/annwatch-venv/bin/pip install httpx numpy
+   ```
+3. Controllo breve (due minuti, una volta, non ripeterlo spesso: consuma il limite di frequenza):
+   ```bash
+   cd backend && ~/annwatch-venv/bin/python -m crypto.annreact.annwatch probe --seconds 120
+   ```
+   Deve dare quasi solo risposte 200. Se compaiono 400, l'endpoint ha cambiato i valori ammessi: aggiornare
+   `PAGE_SIZES`.
+4. Avvio continuo, per 4–8 settimane e almeno 20 annunci. In un terminale persistente (`tmux`):
+   ```bash
+   cd backend && ~/annwatch-venv/bin/python -m crypto.annreact.annwatch run
+   ```
+   Oppure come servizio utente systemd, che riparte dopo un riavvio. Il file
+   `~/.config/systemd/user/annwatch.service` deve contenere:
+   ```ini
+   [Unit]
+   Description=annwatch (latency of Binance announcements; no prices)
+   [Service]
+   WorkingDirectory=%h/stochastic-manifold-engine/backend
+   ExecStart=%h/annwatch-venv/bin/python -m crypto.annreact.annwatch run
+   Restart=on-failure
+   RestartSec=600
+   [Install]
+   WantedBy=default.target
+   ```
+   Poi abilitarlo e, perché giri anche senza sessione aperta, abilitare il linger:
+   ```bash
+   systemctl --user daemon-reload && systemctl --user enable --now annwatch
+   ```
+   ```bash
+   loginctl enable-linger "$USER"
+   ```
+   `RestartSec=600` evita di ripartire subito dopo uno stop per 429.
+5. Lettura, quando si vuole:
+   ```bash
+   cd backend && ~/annwatch-venv/bin/python -m crypto.annreact.annwatch summary
+   ```
+   Il verdetto usa le soglie della bozza: 90° percentile ≤ 5 s si va avanti, > 30 s chiuso. `cdn_age_s` dice quanta
+   parte della latenza è età della cache. Il file `backend/data/crypto/annwatch/annwatch.jsonl` è ignorato da git;
+   per condividerlo copiarlo in una cartella nuova.
+
+Un riavvio azzera la base: i primi annunci dopo l'avvio non sono registrati. I periodi di silenzio, cioè una
+distanza fra due richieste riuscite maggiore di 10 s, escludono gli annunci visti subito dopo.
+
+**Conclusione del controllo 2: il formato è quello atteso e il registratore ora funziona entro i limiti
+dell'endpoint. La cache dell'elenco pubblico (circa 120 s, 8 chiavi) pone però un ritardo minimo di circa 7,5 s in
+media e 13,5 s al 90° percentile, sopra la soglia di 5 s. Per questa strategia l'elenco pubblico è con buona
+probabilità un canale troppo lento; resta da confermare sul campo.**

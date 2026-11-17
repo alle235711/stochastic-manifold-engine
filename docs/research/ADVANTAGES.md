@@ -61,7 +61,7 @@ prima di usarli per decidere un'operazione.
 |---|---|---|---|---|
 | C1, market making passivo (SKLUSDT) | mezza forchetta | maker 2 bp, regola di fill per attraversamento | markout $-3{,}5$/$-5$ bp contro una forchetta pari alla commissione | `C1_THEORY.md`, `DIRECTION_2.md` §1.1 |
 | F1, funding estremo | carry $+0{,}5$…$+2{,}8\,\%$ in 24 h | taker | il prezzo scende uno a uno con il carry; Kelly del libro $0{,}14\,\%$/giorno a costo zero | `DIRECTION.md` §2.3 |
-| Libri sottili Kraken, funding coperto | funding $+0{,}59\,\%$ per giro | maker 2 bp, copertura taker 4,5 bp, latenza dichiarata | selezione avversa $-0{,}50\,\%$, copertura $-0{,}19\,\%$: netto $+0{,}03\,\%$ $[-0{,}07;+0{,}15]$; G3 $0{,}095\,\%$/giorno | `THINBOOK.md` §0, §5.4 |
+| Libri sottili Kraken, funding coperto | funding $+0{,}59\,\%$ per giro | maker Kraken 2 bp; copertura su Hyperliquid 0,095 % per lato (taker 4,5 bp + mezza forchetta 5 bp); latenza 5 s | selezione avversa $-0{,}50\,\%$, copertura $-0{,}19\,\%$: netto $+0{,}03\,\%$ $[-0{,}07;+0{,}15]$; G3 $0{,}095\,\%$/giorno | `THINBOOK.md` §0, §5.4 |
 | Crolli da liquidazione (A′) | $+0{,}90\,\%$ per cascata, in campione | taker, entrata 5 min dopo | non confermato: $-0{,}04\,\%$ $[-0{,}92;+0{,}79]$ | `FORCED_FLOW.md` §0 |
 | Perpetual su azioni (KQ1–KQ4, KQ6) | scarti fra venue $+0{,}085\,\%$; flusso a mercato che paga 21 bp ai maker | 0,20 % per giro di quattro gambe | sotto il costo; i maker di Kraken incassano $+0{,}0$ bp $[-1{,}9;+2{,}3]$ contro il prezzo esterno perché gli IoC si riprendono tutto | `DIRECTION_3.md` §2.1 |
 | Ampiezza oraria (KQ5) | 1–2 bp l'ora, rotazione 145 %/h | da 0 a 7,5 bp | Sharpe $1{,}6$ a costo **zero**, $-0{,}7$ a 1 bp | `DIRECTION_3.md` §2.2, `quickcheck_breadth.json` |
@@ -108,8 +108,8 @@ $\nu$ al giorno, quota $\kappa$ degli eventi eseguibile su una tua venue e leva 
 $$g(\ell)\ \le\ \nu\,\kappa\,\max_{0\le f\le L}\Big[f\,(m(\ell)-c)-\tfrac12f^2\sigma^2\Big],\qquad
 \frac{\partial g}{\partial\ell}=\nu\,\kappa\,f^*\,m'(\ell).$$
 Con i numeri misurati di C1 ($m(3\text{ s})=3{,}74\,\%$, $\sigma=11{,}97\,\%$, $\nu=86/943=0{,}091$, $c=0{,}10\,\%$):
-$0{,}40\,\%$/giorno a $L=2$ e $\kappa=1$, controllato dalla simulazione G2 di `ANNOUNCEMENTS.md` §5 ($0{,}41\,\%$ a
-$f=2$). Il valore marginale di un secondo, con $m'\approx-0{,}5\,\%$/s, è $\approx0{,}09\,\%$/giorno per secondo a
+$0{,}40\,\%$/giorno a $L=2$ e $\kappa=1$, controllato dalla simulazione G2 di `ANNOUNCEMENTS.md` §5 ($0{,}42\,\%$ a
+$f=2$ con costo $0{,}10\,\%$, una posizione per volta). Il valore marginale di un secondo, con $m'\approx-0{,}5\,\%$/s, è $\approx0{,}09\,\%$/giorno per secondo a
 $\kappa=1$ — ma con $\kappa\approx0{,}1$ è un centesimo di punto.
 
 ### 2.3 Corse

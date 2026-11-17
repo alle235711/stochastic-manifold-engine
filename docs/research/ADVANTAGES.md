@@ -18,7 +18,7 @@ prima di usarli per decidere un'operazione.
 
 | Vantaggio | Forma concreta per te | Verdetto | Costo per costruirlo | Limite superiore al rendimento netto | Misura che lo falsificherebbe | Tocca il periodo riservato? |
 |---|---|---|---|---|---|---|
-| **Velocità** — reagire in secondi agli annunci di quotazione | programma che compra 2–3 s dopo un annuncio Binance | **non costruibile** | il canale ≤ 3 s non è accessibile (flusso ufficiale con chiave Binance; fornitori ≥ 500 USD/mese, NON VERIFICATO); 40–80 h di sviluppo | $\le0{,}04\,\%$/giorno (copertura delle venue ≈ 10 %); $0{,}40\,\%$ solo ai prezzi Binance con canale ≤ 3 s e copertura totale, che non hai | latenza del tuo canale (p90 $\le5$ s con `annwatch`/`latency_probe`) **e** copertura $\ge50\,\%$ degli eventi su una tua venue | no (solo orari, nessun prezzo) |
+| **Velocità** — reagire in secondi agli annunci di quotazione | programma che compra 2–3 s dopo un annuncio Binance | **non costruibile** | il canale ≤ 3 s non è accessibile (flusso ufficiale con chiave Binance; fornitori ≥ 500 USD/mese, NON VERIFICATO); 40–80 h di sviluppo | $\le0{,}04\,\%$/giorno (copertura delle venue ≈ 10 %); $0{,}40\,\%$ solo ai prezzi Binance con canale ≤ 3 s e copertura totale, che non hai | latenza del tuo canale (p90 $\le5$ s con `annwatch`) **e** copertura $\ge50\,\%$ degli eventi su una tua venue | no (solo orari, nessun prezzo) |
 | **Velocità** — corse fra venue, colpire quotazioni vecchie | VPS vicino al motore, ordini IoC | **non costruibile** | 5–100 €/mese, 80+ h | $0$: chi non è il primo non incassa nulla (§4.3) | il tuo ritardo di feed sotto il tempo di reazione di chi vince oggi le corse su Kraken (storia delle stampe, §4.4) | no |
 | **Costo** — commissioni più basse del concorrente marginale | Lighter "standard" (0/0, ritardo 300 ms), maker su Hyperliquid (1,5 bp), maker su Kraken (2 bp) | **non costruibile** | 0 €; nessuna fascia a rimborso raggiungibile | $\le$ (scarto di commissione) × (rotazione da maker): 0 su Kraken e Hyperliquid; su Lighter $\le0{,}4$ bp per unità, servirebbero 250× il capitale al giorno di fill | markout dei tuoi fill passivi con 300 ms di ritardo contro quelli dei maker veloci | sì (fill reali o registrati: dopo un protocollo) |
 | **Informazione** — dati pubblici elaborati meglio | modelli del progetto, testo/notizie con LLM, dati on-chain | **non costruibile** per i dati di mercato (misurato zero); **non determinabile** per testo/notizie | 10–20 h/settimana; LLM gratuito | $\le0{,}36\,\%$/giorno **a costo zero** per la migliore famiglia misurata (KQ5), $0$ da 1 bp; testo: ignoto | E0 del Lettore (IC a 1 e 5 giorni, finestra di sviluppo) | no |
@@ -34,8 +34,8 @@ prima di usarli per decidere un'operazione.
    griglia.** Il motivo è lo stesso nei tre casi e si scrive in una riga (§2, Prop. 1): in un mercato con libero accesso
    guadagna solo chi sta *meglio del concorrente marginale* nella dimensione che conta; tu sei, per costruzione delle
    venue che puoi usare, peggiore o uguale in ciascuna: più lento (la venue stessa vende la velocità: Lighter fa pagare
-   0,4 bp ai maker e 2,8 bp ai taker per togliere il ritardo di 140–300 ms che impone ai conti gratuiti), con commissioni
-   più alte di chi ha le fasce a volume, e senza un'informazione che altri non abbiano.
+   0,4 bp ai maker e 2,8 bp ai taker a chi vuole cancellare senza attesa e colpire in 140 ms invece di 300), con
+   commissioni più alte di chi ha le fasce a volume, e senza un'informazione che altri non abbiano.
 2. **L'unico rendimento positivo costruibile è un premio, non un vantaggio**: il carry del funding su BTC/ETH coperto,
    circa $0{,}03\,\%$ al giorno lordo sul capitale con la leva 2:1 che l'ESMA ritiene applicabile ai perpetual (§7.1).
    È trenta volte sotto l'obiettivo, prima dei costi, delle imposte (26 % sui derivati) e dei mesi in cui il funding è
@@ -173,7 +173,7 @@ Fonti complete in `docs/research/advantages/sources/` (`kraken.md`, `venues.md`,
 | Venue | Commissioni alla fascia base (maker / taker) | Rimborsi ai maker | Leva per te | API | Stato |
 |---|---|---|---|---|---|
 | Kraken spot (Pro) | **0,40 % / 0,80 %** fino a 2 500 USD di volume a 30 giorni; 0,20 / 0,35 % da 25 000 USD | nessuno sullo spot cripto (solo xStocks, fasce alte) | — | sì | VERIFICATO (vista non italiana). Correzione: `DIRECTION_3.md` assumeva 0,40 % per lato anche da taker |
-| Kraken derivati SEE (Payward Europe Digital Solutions (CY) Ltd, CySEC 342/17) | 0,02 % / 0,05 % | negativi solo da 250 milioni USD a 30 giorni (tabella promozionale xStocks/indici); programma LP con rimborsi fino a 2 bp, istituzionale | tabella Kraken: 10× sulle taglie piccole; **ESMA: 2:1 per i CFD su cripto** (sotto) | piattaforma con REST/WS/FIX; che i conti SEE la possano usare: NON VERIFICATO | entità e requisiti VERIFICATI; commissioni cripto base NON VERIFICATE su pagina (coerenti fra pagine Kraken; la tabella verificata parte da 0,020 / 0,050 %) |
+| Kraken derivati SEE (Payward Europe Digital Solutions (CY) Ltd, CySEC 342/17) | 0,02 % / 0,05 % | negativi solo da 250 milioni USD a 30 giorni (tabella promozionale xStocks/indici); programma LP con rimborsi fino a 2 bp, accesso con modulo o referente commerciale, idoneità dei clienti al dettaglio NON VERIFICATA | tabella Kraken: 10× sulle taglie piccole; **ESMA: 2:1 per i CFD su cripto** (sotto) | piattaforma con REST/WS/FIX; che i conti SEE la possano usare: NON VERIFICATO | entità e requisiti VERIFICATI; commissioni cripto base NON VERIFICATE su pagina (coerenti fra pagine Kraken; la tabella verificata parte da 0,020 / 0,050 %) |
 | Hyperliquid | perpetual 0,015 % / 0,045 %; spot 0,04 % / 0,07 % | da −0,1 bp solo con $\ge0{,}5\,\%$ di tutto il volume maker | fino al massimo del mercato; nessuna regola ESMA (non autorizzata) | sì, pubblica; 1200 di peso al minuto per IP, 1 richiesta per USDC scambiato | commissioni e limiti VERIFICATI; termini d'uso non leggibili (pagina JS): NON VERIFICATO che l'Italia non sia esclusa |
 | Lighter | conto standard **0 / 0** con ritardo imposto: taker 300 ms, cancellazione 300 ms; premium 0,004 % / 0,028 % con taker a 140 ms | — | — | sì | commissioni e ritardi VERIFICATI; termini e giurisdizioni NON TROVATI |
 | OKX SEE (X-Perps, OKX Europe Markets Ltd, MFSA) | 0,02 % / 0,05 % | nessuno visto | fino a 10× (pubblicità) | sì | VERIFICATO l'ente; disponibilità per l'Italia NON VERIFICATA |
@@ -257,7 +257,8 @@ C1, $-2{,}93\,\%$ $[-5{,}98;-0{,}09]$ con G1); con la Prop. 1, il concorrente ma
 
 V2: $0$ per la Prop. 3, salvo essere il più veloce. Tre fatti dicono che non lo saresti: la venue che vende la velocità
 (Lighter) la prezza a 140–300 ms, cioè molto più dei millisecondi che separano chi corre; Hyperliquid dichiara 0,2 s
-di latenza mediana per un cliente già co-locato; da casa Tokyo è a 220 ms.
+di latenza mediana per un cliente già co-locato; fra le regioni cloud di Milano e Tokyo ci sono 218 ms, e la tua linea
+ne aggiunge.
 
 ### 4.4 Che cosa lo falsificherebbe
 
@@ -382,8 +383,9 @@ coperto è $1+1/L$ (spot pagato per intero, margine $1/L$ sul perpetual), da cui
 *Lettura.* Il limite superiore lordo è **circa $0{,}03\,\%$ al giorno sul capitale a 2:1**, cioè 0,3 USD al giorno su
 1000 USDT e 3 USD su 10 000; tolto il rendimento della liquidità in dollari ($0{,}012\,\%$/giorno) ne resta poco più
 della metà, e nel 2022 era quasi zero. I costi (quattro gambe, ribilanciamenti quando il corto va in perdita su un
-rialzo e il margine si consuma) vanno sottratti, e l'imposta al 26 % sul derivato pure (le plusvalenze sulla gamba
-spot sono al 33 % e non compensano le perdite del perpetual: cesti diversi, §3.2). Scegliere i simboli o i momenti a
+rialzo e il margine si consuma) vanno sottratti, e l'imposta al 26 % sul derivato pure; le plusvalenze della gamba
+spot sono al 33 % e, per come leggo l'art. 68 TUIR (lettura NON VERIFICATA, §3.2), non si compensano con le perdite
+del perpetual: in un rialzo paghi il 33 % sullo spot senza poter dedurre la perdita del corto. Scegliere i simboli o i momenti a
 funding alto è F1, già chiuso: lì il carry è prezzato dal prezzo.
 
 **Verdetto: costruibile**, a costo quasi nullo (3 h/settimana, 0 €), con un limite trenta volte sotto l'obiettivo.
@@ -518,6 +520,17 @@ Istruzioni (Linux; su macOS e Windows uguale, salvo l'orologio):
 Python e del sistema operativo; nessun indirizzo della tua macchina) e il tipo di connessione. Che cosa ne leggerò:
 per ogni flusso il ritardo mediano e al 90° percentile; se Binance o Bybit rispondono 403/451 dall'Italia; quanto
 guadagneresti spostandoti su un VPS.
+
+*Prova dal sandbox* (`results/latency_probe_sandbox.json`, `--quick`, un datacenter probabilmente negli USA, dietro un
+proxy che intercetta il traffico: i tempi di connessione non valgono nulla, il server NTP non risponde, quindi i
+ritardi non sono corretti per l'orologio; serve solo a dire che i lettori dei messaggi funzionano). Ritardo mediano
+fra orario dell'exchange e arrivo: Coinbase 20 ms (226 stampe), Kraken futures 55 ms (12), Kraken spot 88 ms (32),
+**Hyperliquid 351 ms** (82; 90° percentile 467 ms). Binance spot e futures rispondono 451 e Bybit UE 403 (blocchi
+geografici di quel datacenter, non necessariamente tuoi); OKX SEE: connessione WebSocket rifiutata sulla porta 8443
+(il sandbox probabilmente blocca le porte diverse dalla 443). Non verificati sulla documentazione: l'host pubblico di
+Lighter (`mainnet.zklighter.elliot.ai`), l'host WebSocket SEE di OKX, la porta 443 per i flussi Binance; i lettori
+di Binance e OKX sono provati solo sui test, non sul flusso vero. Se uno di questi dà 0 messaggi da casa, il file lo
+dice nell'elenco degli errori: riportamelo così com'è.
 
 ### 11.2 `annwatch` — quanto tardi vedi un annuncio
 

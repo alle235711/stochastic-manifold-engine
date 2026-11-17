@@ -41,7 +41,8 @@ def main() -> None:
 
     print("== cost: fee gap needed ==")
     for gap_bp in (0.4, 2.0):
-        print(f"  fee gap {gap_bp} bp per unit filled -> fills/capital per day for +1 %/day: {0.01 / (gap_bp * 1e-4):.0f}x")
+        need = 0.01 / (gap_bp * 1e-4)
+        print(f"  fee gap {gap_bp} bp per unit filled -> fills/capital per day for +1 %/day: {need:.0f}x")
     print(f"  sigma of BTC over 300 ms at 3 %/day: {3e-2 / math.sqrt(86400) * math.sqrt(0.3) * 1e4:.2f} bp")
 
     print("== information: KQ5 hourly cross-sectional reversal (DIRECTION_3.md §2.2), zero all-in cost ==")

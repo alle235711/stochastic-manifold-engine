@@ -40,6 +40,7 @@ from research import registry  # noqa: E402
 REGISTRY = HERE / "registry_advantages.jsonl"
 OUT = HERE / "results" / "carry_magnitude.json"
 STUDY = "advantages.carry_magnitude"
+WINDOW = {"period": "discovery", "start": "2020-01-01", "end_exclusive": "2025-01-01"}
 
 PREREG = {
     "question": "upper bound of the funding carry (balance-sheet premium) for a hedged short-perp / long-spot book",
@@ -68,7 +69,7 @@ def prereg() -> None:
     if REGISTRY.exists() and registry.read_trials(REGISTRY):
         raise SystemExit(f"{REGISTRY} already has lines: prereg is line 1 only")
     e = registry.append_trial(f"{STUDY}.prereg", label="exploratory", config=PREREG,
-                              dataset_window={"period": "discovery", "start": "2020-01-01", "end_exclusive": "2025-01-01"},
+                              dataset_window=WINDOW,
                               metrics={}, note="pre-registration; committed and pushed before any funding row is read",
                               path=REGISTRY)
     print(e["entry_hash"])
@@ -116,13 +117,14 @@ def run() -> None:
                           "q25_pct_per_day": float(np.quantile(means, 0.25)),
                           "q75_pct_per_day": float(np.quantile(means, 0.75))},
         "equal_weight": {"days": int(ew.size), "mean_pct_per_day": ew_mean, "annual_pct_simple": 365 * ew_mean,
-                         "by_year_mean_pct_per_day": {str(y): 100 * float(v.mean()) for y, v in ew.groupby(ew.index.year)},
+                         "by_year_mean_pct_per_day": {str(y): 100 * float(v.mean())
+                                                      for y, v in ew.groupby(ew.index.year)},
                          "carry_bound_pct_per_day_on_capital": {str(L): ew_mean * L / (L + 1) for L in caps}},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(metrics, indent=1, sort_keys=True))
     e = registry.append_trial(STUDY, label="exploratory", config=PREREG,
-                              dataset_window={"period": "discovery", "start": "2020-01-01", "end_exclusive": "2025-01-01"},
+                              dataset_window=WINDOW,
                               metrics=metrics, note="funding only; discovery window", path=REGISTRY)
     print(json.dumps(metrics, indent=1, sort_keys=True))
     print("registry:", e["entry_hash"])

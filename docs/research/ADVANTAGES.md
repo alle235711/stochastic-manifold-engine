@@ -18,9 +18,9 @@ prima di usarli per decidere un'operazione.
 
 | Vantaggio | Forma concreta per te | Verdetto | Costo per costruirlo | Limite superiore al rendimento netto | Misura che lo falsificherebbe | Tocca il periodo riservato? |
 |---|---|---|---|---|---|---|
-| **Velocità** — reagire in secondi agli annunci di quotazione | programma che compra 2–3 s dopo un annuncio Binance | **non costruibile** | il canale ≤ 3 s non è accessibile (flusso ufficiale con chiave Binance; fornitori ≥ 500 USD/mese, NON VERIFICATO); 40–80 h di sviluppo | $\le0{,}04\,\%$/giorno (copertura delle venue ≈ 10 %); $0{,}40\,\%$ solo ai prezzi Binance con canale ≤ 3 s e copertura totale, che non hai | latenza del tuo canale (p90 $\le5$ s con `annwatch`) **e** copertura $\ge50\,\%$ degli eventi su una tua venue | no (solo orari, nessun prezzo) |
+| **Velocità** — reagire in secondi agli annunci di quotazione | programma che compra 2–3 s dopo un annuncio Binance | **non costruibile** | il canale ≤ 3 s non è accessibile (flusso ufficiale con chiave Binance; fornitori ≥ 500 USD/mese, NON VERIFICATO); 40–80 h di sviluppo | $\le0{,}04\,\%$/giorno (copertura delle venue ≈ 10 %); $0{,}40\,\%$ solo ai prezzi Binance con canale ≤ 3 s e copertura totale, che non hai | un canale **diverso dall'elenco pubblico** (che ha un minimo di 13,5 s al 90° percentile) con p90 $\le5$ s, misurato come fa `annwatch`, **e** copertura $\ge50\,\%$ degli eventi su una tua venue | no (solo orari, nessun prezzo) |
 | **Velocità** — corse fra venue, colpire quotazioni vecchie | VPS vicino al motore, ordini IoC | **non costruibile** | 5–100 €/mese, 80+ h | $0$: chi non è il primo non incassa nulla (§4.3) | il tuo ritardo di feed sotto il tempo di reazione di chi vince oggi le corse su Kraken (storia delle stampe, §4.4) | no |
-| **Costo** — commissioni più basse del concorrente marginale | Lighter "standard" (0/0, ritardo 300 ms), maker su Hyperliquid (1,5 bp), maker su Kraken (2 bp) | **non costruibile** | 0 €; nessuna fascia a rimborso raggiungibile | $\le$ (scarto di commissione) × (rotazione da maker): 0 su Kraken e Hyperliquid; su Lighter $\le0{,}4$ bp per unità, servirebbero 250× il capitale al giorno di fill | markout dei tuoi fill passivi con 300 ms di ritardo contro quelli dei maker veloci | sì (fill reali o registrati: dopo un protocollo) |
+| **Costo** — commissioni più basse del concorrente marginale | Lighter "standard" (0/0, ritardo 300 ms), maker su Hyperliquid (1,5 bp), maker su Kraken (2 bp, NON VERIFICATO per i perpetual cripto) | **non costruibile** | 0 €; nessuna fascia a rimborso raggiungibile | $\le$ (scarto di commissione) × (rotazione da maker): 0 su Kraken e Hyperliquid; su Lighter $\le0{,}4$ bp per unità, servirebbero 250× il capitale al giorno di fill | markout dei tuoi fill passivi con 300 ms di ritardo contro quelli dei maker veloci | sì (fill reali o registrati: dopo un protocollo) |
 | **Informazione** — dati pubblici elaborati meglio | modelli del progetto, testo/notizie con LLM, dati on-chain | **non costruibile** per i dati di mercato (misurato: zero ai costi reali); **non determinabile** per testo/notizie | 10–20 h/settimana; LLM gratuito | $\le0{,}36\,\%$/giorno **a costo zero** per la migliore famiglia misurata (KQ5), $0$ da 1 bp; testo: ignoto | E0 del Lettore (IC a 1 e 5 giorni, finestra di sviluppo) | no |
 | Bilancio (premio per il rischio di finanziamento: carry coperto) | corto perpetual + lungo spot su BTC/ETH | **costruibile** | 0 €, 3 h/settimana | **$\approx0{,}03\,\%$/giorno lordo** a 2:1 (BTC $0{,}026$, ETH $0{,}032$; misurato, discovery), prima dei costi; quasi zero nel 2022 | il funding medio della finestra di validazione (prova congelata) | no |
 | Piccolezza (capacità che i grandi non usano) | libri sottili, quotazioni profonde | **non costruibile** (misurato) | — | $+0{,}03\,\%$ per giro $[-0{,}07;+0{,}15]$; quotazioni profonde $<1$ USD/giorno | — | — |
@@ -37,7 +37,7 @@ prima di usarli per decidere un'operazione.
    0,4 bp ai maker e 2,8 bp ai taker a chi vuole cancellare senza attesa e colpire in 140 ms invece di 300), con
    commissioni più alte di chi ha le fasce a volume, e senza un'informazione che altri non abbiano.
 2. **L'unico rendimento positivo costruibile è un premio, non un vantaggio**: il carry del funding su BTC/ETH coperto,
-   circa $0{,}03\,\%$ al giorno lordo sul capitale con la leva 2:1 che l'ESMA ritiene applicabile ai perpetual (§7.1).
+   circa $0{,}03\,\%$ al giorno lordo sul capitale con la leva 2:1 che la dichiarazione ESMA rende probabile sui perpetual regolamentati (§3.2, §7.1).
    È trenta volte sotto l'obiettivo, prima dei costi, delle imposte (26 % sui derivati) e dei mesi in cui il funding è
    negativo.
 3. **L'1 % al giorno non è raggiungibile in nessuno scenario della griglia.** Il limite più alto fra quelli misurati è
@@ -104,7 +104,8 @@ Per una famiglia di eventi con cattura media $m(\ell)$ (log-rendimento lordo ent
 orizzonte fisso, ai prezzi peggiori del secondo), deviazione standard $\sigma$ per evento, costo di giro $c$, frequenza
 $\nu$ al giorno, quota $\kappa$ degli eventi eseguibile su una tua venue e leva massima $L$:
 
-**Corollario 2 (DERIVATO FORMALMENTE: sviluppo del logaritmo al secondo ordine; il caso esatto è CT Lemma 4.1).**
+**Corollario 2 (DERIVATO FORMALMENTE: sviluppo del logaritmo al secondo ordine; per una legge data il valore esatto è
+$\max_f E\log(1+f(r-c))$, CT §4.1).**
 $$g(\ell)\ \le\ \nu\,\kappa\,\max_{0\le f\le L}\Big[f\,(m(\ell)-c)-\tfrac12f^2\sigma^2\Big],\qquad
 \frac{\partial g}{\partial\ell}=\nu\,\kappa\,f^*\,m'(\ell).$$
 Con i numeri misurati di C1 ($m(3\text{ s})=3{,}74\,\%$, $\sigma=11{,}97\,\%$, $\nu=86/943=0{,}091$, $c=0{,}10\,\%$):
@@ -130,8 +131,8 @@ $$\pi_U=(f_M-f_U)-\big[a(\ell_U)-a(\ell_M)\big]-(i_U-i_M).$$
 
 **Proposizione 4 (DERIVATO FORMALMENTE).** $a(\ell)$ è non decrescente nella latenza di revisione: una quotazione che
 può essere spostata solo dopo $\ell$ è colpita in tutti gli stati in cui lo è una che si sposta prima, più quelli in
-cui il valore la supera nell'intervallo. Nel modello gaussiano a ritardo la scala è $\sigma\sqrt\ell$ (C2 Prop. 4.1,
-CT §4.2). Quindi per chi è più lento del marginale $\pi_U\le f_M-f_U$: **un vantaggio di costo vale al più lo scarto
+cui il valore la supera nell'intervallo. Nel modello gaussiano a ritardo la scala è $\sigma\sqrt\ell$ (CT §4.2, sul
+modello di C2 §4.1). Quindi per chi è più lento del marginale $\pi_U\le f_M-f_U$: **un vantaggio di costo vale al più lo scarto
 di commissione, e solo se non sei più lento.** Il rendimento è $\le(f_M-f_U)^+\times$ (rotazione da maker al giorno).
 
 ### 2.5 Informazione
@@ -140,7 +141,7 @@ Dalla teoria del progetto (DIMOSTRATO lì): crescita $\le$ informazione estratta
 (CT Teo. 2.5), e per chi deve ancora trovarla crescita $\le D$, l'informazione apprendibile, con lo stesso $D$ che
 limita gli errori di ogni test (DF Teo. 2.1, Cor. 2.4). Per l'obiettivo serve $n_hI_h\ge\ln1{,}01=0{,}00995$ nat al
 giorno (CT Cor. 5.1) e, con un costo di 10 bp, una correlazione di almeno $0{,}10$ fra segnale e rendimento orario
-(CT Cor. 5.4, tabella del §5): un $R^2$ dell'1 % sull'ora, che nessuna famiglia provata nel progetto ha mostrato.
+(CT Cor. 5.4, tabella del §5, per un'attività al 4 % di volatilità giornaliera): un $R^2$ dell'1 % sull'ora, che nessuna famiglia provata nel progetto ha mostrato.
 
 ### 2.6 Costi fissi e tempo
 
@@ -173,7 +174,7 @@ Fonti complete in `docs/research/advantages/sources/` (`kraken.md`, `venues.md`,
 | Venue | Commissioni alla fascia base (maker / taker) | Rimborsi ai maker | Leva per te | API | Stato |
 |---|---|---|---|---|---|
 | Kraken spot (Pro) | **0,40 % / 0,80 %** fino a 2 500 USD di volume a 30 giorni; 0,20 / 0,35 % da 25 000 USD | nessuno sullo spot cripto (solo xStocks, fasce alte) | — | sì | VERIFICATO (vista non italiana). Correzione: `DIRECTION_3.md` assumeva 0,40 % per lato anche da taker |
-| Kraken derivati SEE (Payward Europe Digital Solutions (CY) Ltd, CySEC 342/17) | 0,02 % / 0,05 % | negativi solo da 250 milioni USD a 30 giorni (tabella promozionale xStocks/indici); programma LP con rimborsi fino a 2 bp, accesso con modulo o referente commerciale, idoneità dei clienti al dettaglio NON VERIFICATA | tabella Kraken: 10× sulle taglie piccole; **ESMA: 2:1 per i CFD su cripto** (sotto) | piattaforma con REST/WS/FIX; che i conti SEE la possano usare: NON VERIFICATO | entità e requisiti VERIFICATI; commissioni cripto base NON VERIFICATE su pagina (coerenti fra pagine Kraken; la tabella verificata parte da 0,020 / 0,050 %) |
+| Kraken derivati SEE (Payward Europe Digital Solutions (CY) Ltd, CySEC 342/17) | 0,02 % / 0,05 % | negativi solo da 250 milioni USD a 30 giorni (tabella promozionale xStocks/indici); programma LP con rimborsi fino a 2 bp, accesso con modulo o referente commerciale, idoneità dei clienti al dettaglio NON VERIFICATA | tabella Kraken: 10× sulle taglie piccole; **ESMA: 2:1 per i CFD su cripto** (sotto) | piattaforma con REST/WS/FIX; che i conti SEE la possano usare: NON VERIFICATO | entità e requisiti VERIFICATI; commissioni cripto base NON VERIFICATE: tabella SEE dei perpetual cripto non ottenuta, versioni contrastanti nei frammenti; la tabella verificata (xStocks, indici, materie prime) parte da 0,020 / 0,050 % |
 | Hyperliquid | perpetual 0,015 % / 0,045 %; spot 0,04 % / 0,07 % | da −0,1 bp solo con $\ge0{,}5\,\%$ di tutto il volume maker | fino al massimo del mercato; nessuna regola ESMA (non autorizzata) | sì, pubblica; 1200 di peso al minuto per IP, 1 richiesta per USDC scambiato | commissioni e limiti VERIFICATI; termini d'uso non leggibili (pagina JS): NON VERIFICATO che l'Italia non sia esclusa |
 | Lighter | conto standard **0 / 0** con ritardo imposto: taker 300 ms, cancellazione 300 ms; premium 0,004 % / 0,028 % con taker a 140 ms | — | — | sì | commissioni e ritardi VERIFICATI; termini e giurisdizioni NON TROVATI |
 | OKX SEE (X-Perps, OKX Europe Markets Ltd, MFSA) | 0,02 % / 0,05 % | nessuno visto | fino a 10× (pubblicità) | sì | VERIFICATO l'ente; disponibilità per l'Italia NON VERIFICATA |
@@ -185,11 +186,11 @@ Fonti complete in `docs/research/advantages/sources/` (`kraken.md`, `venues.md`,
 | Fatto | Valore | Stato |
 |---|---|---|
 | ESMA, dichiarazione del 24 febbraio 2026 (ESMA35-243228190-8024) | i perpetual "are likely to fall within the scope" delle misure sui CFD: leva massima, avviso di rischio, chiusura al 50 % del margine, protezione dal saldo negativo; il nome "perpetual", la sede di negoziazione e il funding sono irrilevanti | VERIFICATO |
-| Leva massima per i CFD su cripto, clienti al dettaglio | 2:1 (margine iniziale 50 % del nozionale; decisione ESMA 2019/155, allegato I) | VERIFICATO (decisione ESMA); delibera CONSOB 20976/2019 non letta (captcha) |
+| Leva massima per i CFD su cripto, clienti al dettaglio | 2:1 (margine iniziale 50 % del nozionale; decisione temporanea ESMA 2019/155, allegato I, **scaduta** e sostituita da misure nazionali permanenti che la rispecchiano, secondo la nota della dichiarazione ESMA) | VERIFICATO (decisione ESMA e nota); delibera CONSOB 20976/2019 non letta (captcha) |
 | Conflitto aperto | la tabella di margine di Kraken SEE offre ancora 10× sulle taglie piccole; se Kraken si adegua all'ESMA, la tua leva sui perpetual cripto diventa 2:1 | rischio regolamentare, non risolto |
 | Imposta sulle plusvalenze da cripto-attività (spot) | **33 %** dal 2026 ("aliquota ordinaria", L. 199/2025 art. 1 c. 28); 26 % per i token di moneta elettronica in euro; franchigia di 2 000 € abolita; costi non deducibili | 33 % come aliquota ordinaria VERIFICATO; la data d'inizio solo da stampa |
 | Derivati su cripto (CFD, futures) | redditi diversi art. 67 c. 1 lett. c-quater, **26 %**, quadro RT (Circolare 30/E del 2023) | VERIFICATO; i perpetual su DeFi (Hyperliquid) e il funding non sono trattati: NON VERIFICATO |
-| Perdite | le minusvalenze da cripto spot compensano solo plusvalenze cripto, per 4 anni | VERIFICATO |
+| Perdite | le minusvalenze da cripto spot si riportano per 4 anni contro plusvalenze cripto (VERIFICATO); che **non** compensino altri redditi diversi, e che le perdite sui derivati (c-quater, art. 68 c. 5) non compensino le plusvalenze cripto spot, è una lettura | NON VERIFICATO (la seconda parte) |
 | Bollo / imposta sul valore delle cripto | 2 per mille l'anno; quadro RW sempre | VERIFICATO |
 | MiCA in Italia | regime transitorio finito al più tardi il 30 giugno 2026 (CONSOB, comunicazione 16/25) | VERIFICATO |
 | Hyperliquid oscurata in Italia? | nessuna traccia nelle pagine CONSOB lette né nell'elenco ADM; controllo parziale | NON VERIFICATO in modo esaustivo |
@@ -199,7 +200,8 @@ Fonti complete in `docs/research/advantages/sources/` (`kraken.md`, `venues.md`,
 | Tasso privo di rischio | T-bill USA a 13 settimane 4,26 % (16 nov. 2026) = $0{,}012\,\%$/giorno; €STR ≈ 2,44 % | VERIFICATO / NON VERIFICATO |
 
 Conseguenza per tutti i limiti che seguono: un rendimento di cripto spot perde un terzo all'imposta, uno di perpetual su
-una venue regolamentata un quarto; e la leva su quei perpetual va letta a 2:1, non a 10:1.
+una venue regolamentata un quarto; e per prudenza la leva su quei perpetual va letta a 2:1, non a 10:1 (rischio
+regolamentare aperto: la tabella di Kraken dice ancora 10×).
 
 ### 3.3 Infrastruttura e dati
 
@@ -210,7 +212,7 @@ una venue regolamentata un quarto; e la leva su quei perpetual va letta a 2:1, n
 | Dove stanno i motori | Hyperliquid: 24 validatori in AWS Tokyo (monitor Glassnode); Binance: AWS Tokyo secondo più fonti; Kraken: non trovato | NON VERIFICATO |
 | Latenza fra regioni cloud | Milano–Francoforte 12,4 ms; Milano–Tokyo 217,5 ms (AWS, aggregatore) | fonte secondaria; la linea di casa aggiunge il proprio ritardo |
 | Latenza dichiarata da Hyperliquid | mediana 0,2 s, 99° percentile 0,9 s "from a geographically co-located client" | VERIFICATO |
-| Dati storici a pagamento | Tardis.dev da 350 USD/mese (accademico) o 700 (individuale) | VERIFICATO |
+| Dati storici a pagamento | Tardis.dev, solo perpetual: 350 USD/mese (piano accademico, solo fatturazione trimestrale o annuale) o 700 (piano "Solo") | VERIFICATO |
 | Flusso di notizie veloce | Tree of Alpha 500 USD/mese (livello base) | NON VERIFICATO (pagina ufficiale non trovata) |
 
 ## 4. Velocità
@@ -233,7 +235,7 @@ una venue regolamentata un quarto; e la leva su quei perpetual va letta a 2:1, n
 | | flusso ufficiale WebSocket degli annunci | non misurata | richiede chiave e firma Binance: **non accessibile** |
 | | Telegram ufficiale, X | non misurata | 0 € (Telegram) |
 | | aggregatori di notizie | dichiarata sotto il secondo, non misurata | ≥ 500 USD/mese (NON VERIFICATO): fuori griglia |
-| Venue d'esecuzione | Kraken perpetual, Hyperliquid, OKX SEE, Kraken spot | — | 0,05 % (Kraken perp) … 0,80 % (Kraken spot taker) per lato |
+| Venue d'esecuzione | Kraken perpetual, Hyperliquid, OKX SEE, Kraken spot | — | 0,05 % (Kraken perp, NON VERIFICATO) … 0,80 % (Kraken spot taker) per lato |
 | Rete | casa (Italia) | ~12 ms verso Francoforte, ~220 ms verso Tokyo (fra regioni cloud) | 0 € |
 | | VPS a Singapore (Hetzner) o Tokyo (AWS) | pochi ms dal motore se nella stessa regione | 5–25 €/mese |
 | Sviluppo | programma armato, test, monitoraggio | — | 40–80 h con Claude Code (stima mia), poi 1–3 h/settimana |
@@ -250,7 +252,8 @@ V1, dal Cor. 2 con i numeri di C1 (`bounds.py`):
 | 30 s | $0{,}01\,\%$ | $0{,}001\,\%$ |
 
 Tre fattori, ognuno da solo sufficiente a chiudere. (i) **Il canale**: dall'elenco pubblico non si scende sotto 7,5 s
-in media, cioè nelle ultime due righe. (ii) **La copertura**: dei 10 eventi che fanno il 96 % di C1, nessuno era
+in media e 13,5 s al 90° percentile, cioè fra la riga dei 10 s e quella dei 30 s, e con la regola severa (incertezza
+di qualche secondo sull'istante) già la riga dei 5 s è vicina a zero. (ii) **La copertura**: dei 10 eventi che fanno il 96 % di C1, nessuno era
 quotato a $t_0$ su Kraken perpetual, Hyperliquid o OKX SEE; degli 85, 8 avevano un perpetual Kraken, con media
 $-0{,}79\,\%$; quindi $\kappa\approx0{,}1$ è ottimistico. (iii) **La deriva**: il 2026 è negativo ($-1{,}06\,\%$ con
 C1, $-2{,}93\,\%$ $[-5{,}98;-0{,}09]$ con G1); con la Prop. 1, il concorrente marginale è già sotto i 3 s.
@@ -263,7 +266,8 @@ ne aggiunge.
 ### 4.4 Che cosa lo falsificherebbe
 
 1. **Per V1**, due misure, entrambe senza prezzi: il ritardo con cui *tu* vedi un annuncio (`annwatch` dal tuo computer,
-   4–8 settimane; un canale con 90° percentile $\le5$ s cambierebbe il fattore (i)); e la copertura delle venue sugli
+   4–8 settimane: sull'elenco pubblico serve a confermare il minimo derivato di 13,5 s al 90° percentile, quindi non può
+   cambiare il verdetto; può cambiarlo solo un **altro** canale con 90° percentile $\le5$ s, misurato allo stesso modo); e la copertura delle venue sugli
    annunci recenti (solo metadati degli strumenti). Se entrambe passassero, la terza misura è l'esecuzione sulla tua
    venue, che si fa solo in avanti, cioè nel periodo riservato, e quindi dopo un protocollo scritto prima.
 2. **Per V2**, una misura storica che non tocca il periodo riservato: sulle stampe pubbliche di Kraken (`thinbook_v1`,
@@ -282,15 +286,16 @@ Il limite che ne segue è $\le0{,}04\,\%$ al giorno nel caso più generoso.
 ### 5.1 Forme concrete
 
 - **C1. Una venue o una fascia con commissioni più basse dei concorrenti.** Lighter standard (0 / 0); maker su Hyperliquid
-  (1,5 bp) o Kraken (2 bp); Kraken+ (0 % fino a 10 000 USD al mese, ma solo nell'app e nel web, **non** su Kraken Pro né
+  (1,5 bp) o Kraken (2 bp, NON VERIFICATO sui perpetual cripto); Kraken+ (0 % fino a 10 000 USD al mese, ma solo nell'app e nel web, **non** su Kraken Pro né
   via API: VERIFICATO).
 - **C2. Eseguire passivamente un segnale direzionale** invece di attraversare la forchetta (CT Prop. 4.10).
 - **C3. Costi indiretti**: imposte (26 % sui derivati contro 33 % sulle cripto spot), finanziamento, bollo.
 
 ### 5.2 Che cosa costa
 
-Zero euro: le commissioni le fissa la venue. Ma le fasce non sono raggiungibili: la prima riduzione dei derivati
-Kraken parte da 5 milioni USD a 30 giorni (0,0175 / 0,045 %), i rimborsi di Hyperliquid chiedono lo 0,5 % di tutto il
+Zero euro: le commissioni le fissa la venue. Ma le fasce non sono raggiungibili: nella tabella verificata dei derivati
+Kraken (perpetual su xStocks, indici e materie prime, promozione dal 12 novembre 2026 al 10 febbraio 2027; quella dei
+perpetual cripto non è stata ottenuta) la prima riduzione parte da 5 milioni USD a 30 giorni (0,0175 / 0,045 %), i rimborsi di Hyperliquid chiedono lo 0,5 % di tutto il
 volume maker della venue, quelli di Kraken un accordo istituzionale.
 
 ### 5.3 Limite superiore
@@ -328,7 +333,7 @@ hanno). Limite: $\le0$ su Kraken e Hyperliquid, $\le0{,}4$ bp per unità di fill
 ### 6.1 Forme concrete
 
 - **I1. Modelli sui dati pubblici di mercato.** Undici backtest dei modelli del progetto (rumore o non-alfa), cinque
-  direzioni, otto verifiche rapide: zero. La migliore famiglia misurata è KQ5 (sopra).
+  direzioni e sette delle otto verifiche rapide: zero (l'ottava, KQ8, è la reazione agli annunci: velocità, §4). La migliore famiglia misurata è KQ5 (sopra).
 - **I2. Testo e notizie letti da un LLM.** Il Lettore (slice R2/R3 ed E0) misura l'IC delle notizie sulle azioni USA;
   la finestra di sviluppo è pronta, il risultato non è nel repository.
 - **I3. Trasparenza on-chain** (posizioni e prezzi di liquidazione su Hyperliquid). È pubblica per tutti: è elaborazione,
@@ -367,7 +372,8 @@ spot presta bilancio a chi vuole leva lunga. È l'unica categoria con un rendime
 misurata.
 
 *Misura (esplorativa, pre-registrata).* `docs/research/advantages/carry_magnitude.py`; riga 1 del registro
-`registry_advantages.jsonl` (commit `37f67da`, spinto prima di leggere un solo funding), riga 2 il risultato.
+`registry_advantages.jsonl` (commit `37f67da`, spinto prima di leggere un solo funding: l'ordine è attestato dalla sessione, nel repository resta
+solo l'ordine delle righe), riga 2 il risultato.
 `explore_v1`, periodo discovery (2020-01-01 ≤ t < 2025-01-01), solo tassi di funding, nessun prezzo. Funding ricevuto
 da un corto, somma giornaliera:
 
@@ -455,7 +461,7 @@ griglia.
 | carry a 2:1 (lordo) | 0,26 USD/giorno; 20 €/mese lo superano (0,077 %/giorno) | 2,6 USD/giorno; 20 €/mese pesano 0,008 %/giorno, 100 €/mese 0,038 % (più del carry) |
 | V1 con copertura misurata | $\le0{,}4$ USD/giorno | $\le4$ USD/giorno |
 | futures CME Micro Bitcoin via IBKR (0,1 BTC a contratto, specifica non riletta) | un contratto supera il capitale: non dimensionabile | dimensionabile a 1 contratto |
-| fasce di commissione | irraggiungibili | irraggiungibili (5 milioni USD a 30 giorni per la prima riduzione Kraken) |
+| fasce di commissione | irraggiungibili | irraggiungibili (5 milioni USD a 30 giorni per la prima riduzione nella tabella Kraken verificata) |
 
 **Dove la risposta cambia.** Il verdetto di nessuna riga cambia dentro la griglia: ore e budget non comprano né un canale
 d'annunci ≤ 3 s, né la copertura delle venue, né il primo posto nelle corse, né un'informazione privata. Cambia ciò che
@@ -495,11 +501,16 @@ loro la rendita è la distanza dal secondo più veloce.
   non dimostrata in generale; il Cor. 2 è un'approssimazione al secondo ordine, controllata da una simulazione (G2).
 - **Il carry** è una media 2020–2024 di Binance (non di Kraken, dove il funding per i tuoi perpetual può differire),
   lordo; la finestra di validazione non è stata letta.
-- **La copertura delle venue** ($\kappa$) è misurata sui 10 eventi più grandi e sugli 8 con perpetual Kraken; sugli
-  altri 75 per Hyperliquid non è misurata.
+- **La copertura delle venue** ($\kappa$): per i 10 eventi più grandi è verificata su Kraken perpetual, Hyperliquid e
+  OKX SEE (0 su 10, `ANNOUNCEMENTS.md` §11.1); per gli 85 si sa solo che 8 avevano un perpetual Kraken (§7, punto 3,
+  che non dice come sono stati individuati); per gli altri 75 la presenza su Hyperliquid e OKX non è misurata.
+  $\kappa\approx0{,}1$ è quindi una stima, non una misura.
 - **Il valore orario** del tuo tempo (20 €/h) e il cambio (0,86 € per USDT) sono ipotesi mie.
 - **Le stime di ore di sviluppo** sono giudizi, non misure.
-- Nessun audit indipendente di questo documento.
+- **Audit.** Un controllo di sola lettura (un secondo modello, Sonnet) ha confrontato ogni numero con la sua fonte nel
+  repository: i numeri tornano (carry, soglie, limiti sugli eventi, C1, THINBOOK, KQ5, latenze del sandbox); 13 rilievi
+  di formulazione, etichetta o citazione, tutti corretti in questa versione. Non è un audit del ragionamento: le
+  proposizioni del §2 non sono state ricontrollate da un altro modello.
 
 ## 11. Script per te, e che cosa riportarmi
 

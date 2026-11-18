@@ -2,10 +2,13 @@
 
 Data: 2026-11-18. Ramo `research/premia-x2` (da `main`). Nessun ordine, nessuna chiave, nessun endpoint di conto;
 nessuna modifica a `backend/agent/`, ai pacchetti `crypto`, ai protocolli congelati o a `CLAUDE.md`. Nulla dal
-2026-08-01 è stato usato (§7, una riga vista e scartata). Materiali in `docs/research/premia_x2/`:
+2026-08-01 è stato usato (§7: la riga del 2026-09-30 di ciascuno dei tre file Ken French è comparsa a schermo ed è
+stata scartata). Materiali in `docs/research/premia_x2/`:
 
-- `prereg.py`: la pre-registrazione, riga 1 del registro `registry_premia_x2.jsonl`, spinta (commit `c9a9daf`) prima
-  di scaricare o leggere qualunque dato;
+- `prereg.py`: la pre-registrazione, riga 1 del registro `registry_premia_x2.jsonl`. La riga porta il commit base
+  `2169196` con file non ancora committati; poi è stata committata in `c9a9daf` (11:07:56 UTC) e spinta. I file
+  Ken French e AQR sono stati scaricati alle 11:08:08–10 UTC (`MANIFEST.json`). L'ordine fra push e download è
+  attestato dalla sessione; nel repository restano gli orari del commit e del manifest;
 - `premia_x2.py`: le misure;
 - `results/*.json`: i risultati;
 - `sources/`: le fonti, una nota sui premi in letteratura e una su venue, leva, costi e imposte. Ogni fatto ha URL,
@@ -37,18 +40,24 @@ decide solo per i premi a basso rischio (carry), il capitale solo per i future T
 | idem dopo il 26 % d'imposta | $1{,}31$ (Kelly), $1{,}51$ (mezzo) | come sopra | |
 | anni di dati per dimostrare $S\ge1{,}15$ se lo Sharpe vero è $1{,}5$ | $\approx51$ | 4,75 anni (cripto), 41 (TSMOM) | |
 
+(I $0{,}57\pm0{,}22$ degli ultimi 20 anni sono una fetta descrittiva, `combine.json` → `last20y`.)
+
 **Le cinque risposte.**
 
-1. **No.** Nessuna riga accessibile supera la soglia, nemmeno nella stima puntuale (§3). La migliore nel senso
-   pre-registrato, cioè il limite inferiore di Bonferroni più alto, è il **carry coperto su BTC/ETH**: Sharpe
-   $5{,}1\pm0{,}8$, crescita $0{,}091$ l'anno (×1,095), drawdown massimo 2,1 %, nessun dimezzamento nel bootstrap. È
-   però vincolato dal capitale: non si può levare, e vale al più il 16 % di ln 2. La crescita stimata più alta fra le
+1. **No.** Nessun premio accessibile supera la soglia, nemmeno nella stima puntuale (§3). L'unica riga costruibile
+   sopra 1 è il compra e tieni di BTC (1,08: un riferimento, non un premio), comunque sotto la soglia.
+   - **Il limite inferiore di Bonferroni più alto.** Lo ha il **carry coperto su BTC/ETH**, che è fra i candidati
+     pre-dichiarati: LB tra 2,5 e 3,4 nelle sei varianti. Con la variante principale ($L=2$, spot Kraken): Sharpe
+     $5{,}1\pm0{,}8$, crescita $0{,}091$ l'anno (×1,095), drawdown massimo 2,1 %, nessun dimezzamento nel bootstrap.
+   - **Il carry non porta a ×2.** È vincolato dal capitale, non si può levare e vale al più il 16 % di ln 2. La
+     clausola che lo esclude da ×2 per questo vincolo è stata implementata dopo aver visto i dati (§7). La crescita stimata più alta fra le
    strategie accessibili è il **trend su BTC/ETH** a Kelly pieno, $0{,}40$ l'anno (×1,49, 2020-04…2024-12, in campione)
    con il 73–80 % di drawdown massimo. Il suo limite inferiore corretto è $-0{,}60$ di Sharpe: la stima non distingue
    quel trend dal rumore.
-2. **Massimo raggiungibile.** Dimostrabile: circa **+9–11 % l'anno lordo** (carry, finanziamento della leva altrui; con
-   il funding del 2020–24, che nel 2022 era quasi zero). Stimato ma non dimostrato: circa ×1,3–1,5 l'anno lordo a
-   mezzo Kelly o Kelly pieno, con drawdown del 50–80 %. Sono il trend cripto (5 anni di storia) o un portafoglio
+2. **Massimo raggiungibile.** Il rendimento positivo meglio misurato, **non dimostrato in avanti**, è circa **+9–11 %
+   l'anno lordo**: il carry, cioè il finanziamento della leva altrui. È una sola finestra in campione (2020–24), il
+   funding nel 2022 era quasi zero, e la verifica in avanti è il §8. Stimato ma non dimostrato: circa ×1,3–1,5 l'anno
+   lordo a mezzo Kelly o Kelly pieno, con drawdown del 50–80 %. Sono il trend cripto (5 anni di storia) o un portafoglio
    diversificato di future TradFi, che con 10 000 non si costruisce.
 3. **Il termine che decide è lo Sharpe** (Prop. 1): ×2 chiede $S\ge\sqrt{2\ln2}=1{,}18$ anche a Kelly pieno.
    - I premi accessibili, misurati su campioni lunghi e al netto, stanno fra $0{,}3$ e $1{,}0$, in calo negli ultimi
@@ -137,13 +146,16 @@ $$Y\approx\Big(\frac{z_{0{,}95}+z_{0{,}80}}{S-S_0}\Big)^2=\frac{6{,}18}{(S-S_0)^
 | 2,0 | 1,6 | 8,6 |
 | 3,0 | 0,7 | 1,8 |
 
+(La tabella è `growth.years_to_show`, che moltiplica la formula per $1+S^2/(2\cdot252)$: il termine di Lo con
+rendimenti giornalieri. Alle cifre mostrate non cambia nulla.)
+
 Con $K$ prove la soglia sale da $z_{0{,}95}=1{,}645$ a $z_{1-0{,}05/K}$ (Bonferroni). Qui $K=37$, quindi $z=3{,}00$.
 È la stessa moneta di `DISCOVERY_FRONTIER.md` §6.1: lì lo Sharpe minimo dimostrabile sul periodo discovery è 1,11 per
 una sola prova e 1,85 fra 100.
 
 **Conseguenza.** Un ×2 dimostrabile *prima* di investire richiede uno Sharpe vero $\gtrsim2$ e almeno un decennio di
-dati, oppure $\gtrsim3$ e due anni. In letteratura un premio noto con Sharpe netto $\ge2$ su un campione lungo non
-esiste (§6).
+dati, oppure $\gtrsim3$ e due anni. Nessuno degli articoli letti riporta un premio noto con Sharpe netto $\ge2$ su un
+campione lungo (§6). Non è una ricerca esaustiva: alcune voci sono NON TROVATE.
 
 ### 1.4 Quando la leva è il vincolo
 
@@ -151,13 +163,18 @@ Leva massima per un cliente al dettaglio italiano, da `sources/venues_leverage_c
 
 - **CFD:** 30:1 sui cambi principali, 20:1 sugli indici principali e sull'oro, 10:1 sulle altre materie prime, 5:1
   sulle azioni e sugli "altri" sottostanti (incluse, nella mia lettura, le obbligazioni), 2:1 sulle cripto.
-  Chiusura forzata al 50 % del margine; protezione dal saldo negativo. Decisione ESMA 2019/155, VERIFICATO.
+  Chiusura forzata al 50 % del margine; protezione dal saldo negativo. Fonte: decisione ESMA 2019/155, VERIFICATO.
+  La decisione è scaduta e sostituita da misure nazionali che la rispecchiano (nota ESMA, VERIFICATO). La delibera
+  CONSOB 20976/2019 non è stata letta (NON VERIFICATO). Il 5:1 per le obbligazioni è una mia lettura di "altri
+  sottostanti".
 - **Future quotati:** fuori dalle misure sui CFD. È un'inferenza dalla definizione di CFD della decisione; nessuna
   Q&A ESMA trovata.
-- **Hyperliquid:** BTC 40×, ETH 25×, altcoin 10× (VERIFICATO). Non autorizzata nell'UE.
+- **Hyperliquid:** BTC 40×, ETH 25×, altcoin 10× (VERIFICATO). Non autorizzata MiFID/MiCA secondo le note di
+  `ADVANTAGES.md`; il controllo di un oscuramento CONSOB è parziale (NON VERIFICATO in modo esaustivo).
 - **Kraken SEE:** perpetual di classe A a 10×. La pagina è VERIFICATA; non è VERIFICATO che un cliente al dettaglio
   non abbia 2:1 dopo la dichiarazione ESMA del 24 febbraio 2026.
-- **ETP UCITS su Borsa Italiana:** fino a 5× (Leverage Shares 5x Long S&P 500, VERIFICATO).
+- **ETP con leva su Borsa Italiana:** fino a 5×. Leverage Shares 5x e 3x Long S&P 500 sono ETP con ISIN XS
+  (VERIFICATO). WisdomTree 3x S&P 500 è un ETN (NON VERIFICATO). Nessun ETF UCITS 2× trovato.
 
 **Proposizione 4 (DIMOSTRATO, contabilità).** Per un premio direzionale con nozionale lordo $G$ per unità di strategia
 e una leva massima $L_{\max}$ del nozionale sul capitale, il vincolo lega se e solo se $k^\ast G>L_{\max}$. Per un
@@ -212,7 +229,7 @@ Tutte fissate in `prereg.py`, riga 1 del registro (hash `8c53d662…`), spinta p
 | CFD | −2,5 %/anno per unità di nozionale lordo (−1,5 % come sensibilità: IBKR "BM ± 1,5 %", NON VERIFICATO). Nozionale 1 per il mercato, **4 ipotizzato** per TSMOM e Century (i file non danno le posizioni) | 0 |
 | ETP UCITS sul mercato | TER 0,75 %/anno × (leva − 1) | implicito |
 | Perpetual cripto | 0,05 % per lato (taker Kraken, NON VERIFICATO; Hyperliquid 0,045 % VERIFICATO) + mezza forchetta (0,01 % BTC/ETH, 0,05 % altre); funding effettivo pagato e ricevuto | 0 |
-| Spot (carry) | 0,40 % per lato (maker Kraken alla fascia base, VERIFICATO in `ADVANTAGES.md`); 0,07 % (Hyperliquid) come sensibilità | — |
+| Spot (carry) | 0,40 % per lato (maker Kraken alla fascia base, VERIFICATO in `ADVANTAGES.md` da un nodo non italiano); 0,07 % (Hyperliquid) come sensibilità. Il prodotto "Perps" dell'app Kraken costa 0,25 % per lato (VERIFICATO, area geografica ignota) e non è usato qui | — |
 
 Orologio cripto, senza look-ahead (test di troncamento): decisione alle 00:00 UTC con le barre chiuse; esecuzione
 all'apertura della barra delle 01:00; funding regolati in (01:00, 01:00 del giorno dopo].
@@ -223,7 +240,8 @@ all'apertura della barra delle 01:00; funding regolati in (01:00, 01:00 del gior
   combinazioni: 22 TradFi, 10 cripto, 5 combinazioni. Bonferroni unilaterale: $z=3{,}00$.
 - Le fette "ultimi 20 anni" sono descrittive, riportate per ogni serie e mai selezionate.
 - **Il periodo di validazione cripto (2025-01 … 2026-07) non è stato aperto.** Con la Prop. 3 e $Y=1{,}58$ la potenza
-  per rifiutare $S=0$ con uno Sharpe vero di $1{,}14$ è circa il 41 %, quella per dimostrare $S\ge1{,}15$ circa il 5 %.
+  per rifiutare $S=0$ con uno Sharpe vero di $1{,}14$ è circa il 41 % senza correzione (circa il 6 % con Bonferroni
+  su $K$), quella per dimostrare $S\ge1{,}15$ circa il 5 %.
   Spenderlo non avrebbe deciso la domanda; resta intatto.
 - Esposizione preventiva dichiarata: l'andamento generale di BTC/ETH e dei fattori 2020–2026 mi è noto dai dati
   d'addestramento. Le righe cripto sono in campione rispetto a quella conoscenza. Per questo il verdetto "no" non si
@@ -233,29 +251,31 @@ all'apertura della barra delle 01:00; funding regolati in (01:00, 01:00 del gior
 
 "Contributo" = crescita realizzata a Kelly (con il tetto di leva) divisa per $\ln2$. $S^\ast(1)=1{,}15$ con il T-bill
 come collaterale, $1{,}18$ con collaterale a zero. LB$_K$ = limite inferiore unilaterale al 95 % corretto per $K=37$.
-Tutti MISURATI (`results/tradfi.json`, `crypto.json`, `summary.json`), salvo dove indicato.
+MISURATI (`results/tradfi.json`, `crypto.json`, `summary.json`), con due eccezioni: le righe CFD di TSMOM e Century
+dipendono dal nozionale 4, che è ipotizzato; le crescite a Kelly sono limiti superiori in campione.
 
 | Premio | Venue per te | Leva consentita | Finestra | Sharpe netto (SE) | LB$_K$ | ultimi 20 anni | crescita a Kelly (leva) | contributo a ×2 | verdetto |
 |---|---|---|---|---|---|---|---|---|---|
 | Mercato azionario USA | future (IBKR) | margine di borsa, nessun tetto ESMA | 1926–2026 | **0,43** (0,10) | 0,12 | 0,54 | 0,121 ($k=2{,}5$) | 17 % | ESCLUSO |
 | | CFD | 20:1 | | 0,31 (0,10); 0,37 a 1,5 % | 0,01 | 0,44 | 0,048 | 7 % | ESCLUSO |
-| | ETP UCITS 2×–5× (Borsa Italiana) | 2, 3, 5 (fissa, solo lunga) | | come il mercato | — | — | $k=2$: 0,120 (DD 98 %); $k=3$: 0,116 (DD 99,9 %); $k=5$: 0,010 | ≤ 17 % | ESCLUSO |
+| | ETP con leva su Borsa Italiana (3×, 5×; nessun 2× trovato) | 3, 5 (fissa, solo lunga) | | come il mercato | — | — | $k=3$: 0,116 (DD 99,9 %); $k=5$: 0,010; per confronto $k=2$: 0,120 (DD 98 %) | ≤ 17 % | ESCLUSO |
 | Trend TSMOM, 58 future (AQR) | future, **solo con ampiezza istituzionale** | margine di borsa | 1985–2026 | **0,90** (0,16); lordo 0,98 | 0,43 | 0,37 (lordo 0,44) | 0,418 ($k=6{,}5$); mezzo 0,31 | 60 % | sotto $S^\ast$, non escluso al 95 % |
 | | CFD | 20:1 indici, 30:1 cambi, 10:1 materie prime, 5:1 obbligazioni | | 0,18 (0,15); 0,50 a 1,5 % | −0,28 | −0,32 | 0,016 | 2 % | ESCLUSO |
-| TSMOM per classe (mat. prime, azioni, obbligazioni, cambi), lordi | future | — | 1985–2026 | 0,65 / 0,55 / 0,61 / 0,55 | 0,02–0,20 | 0,17–0,44 | 0,17–0,23 | 25–33 % | ESCLUSO |
+| TSMOM per classe (mat. prime, azioni, obbligazioni, cambi), lordi | future | — | 1985–2026 | 0,65 / 0,55 / 0,61 / 0,55 | 0,02–0,20 | 0,17–0,44 | 0,17–0,23 | 25–34 % | ESCLUSO |
 | Value, momentum, carry, defensive su future (AQR Century, media di 21 colonne) | future | margine di borsa | 1926–2026 | **0,79** (0,11); lordo 1,11 | 0,46 | 0,24 | 0,307 ($k=20$) | 44 % | ESCLUSO |
 | | CFD | come sopra | | −2,05 (−0,79 a 1,5 %) | — | — | 0 | 0 | ESCLUSO (il finanziamento sul nozionale supera il premio) |
-| Century, composto di tutte le classi, inclusa la selezione di azioni lungo-corto | **non accessibile** (istituzionale, lordo) | — | 1926–2026 | 1,40 (0,12) lordo | 1,04 | 0,97 | 0,602 ($k=24$, al limite di rovina) | 87 % | COMPATIBILE, NON DIMOSTRATO |
+| Century, composto di tutte le classi, inclusa la selezione di azioni lungo-corto | **non accessibile** (istituzionale, lordo) | — | 1926–2026 | 1,40 (0,12) lordo | 1,04 | 0,97 | 0,602 ($k=24$, al limite di rovina) | 87 % | sopra $S^\ast$ solo lordo; la regola chiede una serie netta e accessibile, quindi non si applica |
 | SMB, HML, MOM, RMW, CMA (Ken French) | non accessibili (lungo-corto su migliaia di azioni) | — | 1926/1963–2026 | 0,10 / 0,38 / 0,51 / 0,48 / 0,49 lordi | ≤ 0,16 | −0,04 / −0,07 / 0,13 / 0,36 / 0,03 | 0,04–0,15 | ≤ 22 % | ESCLUSO |
 | **Trend BTC/ETH** | perpetual Kraken (2:1?) o Hyperliquid (25–40×) | non lega ($k^\ast G=1{,}36$) | 2020-04 … 2024-12 | **0,79** (0,46) | −0,60 | — | 0,399 (tetto 2); mezzo 0,296 | 58 % | sotto $S^\ast$, non escluso al 95 % |
 | Trend sui 10 perpetual più scambiati | Hyperliquid (10× sulle altcoin) | non lega | idem | 0,34 (0,46) | −1,05 | — | 0,111 | 16 % | ESCLUSO |
 | Lungo equipesato sugli stessi 10 (riferimento) | perpetual | — | idem | 0,53 (0,44) | −0,79 | — | 0,156 ($k=0{,}64$); a $k=1$ DD 95 % | 23 % | sotto $S^\ast$ |
-| BTC spot, compra e tieni (riferimento) | Kraken spot | 1 | 2020-01 … 2024-12 | 1,08 (0,43) | −0,22 | — | a $k=1$: 0,513, DD 77 %; Kelly 0,586 ($k=1{,}5$, DD 91 %) | 74 % (×1,67) | sotto $S^\ast$ |
+| BTC spot, compra e tieni (riferimento) | Kraken spot | 1 | 2020-01 … 2024-12 | 1,08 (0,43) | −0,22 | — | Kelly 0,586 ($k=1{,}5$, DD 91 %); a $k=1$: 0,513 (×1,67), DD 77 % | 85 % (74 % a $k=1$) | sotto $S^\ast$ |
 | **Carry coperto BTC/ETH** (corto perpetual + lungo spot) | Kraken perpetual + spot | $L$ = 2 / 3 / 5 sul perpetual; **capitale ≤ nozionale** | 2020-01 … 2024-12 | **5,06** (0,84) a $L=2$; 4,1–6,0 nelle sei varianti | 2,54 | — | $k=1$ fisso: **0,091**; 0,10–0,11 con spot a 0,07 % | 13–16 % | ESCLUSO dal vincolo di capitale (Prop. 4) |
 
 Che cosa dicono le righe:
 
-- **Sharpe.** Fra le righe che puoi davvero costruire, nessuna ha una stima puntuale sopra 1. Le uniche che superano
+- **Sharpe.** Fra i premi che puoi davvero costruire, nessuno ha una stima puntuale sopra 1. Fa eccezione solo il
+  compra e tieni di BTC (1,08), che è un riferimento, non un premio, ed è sotto $S^\ast$. Le uniche serie che superano
   $S^\ast$ sono lorde e istituzionali.
 - **Calo nel tempo.** Gli ultimi vent'anni sono peggiori ovunque, salvo il mercato: TSMOM netto da 0,90 a 0,37,
   Century futures da 0,79 a 0,24. È coerente con la letteratura (§6).
@@ -293,9 +313,9 @@ verdetto.
 | 1986-01 … 2026-02 | Sharpe (SE) | Kelly | crescita Kelly / mezzo | DD Kelly / mezzo | P(dimezzare 1 a / 5 a), bootstrap, Kelly / mezzo | dopo il 26 % (mezzo Kelly) |
 |---|---|---|---|---|---|---|
 | future netti: mercato + TSMOM + Century futures | **0,99** (0,16) | 13,5 | 0,391 / 0,264 | 92 % / 50 % | 8 % / 17 %; 0,4 % / 1,1 % | 0,202 |
-| idem, ultimi 20 anni (descrittivo) | 0,57 (0,22) | 13,3 | 0,170 / 0,130 | | | |
+| idem, ultimi 20 anni (descrittivo, `last20y`) | 0,57 (0,22) | 13,3 | 0,170 / 0,130 | | | |
 | lordi istituzionali: mercato + TSMOM + Century tutto | 1,53 (0,17) | 19,3 | 0,664 / 0,409 | 96 % / 48 % | 5 % / 11 %; 0,1 % / 0,2 % | 0,317 |
-| idem, ultimi 20 anni (descrittivo) | 1,13 (0,25) | 31,3 | 0,559 / 0,396 | | | |
+| idem, ultimi 20 anni (descrittivo, `last20y`) | 1,13 (0,25) | 31,3 | 0,559 / 0,396 | | | |
 
 Il bootstrap dà probabilità di dimezzamento più basse della formula gaussiana: al Kelly di uno Sharpe di 0,99 la
 formula dà 32 % a 1 anno e 47 % a 5. Le ragioni sono due:
@@ -309,7 +329,7 @@ Per decidere, la colonna giusta è quella gaussiana.
 
 | | 1000 | 10 000 |
 |---|---|---|
-| Migliore secondo la regola pre-registrata (LB$_K$ più alto) | carry BTC/ETH: **+9,1 %/anno lordo** (stima), 5° percentile della crescita a 5 anni +6,3 %/anno, DD 2 %, P(dimezzare) ≈ 0. ×2 escluso (Prop. 4) | idem; a $L=3$ con spot a 0,07 % (Hyperliquid) +11 % |
+| Migliore secondo la regola pre-registrata (LB$_K$ più alto fra i candidati) | carry BTC/ETH: **+9,1 %/anno lordo** (stima in campione, non dimostrata in avanti), 5° percentile della crescita a 5 anni nel bootstrap +6,3 %/anno, DD 2 %, P(dimezzare) ≈ 0. ×2 escluso dalla Prop. 4; la clausola è applicata dopo i dati (§7) | idem; a $L=3$ con spot a 0,07 % (Hyperliquid) +11 % |
 | Crescita stimata più alta, non dimostrata | trend BTC/ETH a Kelly ($k=3{,}4$, nozionale ≈ 1,4× il capitale): $g=0{,}40$ (×1,49), DD 73–80 %, P(dimezzare) 24 % in 1 anno e 45 % in 5 (bootstrap); a mezzo Kelly $0{,}30$, DD 51 %, 2 % / 10 %. Più il carry sul capitale libero: ≈ +0,03 (DERIVATO, non misurato insieme) | idem; i future TradFi diversificati non sono costruibili: un MES vale 5 USD per punto, cioè decine di migliaia di USD (moltiplicatore e margini NON VERIFICATI), quindi ogni posizione vale da 1 a 4 volte il capitale |
 | Dopo il 26 % | carry ≈ +6,7 %/anno; trend a mezzo Kelly ≈ ×1,25 l'anno (stima in campione) | idem |
 | Rispetto alla liquidità | T-bill USA 4,26 % (16 nov. 2026), €STR 2,44 % (17 nov. 2026, VERIFICATO): il carry ne è circa 2–4 volte, con un rischio di coda (2022: funding ≈ 0) | |
@@ -324,7 +344,7 @@ Per decidere, la colonna giusta è quella gaussiana.
 | Leva | solo per il carry e per i CFD | i premi direzionali raggiungono Kelly dentro i tetti (trend cripto: nozionale 1,36 < 2; future: margini di borsa); il carry è limitato dal capitale a ≈ $\bar f\,L/(L+1)$; i CFD pagano il finanziamento sul nozionale |
 | Costi | sì per i CFD; poco per il resto | trend cripto: −2,75 % costi e −5,3 % funding su un lordo di 31,7 %; future: −1 %; CFD: −4…−10 %/anno su TSMOM e Century |
 | Capitale | sì per i future TradFi | granularità: con 1000 nessun future, con 10 000 pochi contratti di nozionale pari a 1–4 volte il capitale; la diversificazione su 58 mercati che dà a TSMOM lo Sharpe 0,9 non è riproducibile |
-| Imposte | aggravano | 26 % ⇒ $S^\ast$ sale da 1,18 a 1,31; per gli ETF UCITS (redditi di capitale) le perdite non compensano i guadagni (fonte di settore, NON VERIFICATO) |
+| Imposte | aggravano | 26 % ⇒ $S^\ast$ sale da 1,18 a 1,31. Per gli ETF UCITS (redditi di capitale) le perdite non compensano i guadagni; gli ETP ed ETN con leva trovati non sono ETF UCITS e darebbero redditi diversi, compensabili. Entrambe le cose vengono solo da fonti di settore (NON VERIFICATO) |
 
 ## 6. Confronto con la letteratura
 
@@ -335,6 +355,7 @@ Da `sources/literature_sharpe.md`. Ogni numero ha il suo stato.
 | Trend, 67 mercati, 1880–2016 (Hurst–Ooi–Pedersen 2017) | 0,76 al netto di costi e commissioni 2/20 (≈ 1,13 al netto dei soli costi; ≈ 1,9 lordo, divisioni mie); per decennio netto **2000–09: 0,61; 2010–16: 0,41**; gli autori assumono 0,4 come ipotesi prudente per il futuro | netto | VERIFICATO | TSMOM netto 0,90 (1985–2026), 0,37 negli ultimi 20 anni |
 | TSMOM, 58 future (Moskowitz–Ooi–Pedersen 2012) | "greater than one", 1985–2009 | lordo | VERIFICATO (cifra esatta non estratta) | lordo 0,98 fino al 2026 |
 | Indice SG Trend, realizzato dic. 2000 – dic. 2025 | 0,31 | netto delle commissioni | NON VERIFICATO (fonte secondaria) | — |
+| Indice SG CTA, dal 2000 (blog di CFM) | 0,56 | base delle commissioni non dichiarata | citazione VERIFICATA, numero NON VERIFICATO sulla fonte SG | — |
 | Valore e momentum ovunque (Asness–Moskowitz–Pedersen 2013) | 1,45 combinato globale, 1972–2011 | lordo | VERIFICATO | Century tutto 1,40 lordo |
 | Carry globale (Koijen et al. 2018) | 1,20 diversificato, circa 0,8 per classe | lordo | VERIFICATO | Century futures (incluso il carry) 1,11 lordo, 0,79 netto |
 | Betting against beta (Frazzini–Pedersen 2014) | 0,78 azioni USA, 0,40 tutti i future | lordo | VERIFICATO | non misurato |
@@ -343,14 +364,14 @@ Da `sources/literature_sharpe.md`. Ogni numero ha il suo stato.
 | Kelly, blackjack (MacLean–Thorp–Ziemba 2010) | P(raddoppiare prima di dimezzare): 0,67 a Kelly pieno, 0,89 a mezzo | — | VERIFICATO | Prop. 2: P(dimezzare prima o poi) 50 % / 12,5 % |
 | Carry cripto (Schmeling–Schrimpf–Todorov, BIS) | carry medio sopra il 10 % annuo, fino al 60 %; carry alto predice crolli | — | VERIFICATO sull'abstract | 15,9 % annuo sul nozionale BTC/ETH |
 
-**Lettura.** Lo Sharpe netto realistico di un programma di trend diversificato oggi è 0,3–0,5:
+**Lettura.** Lo Sharpe netto realistico di un programma di trend diversificato oggi è 0,4–0,6:
 
-- indici SG realizzati 0,31–0,56;
-- Hurst–Ooi–Pedersen dopo il 2000, 0,41–0,61;
-- l'ipotesi degli stessi autori, 0,4.
+- Hurst–Ooi–Pedersen dopo il 2000, 0,41–0,61 (VERIFICATO);
+- l'ipotesi prudente degli stessi autori per il futuro, 0,4 (VERIFICATA come ipotesi, non come risultato);
+- gli indici SG realizzati, 0,31–0,56, vanno nella stessa direzione ma sono NON VERIFICATI.
 
-È un terzo di ciò che ×2 richiede. Nessun articolo letto riporta un premio noto con Sharpe netto $\ge1{,}2$ su un
-campione lungo e fuori campione.
+È da un terzo alla metà di ciò che ×2 richiede. Nessun articolo letto riporta un premio noto con Sharpe netto
+$\ge1{,}2$ su un campione lungo e fuori campione.
 
 ## 7. Che cosa non è verificato, e le deviazioni
 
@@ -379,8 +400,9 @@ campione lungo e fuori campione.
 
 **Deviazioni dalla pre-registrazione, tutte dichiarate.**
 
-1. Ispezionando la struttura dei file Ken French ho stampato le ultime righe, compresa quella del 2026-09-30, oltre il
-   taglio. Nessun calcolo la usa; il parser scarta tutte le 42 righe da agosto 2026.
+1. Ispezionando la struttura dei file Ken French ho stampato le ultime righe di ciascuno dei tre file. Ne è comparsa,
+   per ciascun file, la riga del 2026-09-30, oltre il taglio. Nessun calcolo la usa; il parser scarta tutte le 42 righe
+   da agosto 2026 di ogni file.
 2. La ricerca della leva di Kelly aveva un errore (si fermava al bordo dove la crescita è −∞). Corretto dopo la prima
    esecuzione con il limite di rovina; nessun parametro cambiato.
 3. Il carry non si leva: la combinazione eseguibile lo mette sul capitale libero, e il verdetto applica la clausola
@@ -389,6 +411,9 @@ campione lungo e fuori campione.
 4. Le combinazioni TradFi a campione lungo (§4.2) non erano pre-registrate; sono contate in $K$.
 5. Il verdetto ESCLUSO "sulla tangente" non è applicabile quando un membro ha media negativa per i costi (§4.1); non
    l'ho usato.
+6. Le fette "ultimi 20 anni" delle combinazioni a campione lungo (§4.2) sono state aggiunte al file `combine.json`
+   dopo il controllo di sola lettura, con lo stesso codice. Le altre cifre del file sono rimaste identiche, verificate
+   al bit.
 
 **Modello.**
 
@@ -398,7 +423,15 @@ campione lungo e fuori campione.
 - Lo Sharpe in avanti, con un'attesa prudente di dimezzamento dopo la pubblicazione (McLean–Pontiff), è più basso di
   ogni numero qui.
 
-**Audit.** Nessun secondo modello ha ricontrollato questo documento.
+**Controllo.** Un secondo modello (Sonnet), in sola lettura, ha confrontato ogni cifra delle tabelle con i file dei
+risultati e delle fonti. Non ha trovato cifre sbagliate. Ha segnalato:
+
+- due numeri non salvati in un file;
+- una cella con una definizione incoerente;
+- alcuni stati promossi oltre quello delle note di fonte;
+- alcune frasi troppo forti (per esempio "dimostrabile" detto del carry, "la letteratura dice").
+
+Sono tutti corretti in questa versione. Non è un controllo del ragionamento delle proposizioni.
 
 ## 8. Passo successivo e modello consigliato
 
@@ -415,8 +448,8 @@ campione lungo e fuori campione.
    $\ge1{,}2$ documentato fuori campione su almeno un decennio, oppure una venue che renda costruibile la
    diversificazione TradFi con 10 000 senza il finanziamento dei CFD. Allora va scritta una pre-registrazione nuova.
 4. **Che cosa non farei.** Non spenderei il periodo di validazione cripto per il trend: la potenza non decide la
-   domanda (§2.4). Non cercherei un sesto premio: la letteratura dice che i premi noti, al netto e fuori campione,
-   stanno a un terzo della soglia.
+   domanda (§2.4). Non cercherei un sesto premio: negli articoli letti i premi noti, al netto e dopo il 2000, stanno
+   fra un terzo e la metà della soglia (§6).
 
 ## Appendice — riprodurre
 

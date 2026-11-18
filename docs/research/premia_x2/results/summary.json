@@ -451,49 +451,49 @@
   "rc0_f1": {
    "S_star_pre_tax": 1.1774100225154747,
    "S_star_after_tax": 1.3076621933896837,
-   "p_ever_halve": 0.5,
+   "p_ever_halve_rc0_only": 0.5,
    "vol_of_wealth_pre_tax": 1.1774100225154747
   },
   "rc0_f0.75": {
    "S_star_pre_tax": 1.2160238423627021,
    "S_star_after_tax": 1.3505477059902153,
-   "p_ever_halve": 0.3149802624737183,
+   "p_ever_halve_rc0_only": 0.3149802624737183,
    "vol_of_wealth_pre_tax": 0.9120178817720266
   },
   "rc0_f0.5": {
    "S_star_pre_tax": 1.3595559868917453,
    "S_star_after_tax": 1.5099582387252608,
-   "p_ever_halve": 0.125,
+   "p_ever_halve_rc0_only": 0.125,
    "vol_of_wealth_pre_tax": 0.6797779934458726
   },
   "rc0_f0.25": {
    "S_star_pre_tax": 1.780076634703375,
    "S_star_after_tax": 1.9769994071944879,
-   "p_ever_halve": 0.0078125,
+   "p_ever_halve_rc0_only": 0.0078125,
    "vol_of_wealth_pre_tax": 0.44501915867584374
   },
   "rc0.03_f1": {
    "S_star_pre_tax": 1.1516485406233494,
    "S_star_after_tax": 1.2845156332332894,
-   "p_ever_halve": 0.5,
+   "p_ever_halve_rc0_only": null,
    "vol_of_wealth_pre_tax": 1.1516485406233494
   },
   "rc0.03_f0.75": {
    "S_star_pre_tax": 1.1894174982715489,
    "S_star_after_tax": 1.326642041454828,
-   "p_ever_halve": 0.3149802624737183,
+   "p_ever_halve_rc0_only": null,
    "vol_of_wealth_pre_tax": 0.8920631237036616
   },
   "rc0.03_f0.5": {
    "S_star_pre_tax": 1.3298091898814608,
    "S_star_after_tax": 1.4832308932510445,
-   "p_ever_halve": 0.125,
+   "p_ever_halve_rc0_only": null,
    "vol_of_wealth_pre_tax": 0.6649045949407304
   },
   "rc0.03_f0.25": {
    "S_star_pre_tax": 1.7411289349941996,
    "S_star_after_tax": 1.9420050975485361,
-   "p_ever_halve": 0.0078125,
+   "p_ever_halve_rc0_only": null,
    "vol_of_wealth_pre_tax": 0.4352822337485499
   }
  },

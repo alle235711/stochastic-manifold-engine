@@ -549,6 +549,15 @@ def cmd_combine(args) -> None:
             o["feasible_with_carry"] = {f"cap{cap:g}_f{f:g}": _feasible_growth(book, Gb, carry, cap, f)
                                         for cap in (2.0, 10.0) for f in (1.0, 0.5)}
             o["carry_alone_g"] = float(np.mean(np.log1p(carry.loc[w.index])) * 12)
+        if not with_carry:  # descriptive slice, last 20 years (prereg: sub-periods descriptive, never selected)
+            er = _equal_risk(X[cols]).dropna()
+            er20 = er[er.index >= "2006-03"]
+            v20 = er20.to_numpy()
+            c20 = float(rf.loc[er20.index].mean() * 12)
+            k20 = pg.kelly_leverage(v20, np.full(v20.size, c20 / 12), 12.0, k_max=200.0)
+            o["last20y"] = {"start": er20.index[0], "end": er20.index[-1], **pg.sharpe_stats(v20, 12.0),
+                            "kelly_k": k20, "g_kelly": pg.path_log_growth(v20, k20, c20 / 12, 12.0),
+                            "g_half_kelly": pg.path_log_growth(v20, k20 / 2, c20 / 12, 12.0)}
         out[nm] = o
         print(f"{nm:42s} {o['start']}..{o['end']} n={o['n']} S={o['sharpe']:+.2f} se={o['se']:.2f} "
               f"kelly={o['kelly_k']:.1f} gK={o['g_kelly']:+.3f} gH={o['g_half_kelly']:+.3f} ddK={o['maxdd_kelly']:.2f} "
@@ -621,7 +630,7 @@ def cmd_summary(args) -> None:
         for f in (1.0, 0.75, 0.5, 0.25):
             tab[f"rc{cash:g}_f{f:g}"] = {"S_star_pre_tax": pg.required_sharpe(LN2, f, cash),
                                         "S_star_after_tax": pg.required_sharpe(G_AFTER_TAX, f, cash),
-                                        "p_ever_halve": pg.p_halving_kelly_fraction(f),
+                                        "p_ever_halve_rc0_only": pg.p_halving_kelly_fraction(f) if cash == 0 else None,
                                         "vol_of_wealth_pre_tax": f * pg.required_sharpe(LN2, f, cash)}
     out["required_sharpe"] = tab
     # finite-horizon halving at the target growth, f of Kelly (r_c = 0)

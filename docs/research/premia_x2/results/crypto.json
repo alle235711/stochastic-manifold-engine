@@ -1,0 +1,1396 @@
+{
+ "rows": {
+  "TREND_U1": {
+   "n": 1736,
+   "years": 4.756164383561644,
+   "mean_ann": 0.21207941755139512,
+   "vol_ann": 0.26846095273189285,
+   "sharpe": 0.7899823620278774,
+   "se": 0.4637542155064986,
+   "lb95": 0.027174558637978574,
+   "ub95": 1.5527901654177763,
+   "lb95_bonf": 0.027174558637978574,
+   "t": 1.7034505253285561,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 0.005703569770971441,
+    "p50": 0.7798629460055664,
+    "p95": 1.5022567955673873
+   },
+   "kelly_k_account": 3.3555931466674482,
+   "g_kelly": 0.3937273967377635,
+   "g_half_kelly": 0.2955689381849211,
+   "g_k1": 0.2001433243753749,
+   "maxdd_k1": 0.32991099028348014,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-04-01",
+   "mean_gross_notional_unit": 0.4041320568649126,
+   "turnover_per_day_unit": 0.1257922807885009,
+   "cost_per_yr_unit": 0.027548509492681703,
+   "funding_paid_per_yr_unit": 0.05317308447603836,
+   "gross_before_costs_funding_per_yr_unit": 0.316647584661504,
+   "leverage_caps": {
+    "cap2": {
+     "k_unit_kelly_within_cap": 3.3555934015881026,
+     "g": 0.39937060377868044,
+     "maxdd": 0.7269523941742122,
+     "share_days_capped_at_k": 0.20161290322580644
+    },
+    "cap3": {
+     "k_unit_kelly_within_cap": 3.3555921672661913,
+     "g": 0.3975741046190833,
+     "maxdd": 0.7882279423974381,
+     "share_days_capped_at_k": 0.022465437788018433
+    },
+    "cap5": {
+     "k_unit_kelly_within_cap": 3.3555931468686255,
+     "g": 0.39372739673776297,
+     "maxdd": 0.7989577545900713,
+     "share_days_capped_at_k": 0.0
+    },
+    "cap10": {
+     "k_unit_kelly_within_cap": 3.3555931466674482,
+     "g": 0.39372739673776297,
+     "maxdd": 0.7989577545662356,
+     "share_days_capped_at_k": 0.0
+    }
+   },
+   "path": {
+    "kelly": {
+     "k": 3.3555931466674482,
+     "maxdd": 0.7989577545662357,
+     "p_halve_1y": 0.24,
+     "p_x2peryear_at_1y": 0.362,
+     "median_growth_1y": 0.37030818451336817,
+     "p05_growth_1y": -0.9995803834368633,
+     "p_halve_5y": 0.447,
+     "p_x2peryear_at_5y": 0.218,
+     "median_growth_5y": 0.37477577712798343,
+     "p05_growth_5y": -0.23570276227818696
+    },
+    "half_kelly": {
+     "k": 1.6777965733337241,
+     "maxdd": 0.5079463742273029,
+     "p_halve_1y": 0.022,
+     "p_x2peryear_at_1y": 0.191,
+     "median_growth_1y": 0.2757287107455366,
+     "p05_growth_1y": -0.4183116639357206,
+     "p_halve_5y": 0.097,
+     "p_x2peryear_at_5y": 0.025,
+     "median_growth_5y": 0.2853375277162292,
+     "p05_growth_5y": -0.029927628061062302
+    }
+   }
+  },
+  "TREND_U2": {
+   "n": 1736,
+   "years": 4.756164383561644,
+   "mean_ann": 0.05931754236618708,
+   "vol_ann": 0.1765367283759476,
+   "sharpe": 0.3360068066961461,
+   "se": 0.4616217435491042,
+   "lb95": -0.42329339246026026,
+   "ub95": 1.0953070058525525,
+   "lb95_bonf": -0.42329339246026026,
+   "t": 0.7278834053890357,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": -0.527595878965305,
+    "p50": 0.3185631338620274,
+    "p95": 1.0870711171256389
+   },
+   "kelly_k_account": 2.6733230604476317,
+   "g_kelly": 0.11121911026607767,
+   "g_half_kelly": 0.0833789466326804,
+   "g_k1": 0.0676090159364256,
+   "maxdd_k1": 0.3286822646988553,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-04-01",
+   "mean_gross_notional_unit": 0.2564427999990348,
+   "turnover_per_day_unit": 0.09184597441566912,
+   "cost_per_yr_unit": 0.029648032734849658,
+   "funding_paid_per_yr_unit": 0.03171038034076056,
+   "gross_before_costs_funding_per_yr_unit": 0.144522528583186,
+   "leverage_caps": {
+    "cap2": {
+     "k_unit_kelly_within_cap": 2.6733219185815984,
+     "g": 0.11121911026605909,
+     "maxdd": 0.6741709477328084,
+     "share_days_capped_at_k": 0.0
+    },
+    "cap3": {
+     "k_unit_kelly_within_cap": 2.673322630230731,
+     "g": 0.1112191102660754,
+     "maxdd": 0.6741710528657857,
+     "share_days_capped_at_k": 0.0
+    },
+    "cap5": {
+     "k_unit_kelly_within_cap": 2.6733230604476317,
+     "g": 0.11121911026607768,
+     "maxdd": 0.674171116422349,
+     "share_days_capped_at_k": 0.0
+    },
+    "cap10": {
+     "k_unit_kelly_within_cap": 2.6733230604476317,
+     "g": 0.11121911026607768,
+     "maxdd": 0.674171116422349,
+     "share_days_capped_at_k": 0.0
+    }
+   },
+   "path": {
+    "kelly": {
+     "k": 2.6733230604476317,
+     "maxdd": 0.6741711164223496,
+     "p_halve_1y": 0.077,
+     "p_x2peryear_at_1y": 0.116,
+     "median_growth_1y": 0.12277319623405668,
+     "p05_growth_1y": -0.660875611949334,
+     "p_halve_5y": 0.357,
+     "p_x2peryear_at_5y": 0.005,
+     "median_growth_5y": 0.09565601832317366,
+     "p05_growth_5y": -0.22926918228947224
+    },
+    "half_kelly": {
+     "k": 1.3366615302238158,
+     "maxdd": 0.416234886831619,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.011,
+     "median_growth_1y": 0.0923445508206776,
+     "p05_growth_1y": -0.30920573996878536,
+     "p_halve_5y": 0.037,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.07565945500739336,
+     "p05_growth_5y": -0.0893676474331723
+    }
+   }
+  },
+  "BH_U2_PERP": {
+   "n": 1736,
+   "years": 4.756164383561644,
+   "mean_ann": 0.46449982073094376,
+   "vol_ann": 0.872166381475504,
+   "sharpe": 0.5325816617067003,
+   "se": 0.440779291826415,
+   "lb95": -0.19243575513907984,
+   "ub95": 1.2575990785524804,
+   "lb95_bonf": -0.19243575513907984,
+   "t": 1.2082728739362791,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": -0.22138571370418875,
+    "p50": 0.5374388839334909,
+    "p95": 1.3321714274457528
+   },
+   "kelly_k_account": 0.6351164665081439,
+   "g_kelly": 0.15582046414176492,
+   "g_half_kelly": 0.11664064906258469,
+   "g_k1": 0.10305085950558852,
+   "maxdd_k1": 0.9516512035026834,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-04-01",
+   "path": {
+    "kelly": {
+     "k": 0.6351164665081439,
+     "maxdd": 0.8187891331451347,
+     "p_halve_1y": 0.151,
+     "p_x2peryear_at_1y": 0.175,
+     "median_growth_1y": 0.18153155128913318,
+     "p05_growth_1y": -0.8608264161710285,
+     "p_halve_5y": 0.392,
+     "p_x2peryear_at_5y": 0.005,
+     "median_growth_5y": 0.1500730575929864,
+     "p05_growth_5y": -0.31753828285949837
+    },
+    "half_kelly": {
+     "k": 0.31755823325407195,
+     "maxdd": 0.5457844958938676,
+     "p_halve_1y": 0.012,
+     "p_x2peryear_at_1y": 0.018,
+     "median_growth_1y": 0.12528226296830194,
+     "p05_growth_1y": -0.38890619639546725,
+     "p_halve_5y": 0.092,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.11448344048767287,
+     "p05_growth_5y": -0.11588325599443422
+    }
+   }
+  },
+  "BH_BTC_SPOT": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.7143125824416955,
+   "vol_ann": 0.6629142995393885,
+   "sharpe": 1.0775338274314188,
+   "se": 0.43316305567815255,
+   "lb95": 0.3650440042378271,
+   "ub95": 1.7900236506250105,
+   "lb95_bonf": 0.3650440042378271,
+   "t": 2.4875940210192917,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 0.3021114835888319,
+    "p50": 1.1114365218523319,
+    "p95": 1.8678881374891363
+   },
+   "kelly_k_account": 1.5028283165718532,
+   "g_kelly": 0.5856665010777264,
+   "g_half_kelly": 0.428549920229534,
+   "g_k1": 0.5128448472910717,
+   "maxdd_k1": 0.7653002146344927,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "path": {
+    "kelly": {
+     "k": 1.5028283165718532,
+     "maxdd": 0.9091964234746909,
+     "p_halve_1y": 0.317,
+     "p_x2peryear_at_1y": 0.478,
+     "median_growth_1y": 0.6557490524958497,
+     "p05_growth_1y": -1.1444422957018459,
+     "p_halve_5y": 0.47,
+     "p_x2peryear_at_5y": 0.415,
+     "median_growth_5y": 0.5808155277658655,
+     "p05_growth_5y": -0.2086295936453916
+    },
+    "half_kelly": {
+     "k": 0.7514141582859266,
+     "maxdd": 0.6491219796394858,
+     "p_halve_1y": 0.047,
+     "p_x2peryear_at_1y": 0.322,
+     "median_growth_1y": 0.4537017423185834,
+     "p05_growth_1y": -0.36259752655728295,
+     "p_halve_5y": 0.095,
+     "p_x2peryear_at_5y": 0.134,
+     "median_growth_5y": 0.42153700679160455,
+     "p05_growth_5y": 0.042994264102884414
+    }
+   }
+  },
+  "CARRY_U1_L2_spot0.40": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.06724787224902465,
+   "vol_ann": 0.013294675045363153,
+   "sharpe": 5.058256182988015,
+   "se": 0.8404177087822738,
+   "lb95": 3.6758920665432457,
+   "ub95": 6.440620299432784,
+   "lb95_bonf": 3.6758920665432457,
+   "t": 6.018740597835799,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 2.867367389018111,
+    "p50": 5.2910513305796805,
+    "p95": 7.455886747472127
+   },
+   "kelly_k_account": 49.999993809797914,
+   "g_kelly": 4.23398911179851,
+   "g_half_kelly": 2.213588371536814,
+   "g_k1": 0.09104969910402348,
+   "maxdd_k1": 0.020657614583191375,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "rebalances": 172,
+   "closeouts": 5,
+   "mean_funding_received_per_yr_per_notional": 0.1587349588806787,
+   "path": {
+    "k1_capital_constrained": {
+     "k": 1.0,
+     "maxdd": 0.020657614583191375,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.0,
+     "median_growth_1y": 0.08432032833478523,
+     "p05_growth_1y": 0.03668930507396471,
+     "p_halve_5y": 0.0,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.08970455398859845,
+     "p05_growth_5y": 0.06334036573060532
+    }
+   }
+  },
+  "CARRY_U1_L2_spot0.07": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.07667577807097535,
+   "vol_ann": 0.013010163176618414,
+   "sharpe": 5.893529314741832,
+   "se": 0.8609382459923277,
+   "lb95": 4.477411918240112,
+   "ub95": 7.309646711243551,
+   "lb95_bonf": 4.477411918240112,
+   "t": 6.845472764366368,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 3.5512618374288043,
+    "p50": 6.175481246868747,
+    "p95": 8.457819354604402
+   },
+   "kelly_k_account": 49.999993809797914,
+   "g_kelly": 4.724203696336875,
+   "g_half_kelly": 2.4510217972743047,
+   "g_k1": 0.10047909306764316,
+   "maxdd_k1": 0.01869780939202892,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "rebalances": 170,
+   "closeouts": 5,
+   "mean_funding_received_per_yr_per_notional": 0.1587349588806787,
+   "path": {
+    "k1_capital_constrained": {
+     "k": 1.0,
+     "maxdd": 0.01869780939202892,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.0,
+     "median_growth_1y": 0.0937515406522994,
+     "p05_growth_1y": 0.04628324903076315,
+     "p_halve_5y": 0.0,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.09881705777153028,
+     "p05_growth_5y": 0.07209279798799136
+    }
+   }
+  },
+  "CARRY_U1_L3_spot0.40": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.07419565187645867,
+   "vol_ann": 0.014768381285436696,
+   "sharpe": 5.023952892496351,
+   "se": 0.8238229048563112,
+   "lb95": 3.66888479947775,
+   "ub95": 6.379020985514952,
+   "lb95_bonf": 3.66888479947775,
+   "t": 6.098340872632832,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 2.8180532372957208,
+    "p50": 5.277147809276167,
+    "p95": 7.4064109789868064
+   },
+   "kelly_k_account": 49.999993809797914,
+   "g_kelly": 4.438574651387113,
+   "g_half_kelly": 2.3706916249022965,
+   "g_k1": 0.09797501130319199,
+   "maxdd_k1": 0.024153665288472848,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "rebalances": 249,
+   "closeouts": 14,
+   "mean_funding_received_per_yr_per_notional": 0.1587349588806787,
+   "path": {
+    "k1_capital_constrained": {
+     "k": 1.0,
+     "maxdd": 0.024153665288472848,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.0,
+     "median_growth_1y": 0.09143272342819571,
+     "p05_growth_1y": 0.03891648724037586,
+     "p_halve_5y": 0.0,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.09645546717033866,
+     "p05_growth_5y": 0.0680005200479742
+    }
+   }
+  },
+  "CARRY_U1_L3_spot0.07": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.0863668127060508,
+   "vol_ann": 0.014459009589223812,
+   "sharpe": 5.973217748636069,
+   "se": 0.8450059510961576,
+   "lb95": 4.5833066451799755,
+   "ub95": 7.363128852092162,
+   "lb95_bonf": 4.5833066451799755,
+   "t": 7.068846960056907,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 3.636328751366513,
+    "p50": 6.269907864134981,
+    "p95": 8.599021784670773
+   },
+   "kelly_k_account": 49.999993809797914,
+   "g_kelly": 5.087496062162599,
+   "g_half_kelly": 2.6770640121499083,
+   "g_k1": 0.11014753300999632,
+   "maxdd_k1": 0.02088156436969213,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "rebalances": 249,
+   "closeouts": 14,
+   "mean_funding_received_per_yr_per_notional": 0.1587349588806787,
+   "path": {
+    "k1_capital_constrained": {
+     "k": 1.0,
+     "maxdd": 0.02088156436969213,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.0,
+     "median_growth_1y": 0.10246440832375148,
+     "p05_growth_1y": 0.05040551228782746,
+     "p_halve_5y": 0.0,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.10842167634469818,
+     "p05_growth_5y": 0.0792407132388931
+    }
+   }
+  },
+  "CARRY_U1_L5_spot0.40": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.0680136013066819,
+   "vol_ann": 0.01673420819798698,
+   "sharpe": 4.064345351868126,
+   "se": 0.7914168024521,
+   "lb95": 2.762580553924453,
+   "ub95": 5.366110149811799,
+   "lb95_bonf": 2.762580553924453,
+   "t": 5.135530783874301,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 2.0490618214098864,
+    "p50": 4.227916337129317,
+    "p95": 6.315515380344534
+   },
+   "kelly_k_account": 48.357656261172,
+   "g_kelly": 3.775101741548876,
+   "g_half_kelly": 2.1256814256666905,
+   "g_k1": 0.09176346467998658,
+   "maxdd_k1": 0.03297447378052143,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "rebalances": 456,
+   "closeouts": 64,
+   "mean_funding_received_per_yr_per_notional": 0.1587349588806787,
+   "path": {
+    "k1_capital_constrained": {
+     "k": 1.0,
+     "maxdd": 0.03297447378052143,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.0,
+     "median_growth_1y": 0.08597216374130297,
+     "p05_growth_1y": 0.028699345424128327,
+     "p_halve_5y": 0.0,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.09013059428995818,
+     "p05_growth_5y": 0.05946052140451235
+    }
+   }
+  },
+  "CARRY_U1_L5_spot0.07": {
+   "n": 1827,
+   "years": 5.005479452054795,
+   "mean_ann": 0.08556693319115087,
+   "vol_ann": 0.016326691999474407,
+   "sharpe": 5.24092285160432,
+   "se": 0.8156408032653071,
+   "lb95": 3.899313118063767,
+   "ub95": 6.582532585144873,
+   "lb95_bonf": 3.899313118063767,
+   "t": 6.425528039576977,
+   "z_bonf": 1.6448536269514722,
+   "boot": {
+    "p05": 3.0532628727603854,
+    "p50": 5.473518098359467,
+    "p95": 7.715277323297644
+   },
+   "kelly_k_account": 49.999993809797914,
+   "g_kelly": 4.790412729468471,
+   "g_half_kelly": 2.636054454454233,
+   "g_k1": 0.10931911261558531,
+   "maxdd_k1": 0.028426149743269846,
+   "S_star_f1": 1.1774100225154747,
+   "counted": true,
+   "start": "2020-01-01",
+   "rebalances": 455,
+   "closeouts": 65,
+   "mean_funding_received_per_yr_per_notional": 0.1587349588806787,
+   "path": {
+    "k1_capital_constrained": {
+     "k": 1.0,
+     "maxdd": 0.028426149743269846,
+     "p_halve_1y": 0.0,
+     "p_x2peryear_at_1y": 0.0,
+     "median_growth_1y": 0.10210170871811436,
+     "p05_growth_1y": 0.04517635061780633,
+     "p_halve_5y": 0.0,
+     "p_x2peryear_at_5y": 0.0,
+     "median_growth_5y": 0.10727616945136817,
+     "p05_growth_5y": 0.07591551264991585
+    }
+   }
+  }
+ },
+ "u2_members": [
+  {
+   "month": "2020-01-01",
+   "members": []
+  },
+  {
+   "month": "2020-02-01",
+   "members": []
+  },
+  {
+   "month": "2020-03-01",
+   "members": []
+  },
+  {
+   "month": "2020-04-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BCHUSDT"
+   ]
+  },
+  {
+   "month": "2020-05-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "BCHUSDT",
+    "LTCUSDT",
+    "XRPUSDT",
+    "EOSUSDT",
+    "ETCUSDT",
+    "XLMUSDT",
+    "ADAUSDT"
+   ]
+  },
+  {
+   "month": "2020-06-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BCHUSDT",
+    "LINKUSDT",
+    "ETCUSDT",
+    "XTZUSDT",
+    "ADAUSDT",
+    "LTCUSDT",
+    "XRPUSDT",
+    "EOSUSDT"
+   ]
+  },
+  {
+   "month": "2020-07-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ADAUSDT",
+    "BCHUSDT",
+    "LINKUSDT",
+    "VETUSDT",
+    "EOSUSDT",
+    "XRPUSDT",
+    "XTZUSDT",
+    "LTCUSDT"
+   ]
+  },
+  {
+   "month": "2020-08-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "ADAUSDT",
+    "VETUSDT",
+    "XTZUSDT",
+    "XRPUSDT",
+    "BCHUSDT",
+    "XLMUSDT",
+    "LTCUSDT"
+   ]
+  },
+  {
+   "month": "2020-09-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "XRPUSDT",
+    "BCHUSDT",
+    "XTZUSDT",
+    "LTCUSDT",
+    "EOSUSDT",
+    "ADAUSDT",
+    "TRXUSDT"
+   ]
+  },
+  {
+   "month": "2020-10-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "TRXUSDT",
+    "BNBUSDT",
+    "BCHUSDT",
+    "XRPUSDT",
+    "EOSUSDT",
+    "LTCUSDT",
+    "ADAUSDT"
+   ]
+  },
+  {
+   "month": "2020-11-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LINKUSDT",
+    "BCHUSDT",
+    "BNBUSDT",
+    "LTCUSDT",
+    "XRPUSDT",
+    "EOSUSDT",
+    "ADAUSDT",
+    "TRXUSDT"
+   ]
+  },
+  {
+   "month": "2020-12-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "LINKUSDT",
+    "YFIUSDT",
+    "LTCUSDT",
+    "BCHUSDT",
+    "XLMUSDT",
+    "EOSUSDT",
+    "ADAUSDT"
+   ]
+  },
+  {
+   "month": "2021-01-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "LTCUSDT",
+    "LINKUSDT",
+    "BCHUSDT",
+    "YFIUSDT",
+    "SUSHIUSDT",
+    "XLMUSDT",
+    "ADAUSDT"
+   ]
+  },
+  {
+   "month": "2021-02-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "LINKUSDT",
+    "LTCUSDT",
+    "DOGEUSDT",
+    "DOTUSDT",
+    "BCHUSDT",
+    "XLMUSDT",
+    "ADAUSDT"
+   ]
+  },
+  {
+   "month": "2021-03-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "ADAUSDT",
+    "DOGEUSDT",
+    "LTCUSDT",
+    "DOTUSDT",
+    "LINKUSDT",
+    "BCHUSDT"
+   ]
+  },
+  {
+   "month": "2021-04-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT",
+    "ADAUSDT",
+    "XRPUSDT",
+    "FILUSDT",
+    "DOTUSDT",
+    "LTCUSDT",
+    "UNIUSDT",
+    "THETAUSDT"
+   ]
+  },
+  {
+   "month": "2021-05-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+    "LTCUSDT",
+    "ADAUSDT",
+    "TRXUSDT",
+    "FILUSDT",
+    "EOSUSDT"
+   ]
+  },
+  {
+   "month": "2021-06-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "XRPUSDT",
+    "ETCUSDT",
+    "BNBUSDT",
+    "ADAUSDT",
+    "EOSUSDT",
+    "MATICUSDT",
+    "LTCUSDT"
+   ]
+  },
+  {
+   "month": "2021-07-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "MATICUSDT",
+    "ADAUSDT",
+    "ETCUSDT",
+    "DOTUSDT",
+    "SOLUSDT"
+   ]
+  },
+  {
+   "month": "2021-08-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "AXSUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+    "XRPUSDT",
+    "MATICUSDT",
+    "ETCUSDT",
+    "ADAUSDT",
+    "ALICEUSDT"
+   ]
+  },
+  {
+   "month": "2021-09-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ADAUSDT",
+    "XRPUSDT",
+    "DOGEUSDT",
+    "SOLUSDT",
+    "AXSUSDT",
+    "BNBUSDT",
+    "DOTUSDT",
+    "ETCUSDT"
+   ]
+  },
+  {
+   "month": "2021-10-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ADAUSDT",
+    "XRPUSDT",
+    "AVAXUSDT",
+    "FTMUSDT",
+    "DOTUSDT",
+    "BNBUSDT",
+    "LUNAUSDT"
+   ]
+  },
+  {
+   "month": "2021-11-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "1000SHIBUSDT",
+    "SOLUSDT",
+    "DOGEUSDT",
+    "AXSUSDT",
+    "FTMUSDT",
+    "XRPUSDT",
+    "DOTUSDT",
+    "BNBUSDT"
+   ]
+  },
+  {
+   "month": "2021-12-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SANDUSDT",
+    "1000SHIBUSDT",
+    "MANAUSDT",
+    "SOLUSDT",
+    "LRCUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "AVAXUSDT"
+   ]
+  },
+  {
+   "month": "2022-01-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LUNAUSDT",
+    "MATICUSDT",
+    "SANDUSDT",
+    "SOLUSDT",
+    "GALAUSDT",
+    "1000SHIBUSDT",
+    "AVAXUSDT",
+    "MANAUSDT"
+   ]
+  },
+  {
+   "month": "2022-02-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "FTMUSDT",
+    "LUNAUSDT",
+    "ATOMUSDT",
+    "NEARUSDT",
+    "ADAUSDT",
+    "SOLUSDT",
+    "LINKUSDT",
+    "SANDUSDT"
+   ]
+  },
+  {
+   "month": "2022-03-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "GALAUSDT",
+    "1000SHIBUSDT",
+    "AVAXUSDT",
+    "ADAUSDT",
+    "BNBUSDT",
+    "ATOMUSDT",
+    "MATICUSDT",
+    "DOTUSDT"
+   ]
+  },
+  {
+   "month": "2022-04-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LUNAUSDT",
+    "SOLUSDT",
+    "FTMUSDT",
+    "WAVESUSDT",
+    "AVAXUSDT",
+    "ETCUSDT",
+    "GALAUSDT",
+    "ZILUSDT"
+   ]
+  },
+  {
+   "month": "2022-05-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "LUNAUSDT",
+    "NEARUSDT",
+    "DOGEUSDT",
+    "SOLUSDT",
+    "ZILUSDT",
+    "WAVESUSDT",
+    "1000SHIBUSDT",
+    "AVAXUSDT"
+   ]
+  },
+  {
+   "month": "2022-06-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "NEARUSDT",
+    "AVAXUSDT",
+    "FTMUSDT",
+    "TRXUSDT",
+    "ADAUSDT",
+    "BNBUSDT",
+    "ZILUSDT"
+   ]
+  },
+  {
+   "month": "2022-07-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "GMTUSDT",
+    "WAVESUSDT",
+    "ADAUSDT",
+    "AVAXUSDT",
+    "BNBUSDT",
+    "UNFIUSDT",
+    "TRXUSDT"
+   ]
+  },
+  {
+   "month": "2022-08-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ETCUSDT",
+    "SOLUSDT",
+    "MATICUSDT",
+    "GMTUSDT",
+    "AVAXUSDT",
+    "ADAUSDT",
+    "BNBUSDT",
+    "APEUSDT"
+   ]
+  },
+  {
+   "month": "2022-09-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ETCUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "OPUSDT",
+    "1000SHIBUSDT",
+    "CHZUSDT",
+    "EOSUSDT",
+    "MATICUSDT"
+   ]
+  },
+  {
+   "month": "2022-10-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "ETCUSDT",
+    "SOLUSDT",
+    "CHZUSDT",
+    "EOSUSDT",
+    "ADAUSDT",
+    "ATOMUSDT",
+    "BNBUSDT"
+   ]
+  },
+  {
+   "month": "2022-11-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "XRPUSDT",
+    "SOLUSDT",
+    "MATICUSDT",
+    "ETCUSDT",
+    "BNBUSDT",
+    "ADAUSDT",
+    "1000SHIBUSDT"
+   ]
+  },
+  {
+   "month": "2022-12-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "SOLUSDT",
+    "MATICUSDT",
+    "BNBUSDT",
+    "MASKUSDT",
+    "XRPUSDT",
+    "CHZUSDT",
+    "LTCUSDT"
+   ]
+  },
+  {
+   "month": "2023-01-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "LTCUSDT",
+    "SOLUSDT",
+    "AXSUSDT",
+    "MATICUSDT",
+    "MASKUSDT"
+   ]
+  },
+  {
+   "month": "2023-02-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "APTUSDT",
+    "SOLUSDT",
+    "DOGEUSDT",
+    "XRPUSDT",
+    "GALAUSDT",
+    "ETCUSDT",
+    "BNBUSDT",
+    "GMTUSDT"
+   ]
+  },
+  {
+   "month": "2023-03-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "APTUSDT",
+    "SOLUSDT",
+    "MATICUSDT",
+    "DOGEUSDT",
+    "OPUSDT",
+    "BNBUSDT",
+    "FILUSDT",
+    "DYDXUSDT"
+   ]
+  },
+  {
+   "month": "2023-04-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "MASKUSDT",
+    "APTUSDT",
+    "OPUSDT",
+    "MATICUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "LTCUSDT"
+   ]
+  },
+  {
+   "month": "2023-05-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "XRPUSDT",
+    "SOLUSDT",
+    "SXPUSDT",
+    "INJUSDT",
+    "BNBUSDT",
+    "LTCUSDT",
+    "APTUSDT"
+   ]
+  },
+  {
+   "month": "2023-06-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "LINAUSDT",
+    "ARPAUSDT",
+    "LTCUSDT",
+    "SOLUSDT",
+    "CFXUSDT",
+    "RNDRUSDT",
+    "TOMOUSDT"
+   ]
+  },
+  {
+   "month": "2023-07-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BCHUSDT",
+    "XRPUSDT",
+    "LINAUSDT",
+    "BNBUSDT",
+    "SOLUSDT",
+    "LTCUSDT",
+    "MATICUSDT",
+    "MTLUSDT"
+   ]
+  },
+  {
+   "month": "2023-08-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "BCHUSDT",
+    "SOLUSDT",
+    "LTCUSDT",
+    "DOGEUSDT",
+    "COMPUSDT",
+    "XLMUSDT",
+    "LINKUSDT"
+   ]
+  },
+  {
+   "month": "2023-09-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "XRPUSDT",
+    "SOLUSDT",
+    "1000SHIBUSDT",
+    "BLZUSDT",
+    "LPTUSDT",
+    "BCHUSDT",
+    "DOGEUSDT",
+    "LTCUSDT"
+   ]
+  },
+  {
+   "month": "2023-10-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "TRBUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "PERPUSDT",
+    "BCHUSDT",
+    "BLZUSDT",
+    "LINKUSDT",
+    "UNFIUSDT"
+   ]
+  },
+  {
+   "month": "2023-11-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "TRBUSDT",
+    "XRPUSDT",
+    "LINKUSDT",
+    "BCHUSDT",
+    "DOGEUSDT",
+    "1000PEPEUSDT",
+    "AVAXUSDT"
+   ]
+  },
+  {
+   "month": "2023-12-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "TRBUSDT",
+    "BLURUSDT",
+    "MATICUSDT"
+   ]
+  },
+  {
+   "month": "2024-01-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "AVAXUSDT",
+    "TRBUSDT",
+    "DOGEUSDT",
+    "ADAUSDT",
+    "XRPUSDT",
+    "OPUSDT",
+    "MATICUSDT"
+   ]
+  },
+  {
+   "month": "2024-02-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ARBUSDT",
+    "SUIUSDT",
+    "PEOPLEUSDT",
+    "XRPUSDT",
+    "AVAXUSDT",
+    "SEIUSDT",
+    "TRBUSDT"
+   ]
+  },
+  {
+   "month": "2024-03-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "WLDUSDT",
+    "XRPUSDT",
+    "ORDIUSDT",
+    "LINKUSDT",
+    "DOGEUSDT",
+    "FILUSDT",
+    "SUIUSDT"
+   ]
+  },
+  {
+   "month": "2024-04-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "DOGEUSDT",
+    "1000PEPEUSDT",
+    "1000SHIBUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "AVAXUSDT",
+    "WLDUSDT"
+   ]
+  },
+  {
+   "month": "2024-05-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "DOGEUSDT",
+    "WIFUSDT",
+    "1000PEPEUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "BCHUSDT",
+    "ORDIUSDT"
+   ]
+  },
+  {
+   "month": "2024-06-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "1000PEPEUSDT",
+    "DOGEUSDT",
+    "TRBUSDT",
+    "WIFUSDT",
+    "PEOPLEUSDT",
+    "WLDUSDT",
+    "BNBUSDT"
+   ]
+  },
+  {
+   "month": "2024-07-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "1000PEPEUSDT",
+    "PEOPLEUSDT",
+    "BNBUSDT",
+    "WIFUSDT",
+    "ORDIUSDT",
+    "DOGEUSDT",
+    "XRPUSDT"
+   ]
+  },
+  {
+   "month": "2024-08-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "1000PEPEUSDT",
+    "XRPUSDT",
+    "WIFUSDT",
+    "WLDUSDT",
+    "DOGEUSDT",
+    "1000SATSUSDT",
+    "ORDIUSDT"
+   ]
+  },
+  {
+   "month": "2024-09-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "1000PEPEUSDT",
+    "WIFUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "1000SATSUSDT",
+    "DOGEUSDT",
+    "TONUSDT"
+   ]
+  },
+  {
+   "month": "2024-10-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "1000PEPEUSDT",
+    "SUIUSDT",
+    "WIFUSDT",
+    "XRPUSDT",
+    "REEFUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+   ]
+  },
+  {
+   "month": "2024-11-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "1000PEPEUSDT",
+    "SUIUSDT",
+    "DOGEUSDT",
+    "WIFUSDT",
+    "APEUSDT",
+    "WLDUSDT",
+    "REEFUSDT"
+   ]
+  },
+  {
+   "month": "2024-12-01",
+   "members": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "DOGEUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "1000PEPEUSDT",
+    "SUIUSDT",
+    "ADAUSDT",
+    "WIFUSDT",
+    "XLMUSDT"
+   ]
+  }
+ ],
+ "n_symbols_panel": 391,
+ "carry_days_with_missing_prices_filled_forward": 1
+}

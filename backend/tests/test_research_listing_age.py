@@ -612,3 +612,33 @@ def test_preregistration_config_is_pinned_to_registry_line_1():
     assert first["config_hash"] == registry.config_hash(registry._clean(cfg))
     assert first["config"]["frozen"] is False
     registry.verify(path)
+
+
+def test_run_c1_ignores_a_voided_passing_e1_and_refuses(tmp_path):
+    """Audit soft spot: a passing E1 voided by an amendment must not unlock C1 (validation never read)."""
+    from research import registry as reg
+    from research.listing_age import study
+
+    path = tmp_path / "reg.jsonl"
+    reg.append_trial(f"{rules.STUDY}.prereg", label="exploratory", config={"frozen": False}, metrics={}, path=path)
+    e1 = reg.append_trial(f"{rules.STUDY}.E1", label="exploratory", config={"frozen": False},
+                          metrics={"pass": True, "lambda_star": 1.0}, path=path)
+    reg.append_trial(f"{rules.STUDY}.amendment.1", label="exploratory", config={"voids": e1["entry_hash"]},
+                     metrics={}, path=path)
+    n_before = len(reg.read_trials(path))
+    with pytest.raises(RuntimeError, match="E1 did not pass"):
+        study.run_c1(path, tmp_path / "out")
+    assert len(reg.read_trials(path)) == n_before
+
+
+def test_gates_refuse_a_broken_registry_chain(tmp_path):
+    from research import registry as reg
+    from research.listing_age import study
+
+    path = tmp_path / "reg.jsonl"
+    reg.append_trial(f"{rules.STUDY}.prereg", label="exploratory", config={"frozen": False}, metrics={}, path=path)
+    reg.append_trial(f"{rules.STUDY}.E1", label="exploratory", config={}, metrics={"pass": True, "lambda_star": 1.0}, path=path)
+    lines = path.read_text().splitlines()
+    path.write_text(lines[1] + "\n" + lines[0] + "\n")  # reordered => broken chain
+    with pytest.raises(reg.RegistryError):
+        study.run_c1(path, tmp_path / "out")

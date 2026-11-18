@@ -1,0 +1,108 @@
+{
+ "D1": {
+  "listing_days": 31363,
+  "mean_x_per_listing_day": 0.0015411024256324162,
+  "mean_over_days_of_day_mean_x": 0.000994236476975458,
+  "n_short_terciles": [
+   10.0,
+   21.0
+  ],
+  "by_concurrency": {
+   "low": {
+    "days": 667,
+    "mean_n_short": 6.5952023988006,
+    "day_mean_x": 0.00040112250308374097,
+    "listing_day_mean_x": -4.072907239966411e-06
+   },
+   "mid": {
+    "days": 574,
+    "mean_n_short": 15.702090592334494,
+    "day_mean_x": -0.000372329225375855,
+    "listing_day_mean_x": -3.462662831574054e-05
+   },
+   "high": {
+    "days": 571,
+    "mean_n_short": 31.43782837127846,
+    "day_mean_x": 0.003060813944112811,
+    "listing_day_mean_x": 0.002710913146625138
+   }
+  },
+  "by_year_listing_day_mean_x": {
+   "2020": {
+    "listing_days": 6175,
+    "mean_x": 0.002317709560583296
+   },
+   "2021": {
+    "listing_days": 5261,
+    "mean_x": 0.002820835177496802
+   },
+   "2022": {
+    "listing_days": 2458,
+    "mean_x": -0.0004474969257292203
+   },
+   "2023": {
+    "listing_days": 7277,
+    "mean_x": 0.0010014853488385523
+   },
+   "2024": {
+    "listing_days": 10192,
+    "mean_x": 0.001274868870647686
+   }
+  }
+ },
+ "D2": {
+  "[1,7)": {
+   "listing_days": 2315,
+   "mean_funding_received_by_short": -0.00043126015159207184,
+   "share_short_pays": 0.2,
+   "q01": -0.025158037864899632,
+   "q50": 0.0003022102926649026,
+   "q99": 0.00749390162858142,
+   "mean_price_leg_short": 0.002539678154250353,
+   "mean_hedge_basket_same_days": 0.002943644996956441
+  },
+  "[7,30)": {
+   "listing_days": 8518,
+   "mean_funding_received_by_short": 0.0005814111970171814,
+   "share_short_pays": 0.13183845973233152,
+   "q01": -0.007436505004595045,
+   "q50": 0.0003041204676926826,
+   "q99": 0.007314934034867838,
+   "mean_price_leg_short": -0.0008886603587309934,
+   "mean_hedge_basket_same_days": 0.002553711978990634
+  },
+  "[30,90)": {
+   "listing_days": 20530,
+   "mean_funding_received_by_short": 0.0004637406139431899,
+   "share_short_pays": 0.14705309303458353,
+   "q01": -0.004853659027449581,
+   "q50": 0.0003006634400565396,
+   "q99": 0.00627350945440009,
+   "mean_price_leg_short": -0.0019561860479249326,
+   "mean_hedge_basket_same_days": 0.002344988018172558
+  }
+ },
+ "D3": {
+  "n_listings": 386,
+  "listings_per_day": 0.2115068493150685,
+  "mean": 0.12521656832929914,
+  "sd": 0.6207320366249286,
+  "skew": -1.2278812788668962,
+  "q01": -2.046543186394664,
+  "q05": -0.9825556067459802,
+  "q25": -0.17188641914239425,
+  "q50": 0.20559198160343692,
+  "q75": 0.5117905044309804,
+  "q95": 0.9033382020685892,
+  "q99": 1.4867712230598311,
+  "min": -2.7743630038997944,
+  "max": 1.6633559700302698,
+  "kelly_f_per_listing": 0.23840322383143256,
+  "f_max_no_ruin": 0.3600826563055201,
+  "growth_per_listing": 0.016759655565736192,
+  "implied_growth_per_day_if_independent": 0.003544781944314614,
+  "mean_concurrent_positions_at_f_star": 17.185205479452055,
+  "implied_gross_short_exposure_at_f_star": 4.0970083885069695,
+  "note": "in-sample, optimistic: assumes the listings are independent bets; they overlap (~17 at a time) and share an alt factor"
+ }
+}

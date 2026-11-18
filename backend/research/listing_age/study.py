@@ -26,7 +26,14 @@ from .stats import kelly_lambda, regress_on, summarize
 
 
 def _registry_lines(path: Path) -> List[Dict[str, Any]]:
-    return registry.read_trials(path) if path.exists() else []
+    if not path.exists():
+        return []
+    registry.verify(path)  # a broken hash chain stops every gate (RegistryError)
+    return registry.read_trials(path)
+
+
+def _voided(lines: List[Dict[str, Any]]) -> set:
+    return {e["config"].get("voids") for e in lines if e.get("study", "").startswith(f"{rules.STUDY}.amendment")}
 
 
 def _find(lines: List[Dict[str, Any]], study: str) -> List[Dict[str, Any]]:
@@ -117,8 +124,7 @@ def run_e1(reg_path: Path, out_dir: Path, root: Optional[Path] = None) -> Dict[s
         raise RuntimeError("no pre-registration line in the registry")
     prev = _find(lines, f"{rules.STUDY}.E1")
     if prev:
-        voided = {e["config"].get("voids") for e in lines if e.get("study", "").startswith(f"{rules.STUDY}.amendment")}
-        if prev[-1]["entry_hash"] not in voided:
+        if prev[-1]["entry_hash"] not in _voided(lines):
             raise RuntimeError("E1 already registered: a rerun needs an amendment line that voids it")
     lo, hi = rules.WINDOWS.e1
     panel = build_panel(lo, hi, period="discovery", root=root)
@@ -166,7 +172,7 @@ def run_e1(reg_path: Path, out_dir: Path, root: Optional[Path] = None) -> Dict[s
 
 def run_c1(reg_path: Path, out_dir: Path, root: Optional[Path] = None) -> Dict[str, Any]:
     lines = _registry_lines(reg_path)
-    e1 = _find(lines, f"{rules.STUDY}.E1")
+    e1 = [e for e in _find(lines, f"{rules.STUDY}.E1") if e["entry_hash"] not in _voided(lines)]
     if not e1 or not e1[-1]["metrics"].get("pass"):
         raise RuntimeError("E1 did not pass (or was not run): validation is not read")
     if _find(lines, f"{rules.STUDY}.C1.start"):

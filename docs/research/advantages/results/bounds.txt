@@ -1,0 +1,46 @@
+== speed: listing announcements (Binance prices) ==
+  entry 3 s (C1)               L= 2 kappa=1.0: f=2.00  0.403 %/day
+  entry 3 s (C1)               L= 2 kappa=0.1: f=2.00  0.040 %/day
+  entry 3 s (C1)               L=10 kappa=1.0: f=2.54  0.422 %/day
+  entry 3 s (C1)               L=10 kappa=0.1: f=2.54  0.042 %/day
+  entry 10 s (C1 cell)         L= 2 kappa=1.0: f=1.77  0.205 %/day
+  entry 10 s (C1 cell)         L= 2 kappa=0.1: f=1.77  0.021 %/day
+  entry 10 s (C1 cell)         L=10 kappa=1.0: f=1.77  0.205 %/day
+  entry 10 s (C1 cell)         L=10 kappa=0.1: f=1.77  0.021 %/day
+  severe 5 s worst print (G1)  L= 2 kappa=1.0: f=0.77  0.039 %/day
+  severe 5 s worst print (G1)  L= 2 kappa=0.1: f=0.77  0.004 %/day
+  severe 5 s worst print (G1)  L=10 kappa=1.0: f=0.77  0.039 %/day
+  severe 5 s worst print (G1)  L=10 kappa=0.1: f=0.77  0.004 %/day
+  entry 30 s (C1 cell)         L= 2 kappa=1.0: f=0.46  0.014 %/day
+  entry 30 s (C1 cell)         L= 2 kappa=0.1: f=0.46  0.001 %/day
+  entry 30 s (C1 cell)         L=10 kappa=1.0: f=0.46  0.014 %/day
+  entry 30 s (C1 cell)         L=10 kappa=0.1: f=0.46  0.001 %/day
+  events/day needed for +1 %/day at Kelly with the C1 capture: 0.22 (Binance FL+SL 2024-26: 0.091; 2026 SL only: 0.061)
+== cost: fee gap needed ==
+  fee gap 0.4 bp per unit filled -> fills/capital per day for +1 %/day: 250x
+  fee gap 2.0 bp per unit filled -> fills/capital per day for +1 %/day: 50x
+  sigma of BTC over 300 ms at 3 %/day: 0.56 bp
+== information: KQ5 hourly cross-sectional reversal (DIRECTION_3.md §2.2), zero all-in cost ==
+  leverage 2.00: 0.322 %/day
+  leverage 2.96: 0.360 %/day
+== balance sheet: funding carry (registry_advantages.jsonl line 2) ==
+  BTCUSDT      mean 0.0393 %/day -> on capital at 2:1 0.0262, at 10:1 0.0357 %/day
+  ETHUSDT      mean 0.0477 %/day -> on capital at 2:1 0.0318, at 10:1 0.0434 %/day
+  equal-weight mean 0.0376 %/day -> on capital at 2:1 0.0251, at 10:1 0.0342 %/day
+== fixed-cost hurdles (fraction of capital per day) ==
+  capital   1000 USDT,   20 EUR/month: 0.0765 %/day
+  capital   1000 USDT,  100 EUR/month: 0.3825 %/day
+  capital   1000 USDT,  431 EUR/month: 1.6486 %/day
+  capital   1000 USDT,  3 h/week valued 20 EUR/h: 0.997 %/day
+  capital   1000 USDT, 10 h/week valued 20 EUR/h: 3.322 %/day
+  capital   1000 USDT, 20 h/week valued 20 EUR/h: 6.645 %/day
+  capital  10000 USDT,   20 EUR/month: 0.0076 %/day
+  capital  10000 USDT,  100 EUR/month: 0.0382 %/day
+  capital  10000 USDT,  431 EUR/month: 0.1649 %/day
+  capital  10000 USDT,  3 h/week valued 20 EUR/h: 0.100 %/day
+  capital  10000 USDT, 10 h/week valued 20 EUR/h: 0.332 %/day
+  capital  10000 USDT, 20 h/week valued 20 EUR/h: 0.664 %/day
+== Sharpe needed for +1 %/day at a daily volatility budget ==
+  vol 0.14/day: annual Sharpe 2.7
+  vol 0.04/day: annual Sharpe 5.1
+  vol 0.02/day: annual Sharpe 9.7

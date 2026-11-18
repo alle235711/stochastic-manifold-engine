@@ -1,0 +1,466 @@
+{
+  "clock": {
+    "delay_ms_median": null,
+    "error": "no SNTP server answered (UDP 123 blocked?)",
+    "errors": [
+      "pool.ntp.org: TimeoutError: timed out",
+      "time.google.com: TimeoutError: timed out",
+      "time.cloudflare.com: TimeoutError: timed out"
+    ],
+    "offset_ms_median": null,
+    "per_server": {
+      "pool.ntp.org": {
+        "error": "TimeoutError: timed out"
+      },
+      "time.cloudflare.com": {
+        "error": "TimeoutError: timed out"
+      },
+      "time.google.com": {
+        "error": "TimeoutError: timed out"
+      }
+    }
+  },
+  "https": {
+    "binance_futures": {
+      "dns_ms": 48.036,
+      "errors": {},
+      "geo_block_suspected": [
+        "451"
+      ],
+      "host": "fapi.binance.com",
+      "method": "GET",
+      "path": "/fapi/v1/time",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -0.081,
+      "status_codes": {
+        "451": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.417,
+        "n": 5,
+        "p90": 0.516
+      },
+      "tls_ms": {
+        "median": 2.948,
+        "n": 5,
+        "p90": 47.244
+      },
+      "ttfb_ms": {
+        "median": 121.44,
+        "n": 5,
+        "p90": 132.236
+      }
+    },
+    "binance_spot": {
+      "dns_ms": 55.695,
+      "errors": {},
+      "geo_block_suspected": [
+        "451"
+      ],
+      "host": "api.binance.com",
+      "method": "GET",
+      "path": "/api/v3/time",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -0.079,
+      "status_codes": {
+        "451": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.424,
+        "n": 5,
+        "p90": 0.466
+      },
+      "tls_ms": {
+        "median": 2.852,
+        "n": 5,
+        "p90": 46.79
+      },
+      "ttfb_ms": {
+        "median": 113.342,
+        "n": 5,
+        "p90": 134.667
+      }
+    },
+    "binance_web": {
+      "dns_ms": 53.45,
+      "errors": {},
+      "host": "www.binance.com",
+      "method": "HEAD",
+      "path": "/",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": 0.073,
+      "status_codes": {
+        "202": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.421,
+        "n": 5,
+        "p90": 0.455
+      },
+      "tls_ms": {
+        "median": 2.597,
+        "n": 5,
+        "p90": 32.67
+      },
+      "ttfb_ms": {
+        "median": 141.626,
+        "n": 5,
+        "p90": 151.537
+      }
+    },
+    "bybit_eu": {
+      "dns_ms": 15.028,
+      "errors": {},
+      "geo_block_suspected": [
+        "403"
+      ],
+      "host": "api.bybit.eu",
+      "method": "GET",
+      "path": "/v5/market/time",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": 0.05,
+      "status_codes": {
+        "403": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.382,
+        "n": 5,
+        "p90": 0.446
+      },
+      "tls_ms": {
+        "median": 2.348,
+        "n": 5,
+        "p90": 111.631
+      },
+      "ttfb_ms": {
+        "median": 114.305,
+        "n": 5,
+        "p90": 148.131
+      }
+    },
+    "coinbase_exchange": {
+      "dns_ms": 15.17,
+      "errors": {},
+      "host": "api.exchange.coinbase.com",
+      "method": "GET",
+      "path": "/time",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": 0.1,
+      "status_codes": {
+        "200": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.471,
+        "n": 5,
+        "p90": 0.523
+      },
+      "tls_ms": {
+        "median": 2.393,
+        "n": 5,
+        "p90": 156.766
+      },
+      "ttfb_ms": {
+        "median": 131.372,
+        "n": 5,
+        "p90": 146.139
+      }
+    },
+    "hyperliquid": {
+      "dns_ms": 16.504,
+      "errors": {},
+      "host": "api.hyperliquid.xyz",
+      "method": "HEAD",
+      "path": "/",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -0.145,
+      "status_codes": {
+        "404": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.431,
+        "n": 5,
+        "p90": 0.52
+      },
+      "tls_ms": {
+        "median": 2.495,
+        "n": 5,
+        "p90": 45.571
+      },
+      "ttfb_ms": {
+        "median": 222.944,
+        "n": 5,
+        "p90": 236.489
+      }
+    },
+    "kraken_futures": {
+      "dns_ms": 13.993,
+      "errors": {},
+      "host": "futures.kraken.com",
+      "method": "HEAD",
+      "path": "/",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -0.022,
+      "status_codes": {
+        "302": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.413,
+        "n": 5,
+        "p90": 0.495
+      },
+      "tls_ms": {
+        "median": 2.254,
+        "n": 5,
+        "p90": 100.277
+      },
+      "ttfb_ms": {
+        "median": 222.557,
+        "n": 5,
+        "p90": 230.428
+      }
+    },
+    "kraken_spot": {
+      "dns_ms": 14.637,
+      "errors": {},
+      "host": "api.kraken.com",
+      "method": "GET",
+      "path": "/0/public/SystemStatus",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -0.192,
+      "status_codes": {
+        "200": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.408,
+        "n": 5,
+        "p90": 0.55
+      },
+      "tls_ms": {
+        "median": 3.012,
+        "n": 5,
+        "p90": 56.268
+      },
+      "ttfb_ms": {
+        "median": 230.537,
+        "n": 5,
+        "p90": 232.769
+      }
+    },
+    "lighter": {
+      "dns_ms": 43.589,
+      "errors": {},
+      "host": "mainnet.zklighter.elliot.ai",
+      "method": "HEAD",
+      "path": "/",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -0.029,
+      "status_codes": {
+        "200": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.448,
+        "n": 5,
+        "p90": 0.587
+      },
+      "tls_ms": {
+        "median": 2.538,
+        "n": 5,
+        "p90": 36.184
+      },
+      "ttfb_ms": {
+        "median": 221.687,
+        "n": 5,
+        "p90": 278.6
+      }
+    },
+    "okx_eea": {
+      "dns_ms": 57.337,
+      "errors": {},
+      "host": "eea.okx.com",
+      "method": "GET",
+      "path": "/api/v5/public/time",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": 0.017,
+      "status_codes": {
+        "200": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.451,
+        "n": 5,
+        "p90": 0.522
+      },
+      "tls_ms": {
+        "median": 2.887,
+        "n": 5,
+        "p90": 159.582
+      },
+      "ttfb_ms": {
+        "median": 239.213,
+        "n": 5,
+        "p90": 264.842
+      }
+    },
+    "upbit_api": {
+      "dns_ms": 41.788,
+      "errors": {},
+      "host": "api.upbit.com",
+      "method": "HEAD",
+      "path": "/",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": 0.167,
+      "status_codes": {
+        "404": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.37,
+        "n": 5,
+        "p90": 0.432
+      },
+      "tls_ms": {
+        "median": 2.43,
+        "n": 5,
+        "p90": 82.602
+      },
+      "ttfb_ms": {
+        "median": 599.992,
+        "n": 5,
+        "p90": 630.758
+      }
+    },
+    "upbit_web": {
+      "dns_ms": 16.004,
+      "errors": {},
+      "host": "upbit.com",
+      "method": "HEAD",
+      "path": "/",
+      "samples": 5,
+      "samples_ok": 5,
+      "server_date_offset_s_median": -39471.701,
+      "status_codes": {
+        "301": 5
+      },
+      "tcp_connect_ms": {
+        "median": 0.481,
+        "n": 5,
+        "p90": 0.553
+      },
+      "tls_ms": {
+        "median": 2.719,
+        "n": 5,
+        "p90": 38.589
+      },
+      "ttfb_ms": {
+        "median": 108.03,
+        "n": 5,
+        "p90": 122.3
+      }
+    }
+  },
+  "label": "sandbox-datacenter",
+  "notes": [
+    "timing metadata only: no prices, sizes or book levels are read or stored",
+    "check the system clock: `timedatectl` (Linux) / date & time settings; SNTP offset below",
+    "unverified in official docs: hyperliquid exchangeStatus (HEAD / used), lighter host, okx EEA WS host/port",
+    "runtime_s=81"
+  ],
+  "platform": "Linux6.18.44-fc-v553",
+  "python": "3.13.18",
+  "schema": 1,
+  "script_sha256": "88bbbd9f9486f9be52cba8412a6d50b53df760d685eecbae90daa5ee6d2369cb",
+  "started_utc": "2026-11-17T18:49:46Z",
+  "ws": {
+    "binance_spot": {
+      "errors": [
+        "WsError: upgrade refused: HTTP/1.1 451 Unknown"
+      ],
+      "lag_ms_corrected": null,
+      "lag_ms_raw": null,
+      "n_messages": 0,
+      "n_skipped": 0,
+      "seconds": 15,
+      "url": "wss://stream.binance.com:443/ws/btcusdt@trade"
+    },
+    "coinbase_exchange": {
+      "connect_ms": 328.839,
+      "errors": [],
+      "lag_ms_corrected": null,
+      "lag_ms_raw": {
+        "p10": 18.096,
+        "p50": 20.509,
+        "p90": 25.785,
+        "p99": 41.885
+      },
+      "n_messages": 226,
+      "n_skipped": 1,
+      "seconds": 15,
+      "url": "wss://ws-feed.exchange.coinbase.com:443/"
+    },
+    "hyperliquid": {
+      "connect_ms": 352.506,
+      "errors": [],
+      "lag_ms_corrected": null,
+      "lag_ms_raw": {
+        "p10": 296.845,
+        "p50": 351.037,
+        "p90": 466.54,
+        "p99": 608.799
+      },
+      "n_messages": 82,
+      "n_skipped": 30,
+      "seconds": 15,
+      "url": "wss://api.hyperliquid.xyz:443/ws"
+    },
+    "kraken_futures": {
+      "connect_ms": 397.945,
+      "errors": [],
+      "lag_ms_corrected": null,
+      "lag_ms_raw": {
+        "p10": 52.014,
+        "p50": 55.195,
+        "p90": 62.059,
+        "p99": 64.588
+      },
+      "n_messages": 12,
+      "n_skipped": 2,
+      "seconds": 15,
+      "url": "wss://futures.kraken.com:443/ws/v1"
+    },
+    "kraken_spot": {
+      "connect_ms": 447.197,
+      "errors": [],
+      "lag_ms_corrected": null,
+      "lag_ms_raw": {
+        "p10": 67.829,
+        "p50": 88.347,
+        "p90": 211.057,
+        "p99": 328.927
+      },
+      "n_messages": 32,
+      "n_skipped": 16,
+      "seconds": 15,
+      "url": "wss://ws.kraken.com:443/v2"
+    },
+    "okx_eea": {
+      "errors": [
+        "ConnectionRefusedError: [Errno 111] Connection refused"
+      ],
+      "lag_ms_corrected": null,
+      "lag_ms_raw": null,
+      "n_messages": 0,
+      "n_skipped": 0,
+      "seconds": 15,
+      "url": "wss://wseea.okx.com:8443/ws/v5/public"
+    }
+  }
+}

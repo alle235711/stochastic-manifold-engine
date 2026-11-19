@@ -72,10 +72,10 @@ S = {
     "I": dict(name="Ritiri dal listino Binance: corto sul perpetual Kraken/Hyperliquid a +30 s (cancello statistico, "
                    "all'indietro, spot Binance 2022-02..2023-12)",
               nu=23 / 943, h=1, k_max=1, L_max=2, kappa=KAPPA_I, m_hi=0.065, c=0.008, sigma_e=0.08,
-              p=0.60, mu=0.025, sigma=0.05, n=25, deff=1.0, unit="giorno d'annuncio (media del giorno)", iso=True),
-    "I_fwd": dict(name="Ritiri Binance: verifica in avanti sul perpetual dell'utente, 12 mesi di carta",
+              p=0.60, mu=0.030, sigma=0.067, n=14, deff=1.0, unit="giorno d'annuncio (media del giorno)", iso=True),
+    "I_fwd": dict(name="Ritiri Binance: verifica in avanti sul perpetual dell'utente, 24 mesi di carta",
                   nu=23 / 943, h=1, k_max=1, L_max=2, kappa=KAPPA_I, m_hi=0.065, c=0.008, sigma_e=0.08,
-                  p=0.35, mu=0.025, sigma=0.05, n=9, deff=1.0, unit="giorno d'annuncio coperto", iso=True),
+                  p=0.35, mu=0.025, sigma=0.067, n=13, deff=1.0, unit="giorno d'annuncio coperto", iso=True),
     "J": dict(name="Competenza di dominio su eventi tecnici a data nota, opzioni comprate (premio = 10 % del NAV)",
               nu=10 / 252, h=1, k_max=1, L_max=0.1, kappa=1.0, m_hi=0.20, c=0.03, sigma_e=1.0,
               p=0.10, mu=0.03, sigma=1.0, n=20, deff=1.0, unit="evento (rendimento sul premio)"),

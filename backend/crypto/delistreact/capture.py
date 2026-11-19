@@ -32,6 +32,21 @@ def short_worst_window(t, hi, lo, t0: int, entry=rules.WORST_WINDOW["entry"], ex
     return float(np.log(np.min(np.asarray(lo)[me]) / np.max(np.asarray(hi)[mx]))), "ok"
 
 
+def short_no_exit_worst(t, hi, lo, t0: int, d: int, x: int):
+    """Sensitivity (amendment 1, audit N2): as `short_bar`, but an event with an entry and no exit bar in its slot is
+    bought back at the highest HIGH of every bar opening at or after s0 + x (to the end of the stored window)."""
+    g, st = short_bar(t, hi, lo, t0, d, x)
+    if st != "no_exit":
+        return g, st
+    t = np.asarray(t, dtype=np.int64)
+    s0 = int(t0) // 1000 * 1000
+    ib = ac.first_bar(t, s0, d)
+    m = t >= s0 + x * 1000
+    if not m.any():
+        return float("nan"), "no_exit"
+    return float(np.log(np.asarray(lo)[ib] / np.max(np.asarray(hi)[m]))), "ok_worst"
+
+
 def max_high_between(t, hi, a_ms: int, b_ms: int) -> float:
     """Highest HIGH of the bars opening in [a_ms, b_ms] (worst price for a short during the hold)."""
     t = np.asarray(t, dtype=np.int64)

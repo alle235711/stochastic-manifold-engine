@@ -371,3 +371,42 @@ def test_results_json_has_no_nan(tmp_path, monkeypatch):
     monkeypatch.setattr(study, "RESULTS", tmp_path)
     p = study.write_json("x.json", {"a": np.int64(1), "b": np.float64(0.5)})
     assert json.loads(p.read_text()) == {"a": 1, "b": 0.5}
+
+
+# ── amendment 1 (audit) ─────────────────────────────────────────────────────────────────────────────────────────────
+def test_precheck_refuses_incomplete_data_without_writing(tmp_path):
+    ev = pd.DataFrame({"key": ["DL_A_1", "DL_B_1"], "ticker": ["A", "B"], "t0": [T0, T0], "status": ["pair", "pair"],
+                       "symbol": ["AUSDT", "BUSDT"], "quote": ["USDT", "USDT"], "year": [2023, 2023]})
+    (tmp_path / "DL_A_1.json").write_text(json.dumps({"status": "ok"}))
+    with pytest.raises(SystemExit, match="incomplete"):
+        study.confirm_precheck(ev, tmp_path)
+    (tmp_path / "DL_B_1.json").write_text(json.dumps({"status": "no_file"}))
+    tab = study.confirm_precheck(ev, tmp_path)          # A has meta ok but no parquet -> no_bars, columns still exist
+    assert set(study.RESULT_COLUMNS) <= set(tab.columns) and len(tab) == 2
+
+
+def test_confirm_requires_e0_run_with_the_frozen_code(tmp_path, monkeypatch):
+    reg = tmp_path / "r.jsonl"
+    monkeypatch.setattr(study, "REGISTRY", reg)
+    h = study.code_hashes()
+    registry.append_trial("delist.prereg", label="exploratory", metrics={}, config={"events_sha256": "x"}, path=reg)
+    registry.append_trial("delist.E0", label="exploratory", metrics={"passed": True},
+                          config={"code_sha256": {"old.py": "0"}}, path=reg)
+    registry.append_trial("delist.audit", label="exploratory", metrics={}, config={"code_sha256": h}, path=reg)
+    with pytest.raises(SystemExit, match="E0 was not run with the frozen code"):
+        study.cmd_confirm()
+    assert "delist.C1.start" not in study.studies()
+
+
+def test_code_hashes_cover_the_reused_modules():
+    h = study.code_hashes()
+    assert "dep:crypto/annreact/capture.py" in h and "dep:crypto/bulk.py" in h and "capture.py" in h
+
+
+def test_no_exit_sensitivity_buys_back_at_the_worst_later_high():
+    t, hi, lo = _bars([31, 299, 306, 400], [1.0, 1.0, 1.2, 1.5], [0.9, 0.9, 1.1, 1.4])
+    assert cap.short_bar(t, hi, lo, T0, 30, 300)[1] == "no_exit"
+    g, st = cap.short_no_exit_worst(t, hi, lo, T0, 30, 300)
+    assert st == "ok_worst" and g == pytest.approx(np.log(0.9 / 1.5))
+    t, hi, lo = _bars([31, 300], [1.0, 1.1], [0.9, 1.0])
+    assert cap.short_no_exit_worst(t, hi, lo, T0, 30, 300) == cap.short_bar(t, hi, lo, T0, 30, 300)

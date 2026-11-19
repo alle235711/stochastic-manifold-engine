@@ -50,8 +50,18 @@ def sha256_file(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+BACKEND = PKG.parents[1]
+DEPENDENCIES = ("crypto/annreact/capture.py", "crypto/annreact/data.py", "crypto/annreact/parsers.py",
+                "crypto/annreact/stats.py", "crypto/annreact/rules.py", "crypto/bulk.py", "crypto/holdout.py",
+                "research/registry.py", "crypto/forcedflow/kraken.py", "crypto/forcedflow/parsers_kraken.py",
+                "crypto/forcedflow/stats.py")
+
+
 def code_hashes() -> dict:
-    return {p.name: sha256_file(p) for p in sorted(PKG.glob("*.py"))}
+    """sha256 of every module of the package and of the reused modules (amendment 1, audit note N1)."""
+    out = {p.name: sha256_file(p) for p in sorted(PKG.glob("*.py"))}
+    out.update({f"dep:{d}": sha256_file(BACKEND / d) for d in DEPENDENCIES})
+    return out
 
 
 def frozen_code_hashes() -> dict:
@@ -236,12 +246,21 @@ def compute_table(ev: pd.DataFrame, root: Path) -> pd.DataFrame:
                 for x in rules.EXITS:
                     row[f"G{d}_{x}"] = cap.short_bar(t, hi, lo, int(r.t0), d, x)[0]
             row["W"] = cap.short_worst_window(t, hi, lo, int(r.t0))[0]
+            row["G_noexit_worst"] = cap.short_no_exit_worst(t, hi, lo, int(r.t0), *rules.PRIMARY)[0]
             ib, ix = first_bar(t, s0, rules.PRIMARY[0]), first_bar(t, s0, rules.PRIMARY[1])
             if ib >= 0 and ix >= 0:
                 row.update(sell=float(lo[ib]), buy=float(hi[ix]), t_sell=int(t[ib]), t_buy=int(t[ix]),
                            worst=cap.max_high_between(t, hi, int(t[ib]), int(t[ix])))
         rows.append(row)
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+    for c in RESULT_COLUMNS:                    # amendment 1 (audit 5b): every result column exists, NaN if no bar
+        if c not in out:
+            out[c] = np.nan
+    return out
+
+
+RESULT_COLUMNS = tuple(f"G{d}_{x}" for d in rules.DELAYS for x in rules.EXITS) + (
+    "W", "G_noexit_worst", "sell", "buy", "t_sell", "t_buy", "worst")
 
 
 # ── E0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -313,6 +332,7 @@ def analyse_confirm(tab: pd.DataFrame) -> dict:
     days, dm, n = stats.daily_means(v, day)
     return {"primary_cell": cell, "gate": gate, "secondary_cells_day_level": sec,
             "W_day_level": stats.day_summary(tab["W"].to_numpy(dtype=float), day),
+            "no_exit_bought_at_worst_day_level": stats.day_summary(tab["G_noexit_worst"].to_numpy(dtype=float), day),
             "per_event_mean": per_event, "by_quote": by_quote,
             "without_best_1_day": stats.without_best_days(v, day, 1),
             "without_best_3_days": stats.without_best_days(v, day, 3),
@@ -320,6 +340,30 @@ def analyse_confirm(tab: pd.DataFrame) -> dict:
                             for d, m, k in zip(days, dm, n)},
             "status_counts": tab["status"].value_counts().to_dict(),
             "events_total": int(len(tab))}
+
+
+def confirm_precheck(ev: pd.DataFrame, root: Path) -> pd.DataFrame:
+    """Amendment 1 (audit 5b): the full table is built BEFORE C1.start; every pair event must have been fetched with
+    status ok or no_file (none missing, none in error) and every result column must exist. Nothing is printed."""
+    pairs = ev[ev["status"] == "pair"]
+    bad = []
+    for r in pairs.itertuples():
+        p = root / f"{r.key}.json"
+        st = json.loads(p.read_text())["status"] if p.exists() else "not_fetched"
+        if st not in ("ok", "no_file"):
+            bad.append((r.key, st))
+    if bad:
+        raise SystemExit(f"confirmation data incomplete ({len(bad)} events, e.g. {bad[:3]}): run `fetch confirm` again")
+    tab = compute_table(pairs, root)
+    tab = tab.merge(pairs[["key", "quote"]], on="key", how="left")
+    nopair = ev[ev["status"] != "pair"]
+    tab = pd.concat([tab, pd.DataFrame({"key": nopair["key"], "ticker": nopair["ticker"], "t0": nopair["t0"],
+                                        "day": nopair["t0"] // rules.DAY_MS, "year": nopair["year"],
+                                        "status": "no_pair", "quote": None})], ignore_index=True)
+    missing = [c for c in RESULT_COLUMNS if c not in tab]
+    if missing or len(tab) != len(ev):
+        raise SystemExit(f"table malformed: missing {missing}, rows {len(tab)} vs {len(ev)}")
+    return tab
 
 
 def cmd_confirm() -> int:
@@ -334,18 +378,15 @@ def cmd_confirm() -> int:
         raise SystemExit("the audit line (frozen code) is missing")
     if code_hashes() != frozen_code_hashes():
         raise SystemExit("the code differs from the audited / amended code")
+    if e0["config"].get("code_sha256") != frozen_code_hashes():      # amendment 1 (audit 5c)
+        raise SystemExit("the last passed E0 was not run with the frozen code: run `e0` again")
     ev = load_confirm_events(pre["config"]["events_sha256"])
+    tab = confirm_precheck(ev, io_.ROOT / "confirm")
     registry.append_trial(S["C1.start"], label="confirmatory",
                           config={"events_sha256": pre["config"]["events_sha256"], "code_sha256": code_hashes()},
                           dataset_window={"start": "2022-02-17", "end_exclusive": "2024-01-01"},
                           metrics={"status": "C1 started; one shot"}, path=REGISTRY)
-    pairs = ev[ev["status"] == "pair"]
-    tab = compute_table(pairs, io_.ROOT / "confirm")
-    tab = tab.merge(pairs[["key", "quote"]], on="key", how="left")
     nopair = ev[ev["status"] != "pair"]
-    tab = pd.concat([tab, pd.DataFrame({"key": nopair["key"], "ticker": nopair["ticker"], "t0": nopair["t0"],
-                                        "day": nopair["t0"] // rules.DAY_MS, "year": nopair["year"],
-                                        "status": "no_pair", "quote": None})], ignore_index=True)
     res = analyse_confirm(tab)
     res["events_without_pair"] = nopair["ticker"].tolist()
     tab.to_csv(RESULTS / "c1_events.csv", index=False)

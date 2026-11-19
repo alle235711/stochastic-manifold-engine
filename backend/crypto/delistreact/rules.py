@@ -138,7 +138,7 @@ PREREG = {
                               "per_event_mean": "per-event mean, bootstrap clustered on the day (annreact)",
                               "worst_in_window_W": WORST_WINDOW, "by_year": True, "by_quote": True},
     "always_reported": ["all cells", "mean without the best days", "by year", "MDE", "events without bar / pair"],
-    "gate_E0": {"events": E0_EVENTS_FILE, "events_sha256": E0_EVENTS_SHA256, "reference": E0_REFERENCE_FILE,
+    "gate_E0": {"events": E0_EVENTS_FILE, "events_sha256": E0_EVENTS_SHA256, "reference_file": E0_REFERENCE_FILE,
                 "reference_sha256": E0_REFERENCE_SHA256, "family": "DELIST_SPOT with spot_before (94)",
                 "statistic": "annreact per-event summary (crypto.annreact.stats.summary, seed 20261116)",
                 "passes_if": "the new code reproduces n, mean and ci90 of G(30,300) and G(3,300) within 1e-9 and "
@@ -179,4 +179,20 @@ PREREG = {
     "deviations_from_draft": DEVIATIONS,
     "multiplicity_note": "first confirmatory test of scenario I; the 2024-2026 DL numbers were a post-hoc first look "
                          "(ANNOUNCEMENTS.md section 4); one-shot",
+}
+
+# Amendment 1 (2026-11-19, after the audit, before C1.start; no confirmation price downloaded yet).
+AMENDMENT_1 = {
+    "found_by": "audit by a second model on the frozen code (registry line 3)",
+    "changes": [
+        "5b: cmd_confirm builds and checks the whole table BEFORE writing C1.start: every pair event fetched with "
+        "status ok or no_file, every result column present (confirm_precheck); otherwise it refuses without writing",
+        "5c: cmd_confirm requires that the last passed E0 ran with the frozen code hashes; E0 re-run after this amendment",
+        "N1: code_hashes also covers the reused modules (annreact capture/data/parsers/stats/rules, bulk, holdout, "
+        "registry, forcedflow kraken/parsers_kraken/stats)",
+        "N2: report-only sensitivity G_noexit_worst: an event with an entry and no exit bar is bought back at the "
+        "highest HIGH of every bar from s0 + 300 s to the end of the stored window (t0 + 3700 s)",
+        "N7: PREREG.gate_E0 key 'reference' (file path) renamed 'reference_file' (the registry line 1 keeps the dict)",
+    ],
+    "effect_on_rule": "none on the primary cell, the statistic or the gates",
 }

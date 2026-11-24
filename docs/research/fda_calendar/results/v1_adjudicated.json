@@ -1,0 +1,82 @@
+{
+ "adjudicated_correct": 90,
+ "adjudication": {
+  "v1-000-first": {
+   "reason": "the date after 'PDUFA target action date' is a loan-tranche deadline; the PDUFA date itself is not stated",
+   "type": "loan_date",
+   "verdict": "error"
+  },
+  "v1-006-first": {
+   "reason": "PTC Therapeutics' date in Solid Biosciences' competition section",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-017-first": {
+   "reason": "Amylyx's date in Brainstorm's 10-K",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-027-final": {
+   "reason": "extended to May 28, 2018 'which was changed to May 25, 2018 due to the Memorial Day holiday': in-force date May 25",
+   "type": "date_moved",
+   "verdict": "error"
+  },
+  "v1-044-first": {
+   "reason": "two partner products using DURECT technology are dated; ours (REMOXY ER, 2018-08-07) is a stated goal date, the reader took the first (RBP-7000)",
+   "type": "several_products",
+   "verdict": "correct"
+  },
+  "v1-054-first": {
+   "reason": "BMS slide deck: VALOR June 16, 2023 and KarMMa-3 December 16, 2023; ours is the Abecma KarMMa-3 date, stated in the excerpt",
+   "type": "several_products",
+   "verdict": "correct"
+  },
+  "v1-059-first": {
+   "reason": "Braeburn's date in MediciNova's 10-K",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-060-first": {
+   "reason": "BMS's luspatercept date in Geron's 10-Q",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-065-first": {
+   "reason": "Sarepta's date in Catabasis' 10-K",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-070-first": {
+   "reason": "ImmunityBio's date in Aura's 10-K",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-075-first": {
+   "reason": "BridgeBio's date in Alnylam's 10-Q",
+   "type": "competitor",
+   "verdict": "error"
+  },
+  "v1-079-first": {
+   "reason": "Santhera's date in Edgewise's 10-Q",
+   "type": "competitor",
+   "verdict": "error"
+  }
+ },
+ "date_only_precision_ignoring_company": 0.98,
+ "errors_by_type": {
+  "competitor": 8,
+  "date_moved": 1,
+  "loan_date": 1
+ },
+ "events": 100,
+ "pass": false,
+ "precision": 0.9,
+ "prompt_sha256": "e38c2f26a0d4de55be2b4a2d7b66b51ce90cc1aab0f3d29467f57cc96da9b921",
+ "raw_agree": 88,
+ "reader_model": "Claude Sonnet subagent (general-purpose), two readers on halves A/B",
+ "user_check": "pending (20 events in v1/user_check.csv)",
+ "wilson95": [
+  0.8256343384950865,
+  0.9447708629393249
+ ]
+}

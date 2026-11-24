@@ -1,0 +1,117 @@
+{
+ "answered": 107,
+ "disagreements": [
+  {
+   "adsh": "0001193125-22-253755",
+   "event_id": "0001783183:2023-05-15",
+   "expected": "2023-05-15",
+   "filename": "d379618d8k.htm",
+   "item_id": "v1-000-first",
+   "reader": "NONE",
+   "reader_note": "Current PDUFA date not stated; May 15, 2023 is a loan tranche date contingent on an extension."
+  },
+  {
+   "adsh": "0000950170-25-034644",
+   "event_id": "0001707502:2025-08-19",
+   "expected": "2025-08-19",
+   "filename": "sldb-20241231.htm",
+   "item_id": "v1-006-first",
+   "reader": "NONE",
+   "reader_note": "Date August 19, 2025 belongs to competitor PTC, not the company's product."
+  },
+  {
+   "adsh": "0001410578-22-000554",
+   "event_id": "0001137883:2022-06-29",
+   "expected": "2022-06-29",
+   "filename": "bcli-20211231x10k.htm",
+   "item_id": "v1-017-first",
+   "reader": "NONE",
+   "reader_note": "June 29, 2022 PDUFA date is Amylyx's product, a competitor, not the company's."
+  },
+  {
+   "adsh": "0001564590-18-003114",
+   "event_id": "0001048477:2018-02-28",
+   "expected": "2018-05-28",
+   "filename": "bmrn-10k_20171231.htm",
+   "item_id": "v1-027-final",
+   "reader": "2018-05-25",
+   "reader_note": "Extended to May 28, 2018, changed to May 25, 2018 for Memorial Day."
+  },
+  {
+   "adsh": "0001564590-18-004116",
+   "event_id": "0001082038:2018-08-07",
+   "expected": "2018-08-07",
+   "filename": "drrx-ex991_6.htm",
+   "item_id": "v1-044-first",
+   "reader": "2018-07-28",
+   "reader_note": "First PDUFA is RBP-7000 July 28, 2018; REMOXY ER is August 7, 2018."
+  },
+  {
+   "adsh": "0000014272-23-000102",
+   "event_id": "0000014272:2023-12-16",
+   "expected": "2023-12-16",
+   "filename": "q12023earningspresentati.htm",
+   "item_id": "v1-054-first",
+   "reader": "2023-06-16",
+   "reader_note": "Also Abecma KarMMa-3 Dec 16 2023; first PDUFA mention is VALOR"
+  },
+  {
+   "adsh": "0000950170-23-003054",
+   "event_id": "0001226616:2023-05-23",
+   "expected": "2023-05-23",
+   "filename": "mnov-20221231.htm",
+   "item_id": "v1-059-first",
+   "reader": "NONE",
+   "reader_note": "Date belongs to Braeburn's product; no link to company stated in excerpt"
+  },
+  {
+   "adsh": "0000950170-23-020853",
+   "event_id": "0000886744:2023-08-28",
+   "expected": "2023-08-28",
+   "filename": "gern-20230331.htm",
+   "item_id": "v1-060-first",
+   "reader": "NONE",
+   "reader_note": "Competitor (BMS) product date; not Geron's product"
+  },
+  {
+   "adsh": "0001047469-16-011175",
+   "event_id": "0001454789:2016-05-26",
+   "expected": "2016-05-26",
+   "filename": "a2227770z10-k.htm",
+   "item_id": "v1-065-first",
+   "reader": "NONE",
+   "reader_note": "Competitor (Sarepta) product date, not Catabasis'"
+  },
+  {
+   "adsh": "0000950170-23-008166",
+   "event_id": "0001501796:2023-05-23",
+   "expected": "2023-05-23",
+   "filename": "aura-20221231.htm",
+   "item_id": "v1-070-first",
+   "reader": "NONE",
+   "reader_note": "Competitor (ImmunityBio) PDUFA date, not Aura's product"
+  },
+  {
+   "adsh": "0001178670-24-000023",
+   "event_id": "0001178670:2024-11-29",
+   "expected": "2024-11-29",
+   "filename": "alny-20240331.htm",
+   "item_id": "v1-075-first",
+   "reader": "NONE",
+   "reader_note": "Competitor (BridgeBio) PDUFA date, not Alnylam's product"
+  },
+  {
+   "adsh": "0001558370-23-014410",
+   "event_id": "0001710072:2023-10-26",
+   "expected": "2023-10-26",
+   "filename": "ewtx-20230630x10q.htm",
+   "item_id": "v1-079-first",
+   "reader": "NONE",
+   "reader_note": "Date for Santhera/Catalyst product, not Edgewise's"
+  }
+ ],
+ "events": 100,
+ "items": 107,
+ "raw_agree_events": 88,
+ "raw_precision": 0.88
+}

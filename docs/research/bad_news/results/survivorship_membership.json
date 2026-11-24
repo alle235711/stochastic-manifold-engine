@@ -1,0 +1,533 @@
+{
+  "window": "2006-01-03..2015-12-31 (weekdays; approximation of NYSE days)",
+  "n_days": 2608,
+  "panel_n": 464,
+  "cutoff_dropped": {
+    "fja_rows": 0,
+    "wiki_changes_rows": 9,
+    "wiki_current_rows": 8,
+    "wiki_changes_unparseable_date": 0
+  },
+  "sha256": {
+    "fja_hist.csv": "bd2745939a709f316a74a550253d21f3fd5b72aa223e3a0137c790d2e54b7d5e",
+    "fja_LICENSE.txt": "a0a71da320f7c856f189569ddb5c46a576cf02caae28ead6c40a27c0de006992",
+    "wiki_hist_raw.txt": "1633925f17554e8ae429b256a8cca2557143d2fb63e5f68c2afa94417b0d6373",
+    "wiki_raw.txt": "c2d80d1e5c354011fd7be4e3ecfddf8551f486270e165de980e053fffcfb56dd"
+  },
+  "source_licences": {
+    "S1": "MIT (c) 2019-2020 F. J. Aultman: redistribution allowed with the copyright notice",
+    "S2": "Wikipedia text CC BY-SA 4.0: redistribution allowed with attribution and share-alike"
+  },
+  "coverage": {
+    "share_member_days_in_panel_total": 0.5317,
+    "per_year": {
+      "2006": 0.439,
+      "2007": 0.457,
+      "2008": 0.4769,
+      "2009": 0.5106,
+      "2010": 0.53,
+      "2011": 0.5458,
+      "2012": 0.5657,
+      "2013": 0.5847,
+      "2014": 0.5944,
+      "2015": 0.6117
+    },
+    "mean_members_per_day": 501.7,
+    "member_days_total": 1308482,
+    "member_days_missing": 612775
+  },
+  "distinct_tickers_in_window": 743,
+  "distinct_tickers_missing": 419,
+  "missing_by_exit_period_and_reason_class": {
+    "exit_in_window": {
+      "bankruptcy_distress": {
+        "member_days": 706,
+        "tickers": 1
+      },
+      "acquired_merged": {
+        "member_days": 90603,
+        "tickers": 64
+      },
+      "market_cap_demotion": {
+        "member_days": 51264,
+        "tickers": 36
+      },
+      "spinoff_other": {
+        "member_days": 30047,
+        "tickers": 18
+      },
+      "unknown": {
+        "member_days": 59191,
+        "tickers": 109
+      },
+      "_total": {
+        "member_days": 231811,
+        "tickers": 228
+      }
+    },
+    "exit_2016_2019": {
+      "acquired_merged": {
+        "member_days": 81294,
+        "tickers": 44
+      },
+      "market_cap_demotion": {
+        "member_days": 29415,
+        "tickers": 15
+      },
+      "spinoff_other": {
+        "member_days": 10282,
+        "tickers": 4
+      },
+      "unknown": {
+        "member_days": 35795,
+        "tickers": 16
+      },
+      "_total": {
+        "member_days": 156786,
+        "tickers": 79
+      }
+    },
+    "left_after_2019_01": {
+      "acquired_merged": {
+        "member_days": 73154,
+        "tickers": 37
+      },
+      "market_cap_demotion": {
+        "member_days": 75389,
+        "tickers": 41
+      },
+      "spinoff_other": {
+        "member_days": 7521,
+        "tickers": 4
+      },
+      "unknown": {
+        "member_days": 63184,
+        "tickers": 27
+      },
+      "_total": {
+        "member_days": 219248,
+        "tickers": 109
+      }
+    },
+    "current_member": {
+      "current_member_not_in_panel": {
+        "member_days": 4930,
+        "tickers": 3
+      },
+      "_total": {
+        "member_days": 4930,
+        "tickers": 3
+      }
+    }
+  },
+  "window_removals_wiki_by_class_all_rows": {
+    "acquired_merged": 66,
+    "bankruptcy_distress": 2,
+    "market_cap_demotion": 46,
+    "spinoff_other": 23,
+    "unknown": 8
+  },
+  "distress_exits_from_source": [
+    {
+      "date": "2008-09-16",
+      "ticker": "LEH",
+      "name": "Lehman Brothers",
+      "reason": "Lehman Brothers filed for bankruptcy.",
+      "in_fja": false
+    },
+    {
+      "date": "2007-09-27",
+      "ticker": "MXIM",
+      "name": "Maxim Integrated Products",
+      "reason": "MXIM was delisted from NASDAQ exchange.",
+      "in_fja": true
+    }
+  ],
+  "bankruptcy_related_s1_q_or_s2_text": [
+    {
+      "ticker": "ABKFQ-201304",
+      "index_exit_date": "2008-06-11",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201304",
+      "s1_q_ticker": true,
+      "s2_reason": "Market capitalization changes.",
+      "s2_name": "Ambac Financial"
+    },
+    {
+      "ticker": "ANRZQ-201607",
+      "index_exit_date": "2012-10-02",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201607",
+      "s1_q_ticker": true,
+      "s2_reason": "Kraft split into two companies.",
+      "s2_name": "Alpha Natural Resources"
+    },
+    {
+      "ticker": "BTUUQ-201704",
+      "index_exit_date": "2014-09-22",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201704",
+      "s1_q_ticker": true,
+      "s2_reason": "Market capitalization changes.",
+      "s2_name": "Peabody Energy"
+    },
+    {
+      "ticker": "CCTYQ-201009",
+      "index_exit_date": "2008-03-31",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201009",
+      "s1_q_ticker": true,
+      "s2_reason": "",
+      "s2_name": ""
+    },
+    {
+      "ticker": "CITGQ-200912",
+      "index_exit_date": "2009-07-27",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "200912",
+      "s1_q_ticker": true,
+      "s2_reason": "",
+      "s2_name": ""
+    },
+    {
+      "ticker": "DCNAQ-200801",
+      "index_exit_date": "2006-03-03",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "200801",
+      "s1_q_ticker": true,
+      "s2_reason": "",
+      "s2_name": ""
+    },
+    {
+      "ticker": "EKDKQ-201309",
+      "index_exit_date": "2010-12-20",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201309",
+      "s1_q_ticker": true,
+      "s2_reason": "Market capitalization changes.",
+      "s2_name": "Eastman Kodak"
+    },
+    {
+      "ticker": "LEHMQ-201203",
+      "index_exit_date": "2008-09-17",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201203",
+      "s1_q_ticker": true,
+      "s2_reason": "Lehman Brothers filed for bankruptcy.",
+      "s2_name": "Lehman Brothers"
+    },
+    {
+      "ticker": "MTLQQ-201103",
+      "index_exit_date": "2009-06-03",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201103",
+      "s1_q_ticker": true,
+      "s2_reason": "",
+      "s2_name": ""
+    },
+    {
+      "ticker": "RSHCQ-201510",
+      "index_exit_date": "2011-07-01",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201510",
+      "s1_q_ticker": true,
+      "s2_reason": "Market capitalization changes.",
+      "s2_name": "RadioShack"
+    },
+    {
+      "ticker": "SUNEQ-201712",
+      "index_exit_date": "2011-12-19",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201712",
+      "s1_q_ticker": true,
+      "s2_reason": "",
+      "s2_name": ""
+    },
+    {
+      "ticker": "WAMUQ-201203",
+      "index_exit_date": "2008-09-30",
+      "exit_period": "exit_in_window",
+      "s1_last_trading_month": "201203",
+      "s1_q_ticker": true,
+      "s2_reason": "",
+      "s2_name": ""
+    }
+  ],
+  "named_checks": {
+    "Lehman": [
+      {
+        "date": "2008-09-16",
+        "ticker": "LEH",
+        "name": "Lehman Brothers",
+        "reason": "Lehman Brothers filed for bankruptcy.",
+        "class_by_source_text": "bankruptcy_distress"
+      }
+    ],
+    "Washington Mutual": [],
+    "General Motors": [],
+    "CIT": [],
+    "Ambac": [
+      {
+        "date": "2008-06-10",
+        "ticker": "ABK",
+        "name": "Ambac Financial",
+        "reason": "Market capitalization changes.",
+        "class_by_source_text": "market_cap_demotion"
+      }
+    ],
+    "MBIA": [
+      {
+        "date": "2016-07-05",
+        "ticker": "CPGX",
+        "name": "Columbia Pipeline Group",
+        "reason": "CPGX was acquired by TRP.",
+        "class_by_source_text": "acquired_merged"
+      },
+      {
+        "date": "2009-12-18",
+        "ticker": "MBI",
+        "name": "MBIA",
+        "reason": "Market capitalization changes.",
+        "class_by_source_text": "market_cap_demotion"
+      }
+    ],
+    "Eastman Kodak": [
+      {
+        "date": "2010-12-17",
+        "ticker": "EK",
+        "name": "Eastman Kodak",
+        "reason": "Market capitalization changes.",
+        "class_by_source_text": "market_cap_demotion"
+      }
+    ],
+    "Fannie Mae": [
+      {
+        "date": "2008-09-12",
+        "ticker": "FNM",
+        "name": "Fannie Mae",
+        "reason": "Market capitalization changes.",
+        "class_by_source_text": "market_cap_demotion"
+      }
+    ],
+    "Freddie Mac": [
+      {
+        "date": "2008-09-12",
+        "ticker": "FRE",
+        "name": "Freddie Mac",
+        "reason": "Market capitalization changes.",
+        "class_by_source_text": "market_cap_demotion"
+      }
+    ]
+  },
+  "from_memory_checks": {
+    "Circuit City": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Delphi": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Dana": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Tribune": [
+      {
+        "date": "2007-12-20",
+        "ticker": "TRB",
+        "reason": "Tribune was acquired.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Countrywide": [
+      {
+        "date": "2008-07-01",
+        "ticker": "CFC",
+        "reason": "Market capitalization changes.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Wachovia": [
+      {
+        "date": "2008-12-31",
+        "ticker": "WB",
+        "reason": "Wachovia Bank was acquired by Wells Fargo.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Bear Stearns": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Sears": [
+      {
+        "date": "2012-09-05",
+        "ticker": "SHLD",
+        "reason": "SHLD below public float threshold.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Rite Aid": [
+      {
+        "date": "2000-07-27",
+        "ticker": "RAD",
+        "reason": "Market capitalization changes.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Dynegy": [
+      {
+        "date": "2009-12-18",
+        "ticker": "DYN",
+        "reason": "Market capitalization changes.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Hovnanian": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Sun-Times": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Idearc": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Visteon": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Reliant": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Washington Group": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Fremont General": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Federal-Mogul": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Solutia": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Owens Corning": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Winn-Dixie": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Thornburg": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Capmark": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Station Casinos": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Smurfit": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Lyondell": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Charter Communications": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Energy Future": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Peabody": [
+      {
+        "date": "2014-09-20",
+        "ticker": "BTU",
+        "reason": "Market capitalization changes.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Walter Energy": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Alpha Natural": [
+      {
+        "date": "2012-10-02",
+        "ticker": "ANR",
+        "reason": "Kraft split into two companies.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "Arch Coal": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Patriot Coal": "da memoria, NON VERIFICATO: assente dalla tabella S2",
+    "Eastman Kodak": [
+      {
+        "date": "2010-12-17",
+        "ticker": "EK",
+        "reason": "Market capitalization changes.",
+        "status": "presente in fonte (S2)"
+      }
+    ],
+    "E*TRADE": "da memoria, NON VERIFICATO: assente dalla tabella S2"
+  },
+  "wiki_removals_not_in_fja": [
+    {
+      "date": "2015-12-01",
+      "ticker": "CSC",
+      "name": "Computer Sciences Corporation",
+      "reason": "CSC completed the corporate spin-off off CSRA."
+    },
+    {
+      "date": "2014-09-20",
+      "ticker": "BTU",
+      "name": "Peabody Energy",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2013-12-23",
+      "ticker": "JDSU",
+      "name": "JDS Uniphase",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2013-09-20",
+      "ticker": "SAI",
+      "name": "SAIC",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2013-04-30",
+      "ticker": "PCS",
+      "name": "MetroPCS",
+      "reason": "A majority of MetroPCS was acquired by T-Mobile."
+    },
+    {
+      "date": "2012-10-02",
+      "ticker": "ANR",
+      "name": "Alpha Natural Resources",
+      "reason": "Kraft split into two companies."
+    },
+    {
+      "date": "2012-10-02",
+      "ticker": "KFT",
+      "name": "Kraft Foods",
+      "reason": "Old Kraft Foods was renamed Mondelez."
+    },
+    {
+      "date": "2012-10-01",
+      "ticker": "DV",
+      "name": "DeVry",
+      "reason": "Tyco spin-off merged with Pentair."
+    },
+    {
+      "date": "2012-06-29",
+      "ticker": "SLE",
+      "name": "Sara Lee Corporation",
+      "reason": "Split up of Sara Lee."
+    },
+    {
+      "date": "2011-12-16",
+      "ticker": "WFR",
+      "name": "MEMC Electronic Materials",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2011-06-30",
+      "ticker": "RSH",
+      "name": "RadioShack",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2010-12-17",
+      "ticker": "EK",
+      "name": "Eastman Kodak",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2008-09-16",
+      "ticker": "LEH",
+      "name": "Lehman Brothers",
+      "reason": "Lehman Brothers filed for bankruptcy."
+    },
+    {
+      "date": "2008-09-12",
+      "ticker": "FRE",
+      "name": "Freddie Mac",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2008-09-12",
+      "ticker": "FNM",
+      "name": "Fannie Mae",
+      "reason": "Market capitalization changes."
+    },
+    {
+      "date": "2008-06-10",
+      "ticker": "ABK",
+      "name": "Ambac Financial",
+      "reason": "Market capitalization changes."
+    }
+  ],
+  "ticker_reuse": {
+    "n_flagged": 7,
+    "member_days": 9675,
+    "csv": "survivorship_ticker_reuse.csv"
+  },
+  "caveats": [
+    "Match is by ticker string; a company with a changed ticker appears as a missing '-YYYYMM' ticker (class unknown unless S2 has the removal).",
+    "S2 lists 'selected' changes; S1 author notes the Wikipedia table is not complete.",
+    "S1 has 487 symbols on the first day and fewer than 500 until 2001: the first years may be incomplete.",
+    "S1 suffix -YYYYMM is the month of last trading, not of index exit (e.g. LEHMQ-201203); exit dates come from the snapshots. S1 renames tickers after a bankruptcy (LEHMQ, CITGQ, ABKFQ, EKDKQ), matched to S2 by prefix within 10 days.",
+    "Old General Motors (2006-2009) is not found in S1 (only the 2013 re-entry 'GM') and S2 has no removal row for it; Washington Mutual is in S1 as WAMUQ-201203 (exit 2008-09-30) but S2 has no row for it: S2 is incomplete.",
+    "Reason classes come from keyword rules on the S2 reason text; 'Market capitalization changes' is taken as stated (e.g. Fannie/Freddie 2008)."
+  ]
+}

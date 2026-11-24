@@ -279,3 +279,36 @@ def test_q1b_days_needed_and_sample():
     ev = pd.DataFrame({"T": range(10), "symbol": ["X"] * 10})
     a = q1b.sample_events(ev, 4, 1)
     assert len(a) == 4 and a.equals(q1b.sample_events(ev, 4, 1))
+
+
+# ------------------------------------------------------------------ QN4 (pre-instant drift, causal selector)
+def test_q4_drift_by_hand_and_flat_at_the_instant():
+    from research.direction_next import q4
+
+    T = rules._ms("2024-03-01T08:00:00")
+    m = q4.MIN_MS
+    bars = pd.DataFrame({"open_time": [T - 61 * m, T - 60 * m, T - 3 * m],
+                         "high": [100.5, 101.0, 103.0], "low": [99.5, 99.0, 102.0],
+                         "close": [100.0, 100.2, 102.5], "count": [3, 3, 3]})
+    assert q4.drift(1.0, T, bars) == pytest.approx(math.log(102.0 / 101.0))      # buy the high, sell the low
+    assert q4.drift(-1.0, T, bars) == pytest.approx(-math.log(103.0 / 99.0))     # sell the low, buy back the high
+    assert q4.drift(1.0, T, bars, worst=False) == pytest.approx(math.log(102.5 / 100.0))
+    assert math.isnan(q4.drift(1.0, T, bars.iloc[:2]))
+    assert q4.days_needed(rules._ms("2024-03-01T00:00:00")) == ["2024-02-29"]
+    assert q4.days_needed(rules._ms("2024-03-01T08:00:00")) == ["2024-03-01"]
+
+
+def test_q4_causal_events_use_previous_settlement_and_interval_filter():
+    from research.direction_next import q4
+
+    T0_ = rules._ms("2024-03-01T00:00:00")
+    times = [T0_ + i * H for i in range(0, 25)]
+    kl = pd.DataFrame({"open_time": times, "open": [100.0] * 25, "close": [101.0] * 25, "count": [5] * 25})
+    fu = pd.DataFrame({"calc_time": [T0_ + 8 * H + 3, T0_ + 16 * H - 2, T0_ + 24 * H],
+                       "last_funding_rate": [-0.004, 0.0001, -0.003], "funding_interval_hours": [8.0, 8.0, 1.0]})
+    r = q4.causal_events("X", kl, fu, T0_, T0_ + 30 * H, 0.0025)
+    c = r["causal"]
+    # T=16h: f_prev = -0.004 (|.| >= 0.25 %) -> long, D = ln(101/100); T=24h: f_prev = 0.0001 -> not selected
+    assert c["T"].tolist() == [T0_ + 16 * H]
+    assert c["sigma"].tolist() == [1.0] and c["D_1h"].iloc[0] == pytest.approx(math.log(1.01))
+    assert sorted(r["realised"]["T"].tolist()) == [T0_ + 8 * H, T0_ + 24 * H]

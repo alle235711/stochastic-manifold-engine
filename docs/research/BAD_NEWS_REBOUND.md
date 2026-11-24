@@ -11,9 +11,10 @@ catturata. L'esempio dell'utente (Nvidia, 12 novembre 2026) è successivo al tag
 Materiali:
 
 - `docs/research/bad_news/registry.jsonl` — registro dello studio (formato `research/registry.py`, catena di hash,
-  6 righe): 1 pre-registrazione (`backend/research/bad_news/rules.py`, sha256 `3a61bc22…`, commit `7ee0f0f` spinto
+  8 righe): 1 pre-registrazione (`backend/research/bad_news/rules.py`, sha256 `3a61bc22…`, commit `7ee0f0f` spinto
   **prima** di leggere un prezzo); 2 congelamento del codice e delle classi con gli emendamenti A1–A3 (prima di qualunque
-  rendimento); 3 V0; 4 V1; 5 verifica rapida (colpo unico); 6 decisione.
+  rendimento); 3 V0; 4 V1; 5 verifica rapida (colpo unico); 6 decisione; 7–8 diagnosi POST HOC del richiamo della
+  classe "scandalo" (nessun rendimento).
 - Codice `backend/research/bad_news/` (puri: `rules`, `amend`, `events`, `filings`, `text`, `classify`, `stats`,
   `cutoff`; I/O: `prices`, `study`, `export`, `__main__`), test `backend/tests/test_bad_news.py` (14, dati sintetici).
 - Risultati `docs/research/bad_news/results/` (`freeze_counts.json`, `v0_timestamps.json`, `v1_validation.json`,
@@ -41,6 +42,7 @@ Etichette: **MISURATO** (numero di questo studio, con il file), **LETTERATURA** 
 | Aritmetica verso +0,5 %/giorno | **esclusa per frequenza**, qualunque sia il segno: con $\nu$ eventi per seduta e leva $\le L$ serve un netto per evento $e\ge g^\dagger k/(\nu L)$: **11,5 %** per NF+GOV a leva 5, **1,25 %** per tutti i crolli a leva 2 (1,5–1,7 % con varianza e costi; misurato: +0,03 % netto). I dati a 20 €/mese costano da soli **0,095 %/giorno** su 1000 € |
 | Sopravvivenza | il pannello copre il **53,2 %** dei giorni-membro dell'S&P 500 storico 2006–2015 (419 dei 743 ticker membri mancano). Nessuna fonte gratuita senza chiave ha i delistati ⇒ **conferma non eseguita** (regola d'arresto) |
 | Conferma | **non eseguita**: la verifica rapida non promette e la sopravvivenza non è risolvibile senza un abbonamento |
+| Gli scandali noti producono crolli? (POST HOC, senza rendimenti) | **quasi mai**: di 29 episodi noti 2006–2015 (scandali di dirigenti, polemiche d'immagine, smentite), 21 nel pannello, **1** solo crollo secondo la regola (HP 2010, con i risultati preliminari nello stesso 8-K ⇒ STRUCT) |
 | Unica traccia POST HOC | OTHER (8-K senza item strutturali né parole chiave, che il lettore giudica strutturali in 17 casi su 20): +2,23 % netto a 10 sedute ($t=2{,}16$, $n=53$, i 5 eventi migliori fanno l'88 % del totale). Dopo Bonferroni su 41 celle ($z$ richiesto 3,03) o sulle 178 prove del progetto (3,45): **niente** |
 
 **Le quattro risposte.**
@@ -207,6 +209,26 @@ nessuno è compatibile con un rimbalzo grande. (iii) È ciò che trova l'unica m
 Walkling, Yore: dopo le indiscrezioni personali dei dirigenti il titolo continua a sottorendere). (iv) La distinzione
 che la letteratura sostiene davvero — notizia contro nessuna notizia — qui è piccola: NONE − STRUCT +0,32 %
 [−0,40; +1,10] a 5 sedute, sotto i costi di qualunque uso con leva consentita.
+
+**Diagnosi del richiamo (POST HOC, righe 7–8 del registro, nessun rendimento).** Un subagente Sonnet ha compilato da
+fonti pubbliche una lista indipendente di 29 episodi 2006–2015 di grandi società: 11 scandali personali di dirigenti,
+16 polemiche d'immagine, 2 smentite (`sources/scandal_episodes.{csv,md}`; 24 con data letta sulla fonte; lista
+sbilanciata verso i casi famosi, date spesso "entro il giorno", appartenenza all'indice non verificata per tutti). Regola
+d'abbinamento scritta e spinta prima di leggere la lista: un evento dello stesso ticker con $t$ fra $D-1$ e $D+3$
+sedute (`recall.py`). MISURATO (`results/recall_scandals.csv`):
+
+| | episodi | nel pannello | crollo secondo la regola | classe all'entrata |
+|---|---|---|---|---|
+| scandalo personale (a) | 11 | 7 | **1** (HP, Hurd, 2010-08-09) | STRUCT (lo stesso 8-K porta i risultati preliminari, item 2.02; il testo ha anche "sexual harassment") |
+| immagine (b) | 16 | 13 | 0 | — |
+| smentita (c) | 2 | 1 | 0 | — |
+
+Lettura: fra le grandi società gli scandali noti **quasi mai** producono un crollo idiosincratico di −5 % e −4σ alla
+chiusura (1 su 21 nel pannello); quando lo producono, la notizia arriva insieme a quella sugli utili. Il caso descritto
+dall'utente (−14 % in giornata per uno scandalo personale) è, nei dati 2006–2015, un evento di frequenza quasi nulla
+per l'S&P 500, e il suo esito non si può stimare da un solo caso. Limiti: la regola guarda la chiusura (un crollo
+intraday recuperato in giornata non è un evento), le date degli episodi possono essere in ritardo di qualche giorno, e
+otto episodi riguardano società assenti dal pannello (sopravvivenza).
 
 ## 6. Aritmetica verso +0,5 % al giorno (DERIVATO, `stats.growth`, `rules.ARITHMETIC`)
 
@@ -410,3 +432,5 @@ v1-score | quick`. `freeze` e `quick` rifiutano di girare una seconda volta sull
 | 4 | `bad_news_rebound.v1` | secondo lettore: STRUCT 0,80, NF 2/4 |
 | 5 | `bad_news_rebound.quick` | verifica rapida, colpo unico |
 | 6 | `bad_news_rebound.decision` | nessuna conferma, regola d'arresto |
+| 7 | `bad_news_rebound.recall_prereg` | regola d'abbinamento della diagnosi del richiamo, prima della lista |
+| 8 | `bad_news_rebound.recall` | 29 episodi noti: 21 nel pannello, 1 crollo secondo la regola (STRUCT) |

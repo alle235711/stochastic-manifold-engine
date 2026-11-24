@@ -26,7 +26,7 @@ import httpx
 from . import paths
 
 DEFAULT_UA = "QuantDesk-research fda-calendar/0.1 research-bot@quantdesk-research.invalid"
-MIN_INTERVAL_S = 0.125  # 8 requests / s, under the SEC's 10 / s
+MIN_INTERVAL_S = float(os.environ.get("FDA_CAL_MIN_INTERVAL_S") or 0.125)  # 8 req/s per process, SEC cap 10/s
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
 

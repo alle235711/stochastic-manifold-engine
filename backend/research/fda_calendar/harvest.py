@@ -139,3 +139,61 @@ def stage_filings(client: edgar.Client, ciks: List[str], out_filings: Path, out_
     _write_jsonl(out_filings, rows)
     out_meta.write_text(json.dumps(metas, indent=1, sort_keys=True), encoding="utf-8")
     return {"ciks": len(metas), "filings": len(rows), "dropped": dict(counter)}
+
+
+OUTCOME_Q = ('"complete response letter" OR "complete response" OR "has approved" OR "FDA approval" OR '
+             '"FDA approved" OR "approved by the"')
+
+
+def merged_windows(events: List[Dict[str, Any]]) -> Dict[str, List[Tuple[date, date]]]:
+    """Per CIK, the union of [T-120 d, T+45 d] windows (clipped to the day before the cut-off)."""
+    lo_d, hi_d = rules.OUTCOME_WINDOW_DAYS
+    last = cutoff.cutoff_date() - timedelta(days=1)
+    per: Dict[str, List[Tuple[date, date]]] = {}
+    for e in events:
+        T = date.fromisoformat(e["T"])
+        a, b = T + timedelta(days=lo_d), min(T + timedelta(days=hi_d), last)
+        if a > b:
+            continue
+        per.setdefault(e["cik"], []).append((a, b))
+    out = {}
+    for cik, ws in per.items():
+        ws.sort()
+        m = [ws[0]]
+        for a, b in ws[1:]:
+            if a <= m[-1][1] + timedelta(days=1):
+                m[-1] = (m[-1][0], max(m[-1][1], b))
+            else:
+                m.append((a, b))
+        out[cik] = m
+    return out
+
+
+def stage_outcome(client: edgar.Client, events: List[Dict[str, Any]], out: Path, workers: int = 4) -> Dict[str, Any]:
+    counter: Counter = Counter()
+    wins = merged_windows(events)
+    hits: Dict[str, Dict[str, Any]] = {}
+    for cik, ws in sorted(wins.items()):
+        for a, b in ws:
+            cutoff.assert_window(a, b, "outcome window")
+            start = 0
+            while True:
+                rows, total = parse.parse_efts(
+                    client.efts_ciks(OUTCOME_Q, ",".join(rules.OUTCOME_FORMS), cik, a.isoformat(), b.isoformat(), start),
+                    counter)
+                for r in rows:
+                    if r["cik"] != cik:
+                        continue
+                    hits.setdefault(f"{r['adsh']}:{r['filename']}", r)
+                start += 100
+                if start >= total:
+                    break
+    hl = sorted(hits.values(), key=lambda r: (r["file_date"], r["adsh"], r["filename"]))
+    print(f"  outcome documents: {len(hl)}", file=sys.stderr)
+    with ThreadPoolExecutor(workers) as ex:
+        docs = list(ex.map(lambda h: _fetch_doc(client, h, text.OUTCOME_KEYWORDS), hl))
+    for h, d in zip(hl, docs):
+        d["cik"] = h["cik"]
+        d["file_date"] = h["file_date"]
+    n = _write_jsonl(out, docs)
+    return {"windows": sum(len(v) for v in wins.values()), "documents": n, "dropped": dict(counter)}

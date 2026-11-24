@@ -37,6 +37,8 @@ DATE_PATTERNS = [
     ("day_dmy", re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+" + _MON + r",?\s+(\d{4})\b")),
     # MM/DD/YYYY or MM/DD/YY
     ("day_num", re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b")),
+    # Month D with no year (transcripts, slides): year inferred from the document date (note `year_inferred`)
+    ("day_md", re.compile(_MON + r"\s+(\d{1,2})(?:\s?(?:st|nd|rd|th))?\b(?!\s*,?\s*\d{4})(?![\d/])")),
     # quarter: first quarter of 2020 | Q1 2020 | 1Q 2020 | 1Q20 | Q1 of 2020 | first calendar quarter of 2020
     ("quarter_words", re.compile(r"\b(first|second|third|fourth|1st|2nd|3rd|4th)\s+(?:calendar\s+)?quarter\s+"
                                  r"(?:of\s+)?(\d{4})\b", re.I)),
@@ -50,9 +52,12 @@ DATE_PATTERNS = [
 
 _KW = re.compile(
     r"(PDUFA|Prescription Drug User Fee Act)(?:[^.;]{0,60}?)\bdates?\b|target action dates?|goal dates?|"
-    r"action dates?",
+    r"action dates?|PDUFA\s*[:\-]\s*(?=[A-Z0-9])",
     re.I,
 )
+_ADJ_GAP = re.compile(r"^[\s(]*(?:(?:the|its|our|their|a|an|previously|announced|disclosed|assigned|scheduled|"
+                      r"anticipated|expected|upcoming|original|originally|current|new|revised|extended|target|\(|\))"
+                      r"[\s()]*){0,4}$", re.I)
 _FDA_CTX = re.compile(r"\bFDA\b|PDUFA|\bs?NDAs?\b|\bs?BLAs?\b|Food and Drug Administration|505\(b\)\(2\)", re.I)
 _EXT = re.compile(r"\bextend|\bextension|three[- ]month|\bmajor amendment|\bdelay|\bpostpone|\bnew (?:PDUFA|target|"
                   r"goal|action) date|\brevised (?:PDUFA|target|goal|action) date|\bmoved\b|\bpushed\b", re.I)
@@ -82,6 +87,19 @@ _INN_STEMS = (
     "umab", "kinase", "plase", "teplase", "ertide", "relix", "gestrel", "sterone", "olone", "onide", "metasone",
     "ifene", "fensine", "racetam", "glinide", "vaptan", "imod", "ozanimod", "tinostat", "lukin", "ermin", "terol",
 )
+_CAPS = re.compile(r"\b([A-Z][A-Z\-]{3,13})\b")
+_CAPS_STOP = {
+    "PDUFA", "SNDA", "SBLA", "NDAS", "BLAS", "CHMP", "NASDAQ", "NYSE", "AMEX", "REMS", "ODAC", "FDAAA", "FDASIA",
+    "HHS", "CDER", "CBER", "THE", "AND", "FOR", "WITH", "FROM", "THAT", "THIS", "WILL", "DATE", "TARGET", "ACTION",
+    "GOAL", "UPDATE", "UPDATES", "ANNOUNCES", "REPORTS", "PHASE", "FIRST", "SECOND", "THIRD", "FOURTH", "QUARTER",
+    "YEAR", "FULL", "FINANCIAL", "RESULTS", "HIGHLIGHTS", "CORPORATE", "BUSINESS", "PRIORITY", "REVIEW", "STANDARD",
+    "APPROVAL", "APPROVED", "COMPLETE", "RESPONSE", "LETTER", "NEW", "DRUG", "APPLICATION", "BIOLOGICS", "LICENSE",
+    "INC", "CORP", "LTD", "PLC", "LLC", "USA", "COVID", "SARS", "NOTE", "ITEM", "FORM", "PART", "RISK", "FACTORS",
+    "PIPELINE", "CLINICAL", "TRIAL", "STUDY", "DATA", "TOPLINE", "EXHIBIT", "PRESS", "RELEASE", "SEC", "GAAP",
+    "EBITDA", "NOTES", "TABLE", "TOTAL", "NASDAQGS", "NASDAQGM", "NASDAQCM", "OTCQB", "OTCQX", "EMEA", "MHRA",
+    "PMDA", "NMPA", "TGA", "IRB", "DSMB", "SPA", "BTD", "RMAT", "PRV", "ORPHAN", "FAST", "TRACK", "BREAKTHROUGH",
+    "ACCELERATED", "MARKET", "MARKETS", "NEWS", "EVENTS", "KEY", "MILESTONES", "EXPECTED", "ANTICIPATED", "EPS",
+}
 _INN = re.compile(r"\b([a-z]{3,}(?:" + "|".join(sorted(_INN_STEMS, key=len, reverse=True)) + r"))\b")
 _INN_STOP = {"database", "release", "increase", "decrease", "purchase", "statin", "estat", "gene", "orphan",
              "peptide", "nucleotide", "oligonucleotide", "tide", "stat", "polypeptide", "dipeptide", "kinase",
@@ -113,7 +131,20 @@ def _yr(s: str) -> int:
     return y + 2000 if y < 100 else y
 
 
-def _parse_dates(s: str) -> List[Tuple[int, int, str, date, date, str]]:
+def _infer_year(month: int, day: int, accepted: Optional[date]) -> date:
+    if accepted is None:
+        raise ValueError("no reference date")
+    for y in (accepted.year, accepted.year + 1):
+        try:
+            d = date(y, month, day)
+        except ValueError:
+            continue
+        if d >= accepted - timedelta(days=7):
+            return d
+    raise ValueError("no plausible year")
+
+
+def _parse_dates(s: str, accepted: Optional[date] = None) -> List[Tuple[int, int, str, date, date, str]]:
     """All date expressions in s: (start, end, precision, first_day, last_day, text); overlaps removed."""
     found = []
     for name, rx in DATE_PATTERNS:
@@ -125,6 +156,9 @@ def _parse_dates(s: str) -> List[Tuple[int, int, str, date, date, str]]:
                 elif name == "day_dmy":
                     d = date(int(m.group(3)), _MONTHS[m.group(2).lower().rstrip(".")], int(m.group(1)))
                     found.append((m.start(), m.end(), "day", d, d, m.group(0)))
+                elif name == "day_md":
+                    d = _infer_year(_MONTHS[m.group(1).lower().rstrip(".")], int(m.group(2)), accepted)
+                    found.append((m.start(), m.end(), "day", d, d, m.group(0) + " [year inferred]"))
                 elif name == "day_num":
                     d = date(_yr(m.group(3)), int(m.group(1)), int(m.group(2)))
                     found.append((m.start(), m.end(), "day", d, d, m.group(0)))
@@ -155,7 +189,7 @@ def _parse_dates(s: str) -> List[Tuple[int, int, str, date, date, str]]:
             except (ValueError, KeyError):
                 continue
     rank = {"day": 0, "quarter": 1, "half": 1, "month": 2}
-    found.sort(key=lambda t: (t[0], rank[t[2]], -(t[1] - t[0])))
+    found.sort(key=lambda t: (t[0], -(t[1] - t[0]), rank[t[2]]))
     out: List[Tuple[int, int, str, date, date, str]] = []
     for f in found:
         if any(not (f[1] <= g[0] or f[0] >= g[1]) for g in out):
@@ -168,7 +202,7 @@ def _parse_dates(s: str) -> List[Tuple[int, int, str, date, date, str]]:
 def _drug(s: str, pos: int) -> Tuple[Optional[str], Optional[str]]:
     cands = []
     for m in _BRAND.finditer(s):
-        cands.append((abs(m.start() - pos), "brand", m.group(1)))
+        cands.append((abs(m.start() - pos), "brand", m.group(1).split()[-1]))
     for m in _CODE.finditer(s):
         tok = m.group(1)
         if _CODE_BAD.match(tok) or re.fullmatch(r"[A-Za-z]+\s?(19|20)\d\d", tok):
@@ -185,9 +219,16 @@ def _drug(s: str, pos: int) -> Tuple[Optional[str], Optional[str]]:
         if w in _INN_STOP or len(w) < 7:
             continue
         cands.append((abs(m.start() - pos), "inn", w))
+    letters = [c for c in s if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) < 0.5:
+        for m in _CAPS.finditer(s):
+            w = m.group(1).strip("-")
+            if w in _CAPS_STOP or len(w) < 4:
+                continue
+            cands.append((abs(m.start() - pos) + 40, "caps", w))  # weaker than a code/brand/INN at equal distance
     if not cands:
         return None, None
-    cands.sort(key=lambda t: (t[0], {"brand": 0, "code": 1, "inn": 2}[t[1]]))
+    cands.sort(key=lambda t: (t[0], {"brand": 0, "code": 1, "inn": 2, "caps": 3}[t[1]]))
     return cands[0][2], cands[0][1]
 
 
@@ -217,7 +258,7 @@ def mentions(sentence: str, prev: str, accepted: date) -> List[Mention]:
         r"pdufa (?:target |goal )?(?:action )?date (?:of|is|for|set)", low
     ):
         return []
-    dates = _parse_dates(s)
+    dates = _parse_dates(s, accepted)
     if not dates:
         return []
     ext = bool(_EXT.search(s))
@@ -230,20 +271,23 @@ def mentions(sentence: str, prev: str, accepted: date) -> List[Mention]:
         if kw_kind in ("goal", "action") and not _FDA_CTX.search(s):
             continue
         after = [d for d in dates if d[0] >= k.start() and d[0] - k.end() <= rules.KEYWORD_DATE_MAX_CHARS]
-        before = [d for d in dates if d[1] <= k.start() and k.start() - d[1] <= 30]
+        # a date before the keyword counts only when adjacent ("the March 15, 2019 PDUFA date")
+        before = [d for d in dates if d[1] <= k.start() and _ADJ_GAP.match(s[d[1] : k.start()])]
+        adj = before[-1] if before else None
         pick = None
         old = None
         before_kw = False
-        if before and not (after and ext):
-            pick = before[-1]
-            before_kw = True
-            # "the March 15 PDUFA date ... extended to June 15": the date after wins under extension
         if after:
             if ext and len(after) >= 2:
                 pick, old = after[-1], after[0]
-                before_kw = False
-            elif pick is None:
+            elif ext and adj is not None:
+                pick, old = after[-1], adj
+            elif adj is not None and after[0][0] - k.end() > 25:
+                pick, before_kw = adj, True
+            else:
                 pick = after[0]
+        elif adj is not None:
+            pick, before_kw = adj, True
         if pick is None:
             continue
         if not (lo <= pick[3] <= hi):
@@ -269,6 +313,9 @@ def mentions(sentence: str, prev: str, accepted: date) -> List[Mention]:
             notes.append("no_drug")
         if pick[2] != "day":
             notes.append(f"precision:{pick[2]}")
+        if pick[5].endswith("[year inferred]"):
+            notes.append("year_inferred")
+            conf = "medium" if conf == "high" else "low"
         out.append(
             Mention(
                 goal_date=pick[3].isoformat(),

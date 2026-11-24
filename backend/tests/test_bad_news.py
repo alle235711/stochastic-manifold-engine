@@ -230,3 +230,15 @@ def test_amendment_a3_fixes_legal_phrases_only():
     assert clf.classify(fl, {"q": "the company will restate its 2006 financial statements"})["cls"] == "STRUCT"
     assert clf.classify(fl, {"q": "we obtained a waiver of the financial covenants"})["cls"] == "STRUCT"
     assert len(amend.STRUCT_TEXT) == len(rules.STRUCT_TEXT)
+
+
+def test_recall_match_window():
+    from research.bad_news import recall
+
+    s = pd.bdate_range("2010-08-02", periods=10)
+    ev = pd.DataFrame({"ticker": ["HPQ", "HPQ"], "t": [s[5], s[9]], "cls": ["STRUCT", "GOV"]})
+    ep = pd.DataFrame({"company": ["HP", "X"], "ticker": ["hpq", "ZZZ"], "first_news_date": [str(s[4].date())] * 2,
+                       "kind": ["a", "a"]})
+    m = recall.match(ep, ev, s, {"HPQ"})
+    assert bool(m.loc[0, "event"]) and m.loc[0, "t"] == str(s[5].date()) and m.loc[0, "cls_primary"] == "STRUCT"
+    assert not bool(m.loc[1, "event"]) and not bool(m.loc[1, "in_panel"])

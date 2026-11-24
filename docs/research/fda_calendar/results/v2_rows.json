@@ -1,0 +1,2384 @@
+[
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-05-15",
+  "appl_no": "205580",
+  "appl_type": "NDA",
+  "cik": "0000827871",
+  "drug_names": [
+   "BELRAPZO"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 5,
+  "public_float": 1009183048,
+  "registrant": "Eagle Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "EAGLE PHARMS",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2018-09-28",
+  "accurate": true,
+  "action_date": "2018-09-28",
+  "appl_no": "207356",
+  "appl_type": "NDA",
+  "cik": "0001104506",
+  "drug_names": [
+   "ARIKAYCE KIT"
+  ],
+  "event_id": "0001104506:2018-09-28",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 1057000000,
+  "registrant": "INSMED INCORPORATED",
+  "review_priority": "PRIORITY",
+  "sponsor": "INSMED INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2018-11-28",
+  "accurate": true,
+  "action_date": "2018-11-28",
+  "appl_no": "208078",
+  "appl_type": "NDA",
+  "cik": "0001369568",
+  "drug_names": [
+   "FIRDAPSE"
+  ],
+  "event_id": "0001369568:2018-11-28",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 216521603,
+  "registrant": "CATALYST PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "CATALYST PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-07-30",
+  "appl_no": "208276",
+  "appl_type": "NDA",
+  "cik": "0001082554",
+  "drug_names": [
+   "REMODULIN"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 5,
+  "public_float": 4948421509,
+  "registrant": "United Therapeutics Corporation",
+  "review_priority": "STANDARD",
+  "sponsor": "UNITED THERAP",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-09-12",
+  "appl_no": "208385",
+  "appl_type": "NDA",
+  "cik": "0001369786",
+  "drug_names": [
+   "DAPTOMYCIN"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 605000000,
+  "registrant": "SAGENT PHARMACEUTICALS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "SAGENT PHARMS INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2018-08-13",
+  "accurate": true,
+  "action_date": "2018-08-10",
+  "appl_no": "208623",
+  "appl_type": "NDA",
+  "cik": "0001178879",
+  "drug_names": [
+   "GALAFOLD"
+  ],
+  "event_id": "0001178879:2018-08-13",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 888863221,
+  "registrant": "AMICUS THERAPEUTICS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "AMICUS THERAP US",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2018-08-08",
+  "accurate": true,
+  "action_date": "2018-07-13",
+  "appl_no": "208627",
+  "appl_type": "NDA",
+  "cik": "0001010086",
+  "drug_names": [
+   "TPOXX"
+  ],
+  "event_id": "0001010086:2018-08-08",
+  "gap_days": -26,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 239883144,
+  "registrant": "SIGA TECHNOLOGIES INC",
+  "review_priority": "PRIORITY",
+  "sponsor": "SIGA TECHNOLOGIES",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2018-02-23",
+  "accurate": true,
+  "action_date": "2018-02-23",
+  "appl_no": "208653",
+  "appl_type": "NDA",
+  "cik": "0001434647",
+  "drug_names": [
+   "APADAZ"
+  ],
+  "event_id": "0001434647:2018-02-23",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 6,
+  "public_float": 46538484,
+  "registrant": "ZEVRA THERAPEUTICS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "ZEVRA THERAP",
+  "submission_class": "TYPE 4"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-02-09",
+  "appl_no": "208684",
+  "appl_type": "NDA",
+  "cik": "0001070081",
+  "drug_names": [
+   "EMFLAZA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 12,
+  "public_float": 230565407,
+  "registrant": "PTC THERAPEUTICS,\u00a0INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "PTC THERAP",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-02-09",
+  "appl_no": "208685",
+  "appl_type": "NDA",
+  "cik": "0001070081",
+  "drug_names": [
+   "EMFLAZA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 12,
+  "public_float": 230565407,
+  "registrant": "PTC THERAPEUTICS,\u00a0INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "PTC THERAP",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2018-12-28",
+  "accurate": true,
+  "action_date": "2018-11-30",
+  "appl_no": "208742",
+  "appl_type": "NDA",
+  "cik": "0001393434",
+  "drug_names": [
+   "DEXTENZA"
+  ],
+  "event_id": "0001393434:2018-12-28",
+  "gap_days": -28,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 221000000,
+  "registrant": "Ocular Therapeutix, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "OCULAR THERAPEUTIX",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-02-09",
+  "appl_no": "208912",
+  "appl_type": "NDA",
+  "cik": "0001314102",
+  "drug_names": [
+   "DEXYCU KIT"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 48816000,
+  "registrant": "EyePoint Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "EYEPOINT PHARMS",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-08-24",
+  "appl_no": "208944",
+  "appl_type": "NDA",
+  "cik": "0001356576",
+  "drug_names": [
+   "GOCOVRI"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 6,
+  "public_float": 966994822,
+  "registrant": "SUPERNUS PHARMACEUTICALS,\u00a0INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "SUPERNUS PHARMS",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-03-07",
+  "appl_no": "208969",
+  "appl_type": "NDA",
+  "cik": "0001297184",
+  "drug_names": [
+   "REXTOVY"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 885261017,
+  "registrant": "Amphastar Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMPHASTAR PHARMS INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-09-18",
+  "appl_no": "209022",
+  "appl_type": "NDA",
+  "cik": "0001178711",
+  "drug_names": [
+   "XHANCE"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 259770210,
+  "registrant": "PARATEK PHARMACEUTICALS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "PARATEK PHARMS",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-08-18",
+  "appl_no": "209203",
+  "appl_type": "NDA",
+  "cik": "0001446847",
+  "drug_names": [
+   "DUZALLO"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 1818233767,
+  "registrant": "IRONWOOD PHARMACEUTICALS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "IRONWOOD PHARMS INC",
+  "submission_class": "TYPE 4"
+ },
+ {
+  "T_matched": "2018-04-17",
+  "accurate": true,
+  "action_date": "2018-04-17",
+  "appl_no": "209299",
+  "appl_type": "NDA",
+  "cik": "0001034842",
+  "drug_names": [
+   "TAVALISSE"
+  ],
+  "event_id": "0001034842:2018-04-17",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 337811691,
+  "registrant": "RIGEL PHARMACEUTICALS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "RIGEL PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2018-01-07",
+  "accurate": true,
+  "action_date": "2017-12-08",
+  "appl_no": "209310",
+  "appl_type": "NDA",
+  "cik": "0001271214",
+  "drug_names": [
+   "SINUVA"
+  ],
+  "event_id": "0001271214:2018-01-07",
+  "gap_days": -30,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 245158000,
+  "registrant": "Intersect ENT, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "INTERSECT ENT INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2017-12-21",
+  "appl_no": "209360",
+  "appl_type": "NDA",
+  "cik": "0000920465",
+  "drug_names": [
+   "GIAPREZA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 220069000,
+  "registrant": "LA JOLLA PHARMACEUTICAL CO",
+  "review_priority": "PRIORITY",
+  "sponsor": "LA JOLLA PHARMA",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-02-16",
+  "appl_no": "209410",
+  "appl_type": "NDA",
+  "cik": "0001356576",
+  "drug_names": [
+   "OSMOLEX ER"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 6,
+  "public_float": 2112421553,
+  "registrant": "SUPERNUS PHARMACEUTICALS,\u00a0INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "SUPERNUS PHARMS",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2020-02-08",
+  "appl_no": "209472",
+  "appl_type": "NDA",
+  "cik": "0000827871",
+  "drug_names": [
+   "PEMFEXY"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 5,
+  "public_float": 677440631,
+  "registrant": "Eagle Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "EAGLE PHARMS",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2018-07-30",
+  "accurate": true,
+  "action_date": "2018-07-30",
+  "appl_no": "209607",
+  "appl_type": "NDA",
+  "cik": "0000835887",
+  "drug_names": [
+   "AZEDRA"
+  ],
+  "event_id": "0000835887:2018-04-30",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 204694687,
+  "registrant": "Progenics Pharmaceuticals Inc",
+  "review_priority": "PRIORITY",
+  "sponsor": "PROGENICS PHARMS INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-10-02",
+  "appl_no": "209816",
+  "appl_type": "NDA",
+  "cik": "0001178711",
+  "drug_names": [
+   "NUZYRA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 600690355,
+  "registrant": "PARATEK PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "PARATEK PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-10-02",
+  "appl_no": "209817",
+  "appl_type": "NDA",
+  "cik": "0001178711",
+  "drug_names": [
+   "NUZYRA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 600690355,
+  "registrant": "PARATEK PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "PARATEK PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2018-09-29",
+  "accurate": true,
+  "action_date": "2018-09-28",
+  "appl_no": "209863",
+  "appl_type": "NDA",
+  "cik": "0001016169",
+  "drug_names": [
+   "XYOSTED (AUTOINJECTOR)"
+  ],
+  "event_id": "0001016169:2018-09-29",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 459300000,
+  "registrant": "Antares Pharma, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "ANTARES PHARMA INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2022-10-08",
+  "accurate": true,
+  "action_date": "2022-10-07",
+  "appl_no": "209988",
+  "appl_type": "NDA",
+  "cik": "0001604950",
+  "drug_names": [
+   "FUROSCIX",
+   "FUROSCIX READYFLOW (AUTOINJECTOR)"
+  ],
+  "event_id": "0001604950:2022-10-08",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 94066126,
+  "registrant": "SCPHARMACEUTICALS INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "SCPHARMACEUTICALS",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2019-07-24",
+  "appl_no": "210134",
+  "appl_type": "NDA",
+  "cik": "0001297184",
+  "drug_names": [
+   "BAQSIMI"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 454913022,
+  "registrant": "Amphastar Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMPHASTAR PHARMS INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-10-12",
+  "appl_no": "210331",
+  "appl_type": "NDA",
+  "cik": "0001267602",
+  "drug_names": [
+   "YUTIQ"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 81912112,
+  "registrant": "ALIMERA SCIENCES, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "ALIMERA SCIENCES INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2018-06-30",
+  "accurate": true,
+  "action_date": "2018-06-27",
+  "appl_no": "210496",
+  "appl_type": "NDA",
+  "cik": "0001100412",
+  "drug_names": [
+   "BRAFTOVI"
+  ],
+  "event_id": "0001100412:2018-06-30",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 2621849216,
+  "registrant": "ARRAY BIOPHARMA INC",
+  "review_priority": "STANDARD",
+  "sponsor": "ARRAY BIOPHARMA INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2018-06-30",
+  "accurate": true,
+  "action_date": "2018-06-27",
+  "appl_no": "210498",
+  "appl_type": "NDA",
+  "cik": "0001100412",
+  "drug_names": [
+   "MEKTOVI"
+  ],
+  "event_id": "0001100412:2018-06-30",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 2621849216,
+  "registrant": "ARRAY BIOPHARMA INC",
+  "review_priority": "STANDARD",
+  "sponsor": "ARRAY BIOPHARMA INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-08-07",
+  "accurate": true,
+  "action_date": "2020-08-07",
+  "appl_no": "210730",
+  "appl_type": "NDA",
+  "cik": "0001429560",
+  "drug_names": [
+   "OLINVYK"
+  ],
+  "event_id": "0001429560:2020-08-07",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 93900000,
+  "registrant": "TREVENA, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "TREVENA",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-06-28",
+  "appl_no": "210793",
+  "appl_type": "NDA",
+  "cik": "0001070494",
+  "drug_names": [
+   "NUPLAZID"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 4,
+  "public_float": 2100000000,
+  "registrant": "ACADIA PHARMACEUTICALS INC",
+  "review_priority": "STANDARD",
+  "sponsor": "ACADIA PHARMS INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2018-08-28",
+  "accurate": true,
+  "action_date": "2018-08-27",
+  "appl_no": "211109",
+  "appl_type": "NDA",
+  "cik": "0001373707",
+  "drug_names": [
+   "XERAVA"
+  ],
+  "event_id": "0001373707:2018-08-28",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 269502064,
+  "registrant": "TETRAPHASE PHARMACEUTICALS INC",
+  "review_priority": "PRIORITY",
+  "sponsor": "TETRAPHASE PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-01-23",
+  "accurate": true,
+  "action_date": "2020-01-23",
+  "appl_no": "211723",
+  "appl_type": "NDA",
+  "cik": "0001571498",
+  "drug_names": [
+   "TAZVERIK"
+  ],
+  "event_id": "0001571498:2020-01-23",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 992100000,
+  "registrant": "EPIZYME, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "EPIZYME INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-04-18",
+  "accurate": true,
+  "action_date": "2020-04-15",
+  "appl_no": "211728",
+  "appl_type": "NDA",
+  "cik": "0001668243",
+  "drug_names": [
+   "JELMYTO"
+  ],
+  "event_id": "0001668243:2020-04-18",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 695300000,
+  "registrant": "UroGen Pharma Ltd.",
+  "review_priority": "PRIORITY",
+  "sponsor": "UROGEN PHARMA",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2019-09-12",
+  "accurate": true,
+  "action_date": "2019-09-12",
+  "appl_no": "211801",
+  "appl_type": "NDA",
+  "cik": "0001437402",
+  "drug_names": [
+   "IBSRELA"
+  ],
+  "event_id": "0001437402:2019-09-12",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 171401057,
+  "registrant": "ARDELYX, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "ARDELYX INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2021-04-02",
+  "appl_no": "211964",
+  "appl_type": "NDA",
+  "cik": "0001356576",
+  "drug_names": [
+   "QELBREE"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 6,
+  "public_float": 1205174821,
+  "registrant": "SUPERNUS PHARMACEUTICALS,\u00a0INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "SUPERNUS PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-07-16",
+  "accurate": true,
+  "action_date": "2020-07-08",
+  "appl_no": "212520",
+  "appl_type": "NDA",
+  "cik": "0001739426",
+  "drug_names": [
+   "UPNEEQ"
+  ],
+  "event_id": "0001739426:2020-07-16",
+  "gap_days": -8,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 30300000,
+  "registrant": "RVL Pharmaceuticals plc",
+  "review_priority": "STANDARD",
+  "sponsor": "RVL PHARMS",
+  "submission_class": "UNKNOWN"
+ },
+ {
+  "T_matched": "2020-03-28",
+  "accurate": true,
+  "action_date": "2020-03-27",
+  "appl_no": "212860",
+  "appl_type": "NDA",
+  "cik": "0001041024",
+  "drug_names": [
+   "TRIFERIC AVNU"
+  ],
+  "event_id": "0001041024:2020-03-28",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 152509967,
+  "registrant": "ROCKWELL MEDICAL,\u00a0INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "ROCKWELL MEDICAL INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2021-03-31",
+  "accurate": true,
+  "action_date": "2021-03-10",
+  "appl_no": "212904",
+  "appl_type": "NDA",
+  "cik": "0001325879",
+  "drug_names": [
+   "FOTIVDA"
+  ],
+  "event_id": "0001325879:2021-03-31",
+  "gap_days": -21,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 105700000,
+  "registrant": "AVEO Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AVEO PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2023-07-23",
+  "accurate": true,
+  "action_date": "2023-07-21",
+  "appl_no": "212905",
+  "appl_type": "NDA",
+  "cik": "0001660334",
+  "drug_names": [
+   "YCANTH"
+  ],
+  "event_id": "0001660334:2023-07-23",
+  "gap_days": -2,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 31500000,
+  "registrant": "Verrica Pharmaceuticals Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "VERRICA PHARMS",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2022-09-23",
+  "accurate": true,
+  "action_date": "2022-09-20",
+  "appl_no": "212937",
+  "appl_type": "NDA",
+  "cik": "0001211583",
+  "drug_names": [
+   "PEDMARK"
+  ],
+  "event_id": "0001211583:2022-09-23",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 97834286,
+  "registrant": "FENNEC PHARMACEUTICALS\u00a0INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "FENNEC PHARMS INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2021-06-01",
+  "accurate": true,
+  "action_date": "2021-05-28",
+  "appl_no": "213378",
+  "appl_type": "NDA",
+  "cik": "0001520262",
+  "drug_names": [
+   "LYBALVI"
+  ],
+  "event_id": "0001520262:2021-06-01",
+  "gap_days": -4,
+  "hit": true,
+  "n_events_of_cik": 6,
+  "public_float": 3057878108,
+  "registrant": "Alkermes plc.",
+  "review_priority": "STANDARD",
+  "sponsor": "ALKERMES INC",
+  "submission_class": "TYPE 1/4"
+ },
+ {
+  "T_matched": "2021-06-01",
+  "accurate": true,
+  "action_date": "2021-05-28",
+  "appl_no": "213378",
+  "appl_type": "NDA",
+  "cik": "0001520262",
+  "drug_names": [
+   "LYBALVI"
+  ],
+  "event_id": "0001520262:2021-06-01",
+  "gap_days": -4,
+  "hit": true,
+  "n_events_of_cik": 6,
+  "public_float": 3057878108,
+  "registrant": "Alkermes plc.",
+  "review_priority": "STANDARD",
+  "sponsor": "ALKERMES INC",
+  "submission_class": "TYPE 1/4"
+ },
+ {
+  "T_matched": "2020-06-18",
+  "accurate": true,
+  "action_date": "2020-06-18",
+  "appl_no": "213400",
+  "appl_type": "NDA",
+  "cik": "0001571498",
+  "drug_names": [
+   "TAZVERIK"
+  ],
+  "event_id": "0001571498:2020-06-18",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 992100000,
+  "registrant": "EPIZYME, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "EPIZYME INC",
+  "submission_class": "TYPE 9"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2020-02-14",
+  "appl_no": "213491",
+  "appl_type": "NDA",
+  "cik": "0001637655",
+  "drug_names": [
+   "PROCYSBI"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 0,
+  "public_float": 145000000,
+  "registrant": "Horizon Global Corp",
+  "review_priority": "STANDARD",
+  "sponsor": "HORIZON",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2021-03-18",
+  "appl_no": "213498",
+  "appl_type": "NDA",
+  "cik": "0001347178",
+  "drug_names": [
+   "PONVORY"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 9,
+  "public_float": 609800000,
+  "registrant": "VANDA PHARMACEUTICALS INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "VANDA PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-07-31",
+  "accurate": false,
+  "action_date": "2020-06-30",
+  "appl_no": "213687",
+  "appl_type": "NDA",
+  "cik": "0001515673",
+  "drug_names": [
+   "DOJOLVI"
+  ],
+  "event_id": "0001515673:2020-07-31",
+  "gap_days": -31,
+  "hit": true,
+  "n_events_of_cik": 8,
+  "public_float": 2700000000,
+  "registrant": "Ultragenyx Pharmaceutical Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "ULTRAGENYX PHARM INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2020-09-04",
+  "appl_no": "213721",
+  "appl_type": "NDA",
+  "cik": "0001034842",
+  "drug_names": [
+   "GAVRETO"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 437415634,
+  "registrant": "RIGEL PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "RIGEL PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-10-17",
+  "appl_no": "213931",
+  "appl_type": "NDA",
+  "cik": "0001437402",
+  "drug_names": [
+   "XPHOZAH"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 3,
+  "public_float": 89227062,
+  "registrant": "ARDELYX, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "ARDELYX INC",
+  "submission_class": "TYPE 10"
+ },
+ {
+  "T_matched": "2024-10-25",
+  "accurate": true,
+  "action_date": "2024-10-25",
+  "appl_no": "213972",
+  "appl_type": "NDA",
+  "cik": "0001659323",
+  "drug_names": [
+   "ORLYNVAH"
+  ],
+  "event_id": "0001659323:2024-10-25",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 13700000,
+  "registrant": "Iterum Therapeutics plc",
+  "review_priority": "PRIORITY",
+  "sponsor": "ITERUM THERAP",
+  "submission_class": "TYPE 1/4"
+ },
+ {
+  "T_matched": "2020-08-13",
+  "accurate": false,
+  "action_date": "2020-05-15",
+  "appl_no": "213973",
+  "appl_type": "NDA",
+  "cik": "0001654151",
+  "drug_names": [
+   "QINLOCK"
+  ],
+  "event_id": "0001654151:2020-08-13",
+  "gap_days": -90,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 445500000,
+  "registrant": "Deciphera Pharmaceuticals, Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "DECIPHERA PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2021-10-07",
+  "accurate": true,
+  "action_date": "2021-10-07",
+  "appl_no": "214487",
+  "appl_type": "NDA",
+  "cik": "0001340652",
+  "drug_names": [
+   "TAVNEOS"
+  ],
+  "event_id": "0001340652:2021-07-07",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 1900000000,
+  "registrant": "ChemoCentryx, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "CHEMOCENTRYX",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-12-01",
+  "accurate": true,
+  "action_date": "2020-12-01",
+  "appl_no": "214517",
+  "appl_type": "NDA",
+  "cik": "0001347178",
+  "drug_names": [
+   "HETLIOZ LQ"
+  ],
+  "event_id": "0001347178:2020-12-01",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 9,
+  "public_float": 731200000,
+  "registrant": "VANDA PHARMACEUTICALS INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "VANDA PHARMS INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2022-05-18",
+  "appl_no": "214518",
+  "appl_type": "NDA",
+  "cik": "0001010086",
+  "drug_names": [
+   "TPOXX"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 1,
+  "public_float": 313533032,
+  "registrant": "Siga Technologies INC",
+  "review_priority": "STANDARD",
+  "sponsor": "SIGA TECHNOLOGIES",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2023-11-15",
+  "accurate": true,
+  "action_date": "2023-11-15",
+  "appl_no": "214520",
+  "appl_type": "NDA",
+  "cik": "0001410098",
+  "drug_names": [
+   "DEFENCATH"
+  ],
+  "event_id": "0001410098:2023-11-15",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 163900000,
+  "registrant": "CORMEDIX INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "CORMEDIX",
+  "submission_class": "TYPE 1/4"
+ },
+ {
+  "T_matched": "2021-02-28",
+  "accurate": false,
+  "action_date": "2020-12-01",
+  "appl_no": "214701",
+  "appl_type": "NDA",
+  "cik": "0001597264",
+  "drug_names": [
+   "GAVRETO"
+  ],
+  "event_id": "0001597264:2021-02-28",
+  "gap_days": -89,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 4627796219,
+  "registrant": "BLUEPRINT MEDICINES CORPORATION",
+  "review_priority": "PRIORITY",
+  "sponsor": "BLUEPRINT MEDICINES",
+  "submission_class": "TYPE 9"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-05-01",
+  "appl_no": "214755",
+  "appl_type": "NDA",
+  "cik": "0001520262",
+  "drug_names": [
+   "LUMRYZ"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 6,
+  "public_float": 4838408388,
+  "registrant": "Alkermes plc.",
+  "review_priority": "STANDARD",
+  "sponsor": "ALKERMES INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2021-05-26",
+  "appl_no": "214793",
+  "appl_type": "NDA",
+  "cik": "0000835887",
+  "drug_names": [
+   "PYLARIFY"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 4,
+  "public_float": 455462193,
+  "registrant": "Progenics Pharmaceuticals Inc",
+  "review_priority": "PRIORITY",
+  "sponsor": "PROGENICS PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2021-05-14",
+  "accurate": true,
+  "action_date": "2021-05-14",
+  "appl_no": "215014",
+  "appl_type": "NDA",
+  "cik": "0001492422",
+  "drug_names": [
+   "EMPAVELI"
+  ],
+  "event_id": "0001492422:2021-05-14",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 1953553262,
+  "registrant": "APELLIS PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "APELLIS PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-09-28",
+  "appl_no": "215211",
+  "appl_type": "NDA",
+  "cik": "0001178879",
+  "drug_names": [
+   "OPFOLDA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 4,
+  "public_float": 2979823386,
+  "registrant": "Amicus Therapeutics,\u00a0Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMICUS THERAP US",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2023-10-26",
+  "accurate": true,
+  "action_date": "2023-10-26",
+  "appl_no": "215239",
+  "appl_type": "NDA",
+  "cik": "0001369568",
+  "drug_names": [
+   "AGAMREE"
+  ],
+  "event_id": "0001369568:2023-10-26",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 665590948,
+  "registrant": "CATALYST PHARMACEUTICALS, INC",
+  "review_priority": "STANDARD",
+  "sponsor": "CATALYST PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2023-05-08",
+  "accurate": true,
+  "action_date": "2023-05-05",
+  "appl_no": "215352",
+  "appl_type": "NDA",
+  "cik": "0001682639",
+  "drug_names": [
+   "MYDCOMBI"
+  ],
+  "event_id": "0001682639:2023-05-08",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 53095760,
+  "registrant": "EYENOVIA, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "EYENOVIA",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2025-06-13",
+  "accurate": true,
+  "action_date": "2025-06-12",
+  "appl_no": "215793",
+  "appl_type": "NDA",
+  "cik": "0001668243",
+  "drug_names": [
+   "ZUSDURI"
+  ],
+  "event_id": "0001668243:2025-06-13",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 675100000,
+  "registrant": "UROGEN PHARMA LTD.",
+  "review_priority": "STANDARD",
+  "sponsor": "UROGEN PHARMA",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2023-02-15",
+  "accurate": false,
+  "action_date": "2022-12-01",
+  "appl_no": "215814",
+  "appl_type": "NDA",
+  "cik": "0001034842",
+  "drug_names": [
+   "REZLIDHIA"
+  ],
+  "event_id": "0001034842:2023-02-15",
+  "gap_days": -76,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 740000000,
+  "registrant": "RIGEL PHARMACEUTICALS INC",
+  "review_priority": "STANDARD",
+  "sponsor": "RIGEL PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2022-02-17",
+  "accurate": true,
+  "action_date": "2022-02-17",
+  "appl_no": "216196",
+  "appl_type": "NDA",
+  "cik": "0001439222",
+  "drug_names": [
+   "AQVESME",
+   "PYRUKYND"
+  ],
+  "event_id": "0001439222:2022-02-17",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 9,
+  "public_float": 3267590001,
+  "registrant": "AGIOS PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "AGIOS PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2023-05-27",
+  "accurate": true,
+  "action_date": "2023-05-26",
+  "appl_no": "216203",
+  "appl_type": "NDA",
+  "cik": "0001062822",
+  "drug_names": [
+   "INPEFA"
+  ],
+  "event_id": "0001062822:2023-05-27",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 134400000,
+  "registrant": "Lexicon Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "LEXICON PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-11-29",
+  "accurate": true,
+  "action_date": "2024-11-22",
+  "appl_no": "216540",
+  "appl_type": "NDA",
+  "cik": "0001743881",
+  "drug_names": [
+   "ATTRUBY"
+  ],
+  "event_id": "0001743881:2024-11-29",
+  "gap_days": -7,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 2075100000,
+  "registrant": "BridgeBio Pharma, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "BRIDGEBIO PHARMA",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2023-06-28",
+  "accurate": false,
+  "action_date": "2023-05-18",
+  "appl_no": "216675",
+  "appl_type": "NDA",
+  "cik": "0001860742",
+  "drug_names": [
+   "MIEBO"
+  ],
+  "event_id": "0001860742:2023-06-28",
+  "gap_days": -41,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 602747441,
+  "registrant": "Bausch & Lomb Corp",
+  "review_priority": "STANDARD",
+  "sponsor": "BAUSCH AND LOMB INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-05-23",
+  "appl_no": "216974",
+  "appl_type": "NDA",
+  "cik": "0001724344",
+  "drug_names": [
+   "XACDURO (COPACKAGED)"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 1,
+  "public_float": 28600000,
+  "registrant": "Entasis Therapeutics Holdings\u00a0Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "ENTASIS THERAP",
+  "submission_class": "TYPE 1/4"
+ },
+ {
+  "T_matched": "2023-03-12",
+  "accurate": true,
+  "action_date": "2023-03-10",
+  "appl_no": "217026",
+  "appl_type": "NDA",
+  "cik": "0001070494",
+  "drug_names": [
+   "DAYBUE"
+  ],
+  "event_id": "0001070494:2023-03-12",
+  "gap_days": -2,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 1700000000,
+  "registrant": "ACADIA PHARMACEUTICALS INC",
+  "review_priority": "PRIORITY",
+  "sponsor": "ACADIA PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-02-17",
+  "appl_no": "217171",
+  "appl_type": "NDA",
+  "cik": "0001492422",
+  "drug_names": [
+   "SYFOVRE"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 5,
+  "public_float": 4800000000,
+  "registrant": "APELLIS PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "APELLIS PHARMS",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2024-04-30",
+  "accurate": true,
+  "action_date": "2024-04-23",
+  "appl_no": "217700",
+  "appl_type": "NDA",
+  "cik": "0001845337",
+  "drug_names": [
+   "OJEMDA"
+  ],
+  "event_id": "0001845337:2024-04-30",
+  "gap_days": -7,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 758500000,
+  "registrant": "DAY ONE BIOPHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "DAY ONE BIOPHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-06-16",
+  "accurate": true,
+  "action_date": "2024-06-06",
+  "appl_no": "217779",
+  "appl_type": "NDA",
+  "cik": "0000886744",
+  "drug_names": [
+   "RYTELO"
+  ],
+  "event_id": "0000886744:2024-06-16",
+  "gap_days": -10,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 1394546000,
+  "registrant": "GERON CORP",
+  "review_priority": "STANDARD",
+  "sponsor": "GERON",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2023-12-22",
+  "accurate": true,
+  "action_date": "2023-12-13",
+  "appl_no": "218010",
+  "appl_type": "NDA",
+  "cik": "0001192448",
+  "drug_names": [
+   "IDOSE TR"
+  ],
+  "event_id": "0001192448:2023-12-22",
+  "gap_days": -9,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 2067000000,
+  "registrant": "GLAUKOS Corp",
+  "review_priority": "STANDARD",
+  "sponsor": "GLAUKOS",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2024-04-30",
+  "accurate": true,
+  "action_date": "2024-04-23",
+  "appl_no": "218033",
+  "appl_type": "NDA",
+  "cik": "0001845337",
+  "drug_names": [
+   "OJEMDA"
+  ],
+  "event_id": "0001845337:2024-04-30",
+  "gap_days": -7,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 758500000,
+  "registrant": "DAY ONE BIOPHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "DAY ONE BIOPHARMS",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2024-04-19",
+  "appl_no": "218424",
+  "appl_type": "NDA",
+  "cik": "0001860742",
+  "drug_names": [
+   "LUMIFY PRESERVATIVE FREE"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 1,
+  "public_float": 802313182,
+  "registrant": "Bausch & Lomb Corp",
+  "review_priority": "STANDARD",
+  "sponsor": "BAUSCH AND LOMB INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2025-12-13",
+  "accurate": true,
+  "action_date": "2025-12-12",
+  "appl_no": "218571",
+  "appl_type": "NDA",
+  "cik": "0001408443",
+  "drug_names": [
+   "CARDAMYST"
+  ],
+  "event_id": "0001408443:2025-12-13",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 69800000,
+  "registrant": "Milestone Pharmaceuticals\u00a0Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "MILESTONE PHARMS USA",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2025-08-08",
+  "accurate": true,
+  "action_date": "2025-07-31",
+  "appl_no": "218585",
+  "appl_type": "NDA",
+  "cik": "0001815776",
+  "drug_names": [
+   "VIZZ"
+  ],
+  "event_id": "0001815776:2025-08-08",
+  "gap_days": -8,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 362600000,
+  "registrant": "LENZ THERAPEUTICS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "LENZ THERAP",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-12-19",
+  "accurate": true,
+  "action_date": "2024-12-19",
+  "appl_no": "218614",
+  "appl_type": "NDA",
+  "cik": "0000874015",
+  "drug_names": [
+   "TRYNGOLZA (AUTOINJECTOR)"
+  ],
+  "event_id": "0000874015:2024-12-19",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 14,
+  "public_float": 4243321410,
+  "registrant": "IONIS PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "IONIS PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-04-30",
+  "accurate": true,
+  "action_date": "2024-04-26",
+  "appl_no": "218709",
+  "appl_type": "NDA",
+  "cik": "0001501697",
+  "drug_names": [
+   "XOLREMDI"
+  ],
+  "event_id": "0001501697:2024-04-30",
+  "gap_days": -4,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 318000000,
+  "registrant": "X4 PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "X4 PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-07-19",
+  "accurate": true,
+  "action_date": "2024-07-17",
+  "appl_no": "218710",
+  "appl_type": "NDA",
+  "cik": "0001783183",
+  "drug_names": [
+   "VOQUEZNA"
+  ],
+  "event_id": "0001783183:2024-07-19",
+  "gap_days": -2,
+  "hit": true,
+  "n_events_of_cik": 6,
+  "public_float": 470400000,
+  "registrant": "PHATHOM PHARMACEUTICALS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "PHATHOM PHARMACEUTICALS INC",
+  "submission_class": "TYPE 9"
+ },
+ {
+  "T_matched": "2025-03-17",
+  "accurate": true,
+  "action_date": "2025-03-13",
+  "appl_no": "218772",
+  "appl_type": "NDA",
+  "cik": "0001382574",
+  "drug_names": [
+   "ARBLI"
+  ],
+  "event_id": "0001382574:2025-03-17",
+  "gap_days": -4,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 10203000,
+  "registrant": "Scienture Holdings, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "SCIENTURE",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2025-02-14",
+  "appl_no": "219304",
+  "appl_type": "NDA",
+  "cik": "0001654151",
+  "drug_names": [
+   "ROMVIMZA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 1,
+  "public_float": 777074060,
+  "registrant": "DECIPHERA PHARMACEUTICALS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "DECIPHERA PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2025-06-30",
+  "accurate": false,
+  "action_date": "2025-05-08",
+  "appl_no": "219616",
+  "appl_type": "NDA",
+  "cik": "0001526119",
+  "drug_names": [
+   "AVMAPKI FAKZYNJA CO-PACK (COPACKAGED)"
+  ],
+  "event_id": "0001526119:2025-06-30",
+  "gap_days": -53,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 79628327,
+  "registrant": "Verastem,\u00a0Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "VERASTEM INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2025-07-29",
+  "accurate": true,
+  "action_date": "2025-07-28",
+  "appl_no": "219666",
+  "appl_type": "NDA",
+  "cik": "0001070081",
+  "drug_names": [
+   "SEPHIENCE"
+  ],
+  "event_id": "0001070081:2025-07-29",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 12,
+  "public_float": 1733690074,
+  "registrant": "PTC THERAPEUTICS,\u00a0INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "PTC THERAP",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2026-05-01",
+  "appl_no": "219835",
+  "appl_type": "NDA",
+  "cik": "0001034842",
+  "drug_names": [
+   "VEPPANU"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 143100000,
+  "registrant": "RIGEL PHARMACEUTICALS INC",
+  "review_priority": "STANDARD",
+  "sponsor": "RIGEL PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2025-08-18",
+  "accurate": true,
+  "action_date": "2025-08-06",
+  "appl_no": "219876",
+  "appl_type": "NDA",
+  "cik": "0001117480",
+  "drug_names": [
+   "MODEYSO"
+  ],
+  "event_id": "0001117480:2025-08-18",
+  "gap_days": -12,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 74314290,
+  "registrant": "Chimerix, Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "CHIMERIX",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2025-12-11",
+  "appl_no": "219884",
+  "appl_type": "NDA",
+  "cik": "0001070494",
+  "drug_names": [
+   "DAYBUE STIX"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 4,
+  "public_float": 2000000000,
+  "registrant": "ACADIA PHARMACEUTICALS INC",
+  "review_priority": "STANDARD",
+  "sponsor": "ACADIA PHARMS INC",
+  "submission_class": "TYPE 3"
+ },
+ {
+  "T_matched": "2026-07-17",
+  "accurate": true,
+  "action_date": "2026-07-14",
+  "appl_no": "219908",
+  "appl_type": "NDA",
+  "cik": "0001603454",
+  "drug_names": [
+   "REVTORPYK"
+  ],
+  "event_id": "0001603454:2026-07-17",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 530223434,
+  "registrant": "Celcuity Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "CELCUITY",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2025-12-30",
+  "accurate": true,
+  "action_date": "2025-12-30",
+  "appl_no": "220152",
+  "appl_type": "NDA",
+  "cik": "0001347178",
+  "drug_names": [
+   "NEREUS"
+  ],
+  "event_id": "0001347178:2025-12-30",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 9,
+  "public_float": 319500000,
+  "registrant": "VANDA PHARMACEUTICALS INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "VANDA PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2026-09-18",
+  "accurate": false,
+  "action_date": "2026-07-22",
+  "appl_no": "220185",
+  "appl_type": "NDA",
+  "cik": "0001861560",
+  "drug_names": [
+   "JIDEYTRO"
+  ],
+  "event_id": "0001861560:2026-09-18",
+  "gap_days": -58,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 2600000000,
+  "registrant": "NUVALENT, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "NUVALENT",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2026-02-21",
+  "accurate": true,
+  "action_date": "2026-02-20",
+  "appl_no": "220358",
+  "appl_type": "NDA",
+  "cik": "0001347178",
+  "drug_names": [
+   "BYSANTI"
+  ],
+  "event_id": "0001347178:2026-02-21",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 9,
+  "public_float": 319500000,
+  "registrant": "VANDA PHARMACEUTICALS INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "VANDA PHARMS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2026-03-25",
+  "appl_no": "220641",
+  "appl_type": "NDA",
+  "cik": "0001088856",
+  "drug_names": [
+   "LIFYORLI (COPACKAGED)"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 3,
+  "public_float": 2691187787,
+  "registrant": "CORCEPT THERAPEUTICS INC",
+  "review_priority": "STANDARD",
+  "sponsor": "CORCEPT THERAP",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2018-11-02",
+  "appl_no": "761039",
+  "appl_type": "BLA",
+  "cik": "0001512762",
+  "drug_names": [
+   "UDENYCA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 3,
+  "public_float": 495700000,
+  "registrant": "Coherus BioSciences,\u00a0Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "COHERUS BIOSCIENCES INC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2017-11-16",
+  "accurate": true,
+  "action_date": "2017-11-15",
+  "appl_no": "761047",
+  "appl_type": "BLA",
+  "cik": "0001515673",
+  "drug_names": [
+   "MEPSEVII"
+  ],
+  "event_id": "0001515673:2017-11-16",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 8,
+  "public_float": 1900000000,
+  "registrant": "Ultragenyx Pharmaceutical Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "ULTRAGENYX PHARM INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2019-02-02",
+  "accurate": true,
+  "action_date": "2019-02-01",
+  "appl_no": "761085",
+  "appl_type": "BLA",
+  "cik": "0001570562",
+  "drug_names": [
+   "JEUVEAU"
+  ],
+  "event_id": "0001570562:2019-02-02",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 141500000,
+  "registrant": "EVOLUS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "EVOLUS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-06-02",
+  "accurate": false,
+  "action_date": "2020-04-22",
+  "appl_no": "761115",
+  "appl_type": "BLA",
+  "cik": "0000722830",
+  "drug_names": [
+   "TRODELVY"
+  ],
+  "event_id": "0000722830:2020-06-02",
+  "gap_days": -41,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 2660996949,
+  "registrant": "IMMUNOMEDICS INC",
+  "review_priority": "PRIORITY",
+  "sponsor": "IMMUNOMEDICS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2019-02-21",
+  "accurate": false,
+  "action_date": "2018-12-21",
+  "appl_no": "761116",
+  "appl_type": "BLA",
+  "cik": "0001264587",
+  "drug_names": [
+   "ELZONRIS"
+  ],
+  "event_id": "0001264587:2019-02-21",
+  "gap_days": -62,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 205840220,
+  "registrant": "STEMLINE THERAPEUTICS INC",
+  "review_priority": "PRIORITY",
+  "sponsor": "STEMLINE THERAPEUTICS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2022-09-08",
+  "accurate": true,
+  "action_date": "2022-09-07",
+  "appl_no": "761127",
+  "appl_type": "BLA",
+  "cik": "0001479290",
+  "drug_names": [
+   "DAXXIFY"
+  ],
+  "event_id": "0001479290:2022-09-08",
+  "gap_days": -1,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 2000000000,
+  "registrant": "Revance Therapeutics, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "REVANCE THERAPEUTICS, INC.",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-06-11",
+  "accurate": true,
+  "action_date": "2020-06-11",
+  "appl_no": "761142",
+  "appl_type": "BLA",
+  "cik": "0001734517",
+  "drug_names": [
+   "UPLIZNA"
+  ],
+  "event_id": "0001734517:2020-06-11",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 379700000,
+  "registrant": "VIELA BIO, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "VIELA BIO",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2022-09-09",
+  "accurate": true,
+  "action_date": "2022-09-09",
+  "appl_no": "761148",
+  "appl_type": "BLA",
+  "cik": "0000831547",
+  "drug_names": [
+   "ROLVEDON"
+  ],
+  "event_id": "0000831547:2022-09-09",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 353900000,
+  "registrant": "SPECTRUM PHARMACEUTICALS, INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "SPECTRUM PHARMS",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2025-12-26",
+  "accurate": true,
+  "action_date": "2025-12-23",
+  "appl_no": "761152",
+  "appl_type": "BLA",
+  "cik": "0001285819",
+  "drug_names": [
+   "YARTEMLEA"
+  ],
+  "event_id": "0001285819:2025-09-25",
+  "gap_days": -3,
+  "hit": true,
+  "n_events_of_cik": 3,
+  "public_float": 224794965,
+  "registrant": "OMEROS CORPORATION",
+  "review_priority": "PRIORITY",
+  "sponsor": "OMEROS CORP",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2020-11-30",
+  "accurate": true,
+  "action_date": "2020-11-25",
+  "appl_no": "761171",
+  "appl_type": "BLA",
+  "cik": "0001722964",
+  "drug_names": [
+   "DANYELZA"
+  ],
+  "event_id": "0001722964:2020-11-30",
+  "gap_days": -5,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 295600000,
+  "registrant": "Y-MABS THERAPEUTICS, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "Y-MABS THERAPEUTICS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2022-11-17",
+  "appl_no": "761183",
+  "appl_type": "BLA",
+  "cik": "0001695357",
+  "drug_names": [
+   "TZIELD"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 489700000,
+  "registrant": "PROVENTION BIO, INC.",
+  "review_priority": "PRIORITY",
+  "sponsor": "PROVENTION BIO INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-09-28",
+  "appl_no": "761204",
+  "appl_type": "BLA",
+  "cik": "0001178879",
+  "drug_names": [
+   "POMBILITI"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 4,
+  "public_float": 2979823386,
+  "registrant": "Amicus Therapeutics,\u00a0Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMICUS THERAP US",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2022-04-13",
+  "appl_no": "761231",
+  "appl_type": "BLA",
+  "cik": "0001723128",
+  "drug_names": [
+   "ALYMSYS"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 750794557,
+  "registrant": "Amneal Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMNEAL PHARMS LLC",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2022-12-28",
+  "accurate": true,
+  "action_date": "2022-12-28",
+  "appl_no": "761238",
+  "appl_type": "BLA",
+  "cik": "0001001316",
+  "drug_names": [
+   "BRIUMVI"
+  ],
+  "event_id": "0001001316:2022-12-28",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 5,
+  "public_float": 4935702168,
+  "registrant": "TG THERAPEUTICS,\u00a0INC.",
+  "review_priority": "STANDARD",
+  "sponsor": "TG THERAPEUTICS, INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2023-10-27",
+  "appl_no": "761240",
+  "appl_type": "BLA",
+  "cik": "0001512762",
+  "drug_names": [
+   "LOQTORZI"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 3,
+  "public_float": 443562973,
+  "registrant": "Coherus BioSciences,\u00a0Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "COHERUS BIOSCIENCES INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-12-28",
+  "accurate": true,
+  "action_date": "2024-12-13",
+  "appl_no": "761297",
+  "appl_type": "BLA",
+  "cik": "0001651407",
+  "drug_names": [
+   "UNLOXCYT"
+  ],
+  "event_id": "0001651407:2024-12-28",
+  "gap_days": -15,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 33088814,
+  "registrant": "Checkpoint Therapeutics, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "CHECKPOINT THERAPEUTICS INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2022-11-28",
+  "accurate": true,
+  "action_date": "2022-11-14",
+  "appl_no": "761310",
+  "appl_type": "BLA",
+  "cik": "0000855654",
+  "drug_names": [
+   "ELAHERE"
+  ],
+  "event_id": "0000855654:2022-11-28",
+  "gap_days": -14,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 1314157331,
+  "registrant": "ImmunoGen,\u00a0Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "IMMUNOGEN INC",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2024-08-13",
+  "accurate": true,
+  "action_date": "2024-08-07",
+  "appl_no": "761312",
+  "appl_type": "BLA",
+  "cik": "0001506251",
+  "drug_names": [
+   "LYMPHIR"
+  ],
+  "event_id": "0001506251:2024-08-13",
+  "gap_days": -6,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 156900000,
+  "registrant": "Citius Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "CITIUS PHARMS",
+  "submission_class": "TYPE 5"
+ },
+ {
+  "T_matched": "2026-07-29",
+  "accurate": true,
+  "action_date": "2026-07-24",
+  "appl_no": "761320",
+  "appl_type": "BLA",
+  "cik": "0001649989",
+  "drug_names": [
+   "LYTENAVA"
+  ],
+  "event_id": "0001649989:2026-07-29",
+  "gap_days": -5,
+  "hit": true,
+  "n_events_of_cik": 4,
+  "public_float": 26900000,
+  "registrant": "Outlook Therapeutics, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "OUTLOOK THERAPEUTICS, INC.",
+  "submission_class": "TYPE 1/4"
+ },
+ {
+  "T_matched": "2025-02-04",
+  "accurate": false,
+  "action_date": "2024-12-04",
+  "appl_no": "761352",
+  "appl_type": "BLA",
+  "cik": "0001651311",
+  "drug_names": [
+   "BIZENGRI"
+  ],
+  "event_id": "0001651311:2025-02-04",
+  "gap_days": -62,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 1303600000,
+  "registrant": "MERUS N.V.",
+  "review_priority": "PRIORITY",
+  "sponsor": "MERUS N.V.",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2025-12-19",
+  "appl_no": "761456",
+  "appl_type": "BLA",
+  "cik": "0001723128",
+  "drug_names": [
+   "BONCRESA"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 1600000000,
+  "registrant": "Amneal Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMNEAL PHARMS LLC",
+  "submission_class": "UNKNOWN"
+ },
+ {
+  "T_matched": null,
+  "accurate": false,
+  "action_date": "2025-12-19",
+  "appl_no": "761457",
+  "appl_type": "BLA",
+  "cik": "0001723128",
+  "drug_names": [
+   "OZILTUS"
+  ],
+  "event_id": null,
+  "gap_days": null,
+  "hit": false,
+  "n_events_of_cik": 2,
+  "public_float": 1600000000,
+  "registrant": "Amneal Pharmaceuticals, Inc.",
+  "review_priority": "STANDARD",
+  "sponsor": "AMNEAL PHARMS LLC",
+  "submission_class": "UNKNOWN"
+ },
+ {
+  "T_matched": "2026-04-05",
+  "accurate": true,
+  "action_date": "2026-03-24",
+  "appl_no": "761485",
+  "appl_type": "BLA",
+  "cik": "0001714899",
+  "drug_names": [
+   "AVLAYAH"
+  ],
+  "event_id": "0001714899:2026-01-05",
+  "gap_days": -12,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 1900000000,
+  "registrant": "Denali Therapeutics Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "DENALI THERAPEUTICS INC.",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2026-07-07",
+  "accurate": true,
+  "action_date": "2026-07-07",
+  "appl_no": "761486",
+  "appl_type": "BLA",
+  "cik": "0001831828",
+  "drug_names": [
+   "TRUTAKNA"
+  ],
+  "event_id": "0001831828:2026-07-07",
+  "gap_days": 0,
+  "hit": true,
+  "n_events_of_cik": 2,
+  "public_float": 1700000000,
+  "registrant": "Vera Therapeutics, Inc.",
+  "review_priority": "PRIORITY",
+  "sponsor": "VERA THERAPEUTICS INC.",
+  "submission_class": "TYPE 1"
+ },
+ {
+  "T_matched": "2026-06-30",
+  "accurate": true,
+  "action_date": "2026-06-26",
+  "appl_no": "761530",
+  "appl_type": "BLA",
+  "cik": "0001590750",
+  "drug_names": [
+   "LUMVOA"
+  ],
+  "event_id": "0001590750:2026-06-30",
+  "gap_days": -4,
+  "hit": true,
+  "n_events_of_cik": 1,
+  "public_float": 731800000,
+  "registrant": "Viridian Therapeutics, Inc./DE",
+  "review_priority": "PRIORITY",
+  "sponsor": "VIRIDIAN THERAPEUTICS INC",
+  "submission_class": "TYPE 1"
+ }
+]

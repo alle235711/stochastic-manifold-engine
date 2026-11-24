@@ -1,0 +1,150 @@
+{
+ "deregistration_15": {
+  "2016-01-01..2021-01-01": {
+   "by_T_year": {
+    "2016": {
+     "delisted_later": 17,
+     "events": 48
+    },
+    "2017": {
+     "delisted_later": 30,
+     "events": 73
+    },
+    "2018": {
+     "delisted_later": 38,
+     "events": 109
+    },
+    "2019": {
+     "delisted_later": 39,
+     "events": 89
+    },
+    "2020": {
+     "delisted_later": 47,
+     "events": 116
+    }
+   },
+   "ciks": 183,
+   "ciks_delisted": 87,
+   "delisted_before_T": 7,
+   "events": 435,
+   "events_of_companies_delisted_before_cutoff": 171,
+   "share": 0.3931034482758621,
+   "window": [
+    "2016-01-01",
+    "2021-01-01"
+   ]
+  },
+  "2021-01-01..2026-08-01": {
+   "by_T_year": {
+    "2021": {
+     "delisted_later": 38,
+     "events": 132
+    },
+    "2022": {
+     "delisted_later": 35,
+     "events": 111
+    },
+    "2023": {
+     "delisted_later": 28,
+     "events": 132
+    },
+    "2024": {
+     "delisted_later": 28,
+     "events": 133
+    },
+    "2025": {
+     "delisted_later": 15,
+     "events": 111
+    },
+    "2026": {
+     "delisted_later": 3,
+     "events": 54
+    }
+   },
+   "ciks": 252,
+   "ciks_delisted": 75,
+   "delisted_before_T": 15,
+   "events": 673,
+   "events_of_companies_delisted_before_cutoff": 147,
+   "share": 0.21842496285289748,
+   "window": [
+    "2021-01-01",
+    "2026-08-01"
+   ]
+  }
+ },
+ "removal_25": {
+  "2016-01-01..2021-01-01": {
+   "by_T_year": {
+    "2016": {
+     "delisted_later": 27,
+     "events": 48
+    },
+    "2017": {
+     "delisted_later": 36,
+     "events": 73
+    },
+    "2018": {
+     "delisted_later": 41,
+     "events": 109
+    },
+    "2019": {
+     "delisted_later": 37,
+     "events": 89
+    },
+    "2020": {
+     "delisted_later": 55,
+     "events": 116
+    }
+   },
+   "ciks": 183,
+   "ciks_delisted": 102,
+   "delisted_before_T": 10,
+   "events": 435,
+   "events_of_companies_delisted_before_cutoff": 196,
+   "share": 0.45057471264367815,
+   "window": [
+    "2016-01-01",
+    "2021-01-01"
+   ]
+  },
+  "2021-01-01..2026-08-01": {
+   "by_T_year": {
+    "2021": {
+     "delisted_later": 33,
+     "events": 132
+    },
+    "2022": {
+     "delisted_later": 31,
+     "events": 111
+    },
+    "2023": {
+     "delisted_later": 30,
+     "events": 132
+    },
+    "2024": {
+     "delisted_later": 22,
+     "events": 133
+    },
+    "2025": {
+     "delisted_later": 10,
+     "events": 111
+    },
+    "2026": {
+     "delisted_later": 1,
+     "events": 54
+    }
+   },
+   "ciks": 252,
+   "ciks_delisted": 81,
+   "delisted_before_T": 16,
+   "events": 673,
+   "events_of_companies_delisted_before_cutoff": 127,
+   "share": 0.1887072808320951,
+   "window": [
+    "2021-01-01",
+    "2026-08-01"
+   ]
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "counts": {
+  "unknown": 518,
+  "CRL": 129,
+  "APPROVED": 610
+ },
+ "censored_T_after_2026_06_16": 69,
+ "outcome_minus_T_days": {
+  "median": -5,
+  "q10": -99,
+  "q90": 11
+ },
+ "announced_more_than_2d_before_T": 403,
+ "v2_hits_outcome": {
+  "APPROVED": 65,
+  "CRL": 6,
+  "unknown": 7
+ }
+}

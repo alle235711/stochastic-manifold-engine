@@ -115,14 +115,15 @@ def cmd_v0(_a) -> None:
     study.require_line("freeze")
     c = study._edgar_client()
     pr = pd.read_csv(_d() / "classified_primary.csv", dtype={"cik": str})
-    adshs = sorted({a for x in pr["adshs"].dropna() for a in str(x).split(";") if a})
+    fl = pd.read_pickle(_d() / "filings.pkl").set_index("adsh")
+    adshs = sorted({a for x in pr["adshs"].dropna() for a in str(x).split(";")
+                    if a and fl.loc[a, "form"] in rules.FORMS_8K})
     rng = np.random.default_rng(rules.QUICK_CHECK["bootstrap"]["seed"])
     pick = list(rng.choice(adshs, size=10, replace=False))
-    fl = pd.read_pickle(_d() / "filings.pkl").set_index("adsh")
     rows = []
-    for a in pick:
+    for a in pick:  # SEC-HEADER of the complete submission (same <ACCEPTANCE-DATETIME> as -index-headers.html)
         cik = fl.loc[a, "cik"]
-        raw = c.header(cik, a).decode("utf-8", errors="replace")
+        raw = c.get(study.submission_url(cik, a)).decode("utf-8", errors="replace")[:20000]
         m = re.search(r"<ACCEPTANCE-DATETIME>(\d{14})", raw)
         hdr = pd.Timestamp(m.group(1)).tz_localize(clf.ET) if m else None
         js = fl.loc[a, "accepted_utc"]

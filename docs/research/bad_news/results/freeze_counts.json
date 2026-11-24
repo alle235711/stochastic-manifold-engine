@@ -1,0 +1,115 @@
+{
+ "class_by_year_primary": {
+  "2006": {
+   "GOV": 1,
+   "NF": 0,
+   "NONE": 17,
+   "OTHER": 2,
+   "STRUCT": 52,
+   "UNMAPPED": 8
+  },
+  "2007": {
+   "GOV": 5,
+   "NF": 2,
+   "NONE": 38,
+   "OTHER": 7,
+   "STRUCT": 89,
+   "UNMAPPED": 11
+  },
+  "2008": {
+   "GOV": 6,
+   "NF": 1,
+   "NONE": 195,
+   "OTHER": 12,
+   "STRUCT": 152,
+   "UNMAPPED": 21
+  },
+  "2009": {
+   "GOV": 1,
+   "NF": 0,
+   "NONE": 20,
+   "OTHER": 3,
+   "STRUCT": 73,
+   "UNMAPPED": 4
+  },
+  "2010": {
+   "GOV": 0,
+   "NF": 0,
+   "NONE": 29,
+   "OTHER": 7,
+   "STRUCT": 72,
+   "UNMAPPED": 6
+  },
+  "2011": {
+   "GOV": 2,
+   "NF": 1,
+   "NONE": 42,
+   "OTHER": 4,
+   "STRUCT": 121,
+   "UNMAPPED": 3
+  },
+  "2012": {
+   "GOV": 1,
+   "NF": 0,
+   "NONE": 20,
+   "OTHER": 7,
+   "STRUCT": 112,
+   "UNMAPPED": 6
+  },
+  "2013": {
+   "GOV": 0,
+   "NF": 0,
+   "NONE": 16,
+   "OTHER": 3,
+   "STRUCT": 118,
+   "UNMAPPED": 2
+  },
+  "2014": {
+   "GOV": 2,
+   "NF": 0,
+   "NONE": 28,
+   "OTHER": 2,
+   "STRUCT": 81,
+   "UNMAPPED": 7
+  },
+  "2015": {
+   "GOV": 0,
+   "NF": 0,
+   "NONE": 47,
+   "OTHER": 6,
+   "STRUCT": 142,
+   "UNMAPPED": 9
+  }
+ },
+ "class_counts": {
+  "late": {
+   "GOV": 25,
+   "NF": 5,
+   "NONE": 361,
+   "OTHER": 71,
+   "STRUCT": 1077,
+   "UNMAPPED": 77
+  },
+  "primary": {
+   "GOV": 18,
+   "NF": 4,
+   "NONE": 452,
+   "OTHER": 53,
+   "STRUCT": 1012,
+   "UNMAPPED": 77
+  }
+ },
+ "events_etfs": 13,
+ "events_stocks": 1616,
+ "filings_rows": 69967,
+ "issuers": 382,
+ "struct_by_primary": {
+  "mech": 922,
+  "text": 90
+ },
+ "texts": {
+  "fetched": 1453,
+  "missing": 0,
+  "needed_8k": 1453
+ }
+}

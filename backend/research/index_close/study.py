@@ -187,3 +187,38 @@ def design(root: Path = DATA_ROOT_DEFAULT, path: Path = REGISTRY) -> Dict[str, A
                           dataset_window={"design": rules.WINDOWS["design"]},
                           metrics={"variants": res, "G0": g0, "frozen_candidate": frozen}, path=path)
     return out
+
+
+# ───────────────────────────── confirmation (one shot) ─────────────────────────────
+
+def confirm(root: Path = DATA_ROOT_DEFAULT, path: Path = REGISTRY) -> Dict[str, Any]:
+    """C1. Refuses unless: rules unchanged, design line present with G0 passed, a freeze line, never run before."""
+    require_rules_unchanged(path)
+    if find("C1.start", path) or find("C1", path):
+        raise GateError("C1 already started: it is one-shot")
+    des = find("design", path)
+    if len(des) != 1:
+        raise GateError("no design line")
+    if not des[0]["metrics"]["G0"].get("pass"):
+        raise GateError("gate G0 failed at the design: the confirmation is not run (rules.GATE_G0['fail'])")
+    if not find("freeze", path):
+        raise GateError("no freeze line")
+    raise GateError("G0 passed: confirmation code path intentionally not implemented in this session")
+
+
+def stop_line(path: Path = REGISTRY) -> Dict[str, Any]:
+    """Registry line that closes the study at the failed gate (written once)."""
+    if find("stop", path):
+        raise GateError("stop line already written")
+    des = find("design", path)
+    if len(des) != 1 or des[0]["metrics"]["G0"].get("pass"):
+        raise GateError("stop line only after a failed G0")
+    g0 = des[0]["metrics"]["G0"]
+    return registry.append_trial(f"{rules.STUDY}.stop", label="confirmatory",
+                                 config={"rules_sha256": rules_sha256(), "design_entry_hash": des[0]["entry_hash"]},
+                                 dataset_window={"confirmation": rules.WINDOWS["confirmation"],
+                                                 "confirmation_prices_read": 0},
+                                 metrics={"gate": "G0", "pass": False, "verdict": g0.get("verdict"),
+                                          "power": g0.get("power"), "effect_shrunk_bp": g0.get("effect_shrunk_bp"),
+                                          "predicted_mde_c1_bp": g0.get("predicted_mde_c1_bp")},
+                                 note="study stopped at G0; C1 not run; confirmation window untouched", path=path)

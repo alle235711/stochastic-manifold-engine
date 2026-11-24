@@ -58,17 +58,26 @@ def cut_utc(utc_min: np.ndarray) -> Tuple[np.ndarray, int]:
     return keep, int((~keep).sum())
 
 
+def bars_from_zip(raw: bytes) -> Tuple[np.ndarray, np.ndarray, int]:
+    """One HistData zip -> (UTC minutes, OHLC, rows dropped at the cut-off); the cut happens here, before return."""
+    t, px = histdata.parse_zip(raw)
+    utc = clock.file_to_utc_registered(t)
+    keep, n = cut_utc(utc)
+    utc, px = utc[keep], px[keep]
+    if utc.size:
+        assert_times_clean([int(utc.max()) * 60_000], what="histdata zip")
+    return utc, px, n
+
+
 def load_bars(root: Path) -> Bars:
     ts, ps, dropped = [], [], 0
     for label in rules.DATA["files"]:
         raw = raw_path(root, label).read_bytes()
         _check_sha(label, raw)
-        t, px = histdata.parse_zip(raw)
-        utc = clock.file_to_utc_registered(t)
-        keep, n = cut_utc(utc)
+        utc, px, n = bars_from_zip(raw)
         dropped += n
-        ts.append(utc[keep])
-        ps.append(px[keep])
+        ts.append(utc)
+        ps.append(px)
     utc = np.concatenate(ts)
     px = np.concatenate(ps)
     order = np.argsort(utc, kind="stable")

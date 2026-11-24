@@ -222,3 +222,108 @@ def stop_line(path: Path = REGISTRY) -> Dict[str, Any]:
                                           "power": g0.get("power"), "effect_shrunk_bp": g0.get("effect_shrunk_bp"),
                                           "predicted_mde_c1_bp": g0.get("predicted_mde_c1_bp")},
                                  note="study stopped at G0; C1 not run; confirmation window untouched", path=path)
+
+
+# ───────────────────── design-window descriptives (exploratory, no gate) ─────────────────────
+from research.index_close import portfolio as _pf  # noqa: E402
+
+
+def _by(keys: np.ndarray, x: np.ndarray) -> Dict[str, Any]:
+    out = {}
+    for k in sorted(set(keys.tolist())):
+        out[str(k)] = _bp(stats.summarize(x[keys == k]))
+    return out
+
+
+def descriptive_design(root: Path = DATA_ROOT_DEFAULT, path: Path = REGISTRY) -> Dict[str, Any]:
+    """Everything on the design window only (already read). Labelled exploratory; decides nothing."""
+    require_rules_unchanged(path)
+    des = find("design", path)
+    if len(des) != 1:
+        raise GateError("no design line")
+    d0, d1 = _d(rules.WINDOWS["design"][0]), _d(rules.WINDOWS["design"][1])
+    t, px, _ = load_window(root, d0, d1)
+    s = instants.build(t, px, d0, d1)
+    feats = model.features(s)
+    fred = _data.load_fred(root)
+    reg = model.regimes(s.day, fred["VIXCLS"], fred["VXVCLS"])
+    years = s.day.astype("datetime64[Y]").astype(int) + 1970
+    vix = reg["vix_prev"]
+    vb = np.where(vix < 15, "<15", np.where(vix < 25, "15-25", ">=25"))
+    out: Dict[str, Any] = {"window": [str(s.day[0]), str(s.day[-1])], "sessions": int(s.day.size)}
+    # unconditional predictability of the trade window by ROD (all sessions, both latencies)
+    for lat in (1, 5):
+        g = model.gross_window(s, model.lat_index(lat))
+        m = np.isfinite(g) & np.isfinite(feats["rod"])
+        x, y = feats["rod"][m], g[m]
+        b = float(x @ y / (x @ x))
+        e = y - b * x
+        se = stats.nw_se_mean(x * e) / float(np.mean(x * x))
+        sign_gross = np.sign(x) * (np.exp(y) - 1)
+        out[f"latency_{lat}"] = {"n": int(m.sum()), "slope_through_origin": b, "slope_t_hac": b / se,
+                                 "r2": 1 - float(e @ e) / float(y @ y),
+                                 "sign_rule_gross_all_days": _bp(stats.summarize(sign_gross)),
+                                 "sign_rule_gross_by_year": _by(years[m], sign_gross),
+                                 "sign_rule_gross_by_vix": _by(vb[m], sign_gross),
+                                 "abs_window_return_bp_mean": float(np.mean(np.abs(y)) * 1e4)}
+    # every variant: by year, by VIX bucket, cost grid, without best trades
+    per_var = {}
+    for v in rules.VARIANTS:
+        tr, evaluated, g, state = _variant_eval(s, px, feats, reg, v, "expanding")
+        gr = tr.gross
+        srt = np.sort(gr)
+        grid = {str(c): _bp(stats.summarize(gr - c * 1e-4)) for c in rules.COSTS["flat_grid_bp"]}
+        per_var[v["id"]] = {
+            "trades": int(gr.size), "mean_cost_base_bp": float(np.mean(gr - tr.net_base) * 1e4) if gr.size else None,
+            "mean_cost_stress_bp": float(np.mean(gr - tr.net_stress) * 1e4) if gr.size else None,
+            "gross_by_year": _by(years[tr.idx], gr), "net_stress_by_year": _by(years[tr.idx], tr.net_stress),
+            "gross_by_vix": _by(vb[tr.idx], gr), "flat_cost_grid": grid,
+            "net_stress_without_best5": _bp(stats.summarize(np.sort(tr.net_stress)[:-5])) if gr.size > 5 else None,
+            "net_stress_without_best1pct": _bp(stats.summarize(np.sort(tr.net_stress)[:-max(1, gr.size // 100)]))
+            if gr.size > 1 else None,
+            "gross_best5_share_of_total": float(srt[-5:].sum() / gr.sum()) if gr.size > 5 and gr.sum() != 0 else None}
+    out["variants"] = per_var
+    # 1000 EUR account, selected variant, expanding beta (causal), base and stress spreads
+    v = next(x for x in rules.VARIANTS if x["id"] == des[0]["metrics"]["G0"]["selected"])
+    lat_j = model.lat_index(v["latency_min"])
+    tr, evaluated, g, state = _variant_eval(s, px, feats, reg, v, "expanding")
+    beta = model.expanding_beta(feats["rod"], g, state, np.ones(state.size, bool))
+    first_eval = int(np.flatnonzero(np.isfinite(beta))[0])
+    sig = feats["sigma"][tr.idx]
+    size = np.minimum(model.L_MAX, np.maximum(0.0, np.abs(tr.rhat) - model.c_base(s.p1530[tr.idx])) / sig ** 2)
+    stop = tr.entry * (1 - tr.side * model.STOP_K * sig)
+    acc = {}
+    for name, spread in (("base", 0.5), ("stress", 1.0)):
+        a = _pf.run(s.day.size, tr.idx, tr.side, size, tr.entry, s.entry_idx[tr.idx, lat_j], s.exit_idx[tr.idx],
+                    s.exit_px[tr.idx], stop, px, spread, model.SLIP_PTS)
+        nav = a.nav[first_eval:]
+        lr = np.diff(np.log(np.concatenate([[a.nav[first_eval - 1] if first_eval > 0 else 1000.0], nav])))
+        paths = stats.stationary_bootstrap_paths(lr, 252, 2000, 20.0, 20261124)
+        halving = float(np.mean(np.min(np.cumsum(paths, axis=1), axis=1) <= np.log(0.5)))
+        acc[name] = {"sessions": int(nav.size), "trades": int(np.sum(a.units[first_eval:] != 0)),
+                     "final_nav": float(nav[-1]), "mean_daily_log_growth_pct": _pct(stats.summarize(lr)),
+                     "max_drawdown": _pf.max_drawdown(nav, float(a.nav[first_eval - 1])),
+                     "p_halving_252": halving, "closeouts": a.closeouts,
+                     "mean_units": float(np.mean(np.abs(a.units[a.units != 0]))) if np.any(a.units) else 0.0}
+    pc = s.p_close[first_eval:]
+    pc = pc[np.isfinite(pc)]
+    acc["buy_and_hold_index"] = {"growth_total": float(pc[-1] / pc[0] - 1),
+                                 "mean_daily_log_growth_pct": float(np.mean(np.diff(np.log(pc))) * 100)}
+    acc["cash"] = {"growth_total": 0.0}
+    acc["objective_daily_log_growth_pct"] = float(np.log(1.005) * 100)
+    out["account_selected_variant"] = {"variant": v, "first_session": str(s.day[first_eval]), **acc}
+    write_json("design_descriptive.json", out)
+    registry.append_trial(f"{rules.STUDY}.design.descriptive", label="exploratory",
+                          config={"rules_sha256": rules_sha256(), "design_entry_hash": des[0]["entry_hash"]},
+                          dataset_window={"design": rules.WINDOWS["design"]},
+                          metrics={"account": out["account_selected_variant"],
+                                   "latency_1": {k: out["latency_1"][k] for k in ("n", "slope_through_origin",
+                                                                                 "slope_t_hac", "r2")},
+                                   "latency_5": {k: out["latency_5"][k] for k in ("n", "slope_through_origin",
+                                                                                 "slope_t_hac", "r2")}},
+                          note="descriptive, design window only (already read); decides nothing", path=path)
+    return out
+
+
+def _pct(x: Dict[str, float]) -> Dict[str, float]:
+    return {k: (v * 100 if k in ("mean", "sd", "se_iid", "se_hac", "mde", "lo90", "hi90") else v) for k, v in x.items()}

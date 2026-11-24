@@ -1,4 +1,4 @@
-"""python -m research.index_close prereg|fetch|design|confirm|portfolio|report"""
+"""python -m research.index_close prereg|power|design|descriptive|confirm|stop"""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,7 @@ from research.index_close import study
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m research.index_close")
-    ap.add_argument("cmd", choices=["prereg", "power", "design"])
+    ap.add_argument("cmd", choices=["prereg", "power", "design", "descriptive", "confirm", "stop"])
     a = ap.parse_args(argv)
     if a.cmd == "prereg":
         e = study.prereg()
@@ -22,6 +22,14 @@ def main(argv=None) -> int:
                   for k, v in r["net_stress"].items()})
         print(json.dumps(out["G0"], indent=1, default=str))
         print(json.dumps(out["frozen_candidate"], default=str))
+    elif a.cmd == "descriptive":
+        out = study.descriptive_design()
+        print(json.dumps(out["account_selected_variant"], indent=1, default=str))
+    elif a.cmd == "confirm":
+        study.confirm()
+    elif a.cmd == "stop":
+        e = study.stop_line()
+        print("stop line", e["entry_hash"][:16], json.dumps(e["metrics"], default=str))
     elif a.cmd == "power":
         print(json.dumps(study.apriori_power(), indent=1))
     return 0

@@ -9,7 +9,7 @@ up to t do not change when the panel is cut after t+1) is tested.
 
 from __future__ import annotations
 
-from typing import Dict, Mapping, Optional
+from typing import Dict, Mapping
 
 import numpy as np
 import pandas as pd

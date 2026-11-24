@@ -13,11 +13,11 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from . import rules
+from . import amend, rules
 
 ET = ZoneInfo("America/New_York")
-_STRUCT = [re.compile(p, re.I) for p in rules.STRUCT_TEXT]
-_NF = [re.compile(p, re.I) for p in rules.NONFUND_TEXT]
+_STRUCT = [re.compile(p, re.I) for p in amend.STRUCT_TEXT]
+_NF = [re.compile(p, re.I) for p in amend.NONFUND_TEXT]
 
 
 def et(day: pd.Timestamp, hh: int, mm: int = 0) -> pd.Timestamp:

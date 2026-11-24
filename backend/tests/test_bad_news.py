@@ -217,3 +217,16 @@ def test_rules_regexes_compile_and_prereg_is_complete():
         re.compile(p, re.I)
     for k in ["events", "trades", "validation", "quick_check", "arithmetic", "survivorship"]:
         assert k in rules.PREREG
+
+
+def test_amendment_a3_fixes_legal_phrases_only():
+    from research.bad_news import amend
+
+    base = {"form": "8-K", "accepted_utc": "2010-01-01 12:00", "adsh": "q", "items": ["5.03", "9.01"]}
+    fl = _fl([base])
+    assert clf.classify(fl, {"q": "the board adopted amended and restated bylaws effective today"})["cls"] == "OTHER"
+    assert clf.classify(fl, {"q": "the employment agreement contains restrictive covenants"})["cls"] == "OTHER"
+    assert clf.classify(fl, {"q": "the 2008 outlook is in the table below"})["cls"] == "OTHER"
+    assert clf.classify(fl, {"q": "the company will restate its 2006 financial statements"})["cls"] == "STRUCT"
+    assert clf.classify(fl, {"q": "we obtained a waiver of the financial covenants"})["cls"] == "STRUCT"
+    assert len(amend.STRUCT_TEXT) == len(rules.STRUCT_TEXT)

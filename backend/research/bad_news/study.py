@@ -11,7 +11,7 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 import numpy as np
 import pandas as pd
@@ -19,7 +19,7 @@ import pandas as pd
 from research import registry
 
 from . import classify as clf
-from . import cutoff, events, filings, paths, prices, rules, text
+from . import events, filings, paths, prices, rules, text
 
 QC_D1 = Path("/home/user/bnr_data/qc_d1")
 

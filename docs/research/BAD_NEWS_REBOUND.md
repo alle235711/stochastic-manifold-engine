@@ -48,7 +48,7 @@ Etichette: **MISURATO** (numero di questo studio, con il file), **LETTERATURA** 
 1. **Rimbalzo per classe.** Sulle grandi capitalizzazioni 2006–2015 un crollo idiosincratico non rimbalza in media
    contro il mercato: +0,15 % lordo a 5 sedute, +0,03 % netto (12 pb), cioè la stessa cosa misurata da QC-D1 su un
    universo e una regola diversi (+15,6 pb). I crolli con notizia strutturale su EDGAR proseguono di poco il giorno dopo
-   (−0,16 % [−0,30; −0,03] a una seduta, lordo) e poi stanno fermi; quelli senza documento (NONE, la versione EDGAR del
+   (−0,16 % [−0,30; −0,03] a una seduta, lordo) e poi non si muovono in modo distinguibile da zero; quelli senza documento (NONE, la versione EDGAR del
    "no-news" di Chan e di Savor) rientrano di +0,35 % con un intervallo che contiene lo zero.
 2. **La distinzione scandalo/strutturale** non si può misurare con le informazioni disponibili all'entrata: in dieci
    anni di crolli dell'S&P 500 gli 8-K pubblicati prima dell'apertura successiva danno una causa "non fondamentale" in
@@ -328,7 +328,22 @@ di OTHER dipende da pochi eventi (i 5 migliori fanno l'88–93 %), quasi tutti n
 abbassarlo**: il classificatore manda in STRUCT anche notizie non strutturali (precisione 0,80) e confonde le classi;
 la soglia sul settore toglie i crolli di più società dello stesso settore nello stesso giorno.
 
-**Audit a codice fermo**: in corso (subagente Sonnet, sola lettura).
+**Audit a codice fermo** (subagente Sonnet, sola lettura, dopo la verifica rapida; `bad_news/audit_code.md`): nessun
+difetto di codice che sposti le medie. Ricalcolati a mano $\beta,\sigma$ (8 eventi), l'eccesso sul settore (4), il
+troncamento a $t{+}2$ (6 date) e tre operazioni (LULU 2015-09-10, COF 2012-01-20, HPQ 2012-08-23: $R$, $R_{\rm SPY}$, $X$
+identici a 6 decimali); fuso orario e ora legale corretti; bootstrap e aritmetica conformi alle regole. Quattro limiti di
+disegno che contano per la lettura:
+
+- **STRUCT è quasi tutto utili**: 895 dei 1012 eventi hanno l'item 2.02. Il confronto NF − STRUCT è di fatto "scandalo
+  contro crollo sugli utili".
+- **NONE non vuol dire "nessuna notizia"**: in 167 dei 452 eventi (37 %) un 8-K o un 10-Q arriva dopo l'entrata. È
+  "nessun documento EDGAR prima dell'apertura", che è ciò che una regola automatica può sapere.
+- **$X=R-R_{\rm SPY}$ non è aggiustato per il beta**: nel 2008–2009 (circa il 30 % degli eventi) i titoli ad alto beta
+  muovono $X$ con il mercato; l'intervallo a grappoli per settimana è probabilmente troppo stretto per la stessa
+  ragione (gli eventi si concentrano in poche settimane).
+- **Richiesta dell'apertura di $t{+}1$**: `events.py` richiede che esista (nessun evento cambia qui, il pannello non ha
+  buchi); con una fonte con i delistati favorirebbe i sopravvissuti, e va tolta prima di una conferma (un titolo senza
+  apertura conta come perdita).
 
 ## 10. Che cosa non è verificato
 

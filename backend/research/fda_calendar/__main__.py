@@ -235,6 +235,68 @@ def cmd_v1prep(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_v1score(args: argparse.Namespace) -> int:
+    """Compare the second reader's answers with the extraction (key); list disagreements for adjudication."""
+    from . import harvest
+
+    root = paths.data_root()
+    key = {k["item_id"]: k for k in harvest.read_jsonl(root / "v1_key.jsonl")}
+    ans = {}
+    for f in sorted((paths.DOCS / "v1").glob("answers_*.jsonl")):
+        for a in harvest.read_jsonl(f):
+            ans[a["item_id"]] = a
+    per_event = {}
+    dis = []
+    for iid, k in key.items():
+        a = ans.get(iid)
+        ok = bool(a and a.get("answer") == k["expected"])
+        per_event.setdefault(k["event_id"], []).append(ok)
+        if not ok:
+            dis.append({"item_id": iid, "event_id": k["event_id"], "expected": k["expected"],
+                        "reader": a.get("answer") if a else None, "reader_note": a.get("note") if a else None,
+                        "adsh": k["adsh"], "filename": k["filename"]})
+    n = len(per_event)
+    agree = sum(all(v) for v in per_event.values())
+    out = {"events": n, "items": len(key), "answered": sum(1 for i in key if i in ans), "raw_agree_events": agree,
+           "raw_precision": agree / n if n else None, "disagreements": dis}
+    paths.RESULTS.mkdir(parents=True, exist_ok=True)
+    (paths.RESULTS / "v1_raw.json").write_text(json.dumps(out, indent=1, sort_keys=True))
+    print(json.dumps({k: v for k, v in out.items() if k != "disagreements"}, indent=1))
+    print(f"disagreements: {len(dis)}")
+    return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    """V2, V3, V4 and coverage on the frozen calendar; writes results/ and appends one registry line."""
+    from . import harvest, validate
+
+    root = paths.data_root()
+    events = harvest.read_jsonl(root / "events.jsonl")
+    approvals = harvest.read_jsonl(root / "drugsfda_approvals.jsonl")
+    frames = json.loads((root / "frames.json").read_text())
+    r = validate.v2_v3(approvals, frames, events)
+    v4 = validate.v4_count(events)
+    cov = validate.coverage(events)
+    paths.RESULTS.mkdir(parents=True, exist_ok=True)
+    (paths.RESULTS / "v2_rows.json").write_text(json.dumps(r["rows"], indent=1, sort_keys=True))
+    out = {"V2": r["V2"], "V3": r["V3"], "V4": v4, "coverage": cov, "events": len(events),
+           "events_sha256": _sha_file(root / "events.jsonl")}
+    (paths.RESULTS / "d0_validation.json").write_text(json.dumps(out, indent=1, sort_keys=True))
+    if args.register:
+        registry.append_trial(
+            "fda_calendar.D0.validation",
+            label="confirmatory",
+            config={"frozen": True, "events_sha256": out["events_sha256"], "stats": ["V2", "V3", "V4"]},
+            dataset_window={"from": rules.WINDOW_START.isoformat(), "to_exclusive": rules.CUTOFF.isoformat()},
+            metrics={k: (v if k != "V2" else {kk: vv for kk, vv in v.items() if kk != "counts"})
+                     for k, v in out.items() if k in ("V2", "V3", "V4")},
+            note="V2 recall, V3 date accuracy, V4 count; V0 and V1 in their own lines",
+            path=paths.REGISTRY,
+        )
+    print(json.dumps({k: out[k] for k in ("V2", "V3", "V4")}, indent=1, sort_keys=True))
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m research.fda_calendar")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -249,6 +311,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--note", default=None)
     p.add_argument("--amend", action="append")
     sub.add_parser("v1prep")
+    sub.add_parser("v1score")
+    p = sub.add_parser("validate")
+    p.add_argument("--register", action="store_true")
     p = sub.add_parser("v0")
     p.add_argument("--offline", action="store_true")
     p = sub.add_parser("outcome")
@@ -256,7 +321,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--skip-fetch", action="store_true")
     p.add_argument("--workers", type=int, default=4)
     args = ap.parse_args(argv)
-    return {"outcome": cmd_outcome, "freeze": cmd_freeze, "v1prep": cmd_v1prep, "v0": cmd_v0, "prereg": cmd_prereg, "hits": cmd_hits, "docs": cmd_docs, "filings": cmd_filings, "build": cmd_build,
+    return {"outcome": cmd_outcome, "freeze": cmd_freeze, "v1prep": cmd_v1prep, "v1score": cmd_v1score, "validate": cmd_validate, "v0": cmd_v0, "prereg": cmd_prereg, "hits": cmd_hits, "docs": cmd_docs, "filings": cmd_filings, "build": cmd_build,
             "fda": cmd_fda}[args.cmd](args)
 
 

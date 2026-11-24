@@ -59,8 +59,11 @@ _ADJ_GAP = re.compile(r"^[\s(]*(?:(?:the|its|our|their|a|an|previously|announced
                       r"anticipated|expected|upcoming|original|originally|current|new|revised|extended|target|\(|\))"
                       r"[\s()]*){0,4}$", re.I)
 _FDA_CTX = re.compile(r"\bFDA\b|PDUFA|\bs?NDAs?\b|\bs?BLAs?\b|Food and Drug Administration|505\(b\)\(2\)", re.I)
-_EXT = re.compile(r"\bextend|\bextension|three[- ]month|\bmajor amendment|\bdelay|\bpostpone|\bnew (?:PDUFA|target|"
-                  r"goal|action) date|\brevised (?:PDUFA|target|goal|action) date|\bmoved\b|\bpushed\b", re.I)
+_EXT = re.compile(r"\bextend(?!ed[- ]release)|\bextension|three[- ]month|\bmajor amendment|\bdelay|\bpostpone|"
+                  r"\bnew (?:PDUFA|target|goal|action) date|\brevised (?:PDUFA|target|goal|action) date", re.I)
+_EXT_NOT = re.compile(r"exclusivity|patent|term|warrant|lease|credit|loan|maturity|runway|license", re.I)
+_THIRD = re.compile(r"\b(?:developed|being developed|marketed|sponsored|submitted|filed|owned) by (?!us\b|the Company|"
+                    r"our\b|we\b)|\bcompetitor|\bcompeting\b|\bcompete\b", re.I)
 _APP = re.compile(r"\b(sNDA|sBLA|NDA|BLA|MAA|505\(b\)\(2\)|supplemental New Drug Application|supplemental Biologics "
                   r"License Application|New Drug Application|Biologics License Application)s?\b")
 _APP_NORM = {
@@ -261,7 +264,7 @@ def mentions(sentence: str, prev: str, accepted: date) -> List[Mention]:
     dates = _parse_dates(s, accepted)
     if not dates:
         return []
-    ext = bool(_EXT.search(s))
+    third = bool(_THIRD.search(s))
     lo, hi = accepted - timedelta(days=400), accepted + timedelta(days=3 * 366)
     used = set()
     out: List[Mention] = []
@@ -274,14 +277,17 @@ def mentions(sentence: str, prev: str, accepted: date) -> List[Mention]:
         # a date before the keyword counts only when adjacent ("the March 15, 2019 PDUFA date")
         before = [d for d in dates if d[1] <= k.start() and _ADJ_GAP.match(s[d[1] : k.start()])]
         adj = before[-1] if before else None
+        # extension language counts only within 150 chars of the keyword and not about exclusivity, patents, loans
+        ext = any(abs(e.start() - k.start()) <= 150 and not _EXT_NOT.search(s[max(0, e.start() - 40): e.end() + 40])
+                  for e in _EXT.finditer(s))
         pick = None
         old = None
         before_kw = False
         if after:
-            if ext and len(after) >= 2:
-                pick, old = after[-1], after[0]
-            elif ext and adj is not None:
-                pick, old = after[-1], adj
+            if ext and len(after) >= 2 and 0 < (after[1][3] - after[0][3]).days <= 120:
+                pick, old = after[1], after[0]
+            elif ext and adj is not None and 0 < (after[0][3] - adj[3]).days <= 120:
+                pick, old = after[0], adj
             elif adj is not None and after[0][0] - k.end() > 25:
                 pick, before_kw = adj, True
             else:
@@ -313,6 +319,9 @@ def mentions(sentence: str, prev: str, accepted: date) -> List[Mention]:
             notes.append("no_drug")
         if pick[2] != "day":
             notes.append(f"precision:{pick[2]}")
+        if third:
+            notes.append("third_party")
+            conf = "low"
         if pick[5].endswith("[year inferred]"):
             notes.append("year_inferred")
             conf = "medium" if conf == "high" else "low"

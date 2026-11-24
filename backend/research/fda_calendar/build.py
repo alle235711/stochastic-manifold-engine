@@ -69,6 +69,8 @@ def mentions_from(hits: List[Dict[str, Any]], docs: List[Dict[str, Any]], filing
     # the same (document, date) can be stated by several sentences: keep the first, count the rest
     seen = set()
     uniq = []
+    rank = {"high": 0, "medium": 1, "low": 2}
+    out.sort(key=lambda r: ("third_party" in r["notes"], rank[r["confidence"]]))  # stable: document order kept
     for r in out:
         k = (r["adsh"], r["filename"], r["goal_date"], r["precision"])
         if k in seen:
@@ -76,12 +78,15 @@ def mentions_from(hits: List[Dict[str, Any]], docs: List[Dict[str, Any]], filing
             continue
         seen.add(k)
         uniq.append(r)
+    uniq.sort(key=lambda r: (r["instant_utc"], r["adsh"], r["filename"], r["offset"] or 0))
     cutoff.assert_clean((r["instant_utc"][:10] for r in uniq), "mentions")
     return uniq, dict(counter)
 
 
 def events_from(mentions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    ev = cal.build_events(mentions)
+    """Events from the mentions; a mention flagged `third_party` (a competitor's or another sponsor's product)
+    never creates or extends an event (it stays in mentions.jsonl)."""
+    ev = cal.build_events([m for m in mentions if "third_party" not in (m.get("notes") or [])])
     # registrant name / ticker at the time of the first revealing document
     by_doc = {(m["adsh"], m["goal_date"]): m for m in mentions}
     for e in ev:

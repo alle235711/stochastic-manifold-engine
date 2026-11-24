@@ -248,3 +248,24 @@ def test_rules_prereg_is_json_and_frozen():
     cfg = rules.prereg_d0()
     json.dumps(cfg)
     assert cfg["frozen"] is True and cfg["no_prices"] is True
+
+
+def test_exclusivity_extension_is_not_a_postponement():
+    s = ("o FDA marketing approval received on PDUFA date, December 7, 2021 o FDA granted 5-year exclusivity extension:"
+         " data exclusivity period expires December 7, 2029 o Entered into license agreement, March 31, 2022 o U.S.")
+    ms = extract.mentions(s, "", date(2022, 3, 31))
+    assert [(m.goal_date, m.old_date) for m in ms] == [("2021-12-07", None)]
+
+
+def test_third_party_mentions_do_not_make_events():
+    m = extract.mentions("TransCon PTH developed by Ascendis Pharma (PDUFA date of April 30, 2023, for adults)", "",
+                         date(2023, 3, 31))[0]
+    assert "third_party" in m.notes and m.confidence == "low"
+    row = _m("1", "2023-04-30", "2023-03-31T20:00:00+00:00")
+    row["notes"] = m.notes
+    assert build.events_from([row]) == []
+
+
+def test_yearless_date_inferred_forward():
+    m = extract.mentions("We filed an NDA for DSUVIA and have a PDUFA date of October 12.", "", date(2017, 3, 7))[0]
+    assert m.goal_date == "2017-10-12" and "year_inferred" in m.notes and m.drug == "DSUVIA"

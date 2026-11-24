@@ -1,5 +1,7 @@
 # Market intraday momentum: literature extraction (2026-11-23)
 
+> Written by a Sonnet subagent of the S3 session (2026-11-23/24) and reread by the main session; every fact carries its own VERIFIED / NOT VERIFIED mark. Not edited except for removing local scratch paths.
+
 Status key: VERIFIED = read in the full text by me (page = JFE printed page, 377-403). NOT VERIFIED = abstract/snippet/secondary source/memory.
 Local files (same folder): bdlm.pdf (JFE published version, 23 pp), bdlm2.pdf (Aug 2020 working paper with Appendix B-D, 26 Aug 2020, from twoquants.com), bdlm.txt / bdlm_pages.txt (extracted text), reading.txt (Reading paper), subs.txt (blog).
 Gao-Han-Li-Zhou full text was NOT reachable (SSRN, ScienceDirect, ResearchGate return 403; WUSTL URLs 404; Semantic Scholar empty). Everything on GHLZ below is NOT VERIFIED unless a secondary source is cited.

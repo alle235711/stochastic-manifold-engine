@@ -1,10 +1,12 @@
 # Free S&P 500 intraday history: source evaluation (metadata only)
 
+> Written by a Sonnet subagent of the S3 session (2026-11-23/24) and reread by the main session; every fact carries its own VERIFIED / NOT VERIFIED mark. Not edited except for removing local scratch paths.
+
 Date of test: 2026-11-23. Sandbox: Linux, outbound HTTPS through the agent proxy, curl / python urllib, UA "Mozilla/5.0".
 Rule followed: no price column or return was printed, inspected or computed; only timestamps, volume, row counts, file sizes, documentation text.
 Nothing dated on/after 2026-08-01 was downloaded as data. (Exception, disclosed: for the HF `thillsss` files I read ONE timestamp from the last line by HTTP Range to learn the span; the other fields of that line were discarded unread.)
 Every fact is marked VERIFIED (seen by me in this session: command + output) or NOT VERIFIED (memory / secondary / not tested).
-Files: each source in its own directory under `/tmp/claude-0/-home-user/da78c815-3966-59fc-875d-440ec3d4ba02/scratchpad/src_eval/<source>/`; parsers (`meta.py`, `meta2.py`, run with `python -I` from `/tmp`) in `src_eval/`.
+Files: each source in its own directory under `(local scratch folder of the session, not committed) parsers (`meta.py`, `meta2.py`, run with `python -I` from `/tmp`) in `src_eval/`.
 
 ## Summary table
 

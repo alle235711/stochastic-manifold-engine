@@ -1,5 +1,7 @@
 # S&P 500 index CFD: retail (EEA/Italy) costs  (accessed 2026-11-23)
-Raw page dumps: /tmp/claude-0/-home-user/da78c815-3966-59fc-875d-440ec3d4ba02/scratchpad/costs/raw/
+
+> Written by a Sonnet subagent of the S3 session (2026-11-23/24) and reread by the main session; every fact carries its own VERIFIED / NOT VERIFIED mark. Not edited except for removing local scratch paths.
+Raw page dumps: (local scratch folder of the session, not committed)
 bp conversion at 6000 pts: 1 point = 1.667 bp. Status: V = read on primary page by me; NV = not verified (search snippet / memory).
 
 ## 1. Interactive Brokers Ireland, IBUS500 (CBI regulated)

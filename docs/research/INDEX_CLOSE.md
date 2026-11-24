@@ -3,7 +3,8 @@
 Data: 2026-11-23/24. Ramo `research/index-close` (da `main`) in `stochastic-manifold-engine` e in `quantdesk-data`.
 Nessun ordine, nessuna chiave, nessun conto; IBKR non usato; nessuna modifica a `CLAUDE.md`, ad `agent/`, ai protocolli
 congelati; il ramo `research/fda-calendar` non è stato letto. **Nessun prezzo della finestra di conferma
-(2016-01-01 → 2026-07-31) è stato letto; nulla dal 2026-08-01 è stato richiesto o letto, in nessuna forma.**
+(2016-01-01 → 2026-07-31) è stato esaminato** (prima della correzione d'audit F1 il caricatore li leggeva in memoria per
+il solo controllo di validità, senza usarli: §5); **nulla dal 2026-08-01 è stato richiesto o letto, in nessuna forma.**
 
 Materiali: codice `backend/research/index_close/` (puro + I/O separati), test `backend/tests/test_index_close.py`,
 registro `docs/research/index_close/registry.jsonl` (formato `research/registry.py`, catena di hash), risultati
@@ -31,6 +32,7 @@ la si confronta con il buy-and-hold dell'indice e con la cassa a tasso zero.
 | Pre-registrazione | riga 1 del registro, commit `f5332ba` spinto prima di leggere un prezzo; `rules.py` sha256 `f56cb311…` |
 | Disegno | 8 varianti (regime VIX × soglia × latenza), $\beta$ in finestra espandente (causale). Lordo per operazione **+5,2 … +7,2 pb**, netto al costo di stress **−1,5 … +0,4 pb**; selezionata V4 (+0,34 pb, ES 2,4, $t=0{,}14$) |
 | **Cancello G0** | **fallito**: effetto dopo la penalità di selezione fra 8 = **0**; potenza prevista di C1 **0,05** (serve 0,80); MDE previsto di C1 **3,8 pb** per operazione. Verdetto pre-registrato: **"non dimostrabile con i dati disponibili"** |
+| Audit (Sonnet, a codice fermo) | nessun difetto che cambi G0 o il disegno; 8 rilievi, corretti F1 (lettura in memoria dei prezzi della conferma, mai esaminati), F3, F4, F5; disegno rifatto identico (§5) |
 | **C1** | **non eseguito** (cancello precedente fallito; nessuna variante provata dopo) |
 | Netto % al giorno (conto da 1000 €, leva ≤ 10, sul disegno, $\beta$ causale) | **+0,018 %/g** (ES HAC 0,023; IC 90 % $[-0{,}020;+0{,}056]$) a costi base; **−0,011 %/g** $[-0{,}048;+0{,}025]$ a costi di stress. Obiettivo: 0,499 %/g. Buy-and-hold dell'indice nello stesso periodo: +0,047 %/g |
 | Termine che decide | **il costo per giro contro il lordo**. L'effetto della letteratura c'è nel 2011–2015 (pendenza 0,04, $t_{\rm HAC}=2{,}5$, $R^2=2{,}1\,\%$), ma vale **+1,7 pb lordi al giorno** con la regola del segno e **+7 pb** per operazione nei giorni selezionati, contro un giro che costa **3,8 pb** (base) e **6,7 pb** (stress) ai livelli d'indice di allora. G0 passerebbe solo con un costo per giro $\le0{,}8$ pb (§6.3) |
@@ -165,11 +167,11 @@ $\beta_0=0{,}0038$ (VIX sotto la mediana), $\beta_1=0{,}0495$ (sopra).
 ⇒ $\hat s_{\rm shr}=0$; operazioni previste in C1 282, ES previsto 1,52 pb, **MDE previsto 3,8 pb, potenza 0,05**.
 **Fallito.** Anche senza la penalità di selezione la potenza per +0,34 pb sarebbe 0,08. Per regola: **nessuna conferma,
 nessuna variante**; la riga di arresto (§5) lo registra. La regola "congelata" esiste solo come candidata nella riga 2:
-non c'è una riga di congelamento per C1, perché C1 non si esegue.
+non c'è una riga di congelamento per C1, perché C1 non si esegue (riga 5, `stop`).
 
 ## 4. Descrittivi sul disegno (esplorativi; dati già letti; non decidono nulla)
 
-`results/design_descriptive.json`, riga `design.descriptive` del registro.
+`results/design_descriptive.json`, riga 4 del registro.
 
 - **L'effetto della letteratura c'è, della taglia della letteratura**: pendenza del rendimento 15:31→15:59 su ROD
   0,040 ($t_{\rm HAC}$ 2,46, $R^2$ 2,1 %) con latenza 1; 0,035 ($t$ 2,63, $R^2$ 1,95 %) con latenza 5 (BDLM su ES
@@ -194,15 +196,35 @@ non c'è una riga di congelamento per C1, perché C1 non si esegue.
 
 ## 5. Audit a codice fermo (subagente Sonnet)
 
-AUDIT_PLACEHOLDER
+Un subagente Sonnet ha letto tutto il codice a codice fermo (`index_close/results/audit.md`), con prezzi solo prima del
+2016 e, per la conferma, solo presenza delle righe. **Verdetto: nessun difetto che possa cambiare G0 o i numeri del
+disegno.** Controlli indipendenti: riconversione di tutti i 4 599 353 timbri con `pandas` (0 discordanze con la regola
+dell'orologio, serie convertita strettamente crescente); ampiezza delle barre di denaro che salta al timbro 09:30 e ha i
+picchi alle 08:30 e 10:00 in ogni anno e categoria d'ora legale del disegno (conferma indipendente dell'orologio e
+dell'etichetta "apertura della barra"); sedute per anno uguali a quelle NYSE; nessun look-ahead in $\hat\sigma$, $\beta$,
+regime, soglia, stop.
+
+| | Gravità | Rilievo | Correzione (riga 3 del registro, `amendment`) |
+|---|---|---|---|
+| F1 | media, processo | il caricatore leggeva in memoria **anche i prezzi 2016–2026-07** (solo per il controllo "prezzo > 0 e finito"), senza che nessuna statistica li usasse | il disegno ora legge solo i file della sua finestra, il conteggio di G0 solo i timbri (`data.load_times`); disegno rifatto su una copia del registro: **identico**. Le righe successive dicono "prezzi della conferma esaminati: 0" e dichiarano la lettura in memoria precedente |
+| F2 | interpretazione | G0 è deciso dal livello di costo pre-registrato; a costo zero passerebbe | nessuna (è il risultato, §6.3) |
+| F3 | bassa, ottimistica | `count_complete` non chiedeva P_close | richiesto; sedute della conferma 2540 → 2540 |
+| F4 | bassa | il cambio d'ora UE non avviene a mercato chiuso per questo CFD (domenica sera di ottobre 2019–2025: un'ora di barre domenicali mal etichettata) | docstring corretta; nessun istante lun–ven toccato |
+| F5 | bassa | solo `rules.py` era fissato da sha256 | sha256 di ogni file del pacchetto nelle righe 3 e 5 |
+| F6 | bassa, ottimistica | stop del corto sul massimo del denaro (la lettera lo farebbe scattare prima), riempimento dello stop limitato a ±1 punto, latenza zero all'apertura della barra | non corretto (C1 non eseguito); ≤ 9 operazioni su 114, < 0,3 pb sulla media |
+| F7 | bassa | l'idoneità di un'operazione richiede la barra d'uscita (2 sedute) | non corretto |
+| F8 | info | comando `descriptive` assente nel file letto dall'auditore (aggiunto dopo) | — |
+
+Solo F3 e F6 vanno nel verso ottimistico, e sono irrilevanti rispetto allo scarto fra lo Sharpe per operazione osservato
+(0,015) e quello che G0 avrebbe chiesto (≈ 0,27).
 
 ## 6. C1, esecuzione, e che cosa ha deciso
 
 ### 6.1 C1
 
-**Non eseguito**: il cancello G0 è fallito al disegno (§3). `study.confirm` rifiuta (test
-`test_confirm_*`); la riga `stop` del registro chiude lo studio. Nessun prezzo della conferma è stato letto: G0 ha
-usato della conferma solo il **numero di sedute complete** (presenza delle righe).
+**Non eseguito**: il cancello G0 è fallito al disegno (§3). `study.confirm` rifiuta (test `test_confirm_*`); la
+riga 5 del registro (`stop`) chiude lo studio. G0 ha usato della conferma solo il **numero di sedute complete**
+(presenza delle righe). La finestra 2016–2026-07 resta disponibile per una domanda diversa, pre-registrata da capo.
 
 ### 6.2 Esecuzione (costi pessimistici, fonti)
 
@@ -287,5 +309,6 @@ passare il percorso; i dati sono in `quantdesk-data/index_close_v1/`, ramo `rese
 |---|---|---|
 | 1 | `index_close.s3.prereg` | pre-registrazione (`rules.py`, sha256 dei 23 file, potenza a priori), prima di leggere un prezzo |
 | 2 | `index_close.s3.design` | 8 varianti, selezione, G0 fallito |
-| 3 | `index_close.s3.design.descriptive` | descrittivi e conto sul disegno |
-| 4 | `index_close.s3.stop` | arresto a G0; C1 non eseguito; prezzi della conferma letti: 0 |
+| 3 | `index_close.s3.amendment` | audit a codice fermo e correzioni F1, F3, F4, F5 (nessuna regola cambiata; disegno rifatto identico) |
+| 4 | `index_close.s3.design.descriptive` | descrittivi e conto sul disegno |
+| 5 | `index_close.s3.stop` | arresto a G0; C1 non eseguito; prezzi della conferma esaminati: 0 |

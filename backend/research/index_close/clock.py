@@ -13,9 +13,12 @@ between three conventions:
             the EU are on different DST: then file = New York - 1 h)
     ny    : file = New York local time (US DST)
 
-EU summer time: from the last Sunday of March to the last Sunday of October (the
-switch is at 01:00 UTC on a Sunday, when the market is closed, so the date rule
-is exact for every traded minute). Stamps are int64 minutes since the epoch.
+EU summer time: from the last Sunday of March to the last Sunday of October. The date
+rule is exact for every Monday–Friday session minute. It is NOT exact on the Sunday
+evening of the October EU switch (2019–2025): the vendor moves its clock during that
+evening (stamps step back 58–59 minutes around 19:58 file time), so about one hour of
+Sunday-evening bars is mislabelled and collapses in UTC (first row wins). No instant
+of the study (Monday–Friday 09:55–16:15 New York) is affected (audit F4). Stamps are int64 minutes since the epoch.
 """
 
 from __future__ import annotations

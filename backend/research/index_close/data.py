@@ -69,9 +69,39 @@ def bars_from_zip(raw: bytes) -> Tuple[np.ndarray, np.ndarray, int]:
     return utc, px, n
 
 
-def load_bars(root: Path) -> Bars:
+def labels_for(start: date, end: date) -> list:
+    """Files whose calendar span overlaps [start, end] (yearly 2010..2025, monthly 2026-01..07)."""
+    out = []
+    for lab in rules.DATA["files"]:
+        if len(lab) == 4:
+            lo, hi = date(int(lab), 1, 1), date(int(lab), 12, 31)
+        else:
+            y, m = int(lab[:4]), int(lab[5:7])
+            lo = date(y, m, 1)
+            hi = date(y + (m == 12), m % 12 + 1, 1)
+            hi = date.fromordinal(hi.toordinal() - 1)
+        if lo <= end and hi >= start:
+            out.append(lab)
+    return out
+
+
+def load_times(root: Path, labels) -> np.ndarray:
+    """New York minutes of the rows of the given files: STAMPS ONLY, no price is parsed (row-presence metadata)."""
+    ts = []
+    for label in labels:
+        raw = raw_path(root, label).read_bytes()
+        _check_sha(label, raw)
+        utc = clock.file_to_utc_registered(histdata.parse_zip_times(raw))
+        keep, _ = cut_utc(utc)
+        ts.append(utc[keep])
+    utc = np.unique(np.concatenate(ts)) if ts else np.zeros(0, np.int64)
+    return clock.utc_to_ny_fast(utc)
+
+
+def load_bars(root: Path, labels=None) -> Bars:
+    """Parse prices of the given files only (default: all — used by nothing in the study after the audit, F1)."""
     ts, ps, dropped = [], [], 0
-    for label in rules.DATA["files"]:
+    for label in (rules.DATA["files"] if labels is None else labels):
         raw = raw_path(root, label).read_bytes()
         _check_sha(label, raw)
         utc, px, n = bars_from_zip(raw)

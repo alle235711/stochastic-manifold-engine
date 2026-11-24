@@ -94,6 +94,6 @@ def count_complete(t_ny: np.ndarray, start: date, end: date, latency: int) -> in
             return np.searchsorted(t_ny, b0 + b, "left") > np.searchsorted(t_ny, b0 + a, "left")
 
         if (has(pb, pc - 5, pc) and has(base, 925, 930) and has(base, 930 + latency, 935 + latency)
-                and has(base, 959, 975)):
+                and has(base, 959, 975) and has(base, 955, 960)):   # P_close added after the audit (F3)
             n += 1
     return n

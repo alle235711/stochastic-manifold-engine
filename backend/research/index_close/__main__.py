@@ -10,7 +10,7 @@ from research.index_close import study
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m research.index_close")
-    ap.add_argument("cmd", choices=["prereg", "power", "design", "descriptive", "confirm", "stop"])
+    ap.add_argument("cmd", choices=["prereg", "power", "design", "descriptive", "confirm", "stop", "amend"])
     a = ap.parse_args(argv)
     if a.cmd == "prereg":
         e = study.prereg()
@@ -27,6 +27,9 @@ def main(argv=None) -> int:
         print(json.dumps(out["account_selected_variant"], indent=1, default=str))
     elif a.cmd == "confirm":
         study.confirm()
+    elif a.cmd == "amend":
+        e = study.audit_amendment()
+        print("amendment line", e["entry_hash"][:16])
     elif a.cmd == "stop":
         e = study.stop_line()
         print("stop line", e["entry_hash"][:16], json.dumps(e["metrics"], default=str))

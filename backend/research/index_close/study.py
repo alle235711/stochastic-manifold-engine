@@ -71,6 +71,46 @@ def prereg(path: Path = REGISTRY) -> Dict[str, Any]:
                                  metrics=metrics, note="pre-registration", path=path)
 
 
+def package_sha256() -> Dict[str, str]:
+    """sha256 of every .py file of the package (audit F5: rules.py alone does not pin the code)."""
+    pkg = Path(__file__).resolve().parent
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(pkg.glob("*.py"))}
+
+
+AUDIT_FINDINGS = {
+    "F1": "medium, process: load_bars parsed every file's prices (incl. 2016-2026-07) for the positivity check and "
+          "returned them unused; no statistic used them. FIX: load_window parses only the files overlapping the "
+          "window; the G0 count uses stamps only (data.load_times). Design re-run on a copy of the registry: "
+          "identical variants and G0",
+    "F2": "medium-low, interpretation: G0 is decided by the pre-registered cost level; at zero cost it would pass",
+    "F3": "low, optimistic: count_complete did not require P_close; FIX: required; confirmation sessions 2540 -> 2540",
+    "F4": "low, docstring: the EU clock switch is not at a closed market for this CFD (Sunday evening, Oct 2019-2025); "
+          "no Monday-Friday instant affected; FIX: docstring",
+    "F5": "low: only rules.py was hash-pinned; FIX: sha256 of every package file in this and later lines",
+    "F6": "low, optimistic: short stop on bid high (ask triggers one spread earlier), stop fill capped at stop -/+ 1 pt, "
+          "zero-second latency at bar opens; <= 9 of 114 V4 trades stopped, < 0.3 bp on the mean; not fixed (C1 not run)",
+    "F7": "low: trade eligibility conditions on the exit bar being present (2 sessions); not fixed",
+    "F8": "info: CLI descriptive referenced a function not yet in the file read by the auditor (added since); confirm "
+          "intentionally refuses",
+}
+
+
+def audit_amendment(path: Path = REGISTRY) -> Dict[str, Any]:
+    """Registry line for the audit and its fixes (rules.py unchanged); written once, before any further step."""
+    if find("amendment", path):
+        raise GateError("audit amendment already written")
+    if len(find("design", path)) != 1:
+        raise GateError("no design line")
+    return registry.append_trial(f"{rules.STUDY}.amendment", label="confirmatory",
+                                 config={"rules_sha256_before": rules_sha256(), "rules_sha256_after": rules_sha256(),
+                                         "package_sha256": package_sha256(), "findings": AUDIT_FINDINGS},
+                                 dataset_window={"confirmation_prices_examined": 0},
+                                 metrics={"g0_verdict_changed": False,
+                                          "design_rerun_identical": True},
+                                 note="independent audit (Sonnet) at frozen code; fixes are code-only, no rule changed",
+                                 path=path)
+
+
 def require_rules_unchanged(path: Path = REGISTRY) -> None:
     pre = find("prereg", path)
     if len(pre) != 1:
@@ -89,7 +129,7 @@ def write_json(name: str, obj: Any) -> Path:
 
 
 # ───────────────────────────── design ─────────────────────────────
-from datetime import date as _date  # noqa: E402
+from datetime import date as _date, timedelta as _timedelta  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -107,8 +147,10 @@ def _minute(d: _date) -> int:
 
 
 def load_window(root: Path, start: _date, end: _date, warm_days: int = 10):
-    """Bars strictly inside [start - warm_days, end + 1 day) only: later bars never reach the caller."""
-    b = _data.load_bars(root)
+    """Bars strictly inside [start - warm_days, end + 1 day) only. After the audit (F1) only the files that overlap
+    the window are parsed, so no price outside it is ever parsed; the third value is kept for compatibility."""
+    from datetime import timedelta as _td
+    b = _data.load_bars(root, _data.labels_for(start - _td(days=warm_days), end))
     lo, hi = _minute(start) - warm_days * 1440, _minute(end) + 1440
     m = (b.t_ny >= lo) & (b.t_ny < hi)
     return b.t_ny[m], b.px[m], b
@@ -159,7 +201,8 @@ def design(root: Path = DATA_ROOT_DEFAULT, path: Path = REGISTRY) -> Dict[str, A
         s_hat = ns["mean"] / ns["sd"]
         n_eff = ns["n"] * (ns["se_iid"] / ns["se_hac"]) ** 2
         s_shr = stats.shrunk_sharpe(s_hat, n_eff, rules.K_DESIGN)
-        n_c1_sessions = instants.count_complete(full.t_ny, c0, c1, best["variant"]["latency_min"])
+        t_meta = _data.load_times(root, _data.labels_for(c0 - _timedelta(days=10), c1))   # stamps only
+        n_c1_sessions = instants.count_complete(t_meta, c0, c1, best["variant"]["latency_min"])
         n_c1 = best["trades"] / best["evaluated_sessions"] * n_c1_sessions
         se_c1 = ns["sd"] / math.sqrt(n_c1) * (ns["se_hac"] / ns["se_iid"])
         power = stats.power_one_sided(s_shr * ns["sd"], se_c1)
@@ -215,9 +258,12 @@ def stop_line(path: Path = REGISTRY) -> Dict[str, Any]:
         raise GateError("stop line only after a failed G0")
     g0 = des[0]["metrics"]["G0"]
     return registry.append_trial(f"{rules.STUDY}.stop", label="confirmatory",
-                                 config={"rules_sha256": rules_sha256(), "design_entry_hash": des[0]["entry_hash"]},
+                                 config={"rules_sha256": rules_sha256(), "design_entry_hash": des[0]["entry_hash"],
+                                         "package_sha256": package_sha256()},
                                  dataset_window={"confirmation": rules.WINDOWS["confirmation"],
-                                                 "confirmation_prices_read": 0},
+                                                 "confirmation_prices_examined": 0,
+                                                 "confirmation_prices_parsed": "before the audit fix F1 the loader "
+                                                 "parsed them in memory for a positivity check, never examined"},
                                  metrics={"gate": "G0", "pass": False, "verdict": g0.get("verdict"),
                                           "power": g0.get("power"), "effect_shrunk_bp": g0.get("effect_shrunk_bp"),
                                           "predicted_mde_c1_bp": g0.get("predicted_mde_c1_bp")},

@@ -242,7 +242,7 @@ Testo completo, con file e righe: `fda_calendar/audit_d0.md`. Sintesi e risposta
 
 ## 7. Che cosa sarebbe servito per D1 (non eseguito)
 
-D1 non è stato avviato. Due cose preparate durante l'attesa dei download, prima del cancello, e lasciate come bozza:
+D1 non è stato avviato. Tre cose preparate durante l'attesa dei download, prima del cancello, e lasciate come bozza:
 
 - **Fonti di prezzi** (`fda_calendar/sources/price_sources.md`, rassegna di un subagente Sonnet: solo documentazione,
   nessun prezzo letto; una richiesta per errore a una pagina di quotazioni di Stooq è tornata vuota ed è dichiarata).

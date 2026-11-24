@@ -1,10 +1,10 @@
 """
-research/fda_calendar/rules_d1.py — the D1 pre-registration (run-up before FDA goal dates), READY, NOT EXECUTED.
+research/fda_calendar/rules_d1.py — DRAFT of the D1 rule (run-up before FDA goal dates). NOT REGISTERED, NOT EXECUTED.
 ================================================================================
-Written after D0 and before any price of any calendar company was read. It is registered in
-docs/research/fda_calendar/registry.jsonl (study `fda_calendar.D1.prereg`) so that whoever runs D1 later — with a price
-source that covers delisted companies — runs exactly this rule, on exactly the frozen D0 events (sha256 in the line),
-with exactly these gates. Any difference is an amendment line written BEFORE the first price is read.
+Written while the D0 downloads were running, before the D0 gate. The D0 gate failed (registry line 6: V1 precision
+0.90 < 0.95, V2 recall 0.655 < 0.70), so this draft was NOT written to the registry: a pre-registration on a calendar
+that did not pass its validation would be meaningless. It is kept as the starting point for a future D1 on a
+validated calendar; whoever uses it must register it (with the sha256 of the validated events) BEFORE reading a price.
 
 Starting point: docs/research/SCENARIOS_INFORMATION.md §7.2 (rule R_PDUFA); differences in `DIFFERENCES`.
 Pure module: constants only.
@@ -133,7 +133,7 @@ DIFFERENCES = (
 def prereg_d1(d0_events_sha256: str, d0_freeze_entry: str) -> Dict[str, Any]:
     return {
         "frozen": True,
-        "status": "ready, not executed (no price read)",
+        "status": "draft, not registered (D0 gate failed), not executed (no price read)",
         "prereg_version": PREREG_VERSION,
         "d0_events_sha256": d0_events_sha256,
         "d0_freeze_entry": d0_freeze_entry,

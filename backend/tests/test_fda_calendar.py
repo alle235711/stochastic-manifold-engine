@@ -269,3 +269,43 @@ def test_third_party_mentions_do_not_make_events():
 def test_yearless_date_inferred_forward():
     m = extract.mentions("We filed an NDA for DSUVIA and have a PDUFA date of October 12.", "", date(2017, 3, 7))[0]
     assert m.goal_date == "2017-10-12" and "year_inferred" in m.notes and m.drug == "DSUVIA"
+
+
+# ----------------------------------------------------------------------------- outcome, survivorship, export
+from research.fda_calendar import outcome, survival  # noqa: E402
+
+
+def test_outcome_classification():
+    assert outcome.classify_sentence("The FDA issued a Complete Response Letter for the NDA of X-101.") == "CRL"
+    assert outcome.classify_sentence("The U.S. FDA has approved X-101 for adults with Y.") == "APPROVED"
+    assert outcome.classify_sentence("If approved by the FDA, X-101 could launch in 2020.") is None
+    assert outcome.classify_sentence("We expect FDA approval of X-101 in 2020.") is None
+
+
+def test_pick_outcome_requires_drug_or_proximity_and_never_before_first_instant():
+    ev = {"T": "2020-03-01", "first_instant_utc": "2019-06-01T12:00:00+00:00", "drugs_all": ["X-101"]}
+    docs = [
+        {"instant_utc": "2019-05-01T12:00:00+00:00", "adsh": "a0", "sentences": ["The FDA has approved X-101."]},
+        {"instant_utc": "2020-01-01T12:00:00+00:00", "adsh": "a1", "sentences": ["The FDA has approved Z-9."]},
+        {"instant_utc": "2020-02-27T21:00:00+00:00", "adsh": "a2", "sentences": ["The FDA has approved X-101."]},
+    ]
+    o = outcome.pick_outcome(ev, docs)
+    assert o["outcome"] == "APPROVED" and o["outcome_adsh"] == "a2"
+
+
+def test_survivorship_counts_only_later_deregistration():
+    ev = calendar.build_events([_m("1", "2022-03-01", "2022-01-01T12:00:00+00:00"),
+                                _m("2", "2022-03-01", "2022-01-01T12:00:00+00:00")])
+    fil = [{"cik": "1", "form": "15-12B", "filing_date": "2023-05-01"},
+           {"cik": "2", "form": "15-12G", "filing_date": "2021-05-01"}]  # before the event: not "later"
+    d = survival.delisting_dates(fil)
+    s = survival.survivorship(ev, d, "2021-01-01", "2026-08-01")
+    assert s["events"] == 2 and s["events_of_companies_delisted_before_cutoff"] == 1
+
+
+def test_export_refuses_existing_folder(tmp_path):
+    from research.fda_calendar import export
+
+    (tmp_path / "x").mkdir()
+    with pytest.raises(FileExistsError):
+        export.export(tmp_path / "x", {}, {})

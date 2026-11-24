@@ -92,7 +92,7 @@ def cmd_fda(args: argparse.Namespace) -> int:
     """Download (cache) Drugs@FDA and the XBRL public-float frames; parse with the cut-off."""
     from collections import Counter
 
-    from . import fda, harvest, parse
+    from . import edgar, fda, harvest, parse
 
     c = _client(args)
     counter: Counter = Counter()
@@ -105,7 +105,7 @@ def cmd_fda(args: argparse.Namespace) -> int:
             per = f"CY{y}Q{q}I"
             try:
                 frames[per] = parse.parse_frame(c.frame(per), counter)
-            except Exception as exc:  # noqa: BLE001 - a missing frame is recorded, not fatal
+            except edgar.EdgarError:  # a missing frame is recorded, not fatal; HoldoutViolation is never caught
                 counter[f"frame_error:{per}"] += 1
                 frames[per] = []
     (paths.data_root() / "frames.json").write_text(json.dumps(frames))
@@ -135,7 +135,8 @@ def cmd_outcome(args: argparse.Namespace) -> int:
             {"instant_utc": f["acceptance_utc"], "adsh": d["adsh"], "sentences": [s["text"] for s in d["sentences"]]})
     for e in events:
         e.update(outcome.pick_outcome(e, by_cik.get(e["cik"], [])))
-    harvest._write_jsonl(root / "events.jsonl", events)
+    # the frozen events.jsonl is never rewritten: the outcome lives in its own file
+    harvest._write_jsonl(root / "events_outcome.jsonl", events)
     print(json.dumps(dict(Counter(e["outcome"] for e in events)), sort_keys=True))
     return 0
 
@@ -321,8 +322,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--skip-fetch", action="store_true")
     p.add_argument("--workers", type=int, default=4)
     args = ap.parse_args(argv)
-    return {"outcome": cmd_outcome, "freeze": cmd_freeze, "v1prep": cmd_v1prep, "v1score": cmd_v1score, "validate": cmd_validate, "v0": cmd_v0, "prereg": cmd_prereg, "hits": cmd_hits, "docs": cmd_docs, "filings": cmd_filings, "build": cmd_build,
-            "fda": cmd_fda}[args.cmd](args)
+    commands = {
+        "prereg": cmd_prereg, "hits": cmd_hits, "docs": cmd_docs, "filings": cmd_filings, "build": cmd_build,
+        "fda": cmd_fda, "freeze": cmd_freeze, "v0": cmd_v0, "v1prep": cmd_v1prep, "v1score": cmd_v1score,
+        "validate": cmd_validate, "outcome": cmd_outcome,
+    }
+    return commands[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -245,3 +245,37 @@ def test_hl_store_never_names_explore_v1():
     # hl_data.py reads only its own dataset (direction_next_hl_v1), never explore_v1; QN1 goes through the loader.
     src = (Path(rules.__file__).resolve().parent / "hl_data.py").read_text(encoding="utf-8")
     assert "explore_v1" not in src and "datakit" not in src
+
+
+# ------------------------------------------------------------------ QN1b (minute bars, worst print)
+def test_q1b_minute_capture_worst_prints_by_hand():
+    from research.direction_next import q1b
+
+    T = rules._ms("2024-03-01T08:00:00")
+    m = q1b.MIN_MS
+    bars = pd.DataFrame({"open_time": [T - 2 * m, T - m, T, T + m],
+                         "high": [101.0, 100.6, 100.2, 99.9], "low": [99.0, 99.8, 99.0, 98.0],
+                         "close": [100.0, 100.5, 99.5, 99.0], "count": [5, 5, 5, 5]})
+    # long receiver (f < 0): buy at the HIGH of [T-2m, T-1m), sell at the LOW of [T+1m, T+2m)
+    g = q1b.minute_capture(-0.01, T, bars, 1)
+    assert g == pytest.approx(0.01 + math.log(98.0 / 101.0))
+    # short receiver: sell at the LOW of the entry bar, buy back at the HIGH of the exit bar
+    g = q1b.minute_capture(0.01, T, bars, 1)
+    assert g == pytest.approx(0.01 - math.log(99.9 / 99.0))
+    # close-to-close variant
+    assert q1b.minute_capture(-0.01, T, bars, 1, worst=False) == pytest.approx(0.01 + math.log(99.0 / 100.5))
+    # a missing or empty bar -> NaN
+    assert math.isnan(q1b.minute_capture(-0.01, T, bars, 5))
+    b2 = bars.copy()
+    b2.loc[3, "count"] = 0
+    assert math.isnan(q1b.minute_capture(-0.01, T, b2, 1))
+
+
+def test_q1b_days_needed_and_sample():
+    from research.direction_next import q1b
+
+    assert q1b.days_needed(rules._ms("2024-03-01T00:00:00")) == ["2024-02-29", "2024-03-01"]
+    assert q1b.days_needed(rules._ms("2024-03-01T08:00:00")) == ["2024-03-01"]
+    ev = pd.DataFrame({"T": range(10), "symbol": ["X"] * 10})
+    a = q1b.sample_events(ev, 4, 1)
+    assert len(a) == 4 and a.equals(q1b.sample_events(ev, 4, 1))

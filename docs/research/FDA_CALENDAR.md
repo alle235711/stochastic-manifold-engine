@@ -105,7 +105,7 @@ A → B → …; il suo $T$ è l'ultima data; `history` conserva ogni anello con
 (spinta in `4474155` prima di qualunque statistica); riga 2 congelamento del codice (sha256 di ogni modulo) e del
 file degli eventi (`events_sha256 = 0898b024…`) con gli emendamenti A1–A5, decisi sul solo testo EDGAR
 prima di calcolare qualunque statistica FDA o XBRL; righe 3–6 V0, V2–V4, V1, cancello; riga 7 diagnosi post hoc
-(esplorativa); righe successive: esiti annunciati e consegna.
+(esplorativa); riga 8 consegna del dataset.
 
 **Emendamenti prima della validazione** (riga 2): A1 date senza anno ("October 12", anno dedotto dalla data del
 documento), la forma "PDUFA: Nov 16, 2017" delle slide e la data prima della parola chiave solo se adiacente; A2 il
@@ -139,7 +139,14 @@ di depositi del 2026 (il frame non dà la data del deposito); A5 la ricerca degl
 calendario.) Il calendario per anno è stabile dal 2018 (≈ 120–145 eventi), più sottile nel 2016–2017, che sono anche
 gli anni con il richiamo peggiore.
 
-⟨ESITI_ANNUNCIATI⟩
+**Esiti annunciati** (`events_outcome.jsonl`, file separato: quello congelato non è riscritto;
+`results/outcome_summary.json`). Dagli 8-K della società accettati in $[T-120,\,T+45]$ giorni (4295 documenti, 790
+finestre): **APPROVED 610, CRL 129, sconosciuto 518** (di cui 56 con $T$ dopo il 2026-06-16, la cui finestra è
+tagliata al 2026-07-31). Data dell'annuncio meno $T$: mediana −5 giorni, decimo percentile −99, novantesimo +11; 403
+annunci cadono più di due giorni prima di $T$, troppi per essere tutti approvazioni anticipate: il campo **non è
+validato** e confonde in parte approvazioni di altre indicazioni dello stesso farmaco. Controllo descrittivo sulle 78
+approvazioni colpite da V2: il campo dice APPROVED in 65, CRL in 6 (una CRL di un ciclo precedente nella finestra),
+sconosciuto in 7. Per D1 l'uscita anticipata andrebbe presa da Drugs@FDA o da un esito validato, non da questo campo.
 
 ## 4. Validazione
 
@@ -255,7 +262,26 @@ D1 non è stato avviato. Due cose preparate durante l'attesa dei download, prima
 
 ## 8. Il dataset `fda_calendar_v1` (quantdesk-data)
 
-⟨DATASET⟩
+Cartella nuova `fda_calendar_v1/` di `quantdesk-data` (ramo `research/fda-calendar`, commit `c2daf5b`; mai
+sovrascritta: una versione nuova sarà una cartella nuova). `MANIFEST.json` (sha256 `fc218c17…`) elenca per ogni file
+sha256, byte e righe, le righe del registro e lo sha256 di ogni modulo del codice; `README.md` descrive i campi e
+ripete in testa che **il cancello D0 non è superato**.
+
+| file | righe | contenuto |
+|---|---|---|
+| `events.jsonl` | 1257 | gli eventi congelati (sha256 `0898b024…`, riga 2 del registro), con la storia punto nel tempo |
+| `events_outcome.jsonl` | 1257 | gli stessi eventi + esito annunciato (non validato, non congelato) |
+| `events.csv` | 1257 | gli eventi in tabella (la storia come testo JSON) |
+| `mentions.jsonl` | 6171 | ogni coppia (documento, data) con la frase d'origine e le note |
+| `imprecise.csv` | 759 | menzioni al mese, trimestre o semestre |
+| `registrants.csv` | 864 | CIK, nome, SIC, categoria del dichiarante |
+| `validation/` | — | V0–V4, sopravvivenza, campione V1 (estratti, risposte, aggiudicazione, controllo dell'utente) |
+
+Il registro ha 8 righe: 1 pre-registrazione, 2 congelamento, 3 V0, 4 V2–V4, 5 V1, 6 cancello, 7 diagnosi post hoc,
+8 consegna. Dopo il congelamento sono cambiati solo `__main__.py` (esiti in un file separato, `except` ristretto,
+tabella dei comandi), `export.py` e `rules_d1.py` (bozza); i moduli che costruiscono e validano il calendario sono
+byte per byte quelli della riga 2 (la nota della riga 8 cita per errore anche `survival`, cambiato prima del
+congelamento: fa fede il campo `code_changed_after_freeze`).
 
 ## 9. Che cosa non è verificato
 

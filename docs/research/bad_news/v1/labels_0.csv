@@ -1,0 +1,17 @@
+vid,label,reason
+E000,UNCLEAR,executive appointment with no link to any drop
+E001,UNCLEAR,routine description of common stock filing
+E002,UNCLEAR,announces conference call on Gulf operations without disclosing details
+E003,STRUCTURAL,reiterated guidance and health insurance marketplace payables and merger risk
+E004,STRUCTURAL,large acquisition of HealthCare Partners for 4.4 billion
+E005,STRUCTURAL,quarterly earnings decline and weak revenue
+E006,STRUCTURAL,loan loss reserves to depress quarterly earnings and weaker spreads
+E007,STRUCTURAL,earnings results with lower margins and weak Europe growth
+E008,STRUCTURAL,earnings warning well below consensus on inflation and LIFO charge
+E009,UNCLEAR,record results and raised targets do not explain drop
+E010,STRUCTURAL,revised fiscal guidance with challenging fourth quarter
+E011,STRUCTURAL,equity offering with higher capex and growth guidance
+E012,UNCLEAR,annual meeting voting results only
+E013,STRUCTURAL,earnings results with fragrance profit decline and cautious outlook
+E014,UNCLEAR,solid earnings with no negative news explaining drop
+E015,STRUCTURAL,confirmed PML cases in patients treated with Tysabri

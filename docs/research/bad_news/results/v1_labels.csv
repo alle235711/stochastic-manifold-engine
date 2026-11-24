@@ -1,0 +1,63 @@
+vid,ticker,t,cls,struct_by,label,reason
+E000,WMT,2009-01-08,GOV,,UNCLEAR,executive appointment with no link to any drop
+E001,CHD,2008-07-03,STRUCT,text,UNCLEAR,routine description of common stock filing
+E002,HAL,2010-06-01,OTHER,,UNCLEAR,announces conference call on Gulf operations without disclosing details
+E003,CNC,2015-11-19,OTHER,,STRUCTURAL,reiterated guidance and health insurance marketplace payables and merger risk
+E004,DVA,2012-05-22,OTHER,,STRUCTURAL,large acquisition of HealthCare Partners for 4.4 billion
+E005,BNY,2012-01-18,STRUCT,mech,STRUCTURAL,quarterly earnings decline and weak revenue
+E006,RJF,2007-09-25,OTHER,,STRUCTURAL,loan loss reserves to depress quarterly earnings and weaker spreads
+E007,ROK,2008-04-23,STRUCT,mech,STRUCTURAL,earnings results with lower margins and weak Europe growth
+E008,COST,2008-07-23,STRUCT,text,STRUCTURAL,earnings warning well below consensus on inflation and LIFO charge
+E009,SBUX,2012-04-27,STRUCT,mech,UNCLEAR,record results and raised targets do not explain drop
+E010,TSN,2007-09-05,NF,,STRUCTURAL,revised fiscal guidance with challenging fourth quarter
+E011,EQT,2010-03-10,OTHER,,STRUCTURAL,equity offering with higher capex and growth guidance
+E012,CNC,2015-04-29,OTHER,,UNCLEAR,annual meeting voting results only
+E013,IFF,2011-11-08,STRUCT,mech,STRUCTURAL,earnings results with fragrance profit decline and cautious outlook
+E014,BDX,2011-11-02,STRUCT,mech,UNCLEAR,solid earnings with no negative news explaining drop
+E015,BIIB,2008-08-01,GOV,,STRUCTURAL,confirmed PML cases in patients treated with Tysabri
+E016,CHRW,2012-02-01,STRUCT,mech,STRUCTURAL,Q4 earnings results with margin and revenue detail
+E017,BNY,2008-07-17,GOV,,UNCLEAR,CFO compensation and waiver filing with no explanation of drop
+E018,TSN,2014-06-09,STRUCT,text,STRUCTURAL,Large $8.55B cash acquisition offer financed by debt and equity
+E019,BBY,2014-01-16,OTHER,,STRUCTURAL,Holiday revenue decline and lowered Q4 operating margin outlook
+E020,NSC,2012-10-24,STRUCT,mech,STRUCTURAL,Q3 earnings down 27 percent on weak coal and merchandise volumes
+E021,BSX,2011-05-10,GOV,,UNCLEAR,CEO retirement announced as his own decision with no negative reason
+E022,MSFT,2008-02-01,STRUCT,text,STRUCTURAL,Proposal to acquire Yahoo for $44.6B in cash and stock
+E023,RF,2008-01-04,OTHER,,STRUCTURAL,Loan loss provision increase and additional charges from credit weakness
+E024,BAC,2008-09-15,STRUCT,text,STRUCTURAL,$50B all-stock acquisition of Merrill Lynch
+E025,BBY,2012-10-25,GOV,,STRUCTURAL,Leadership restructuring plus update on expected fiscal Q3 results
+E026,BSX,2010-03-15,OTHER,,STRUCTURAL,FDA approval lapse ship hold on defibrillators with material guidance impact
+E027,DVA,2006-05-04,GOV,,UNCLEAR,Routine controller and acting CFO appointments with no stated reason
+E028,RVTY,2011-02-25,NF,,NON_FUNDAMENTAL,Company denies media speculation that it is for sale
+E029,PLD,2008-11-10,STRUCT,mech,UNCLEAR,Empty text with no explanation
+E030,MMM,2015-12-15,OTHER,,STRUCTURAL,Full-year guidance lowered and 2016 outlook given
+E031,ADBE,2007-11-13,GOV,,UNCLEAR,CEO resignation with successor named and no reason given
+E032,MTB,2007-04-02,OTHER,,STRUCTURAL,Alt-A mortgage writedown and lowered Q1 earnings estimate
+E033,NEM,2007-09-26,OTHER,,STRUCTURAL,Costs may exceed guidance and reserve replacement may fall short
+E034,VRSN,2011-09-09,GOV,,UNCLEAR,CFO resigns with no stated reason; guidance reaffirmed
+E035,DRI,2012-12-04,STRUCT,text,STRUCTURAL,Weak same-restaurant sales and revised lower earnings outlook
+E036,APD,2010-02-05,STRUCT,text,STRUCTURAL,Announces $7B hostile acquisition offer and litigation
+E037,DLTR,2015-09-01,STRUCT,mech,STRUCTURAL,Acquisition completion with large new debt; pro forma financials
+E038,GEN,2014-03-21,GOV,,UNCLEAR,CEO terminated with no stated reason
+E039,TXN,2008-03-11,OTHER,,STRUCTURAL,Lowered first quarter revenue and EPS outlook
+E040,WYNN,2007-10-03,OTHER,,STRUCTURAL,Common stock offering dilutes shareholders
+E041,ROK,2007-04-05,GOV,,UNCLEAR,CFO resigned with no stated reason
+E042,PFG,2007-11-29,GOV,,STRUCTURAL,2008 earnings outlook muted by equity market weakness
+E043,IVZ,2013-10-15,OTHER,,UNCLEAR,Star fund manager departure announced with personal reasons only
+E044,LH,2009-01-06,STRUCT,mech,STRUCTURAL,Lowered 2009 revenue growth and EPS guidance
+E045,C,2007-12-12,GOV,,UNCLEAR,New CEO and chairman appointed without explanation of drop
+E046,HIG,2008-09-24,GOV,,UNCLEAR,New director and bylaw amendments only; routine governance
+E047,LOW,2007-09-25,STRUCT,text,STRUCTURAL,Lowe's cuts earnings outlook; sales below expectations due to drought
+E048,MRSH,2007-09-17,GOV,,UNCLEAR,Subsidiary CEO steps down; no earnings or financial news
+E049,SWKS,2012-09-20,OTHER,,STRUCTURAL,Revenue and EPS guidance update for quarter
+E050,COO,2008-02-13,GOV,,UNCLEAR,CFO resigns to join another company; routine departure
+E051,VMC,2008-10-13,GOV,,UNCLEAR,New director elected and bylaws amended; no explanation of drop
+E052,PRU,2008-10-01,OTHER,,STRUCTURAL,Exposure to Wachovia joint venture and securities; possible impairments
+E053,DG,2014-06-27,GOV,,UNCLEAR,CEO retirement planned; no stated reason or financial news
+E054,LHX,2008-06-02,NF,,NON_FUNDAMENTAL,Company denies merger or sale rumors
+E055,LH,2014-11-03,STRUCT,text,STRUCTURAL,Large acquisition of Covance financed with bridge debt
+E056,EMR,2011-12-21,OTHER,,STRUCTURAL,Orders weakness and heavy pressure on first quarter results
+E057,PGR,2008-03-12,GOV,,STRUCTURAL,Monthly results show net income down 51 percent
+E058,STZ,2007-03-01,NF,,STRUCTURAL,Fiscal 2008 earnings guidance lowered with inventory reduction
+E059,AFL,2011-05-18,OTHER,,STRUCTURAL,Portfolio derisking with realized investment losses on sales
+E060,URI,2007-11-14,STRUCT,text,STRUCTURAL,Buyer repudiates merger agreement; deal at risk
+E061,CTSH,2008-12-04,OTHER,,STRUCTURAL,Warns of adverse revenue impact from weaker European currencies

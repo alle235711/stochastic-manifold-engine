@@ -61,14 +61,14 @@ def export(out: Path) -> dict:
 
     mdir = out / "membership"
     mdir.mkdir()
-    for f in sorted(MEMBERSHIP.glob("*")):
+    for f in sorted(MEMBERSHIP.glob("fja_*")):  # Wikipedia raw pages hold post-cut-off rows: not copied
         shutil.copy(f, mdir / f.name)
         man["files"][f"membership/{f.name}"] = {}
     (mdir / "ATTRIBUTION.md").write_text(
-        "fja_*: github fja05680/sp500, MIT licence (fja_LICENSE.txt). wiki_*: Wikipedia, 'List of S&P 500 companies' "
-        "and 'Historical components of the S&P 500' (action=raw, 2026-11-24), CC BY-SA 4.0, (c) Wikipedia "
-        "contributors. Rows dated 2026-08-01 or later are present in these raw copies but dropped by every parser of the "
-        "study (survivorship_membership.py) and never entered a table.\n", encoding="utf-8")
+        "fja_*: github fja05680/sp500, MIT licence (fja_LICENSE.txt); the file ends in 2019-01. The Wikipedia pages "
+        "used by survivorship_membership.py (CC BY-SA 4.0) are NOT copied: their current versions contain rows dated "
+        "2026-08-01 or later (dropped at parse time); their sha256 are in results/survivorship_membership.json.\n",
+        encoding="utf-8")
 
     for f in sorted(out.rglob("*")):
         if f.is_file():

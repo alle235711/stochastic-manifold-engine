@@ -10,11 +10,18 @@ from research.index_close import study
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m research.index_close")
-    ap.add_argument("cmd", choices=["prereg", "power"])
+    ap.add_argument("cmd", choices=["prereg", "power", "design"])
     a = ap.parse_args(argv)
     if a.cmd == "prereg":
         e = study.prereg()
         print("line", e["entry_hash"][:16], "rules", e["config"]["rules_sha256"][:16])
+    elif a.cmd == "design":
+        out = study.design()
+        for r in out["variants"]:
+            print(r["variant"]["id"], r["trades"], r["evaluated_sessions"], {k: round(v, 3) if isinstance(v, float) else v
+                  for k, v in r["net_stress"].items()})
+        print(json.dumps(out["G0"], indent=1, default=str))
+        print(json.dumps(out["frozen_candidate"], default=str))
     elif a.cmd == "power":
         print(json.dumps(study.apriori_power(), indent=1))
     return 0

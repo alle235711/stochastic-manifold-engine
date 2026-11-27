@@ -85,8 +85,11 @@ def main() -> None:
         "vehicles": {
             "allowed": {
                 "V1_turbo": "open-end turbo long certificates on the S&P 500 listed on SeDeX (Borsa Italiana); "
-                            "outside the ESMA CFD caps (Q&A 5.10, VERIFICATO); knock-out = loss of that certificate "
-                            "(VERIFICATO, BNP brochure); choose at each rebalance the certificate whose leverage is "
+                            "outside the ESMA CFD caps (Q&A 5.10 of 2018, VERIFICATO on a summary; still outside after "
+                            "the ESMA statement of 2026-02-24 = inference); knock-out = loss of that certificate "
+                            "(VERIFICATO on the BNP brochure only); availability of S&P 500 turbos at 15-20x NOT "
+                            "VERIFIED: check before freeze, a lower available leverage lowers the cap (cap 10: P ~0.44, "
+                            "cap 5: ~0.26); choose at each rebalance the certificate whose leverage is "
                             "closest to the target notional / amount invested, knock-out distance >= 5 %; financing "
                             "Euribor 1M + issuer spread (spread NON TROVATO: read it on the KID before freeze)",
                 "V2_cfd": "index CFD on the S&P 500 (ESMA cap 20:1 retail, 50 % close-out, negative balance "

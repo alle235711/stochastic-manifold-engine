@@ -40,7 +40,7 @@ const AboutPage = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Panel title="Che cos'è" subtitle={`${ALL_NAV_ITEMS.length} stanze · pipeline in 4 fasi`}>
-                    <div className="p-5 space-y-4 text-sm text-slate-400 leading-relaxed">
+                    <div className="space-y-4 text-sm text-slate-400 leading-relaxed">
                         <p>
                             QuantDesk raccoglie in un'unica interfaccia i modelli del progetto
                             <span className="text-slate-200"> stochastic-manifold-engine</span>: dati OHLCV,
@@ -65,7 +65,7 @@ const AboutPage = () => {
                 </Panel>
 
                 <Panel title="Principi">
-                    <dl className="p-5 space-y-4">
+                    <dl className="space-y-4">
                         {PRINCIPLES.map(([term, text]) => (
                             <div key={term}>
                                 <dt className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#00E5C0]">{term}</dt>
@@ -76,7 +76,7 @@ const AboutPage = () => {
                 </Panel>
 
                 <Panel title="Codice" subtitle="open source" className="lg:col-span-2">
-                    <div className="p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
                         <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
                             Codice, documentazione, protocolli e note di ricerca sono nel repository del progetto.
                         </p>

@@ -1,5 +1,9 @@
 # Nuova direzione: incassare il funding all'istante di pagamento (perpetual, Hyperliquid) — scelta, verifiche, esito
 
+> **Seguito (2026-11-24, seconda sessione con lo stesso compito):** `DIRECTION_NEXT_2.md` — lotti dispari nelle offerte di
+> riacquisto USA (QO1 INDETERMINATE, QO1b NO_LEAD; obiettivo escluso dall'aritmetica della frequenza). Il registro
+> `direction_next/registry.jsonl` prosegue con le righe 10–13.
+
 Data: 2026-11-24. Ramo `research/direction-next` (da `main` @ `88685d0`) in `stochastic-manifold-engine` e in
 `quantdesk-data`. Nessun ordine, nessuna chiave, nessun endpoint di conto; nessuna modifica a `CLAUDE.md`, a
 `backend/agent/`, ai pacchetti esistenti o ai protocolli congelati. **Nessun dato datato dal 2026-08-01 è stato

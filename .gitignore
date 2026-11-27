@@ -172,3 +172,4 @@ backend/data/datakit/
 
 # Lean build outputs (research/lean): Mathlib clone and compiled .olean files
 research/lean/**/.lake/
+backend/data/oddlot/

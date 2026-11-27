@@ -72,7 +72,8 @@ def _three_level_x(W: np.ndarray, tau: float, b: float, h: float, cA: float, cC:
 def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: float, sigma0: float,
              r: float = 0.0, cost: float = 0.0, fin_spread: float = 0.0, lev_cap: float = np.inf,
              ruin: float = 0.01, h: float = 0.5, ewma_halflife: float = 20.0,
-             sigma_known: Optional[float] = None, fixed_fee: float = 0.0, band: float = 0.0) -> Dict[str, float]:
+             sigma_known: Optional[float] = None, fixed_fee: float = 0.0, band: float = 0.0,
+             floor: float = 0.0, floor_protected: bool = False, return_arrays: bool = False) -> Dict[str, float]:
     """Run `policy` on every row of R.
 
     R: (n_paths, n_steps) simple excess returns of ONE unit of notional per bar (funding etc. already inside).
@@ -84,6 +85,15 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
     rebalance, stop and final close. band: rebalance only if |N_target - N_drift| > band * max(|N_target|,|N_drift|)
     (0 = every bar); a stop or a close is always executed.
     Returns probabilities and path statistics; b_eval is the success threshold on W_T.
+
+    floor (X2_2027_GRID, added after X2_2027; floor = 0 reproduces the original numbers bit for bit): F in units of the
+    initial capital. The part F of the capital is never put at risk: the policy runs on the cushion A = W - F
+    (notional N = k A, Browne on the cushion with target b - F), the account is closed when A <= ruin, and the target
+    and the stop keep their meaning on total wealth W. floor_protected = False: only W >= 0 is enforced (a gap can
+    push W below F: CFD / constant-proportion rule); True: W >= F (a turbo certificate bought with the cushion only:
+    the loss is limited to the premium). three_level is not defined with a floor (ValueError).
+    return_arrays: also return per-path arrays (W_T, maxdd, dead, hit, k_max, W_path of shape (n_paths, n + 1)) under
+    the key "arrays"; every scalar is unchanged.
     """
     R = np.asarray(R, dtype=float)
     n_paths, n = R.shape
@@ -106,6 +116,16 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
     n_orders = np.zeros(n_paths)
 
     lock = policy.lock if policy.kind == "const" else True
+    if floor < 0.0:
+        raise ValueError("floor must be >= 0")
+    if floor > 0.0 and policy.kind == "three_level":
+        raise ValueError("three_level is not defined with a floor")
+    lower = floor if floor_protected else 0.0
+    k_max = np.zeros(n_paths)
+    lev_tot_sum = np.zeros(n_paths)
+    Wpath = np.empty((n_paths, n + 1), dtype=np.float32) if return_arrays else None
+    if return_arrays:
+        Wpath[:, 0] = 1.0
     if policy.kind == "three_level":
         tl = three_level(0.0, policy.b, policy.h, policy.q_loss, r, n / P)
         cA, cC = tl["c_A"], tl["c_C"]
@@ -113,11 +133,12 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
     for t in range(n):
         tau = (n - t) / P
         active = ~(locked | dead)
+        Wc = np.maximum(W - floor, 0.0)  # the cushion above the floor (= W when floor = 0)
         sig_hat = (np.full(n_paths, sigma_known) if sigma_known is not None else np.sqrt(var * P))
         if policy.kind in ("const", "const_lock"):
             x = np.full(n_paths, policy.x)
         elif policy.kind == "browne":
-            x = _browne_x(W, tau, policy.b, r)
+            x = _browne_x(Wc, tau, policy.b - floor, r)
         elif policy.kind == "three_level":
             x = _three_level_x(W, tau, policy.b, policy.h, cA, cC, r)
         else:
@@ -126,7 +147,8 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         k = np.minimum(k_raw, lev_cap)
         capped += active & (k_raw > lev_cap)
         k = np.where(active, k, 0.0)
-        N = k * W
+        k_max = np.maximum(k_max, k)
+        N = k * Wc
         if band > 0.0:
             gap = np.abs(N - N_drift)
             trade = active & (gap > band * np.maximum(np.abs(N), np.abs(N_drift)))
@@ -137,10 +159,11 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         n_orders += trade
         turnover += np.abs(N - N_drift)
         lev_sum += k
+        lev_tot_sum += np.where(active & (W > 0.0), np.abs(N) / np.maximum(W, 1e-12), 0.0)
         lev_bars += active
         Rt = R[:, t]
         W_new = (W - tc) * (1.0 + rd) + N * (Rt - fd)
-        W_new = np.maximum(W_new, 0.0)
+        W_new = np.maximum(W_new, lower)
         N_drift = N * (1.0 + Rt + rd)
         var = (1.0 - lam) * var + lam * Rt * Rt
         # stop at target, net of the exit cost
@@ -154,21 +177,25 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
             N_drift = np.where(reach, 0.0, N_drift)
             locked |= reach
         # ruin floor: close what is left
-        broke = active & ~locked & (W_new <= ruin)
+        broke = active & ~locked & (W_new - floor <= ruin)
         exit_c = cost * np.abs(N_drift) + fixed_fee * (np.abs(N_drift) > 0)
-        W_new = np.where(broke, np.maximum(W_new - exit_c, 0.0), W_new)
+        W_new = np.where(broke, np.maximum(W_new - exit_c, lower), W_new)
         N_drift = np.where(broke, 0.0, N_drift)
         dead |= broke
         W = W_new
+        if return_arrays:
+            Wpath[:, t + 1] = W
         hit |= W >= b_eval
         peak = np.maximum(peak, W)
         maxdd = np.maximum(maxdd, 1.0 - W / peak)
 
     # liquidate at T
     n_orders += np.abs(N_drift) > 0
-    W = np.maximum(W - cost * np.abs(N_drift) - fixed_fee * (np.abs(N_drift) > 0), 0.0)
+    W = np.maximum(W - cost * np.abs(N_drift) - fixed_fee * (np.abs(N_drift) > 0), lower)
     turnover += np.abs(N_drift)
-    return {
+    if return_arrays:
+        Wpath[:, n] = W
+    out = {
         "policy": policy.label(),
         "n_paths": int(n_paths), "n_steps": int(n),
         "p_target": float(np.mean(W >= b_eval)),
@@ -186,7 +213,14 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         "mean_leverage_active": float(np.sum(lev_sum) / max(1.0, float(np.sum(lev_bars)))),
         "share_bars_capped": float(np.sum(capped) / max(1.0, float(np.sum(lev_bars)))),
         "se_p_target": float(math.sqrt(max(np.mean(W >= b_eval) * (1 - np.mean(W >= b_eval)), 1e-12) / n_paths)),
+        "p_below_floor": float(np.mean(W < floor - 1e-9)),
+        "max_k": float(np.max(k_max)),
+        "mean_leverage_total": float(np.sum(lev_tot_sum) / max(1.0, float(np.sum(lev_bars)))),
     }
+    if return_arrays:
+        out["arrays"] = {"W_T": W.copy(), "maxdd": maxdd.copy(), "dead": dead.copy(), "hit": hit.copy(),
+                         "k_max": k_max.copy(), "W_path": Wpath}
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------

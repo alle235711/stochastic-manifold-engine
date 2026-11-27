@@ -13,7 +13,7 @@ Regola seguita: si cancella solo con prova (grep degli import, riferimenti in do
 | `package.json` di radice | rimosso | solo `react-force-graph`, `react-force-graph-2d`; il frontend importa `react-force-graph-2d` dal proprio `package.json` (`MapperGraph.jsx`, poi rimosso); nessuno script usa npm (grep su `start_app.sh`, `deploy`, `docs`, `CLAUDE.md`) | fatto |
 | `frontend/package-lock.json` | rimosso | il progetto usa yarn (`yarn.lock`, `start_app.sh`); nessun riferimento | fatto (19.006 righe). `yarn.lock` non toccato |
 | `plan.md`, `spec_predictive_math.md`, `memory/PRD.md`, `test_result.md`, `test_reports/`, `design_guidelines.json` | spostati in `docs/archive/emergent-era/` (+ `README.md`) | grep sull'intero repo: zero riferimenti; `design_guidelines.json` non letto dal frontend | fatto (rinominati, storia conservata) |
-| `.emergent/` | **lasciato** | non richiesto; 5 file di metadati della piattaforma | da decidere |
+| `.emergent/` | **lasciato** | non richiesto; 5 file di metadati della piattaforma | da decidere (poi rimossa nel ramo `chore/remove-emergent`: nulla la leggeva) |
 | `backend/integrations/ibkr/data/iv_history.csv` | **non toccato** | dati reali dell'utente | 1.805.060 byte (≈ 1,7 MB) |
 | `backend/journal/entries.json` | **non toccato** | dati reali dell'utente | 772.147 byte (≈ 0,75 MB) |
 

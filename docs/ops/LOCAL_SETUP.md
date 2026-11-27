@@ -97,27 +97,17 @@ Si ferma con `Ctrl+C`. Se il venv si rompe: `rm -rf venv` e rilancia lo script.
 `./start_app.sh --with-agent` avvia anche il daemon di Elfo **v1**; il daemon v2 e lo Sniper non si
 avviano da qui (vedi `CLAUDE.md`) e per questa verifica **non servono**.
 
-### 3.1 `yarn install` e `@emergentbase/visual-edits`
+### 3.1 `yarn install`
 
-Alla prima esecuzione lo script lancia `yarn install` nella cartella `frontend`. Il lockfile risolve il
-pacchetto `@emergentbase/visual-edits` da un host esterno (`assets.emergent.sh`): se quell'host non
-risponde, l'installazione fallisce (`403`, `ECONNRESET`). Il pacchetto è un residuo della piattaforma
-Emergent e `craco.config.js` lo tratta come **opzionale** (se manca stampa un avviso e prosegue).
+Alla prima esecuzione lo script lancia `yarn install` nella cartella `frontend`. Tutte le dipendenze
+vengono dal registro npm pubblico (`registry.yarnpkg.com`): non servono host esterni né modifiche
+al `package.json`. In passato il lockfile risolveva anche un pacchetto della piattaforma di origine
+da un host proprietario; è stato rimosso (vedi `docs/archive/emergent-era/`), quindi l'installazione
+non dipende più da quell'host. Se `yarn install` fallisce, controlla rete e proxy, non il progetto.
 
-Soluzione senza toccare il progetto: installa in una copia.
-
-```bash
-cp -r frontend /tmp/frontend-copy
-cd /tmp/frontend-copy
-sed -i '/@emergentbase\/visual-edits/d' package.json
-rm -rf node_modules
-# togli dal lockfile il blocco del pacchetto (inizia con "@emergentbase/visual-edits@")
-yarn install --ignore-engines
-yarn start        # usa la porta 3000; il backend deve già girare (passo 4)
-```
-
-Se invece l'host risponde, non serve nulla. Se vuoi rimuovere il pacchetto dal progetto, è una
-modifica a `package.json` e `yarn.lock` e va decisa a parte.
+Gli unici servizi esterni che la pagina contatta a runtime sono i webfont di Google Fonts
+(`fonts.googleapis.com`, `fonts.gstatic.com`, importati in `src/index.css`); senza rete l'app usa i
+font di sistema di ripiego. Nessuna analitica o tracciamento.
 
 ## 4. Avviare solo il backend (alternativa per il solo smoke)
 

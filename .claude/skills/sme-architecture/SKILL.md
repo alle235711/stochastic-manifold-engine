@@ -79,4 +79,4 @@ I comandi Python si lanciano da `backend/` usando il venv della radice.
 - **Formattazione:** `black` e `isort` compaiono in `requirements.txt`, ma non c'è nessuna configurazione e non risultano applicati. Non riformattare interi file.
 - **Lock file:** sono tracciati sia `yarn.lock` sia `package-lock.json`. Poiché `packageManager` indica yarn, usa yarn.
 - **Versioni:** la versione minima di Python non è dichiarata (il venv attuale usa 3.12.3), e nemmeno quella di Node.
-- **File residui:** `README.md` è vuoto. `plan.md`, `test_result.md`, `memory/` e `.emergent/` sembrano residui della generazione iniziale (Emergent), non documentazione corrente.
+- **File residui:** `README.md` è vuoto. `plan.md`, `test_result.md` e `memory/` sono residui della generazione iniziale, ora in `docs/archive/emergent-era/`; `.emergent/` è stata rimossa.

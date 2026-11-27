@@ -50,6 +50,7 @@ import {
     Crosshair,
     Combine,
     BrainCircuit,
+    Info,
 } from "lucide-react";
 
 /**
@@ -114,6 +115,7 @@ export const NAV_ITEMS = {
     journal: { id: "journal", path: "/journal", label: "Journal Analisi", short: "Snapshot · note · outcome", icon: BookOpen, status: "live", badge: "JOURNAL" },
     portfolio: { id: "portfolio", path: "/portfolio", label: "Portfolio", short: "Positions · capital", icon: Briefcase, status: "live" },
     settings: { id: "settings", path: "/settings", label: "Settings", short: "Broker · watchlist", icon: Settings, status: "live" },
+    about: { id: "about", path: "/about", label: "Informazioni", short: "Progetto · repo · disclaimer", icon: Info, status: "live" },
 };
 
 const section = (key, title, ids, caption) => ({
@@ -127,7 +129,7 @@ const section = (key, title, ids, caption) => ({
     }),
 });
 
-const ACCOUNT_IDS = ["journal", "portfolio", "settings"];
+const ACCOUNT_IDS = ["journal", "portfolio", "settings", "about"];
 
 /** Operational data flow (default sidebar mode). */
 export const pipelineNavigation = [

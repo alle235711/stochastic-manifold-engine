@@ -72,7 +72,7 @@ def _three_level_x(W: np.ndarray, tau: float, b: float, h: float, cA: float, cC:
 def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: float, sigma0: float,
              r: float = 0.0, cost: float = 0.0, fin_spread: float = 0.0, lev_cap: float = np.inf,
              ruin: float = 0.01, h: float = 0.5, ewma_halflife: float = 20.0,
-             sigma_known: Optional[float] = None) -> Dict[str, float]:
+             sigma_known: Optional[float] = None, fixed_fee: float = 0.0, band: float = 0.0) -> Dict[str, float]:
     """Run `policy` on every row of R.
 
     R: (n_paths, n_steps) simple excess returns of ONE unit of notional per bar (funding etc. already inside).
@@ -80,6 +80,9 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
     W <- (W - cost) (1 + r/P) + N (R - fin_spread/P); W >= 0 (no debt: knock-out / negative-balance protection).
     Stop in cash at the target (net of the exit cost) for the lock policies; account closed when W <= ruin.
     sigma_hat: causal EWMA of R^2 (half-life in bars) started at sigma0, unless sigma_known is given.
+    fixed_fee: fee per order in units of the INITIAL capital (e.g. 2 EUR on 1000 EUR = 0.002), charged on every
+    rebalance, stop and final close. band: rebalance only if |N_target - N_drift| > band * max(|N_target|,|N_drift|)
+    (0 = every bar); a stop or a close is always executed.
     Returns probabilities and path statistics; b_eval is the success threshold on W_T.
     """
     R = np.asarray(R, dtype=float)
@@ -100,6 +103,7 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
     lev_sum = np.zeros(n_paths)
     lev_bars = np.zeros(n_paths)
     capped = np.zeros(n_paths)
+    n_orders = np.zeros(n_paths)
 
     lock = policy.lock if policy.kind in ("const", "const_lock") else True
     if policy.kind == "const_lock":
@@ -125,7 +129,14 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         capped += active & (k_raw > lev_cap)
         k = np.where(active, k, 0.0)
         N = k * W
-        tc = cost * np.abs(N - N_drift)
+        if band > 0.0:
+            gap = np.abs(N - N_drift)
+            trade = active & (gap > band * np.maximum(np.abs(N), np.abs(N_drift)))
+            N = np.where(trade, N, np.where(active, N_drift, 0.0))
+        else:
+            trade = active & (np.abs(N - N_drift) > 0.0)
+        tc = cost * np.abs(N - N_drift) + fixed_fee * trade
+        n_orders += trade
         turnover += np.abs(N - N_drift)
         lev_sum += k
         lev_bars += active
@@ -137,14 +148,16 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         # stop at target, net of the exit cost
         if lock:
             exit_c = cost * np.abs(N_drift)
+            exit_c = exit_c + fixed_fee * (np.abs(N_drift) > 0)
             reach = active & (W_new - exit_c >= b_eval)
             W_new = np.where(reach, W_new - exit_c, W_new)
+            n_orders += reach & (np.abs(N_drift) > 0)
             turnover += np.where(reach, np.abs(N_drift), 0.0)
             N_drift = np.where(reach, 0.0, N_drift)
             locked |= reach
         # ruin floor: close what is left
         broke = active & ~locked & (W_new <= ruin)
-        exit_c = cost * np.abs(N_drift)
+        exit_c = cost * np.abs(N_drift) + fixed_fee * (np.abs(N_drift) > 0)
         W_new = np.where(broke, np.maximum(W_new - exit_c, 0.0), W_new)
         N_drift = np.where(broke, 0.0, N_drift)
         dead |= broke
@@ -154,7 +167,8 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         maxdd = np.maximum(maxdd, 1.0 - W / peak)
 
     # liquidate at T
-    W = np.maximum(W - cost * np.abs(N_drift), 0.0)
+    n_orders += np.abs(N_drift) > 0
+    W = np.maximum(W - cost * np.abs(N_drift) - fixed_fee * (np.abs(N_drift) > 0), 0.0)
     turnover += np.abs(N_drift)
     return {
         "policy": policy.label(),
@@ -170,6 +184,7 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
         "mean_maxdd": float(np.mean(maxdd)),
         "median_maxdd": float(np.median(maxdd)),
         "mean_turnover": float(np.mean(turnover)),
+        "mean_orders": float(np.mean(n_orders)),
         "mean_leverage_active": float(np.sum(lev_sum) / max(1.0, float(np.sum(lev_bars)))),
         "share_bars_capped": float(np.sum(capped) / max(1.0, float(np.sum(lev_bars)))),
         "se_p_target": float(math.sqrt(max(np.mean(W >= b_eval) * (1 - np.mean(W >= b_eval)), 1e-12) / n_paths)),

@@ -36,7 +36,7 @@ from models.x2.goal import (  # noqa: E402
     p_terminal_max_constant, sharpe_for_ceiling, target_after_tax, terminal_quantities_constant, three_level,
     x_star_hit, x_star_terminal,
 )
-from models.x2.sim import Policy, block_bootstrap_paths, gbm_paths, simulate  # noqa: E402
+from models.x2.sim import Policy, block_bootstrap_paths, simulate  # noqa: E402
 from prereg import PREREG, REGISTRY, STUDY, S_GRID  # noqa: E402
 
 RES = HERE / "results"
@@ -175,7 +175,6 @@ def cmd_data(args) -> None:
     }
     for k in ("U1", "U1_last20", "U2"):
         v = out[k]
-        P = 252 if k.startswith("U1") else 365
         arr = x1 if k == "U1" else (last20 if k == "U1_last20" else u2.to_numpy())
         v["worst_bar"] = float(arr.min())
         v["share_bars_below_minus5pct"] = float(np.mean(arr < -0.05))

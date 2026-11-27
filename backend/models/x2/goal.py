@@ -50,7 +50,8 @@ def target_after_tax(tax: float) -> float:
 
 
 def p_terminal_constant(s, x, b: float, r: float = 0.0, T: float = 1.0):
-    """P(W_T >= b) for log W_T ~ N((r + s x - x^2/2) T, x^2 T).  = Phi(s sqrt T - x sqrt T / 2 - (ln b - rT)/(x sqrt T))."""
+    """P(W_T >= b) for log W_T ~ N((r + s x - x^2/2) T, x^2 T):
+    Phi(s sqrt T - x sqrt T / 2 - (ln b - rT)/(x sqrt T))."""
     a = _check(b, r, T)
     s = np.asarray(s, dtype=float)
     x = np.asarray(x, dtype=float)

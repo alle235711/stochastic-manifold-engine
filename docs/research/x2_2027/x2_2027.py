@@ -282,6 +282,44 @@ def _run(mode: str, cache: Path, only=None) -> list:
     return rows
 
 
+def cmd_fees(args) -> None:
+    """Amendment 1 (registry line 2): fixed fee per order and a no-trade band."""
+    data = _load("data")
+    arr = np.load(Path(args.cache))
+    rows = []
+    for uname in ("U1", "U2"):
+        u = UNDER[uname]
+        x = arr[u["series"]]
+        P = u["P"]
+        n = int(P)
+        sd = float(x.std(ddof=1) * math.sqrt(P))
+        s_plan = data[uname]["post_mean"]
+        ck = u["costs"]
+        base = PREREG["costs"][ck]["base"]
+        cap = PREREG["leverage_caps"][ck]["primary"]
+        rng = np.random.default_rng(SEED)
+        base_paths = block_bootstrap_paths(x, 0.0, NPATH, n, P, PREREG["underlyings"][
+            "U1_index" if uname == "U1" else "U2_btc"]["mean_block"], rng)
+        cells = []
+        for fee in (0.001, 0.002, 0.005):
+            for band in (0.0, 0.25, 0.5):
+                cells.append(("P3_browne", Policy("browne", b=B26), fee, band))
+                cells.append(("P2_lock", Policy("const_lock", x=x_star_hit(s_plan, B26)["x"]), fee, band))
+        cells.append(("P4_three_q15", Policy("three_level", b=B26, h=0.55, q_loss=0.15), 0.002, 0.25))
+        for s in S_GRID:
+            t0 = time.time()
+            R = base_paths + s * (x.std(ddof=1)) / math.sqrt(P)
+            for pkey, pol, fee, band in cells:
+                res = simulate(R, pol, steps_per_year=P, sigma0=sd, ruin=PREREG["account"]["ruin_floor"], h=0.5,
+                               ewma_halflife=20.0, cost=base["cost_per_unit_turnover"],
+                               fin_spread=base["fin_spread_per_year"], lev_cap=cap, b_eval=B26, fixed_fee=fee,
+                               band=band)
+                rows.append({"mode": "fees", "underlying": uname, "s": s, "policy": pkey, "fee": fee, "band": band,
+                             "cap": cap, **res})
+            print(f"fees {uname} s={s:+.2f} cells={len(cells)} {time.time() - t0:.1f}s", flush=True)
+    _dump("fees", rows)
+
+
 def cmd_synthetic(args) -> None:
     _dump("synthetic", _run("synthetic", Path(args.cache)))
 
@@ -383,10 +421,48 @@ def cmd_summary(_args) -> None:
     print(json.dumps(chain, indent=1))
 
 
+def cmd_fees_summary(_args) -> None:
+    """Amendment 1: P_bar per (underlying, policy, fee, band); best band per fee; realistic verdict at fee 0.002."""
+    data = _load("data")
+    df = pd.DataFrame(_load("fees"))
+    metrics = ["p_target", "p_below_half", "median_W", "mean_maxdd", "p_ruin", "mean_orders", "mean_turnover"]
+    out = {"cells": int(len(df)), "per_underlying": {}}
+    for uname, d in df.groupby("underlying"):
+        m, sdv = data[uname]["post_mean"], data[uname]["post_sd"]
+        cells = []
+        for key, g in d.groupby(["policy", "fee", "band"]):
+            g = g.sort_values("s")
+            s = g["s"].to_numpy(float)
+            rec = {"policy": key[0], "fee": key[1], "band": key[2]}
+            for mt in metrics:
+                rec[f"{mt}_bar"] = _p_bar(s, g[mt].to_numpy(float), m, sdv)
+                rec[f"{mt}_at_mean_minus_sd"] = float(np.interp(m - sdv, s, g[mt]))
+                rec[f"{mt}_at_mean_plus_sd"] = float(np.interp(m + sdv, s, g[mt]))
+            rec["curve_p_target"] = {f"{si:+.2f}": float(v) for si, v in zip(s, g["p_target"])}
+            rec["curve_p_below_half"] = {f"{si:+.2f}": float(v) for si, v in zip(s, g["p_below_half"])}
+            cells.append(rec)
+        best_per_fee = {}
+        for fee in sorted(set(c["fee"] for c in cells)):
+            cf = [c for c in cells if c["fee"] == fee]
+            b = max(cf, key=lambda c: c["p_target_bar"])
+            best_per_fee[str(fee)] = {k: b[k] for k in ("policy", "band", "p_target_bar", "p_target_at_mean_minus_sd",
+                                                       "p_target_at_mean_plus_sd", "p_below_half_bar",
+                                                       "median_W_bar", "mean_maxdd_bar", "mean_orders_bar")}
+        r = best_per_fee.get("0.002")
+        verdict = None
+        if r:
+            verdict = "YES" if (r["p_target_bar"] >= 0.5 and r["p_target_at_mean_minus_sd"] >= 0.45) else (
+                "NO" if r["p_target_bar"] < 0.45 else "BORDERLINE")
+        out["per_underlying"][uname] = {"cells": cells, "best_per_fee": best_per_fee, "realistic_verdict": verdict}
+    _dump("fees_summary", out)
+    for u, v in out["per_underlying"].items():
+        print(u, v["realistic_verdict"], json.dumps(v["best_per_fee"], indent=1))
+
+
 def cmd_register(_args) -> None:
     from research import registry
     lines = registry.read_trials(REGISTRY)
-    if len(lines) > 1:
+    if any(str(ln.get("study", "")).startswith(f"{STUDY}.bootstrap") for ln in lines):
         raise SystemExit("already registered")
     summ = _load("summary")
     data = _load("data")
@@ -414,14 +490,15 @@ def main() -> None:
     p = sub.add_parser("data")
     p.add_argument("--kf", required=True)
     p.add_argument("--cache", default="/tmp/x2_2027_series.npz")
-    for c in ("synthetic", "bootstrap"):
+    for c in ("synthetic", "bootstrap", "fees"):
         p = sub.add_parser(c)
         p.add_argument("--cache", default="/tmp/x2_2027_series.npz")
     sub.add_parser("summary")
+    sub.add_parser("fees_summary")
     sub.add_parser("register")
     a = ap.parse_args()
-    {"theory": cmd_theory, "data": cmd_data, "synthetic": cmd_synthetic, "bootstrap": cmd_bootstrap,
-     "summary": cmd_summary, "register": cmd_register}[a.cmd](a)
+    {"theory": cmd_theory, "data": cmd_data, "synthetic": cmd_synthetic, "bootstrap": cmd_bootstrap, "fees": cmd_fees,
+     "summary": cmd_summary, "fees_summary": cmd_fees_summary, "register": cmd_register}[a.cmd](a)
 
 
 if __name__ == "__main__":

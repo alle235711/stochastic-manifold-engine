@@ -52,6 +52,10 @@ def test_ceiling_martingale_bound_and_ordering():
         c = float(p_ceiling(s, b))
         assert c >= x_star_hit(s, b)["p"] - 1e-9 >= float(p_terminal_max_constant(s, b)) - 1e-9
     assert abs(float(p_ceiling(sharpe_for_ceiling(0.5, b), b)) - 0.5) < 1e-12
+    # a negative Sharpe is a positive one on the short side; at any s the stop-at-target policy stays below it
+    assert abs(float(p_ceiling(-0.3, b)) - float(p_ceiling(0.3, b))) < 1e-15
+    for s in (-0.25, -0.5):
+        assert x_star_hit(s, b)["p"] <= float(p_ceiling(s, b)) + 1e-9
 
 
 def test_three_level_recovers_ceiling_and_frontier_is_monotone():

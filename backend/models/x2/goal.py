@@ -138,7 +138,8 @@ def p_ceiling(s, b: float, r: float = 0.0, T: float = 1.0):
     q = math.exp(-a)  # = e^{rT}/b
     if q >= 1.0:
         return np.ones_like(np.asarray(s, dtype=float))
-    return norm.cdf(norm.ppf(q) + np.asarray(s, dtype=float) * math.sqrt(T))
+    # |s|: with a negative Sharpe the optimal claim is written on the short side (the bound depends on theta'theta)
+    return norm.cdf(norm.ppf(q) + np.abs(np.asarray(s, dtype=float)) * math.sqrt(T))
 
 
 def sharpe_for_ceiling(p: float, b: float, r: float = 0.0, T: float = 1.0) -> float:
@@ -178,6 +179,7 @@ def three_level(s: float, b: float, h: float, q_loss: float, r: float = 0.0, T: 
     if q_a + q_loss > 1.0 + 1e-12:
         raise GoalInputError("q_A + q_loss > 1: use p_ceiling (no floor)")
     rt = math.sqrt(T)
+    s = abs(s)  # sets ordered by the likelihood ratio: a negative Sharpe flips the side, not the value
     p_a = float(norm.cdf(norm.ppf(q_a) + s * rt))
     p_c = float(norm.cdf(norm.ppf(q_loss) - s * rt))
     return {
@@ -195,7 +197,7 @@ def frontier_given_loss(s: float, b: float, h: float, beta: float, r: float = 0.
     if 1.0 - pc <= beta:
         return {"p_target": pc, "p_below_h": 1.0 - pc, "binding": False}
     rt = math.sqrt(T)
-    q_loss = float(norm.cdf(norm.ppf(beta) + s * rt))
+    q_loss = float(norm.cdf(norm.ppf(beta) + abs(s) * rt))
     out = three_level(s, b, h, q_loss, r, T)
     return {"p_target": out["p_target"], "p_below_h": out["p_zero"], "binding": True, "q_loss": q_loss}
 

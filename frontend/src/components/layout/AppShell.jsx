@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 
 import Sidebar from "./Sidebar";
 import BrokerStatus from "./BrokerStatus";
@@ -8,6 +8,7 @@ import HorizonSelector from "./HorizonSelector";
 import TickerSelector from "./TickerSelector";
 import SystemicAgentPanel from "./SystemicAgentPanel";
 import { ALL_NAV_ITEMS } from "../../config/navigation";
+import { ABOUT } from "../../constants/testIds";
 import { StatusBadge } from "../quant/shared/primitives";
 import { useMarketData } from "../../context/MarketDataContext";
 import { useTicker } from "../../context/TickerContext";
@@ -74,11 +75,18 @@ const AppShellInner = () => {
                 <main className="px-6 sm:px-8 lg:px-10 py-8 max-w-[1600px] mx-auto">
                     <Outlet key={location.pathname} />
 
-                    <footer className="mt-12 border-t border-[#1B2335] pt-5">
+                    <footer className="mt-12 border-t border-[#1B2335] pt-5 flex flex-wrap items-center justify-between gap-3">
                         <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-slate-700">
                             Stochastic models · TDA · PDE · Bayesian filtering — research
                             interface · not investment advice
                         </div>
+                        <Link
+                            to="/about"
+                            data-testid={ABOUT.footerLink}
+                            className="text-[10px] font-mono uppercase tracking-[0.25em] text-slate-600 hover:text-[#00E5C0] transition-colors"
+                        >
+                            Informazioni
+                        </Link>
                     </footer>
                 </main>
             </div>

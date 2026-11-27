@@ -94,6 +94,13 @@ describe("dual-mode navigation", () => {
         expect(app).toContain(`path="${route}"`);
     });
 
+    it("the About room lives in the Account section of both views", () => {
+        expect(NAV_ITEMS.about).toMatchObject({ id: "about", path: "/about", label: "Informazioni", status: "live" });
+        const where = (sections) => sections.filter((s) => s.items.some((i) => i.id === "about")).map((s) => s.key);
+        expect(where(pipelineNavigation)).toEqual(["account"]);
+        expect(where(academicNavigation)).toEqual(["account"]);
+    });
+
     it("the rooms wired to live endpoints are no longer flagged as mock", () => {
         ["pde", "regime", "wavelet", "rough-vol", "quantum-dynamics", "clique", "scheme", "hodge", "spectrum"].forEach((id) => {
             expect(NAV_ITEMS[id].status).not.toBe("mock");

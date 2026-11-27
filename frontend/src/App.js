@@ -17,6 +17,7 @@ import LoginPage from "./pages/LoginPage";
 // Account pages (inside the shell)
 import PortfolioPage from "./pages/PortfolioPage";
 import SettingsPage from "./pages/SettingsPage";
+import AboutPage from "./pages/AboutPage";
 
 // Quant model rooms (inside the shell)
 import MasterDashboard from "./pages/quant/MasterDashboard";
@@ -143,6 +144,7 @@ function App() {
                                 {/* Account */}
                                 <Route path="/journal" element={<JournalPage />} />
                                 <Route path="/portfolio" element={<PortfolioPage />} />
+                                <Route path="/about" element={<AboutPage />} />
                                 <Route
                                     path="/settings"
                                     element={

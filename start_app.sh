@@ -137,7 +137,7 @@ open_browser() {
 clear
 echo -e "${BOLD}${CYAN}"
 echo "  ╔══════════════════════════════════════════╗"
-echo "  ║   Emergent Trading App — Avvio locale    ║"
+echo "  ║        QuantDesk — Avvio locale          ║"
 echo "  ╚══════════════════════════════════════════╝"
 echo -e "${RESET}"
 echo -e "  Root:     ${SCRIPT_DIR}"

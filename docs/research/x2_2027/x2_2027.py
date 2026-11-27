@@ -276,8 +276,9 @@ def _run(mode: str, cache: Path, only=None) -> list:
             for key, pol, kw in cells:
                 res = simulate(R, pol, steps_per_year=P, sigma0=sd, sigma_known=sig_known,
                                ruin=PREREG["account"]["ruin_floor"], h=0.5, ewma_halflife=20.0, **kw)
-                rows.append({"mode": mode, "underlying": uname, "s": s, "policy": key[0], "costs": key[1],
-                             "cap": key[2] if np.isfinite(key[2]) else "inf", "tax": key[3], **res})
+                rows.append({**res, "label": res["policy"], "mode": mode, "underlying": uname, "s": s,
+                             "policy": key[0], "costs": key[1],
+                             "cap": key[2] if np.isfinite(key[2]) else "inf", "tax": key[3]})
             print(f"{mode} {uname} s={s:+.2f} cells={len(cells)} {time.time() - t0:.1f}s", flush=True)
     return rows
 
@@ -341,11 +342,36 @@ def _p_bar(curve_s, curve_p, mean, sd, n=4001):
     return float(np.sum(w * np.interp(ss, curve_s, curve_p)))
 
 
+def _canon(rows: list, data: dict) -> pd.DataFrame:
+    """Map the simulator's policy label back to the pre-registered key. Bug fix (declared in X2_2027 §6): the first
+    run stored `**res` after the key, so the label overwrote it; the numbers are unaffected."""
+    df = pd.DataFrame(rows)
+    if "label" in df.columns:
+        return df
+
+    def key(r):
+        lab = r["policy"]
+        if lab.startswith("browne"):
+            return "P3_browne"
+        if lab.startswith("three_level"):
+            return "P4_three_q15" if "qC=0.15" in lab else "P4_three_q25"
+        sp = data[r["underlying"]]["post_mean"]
+        if lab.startswith("const_lock"):
+            return "P2_lock" if lab == f"const_lock(x={x_star_hit(sp, B26)['x']:.3g})" else \
+                "P2_lock_grid_x" + lab[len("const_lock(x="):-1]
+        if lab.startswith("const"):
+            return "P1_kelly" if lab == f"const(x={max(sp, 1e-6):.3g})" else "P0_const_xstar"
+        raise ValueError(lab)
+    df["label"] = df["policy"]
+    df["policy"] = df.apply(key, axis=1)
+    return df
+
+
 def cmd_summary(_args) -> None:
     data = _load("data")
     boot = _load("bootstrap")
     syn = _load("synthetic")
-    df = pd.DataFrame(boot)
+    df = _canon(boot, data)
     out = {"cells_bootstrap": int(len(df)), "cells_synthetic": int(len(syn)), "per_underlying": {}}
     metrics = ["p_target", "p_below_half", "median_W", "mean_maxdd", "p_ruin", "mean_leverage_active",
                "share_bars_capped", "mean_turnover"]
@@ -355,7 +381,7 @@ def cmd_summary(_args) -> None:
             continue
         m, sdv = data[uname]["post_mean"], data[uname]["post_sd"]
         cells = []
-        for key, g in d.groupby(["policy", "costs", "cap", "tax"]):
+        for key, g in d.groupby(["policy", "costs", "cap", "tax"]):  # noqa: B007
             g = g.sort_values("s")
             s = g["s"].to_numpy(float)
             rec = {"policy": key[0], "costs": key[1], "cap": key[2], "tax": key[3]}
@@ -387,7 +413,7 @@ def cmd_summary(_args) -> None:
                                         "verdict_reachable_50": verdict}
     # decisive term chain at the planning s, primary cap, browne / lock
     chain = {}
-    sy = pd.DataFrame(syn)
+    sy = _canon(syn, data)
     for uname in UNDER:
         if uname not in data or sy[sy.underlying == uname].empty:
             continue

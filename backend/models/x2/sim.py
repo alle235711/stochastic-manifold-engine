@@ -32,7 +32,7 @@ class Policy:
     b: float = 2.0                # target used by the policy (gross multiple)
     h: float = 0.5                # floor of three_level
     q_loss: float = 0.0           # Q-mass of total loss of three_level
-    lock: bool = True             # stop in cash at the target (always True for browne / three_level)
+    lock: bool = False            # stop in cash at the target: ignored (always True) for const_lock / browne / three_level
 
     def label(self) -> str:
         if self.kind in ("const", "const_lock"):
@@ -105,9 +105,7 @@ def simulate(R: np.ndarray, policy: Policy, *, steps_per_year: float, b_eval: fl
     capped = np.zeros(n_paths)
     n_orders = np.zeros(n_paths)
 
-    lock = policy.lock if policy.kind in ("const", "const_lock") else True
-    if policy.kind == "const_lock":
-        lock = True
+    lock = policy.lock if policy.kind == "const" else True
     if policy.kind == "three_level":
         tl = three_level(0.0, policy.b, policy.h, policy.q_loss, r, n / P)
         cA, cC = tl["c_A"], tl["c_C"]

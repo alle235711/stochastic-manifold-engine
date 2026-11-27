@@ -99,6 +99,15 @@ def test_simulator_matches_closed_forms_on_gbm():
     assert abs(out["p_below_half"] - (1 - out["p_target"])) < 0.05
 
 
+def test_const_policy_never_stops_by_default():
+    rng = np.random.default_rng(13)
+    R = gbm_paths(0.4, 0.2, 4000, 252, 252, rng)
+    b = 2.35
+    kw = dict(steps_per_year=252, b_eval=b, sigma0=0.2, sigma_known=0.2)
+    plain = simulate(R, Policy("const", x=x_star_terminal(b)), **kw)
+    assert abs(plain["p_target"] - float(p_terminal_constant(0.4, x_star_terminal(b), b))) < 0.03
+
+
 def test_browne_is_a_fair_game_at_zero_sharpe():
     rng = np.random.default_rng(11)
     R = gbm_paths(0.0, 0.3, 6000, 500, 500, rng)

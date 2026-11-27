@@ -1,0 +1,51 @@
+{
+ "NF_n_sufficient": false,
+ "composition": {
+  "GOV": {
+   "STRUCTURAL": 4,
+   "UNCLEAR": 14
+  },
+  "NF": {
+   "NON_FUNDAMENTAL": 2,
+   "STRUCTURAL": 2
+  },
+  "OTHER": {
+   "STRUCTURAL": 17,
+   "UNCLEAR": 3
+  },
+  "STRUCT": {
+   "STRUCTURAL": 16,
+   "UNCLEAR": 4
+  }
+ },
+ "n_labelled": 62,
+ "pass_NF": false,
+ "pass_STRUCT": true,
+ "precision": {
+  "NF": {
+   "hi": 0.8176051779259262,
+   "k": 2,
+   "lo": 0.18239482207407376,
+   "n": 4,
+   "p": 0.5
+  },
+  "STRUCT": {
+   "hi": 0.906883972403328,
+   "k": 16,
+   "lo": 0.6216177742383511,
+   "n": 20,
+   "p": 0.8
+  }
+ },
+ "prompt_sha256": "eab88d85db7e5d0d72ba9bca2c1c638387f77e3d9b282044c18105ee34c1789b",
+ "struct_by_composition": {
+  "mech": {
+   "STRUCTURAL": 7,
+   "UNCLEAR": 3
+  },
+  "text": {
+   "STRUCTURAL": 9,
+   "UNCLEAR": 1
+  }
+ }
+}

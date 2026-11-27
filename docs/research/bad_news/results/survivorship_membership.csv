@@ -1,0 +1,420 @@
+ticker,base_ticker,member_days,exit_period,first_snapshot,exit_date,exit_suffix_yyyymm,match_type,wiki_removal_date,wiki_name,wiki_reason,reason_class,eventual_bankruptcy_s1_q
+ZION,ZION,2608,left_after_2019_01,2001-06-25,,,ticker_after_2019,2024-03-18,Zions Bancorporation,Market capitalization changes.,market_cap_demotion,False
+AABA,AABA,2608,exit_2016_2019,1999-12-08,2017-06-19,,,,,,unknown,False
+TWX-201806,TWX,2608,exit_2016_2019,1999-01-04,2018-06-15,201806,ticker,2018-06-20,Time Warner,AT&T acquired Time Warner.,acquired_merged,False
+THC,THC,2608,exit_2016_2019,1996-01-02,2016-04-18,,ticker,2016-04-18,Tenet Healthcare,,unknown,False
+TIF,TIF,2608,left_after_2019_01,2000-06-21,,,ticker_after_2019,2021-01-07,Tiffany & Co,LVMH Moet Hennessy-Louis Vuitton SE acquired Tiffany & Co.,acquired_merged,False
+TMK,TMK,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+SYMC,SYMC,2608,left_after_2019_01,2003-03-31,,,,,,,unknown,False
+TAP,TAP,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+TE-201606,TE,2608,exit_2016_2019,2001-10-10,2016-07-01,201606,ticker,2016-07-01,TECO Energy,TECO Energy was acquired by EMA.,acquired_merged,False
+TGNA,TGNA,2608,exit_2016_2019,1996-01-02,2017-06-02,,ticker,2017-06-02,Tegna,TGNA completed the corporate spin-off of Cars.com.,spinoff_other,False
+STI,STI,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2019-12-09,SunTrust Banks,BB&T acquired SunTrust to form Truist Financial.,acquired_merged,False
+STJ-201701,STJ,2608,exit_2016_2019,1996-01-02,2017-01-05,201701,ticker,2017-01-05,St Jude Medical,Abbott Laboratories acquired St. Jude Medical.,acquired_merged,False
+BRCM-201601,BRCM,2608,exit_2016_2019,2000-07-03,2016-02-01,201601,ticker,2016-02-01,Broadcom Corporation,,unknown,False
+BHGE,BHGE,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+BK,BK,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+BLL,BLL,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+BBBY,BBBY,2608,exit_2016_2019,1999-10-01,2017-07-26,,ticker,2017-07-26,Bed Bath & Beyond,Market capitalization changes.,market_cap_demotion,False
+BBT,BBT,2608,left_after_2019_01,1997-12-04,,,,,,,unknown,False
+BCR-201712,BCR,2608,exit_2016_2019,1996-01-02,2017-12-29,201712,ticker,2018-01-03,CR Bard,Becton Dickinson acquired CR Bard.,acquired_merged,False
+SPLS-201709,SPLS,2608,exit_2016_2019,1998-10-07,2017-09-13,201709,ticker,2017-09-18,Staples,Sycamore Partners acquired Staples.,acquired_merged,False
+SEE,SEE,2608,left_after_2019_01,1998-04-01,,,ticker_after_2019,2023-12-18,Sealed Air,Market capitalization changes.,market_cap_demotion,False
+RTN,RTN,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2020-04-06,Raytheon Company,United Technologies corporate spin-off of Otis and Carrier and acquired Raytheon Company.,acquired_merged,False
+R,R,2608,exit_2016_2019,1996-01-02,2017-06-19,,ticker,2017-06-19,Ryder System,Market capitalization changes.,market_cap_demotion,False
+RAI-201707,RAI,2608,exit_2016_2019,2002-09-04,2017-07-25,201707,ticker,2017-07-26,Reynolds American,British American Tobacco (NYSE MKT:BTI) acquired Reynolds American.,acquired_merged,False
+RHI,RHI,2608,left_after_2019_01,2000-12-05,,,ticker_after_2019,2024-06-24,Robert Half,Market capitalization changes.,market_cap_demotion,False
+PX,PX,2608,exit_2016_2019,1996-01-02,2018-09-18,,,,,,unknown,False
+PDCO,PDCO,2608,exit_2016_2019,2005-10-11,2018-03-19,,ticker,2018-03-19,Patterson Companies,Market capitalization changes.,market_cap_demotion,False
+PKI,PKI,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+PBI,PBI,2608,exit_2016_2019,1996-01-02,2017-03-01,,ticker,2017-03-01,Pitney Bowes,CBOE acquired BATS.,acquired_merged,False
+PCL-201602,PCL,2608,exit_2016_2019,2002-01-17,2016-02-22,201602,ticker,2016-02-22,Plum Creek Timber,Weyerhaeuser acquired Plum Creek Timber.,acquired_merged,False
+NOV,NOV,2608,left_after_2019_01,2005-03-14,,,ticker_after_2019,2021-09-20,Nov,Market capitalization changes.,market_cap_demotion,False
+NWL,NWL,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2023-09-18,Newell Brands,Market capitalization changes.,market_cap_demotion,False
+MUR,MUR,2608,exit_2016_2019,2005-08-15,2017-07-26,,ticker,2017-07-26,Murphy Oil,Market capitalization changes.,market_cap_demotion,False
+MYL,MYL,2608,left_after_2019_01,2004-04-23,,,,,,,unknown,False
+MMC,MMC,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+MON-201806,MON,2608,exit_2016_2019,2002-08-14,2018-06-07,201806,ticker,2018-06-07,Monsanto,Bayer acquired Monsanto.,acquired_merged,False
+MRO,MRO,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2024-11-26,Marathon Oil,ConocoPhillips acquired Marathon Oil.,acquired_merged,False
+CMA,CMA,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2024-06-24,Comerica,Market capitalization changes.,market_cap_demotion,False
+CB-201601,CB,2608,exit_2016_2019,1996-01-02,2016-01-15,201601,,,,,unknown,False
+CBS,CBS,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+CCE,CCE,2608,exit_2016_2019,1998-10-08,2016-05-31,,ticker,2016-05-31,Coca-Cola Enterprises,Coca-Cola Enterprises merged with European bottlers.,acquired_merged,False
+CA,CA,2608,exit_2016_2019,1996-01-02,2018-09-19,,ticker,2018-11-06,CA Technologies,CA was acquired by Broadcom.,acquired_merged,False
+CAG,CAG,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2026-06-30,Conagra Brands,Market capitalization changes.,market_cap_demotion,False
+M,M,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2020-04-06,Macy's,Market capitalization changes.,market_cap_demotion,False
+MAT,MAT,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2019-06-07,Mattel,Merger of Bemis and Amcor; Bemis was the surviving entity.,acquired_merged,False
+LNC,LNC,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2023-09-18,Lincoln National Corporation,Market capitalization changes.,market_cap_demotion,False
+KSS,KSS,2608,left_after_2019_01,1998-08-14,,,ticker_after_2019,2020-09-21,Kohl's,Market capitalization changes.,market_cap_demotion,False
+LB,LB,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+LEG,LEG,2608,left_after_2019_01,1999-10-18,,,ticker_after_2019,2021-12-20,Leggett & Platt,Market capitalization changes.,market_cap_demotion,False
+LLL,LLL,2608,left_after_2019_01,2004-12-01,,,ticker_after_2019,2019-07-01,L3 Technologies,L3 was acquired by Harris Corporation.,acquired_merged,False
+LLTC-201703,LLTC,2608,exit_2016_2019,2000-04-03,2017-03-13,201703,ticker,2017-03-13,Linear Technology,Analog Devices acquired Linear Technology.,acquired_merged,False
+JWN,JWN,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2020-06-22,Nordstrom,Market capitalization changes.,market_cap_demotion,False
+K,K,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2025-12-11,Kellanova,Mars Inc. acquired Kellanova.,acquired_merged,False
+JCI-201609,JCI,2608,exit_2016_2019,1996-01-02,2016-09-06,201609,,,,,unknown,False
+HRB,HRB,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2020-09-21,H&R Block,Market capitalization changes.,market_cap_demotion,False
+IPG,IPG,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2025-11-28,Interpublic Group,Omnicom Group acquired (The) Interpublic Group.,acquired_merged,False
+HES,HES,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2025-07-23,Hess Corporation,Chevron acquired Hess.,acquired_merged,False
+HOG,HOG,2608,left_after_2019_01,2000-01-31,,,,,,,unknown,False
+HOT-201609,HOT,2608,exit_2016_2019,2000-11-17,2016-09-23,201609,ticker,2016-09-22,Starwood Hotels and Resorts,MAR acquired Starwood Hotels,acquired_merged,False
+GPS,GPS,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2022-02-03,Gap,Market capitalization changes.,market_cap_demotion,False
+GT,GT,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2019-02-27,The Goodyear Tire & Rubber Company,Wabtec acquired GE transportation business,acquired_merged,False
+FTR,FTR,2608,exit_2016_2019,2001-02-27,2017-03-20,,ticker,2017-03-20,Frontier Communications,Market capitalization changes.,market_cap_demotion,False
+FOXA,FOXA,2608,current_member,2004-12-20,,,,,,,current_member_not_in_panel,False
+FLR,FLR,2608,left_after_2019_01,2000-12-22,,,ticker_after_2019,2019-06-03,Fluor Corporation,DowDuPont completed the corporate spin-off of Corteva.,spinoff_other,False
+EQR,EQR,2608,left_after_2019_01,2001-12-03,,,,,,,unknown,False
+ESRX,ESRX,2608,exit_2016_2019,2003-09-26,2018-09-19,,,,,,unknown,False
+ETFC,ETFC,2608,left_after_2019_01,2004-04-01,,,ticker_after_2019,2020-10-07,E-Trade,Morgan Stanley acquired E*Trade.,acquired_merged,False
+EA,EA,2608,left_after_2019_01,2002-07-22,,,,,,,unknown,False
+EMC-201609,EMC,2608,exit_2016_2019,1996-03-28,2016-09-07,201609,ticker,2016-09-08,EMC Corporation,Dell acquired EMC.,acquired_merged,False
+EMN,EMN,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2025-11-04,Eastman Chemical Co.,Market capitalization changes.,market_cap_demotion,False
+DOW-201708,DOW,2608,exit_2016_2019,1996-01-02,2017-09-01,201708,ticker,2017-09-01,Dow Chemical Company,The Dow Chemical Company renamed to DowDuPont Inc.,spinoff_other,False
+CTL,CTL,2608,left_after_2019_01,1999-03-25,,,,,,,unknown,False
+CTXS,CTXS,2608,left_after_2019_01,1999-12-01,,,ticker_after_2019,2022-10-03,Citrix Systems,Vista Equity Partners acquired Citrix Systems.,acquired_merged,False
+DD-201708,DD,2608,exit_2016_2019,1996-01-02,2017-09-01,201708,ticker,2017-09-01,DuPont,The Dow Chemical Company acquired DuPont.,acquired_merged,False
+COL,COL,2608,exit_2016_2019,2001-07-02,2018-09-19,,,,,,unknown,False
+CPB,CPB,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2026-06-22,Campbell's,Market capitalization changes.,market_cap_demotion,False
+XL,XL,2608,exit_2016_2019,2001-09-04,2018-01-02,,,,,,unknown,False
+XL-201809,XL,2608,exit_2016_2019,2001-09-04,2018-09-12,201809,ticker,2018-09-14,XL Group,XL was acquired by Axa.,acquired_merged,False
+XLNX,XLNX,2608,left_after_2019_01,1999-11-08,,,ticker_after_2019,2022-02-15,Xilinx,Advanced Micro Devices acquired Xilinx.,acquired_merged,False
+XRX,XRX,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2021-03-22,Xerox,Market capitalization changes.,market_cap_demotion,False
+WHR,WHR,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2024-03-18,Whirlpool Corporation,Market capitalization changes.,market_cap_demotion,False
+VNO,VNO,2608,left_after_2019_01,2005-08-12,,,ticker_after_2019,2023-01-05,Vornado Realty Trust,Market capitalization changes.,market_cap_demotion,False
+WBA,WBA,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2025-08-28,Walgreens Boots Alliance,Sycamore Partners acquired Walgreen Boots Alliance.,acquired_merged,False
+WFM-201708,WFM,2608,exit_2016_2019,2006-01-03,2017-08-28,201708,ticker,2017-08-29,Whole Foods Market,Amazon acquired Whole Foods Market.,acquired_merged,False
+UNM,UNM,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2021-09-20,Unum,Market capitalization changes.,market_cap_demotion,False
+UTX,UTX,2608,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+VFC,VFC,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2024-04-03,VF Corporation,Market capitalization changes.,market_cap_demotion,False
+VIAB,VIAB,2608,left_after_2019_01,2006-01-03,,,ticker_after_2019,2019-12-05,Viacom,CBS acquired Viacom to form ViacomCBS.,acquired_merged,False
+ANTM,ANTM,2608,left_after_2019_01,2002-07-25,,,,,,,unknown,False
+APC,APC,2608,left_after_2019_01,1997-07-28,,,ticker_after_2019,2019-08-09,Anadarko Petroleum,Occidental Petroleum acquired Anadarko Petroleum.,acquired_merged,False
+ARNC,ARNC,2608,left_after_2019_01,1996-01-02,,,ticker_after_2019,2020-04-01,Arconic,Arconic separated into 2 companies - Howmet remained in the index.,unknown,False
+AN,AN,2608,exit_2016_2019,2003-02-24,2017-08-08,,ticker,2017-08-08,AutoNation,MetLife completed the corporate spin-off of Brighthouse Financial.,spinoff_other,False
+AET,AET,2608,exit_2016_2019,1996-01-02,2018-09-19,,,,,,unknown,False
+AGN,AGN,2608,left_after_2019_01,1999-04-12,,,ticker_after_2019,2020-05-12,Allergan,Allergan was acquired by AbbVie.,acquired_merged,False
+AIV,AIV,2608,left_after_2019_01,2003-03-14,,,ticker_after_2019,2020-12-21,Aimco,Aimco completed the corporate spin-off of Apartment Income REIT.,spinoff_other,False
+ABC,ABC,2608,left_after_2019_01,2001-08-30,,,,,,,unknown,False
+ALTR-201512,ALTR,2604,exit_in_window,2000-04-18,2015-12-28,201512,ticker,2015-12-29,Altera,Altera was acquired by Intel.,acquired_merged,False
+HAR-201703,HAR,2587,exit_2016_2019,2006-02-01,2017-03-13,201703,ticker,2017-03-16,Harman International,Samsung Electronics acquired Harman International Industries.,acquired_merged,False
+DXC,DXC,2585,left_after_2019_01,1996-01-02,,,ticker_after_2019,2023-10-03,DXC Technology,Market capitalization changes.,market_cap_demotion,False
+SIAL-201511,SIAL,2576,exit_in_window,1996-01-02,2015-11-18,201511,ticker,2015-11-19,Sigma-Aldrich,Sigma-Aldrich was acquired by Merck KGaA.,acquired_merged,False
+GNW,GNW,2576,exit_in_window,2005-12-02,2015-11-18,,ticker,2015-11-18,Genworth Financial,GE completed the corporate spin-off of Synchrony Financial.,spinoff_other,False
+CHK,CHK,2565,exit_2016_2019,2006-03-03,2018-03-19,,ticker,2018-03-19,Chesapeake Energy,Market capitalization changes.,market_cap_demotion,False
+SNDK-201605,SNDK,2531,exit_2016_2019,2006-04-20,2016-05-12,201605,ticker,2016-05-13,SanDisk,Sandisk was acquired by Western Digital.,acquired_merged,False
+LM,LM,2529,exit_2016_2019,2006-04-24,2016-12-02,,ticker,2016-12-02,Legg Mason,Market capitalization changes.,market_cap_demotion,False
+HSP-201509,HSP,2522,exit_in_window,2004-05-03,2015-09-03,201509,ticker,2015-09-02,Hospira,Hospira was acquired.,acquired_merged,False
+PLL-201508,PLL,2519,exit_in_window,1996-01-02,2015-08-31,201508,ticker,2015-08-28,Pall Corporation,Pall was acquired.,acquired_merged,False
+JNPR,JNPR,2500,left_after_2019_01,2006-06-02,,,ticker_after_2019,2025-07-09,Juniper Networks,Hewlett Packard Enterprise acquired Juniper Networks.,acquired_merged,False
+CNX,CNX,2482,exit_2016_2019,2006-06-28,2016-03-04,,ticker,2016-03-04,Consol Energy,,unknown,False
+FDO-201507,FDO,2480,exit_in_window,2001-08-06,2015-07-07,201507,ticker,2015-07-08,Family Dollar,Family Dollar was acquired.,acquired_merged,False
+MWV-201507,MWV,2477,exit_in_window,1996-01-02,2015-07-02,201507,,,,,unknown,False
+ATI,ATI,2477,exit_in_window,1996-01-02,2015-07-02,,ticker,2015-07-02,Allegheny Technologies,Spin off of Columbia Pipeline.,spinoff_other,False
+WYND,WYND,2458,exit_2016_2019,2006-08-01,2018-05-31,,ticker_prefix,2018-05-31,Wyndham Worldwide,Wyndham Worldwide completed the corporate spin-off of Wyndham Hotels & Resorts.,spinoff_other,False
+WU,WU,2414,left_after_2019_01,2006-10-02,,,ticker_after_2019,2021-12-20,Western Union,Market capitalization changes.,market_cap_demotion,False
+NBR,NBR,2404,exit_in_window,2000-10-18,2015-03-23,,ticker,2015-03-23,Nabors Industries,Market capitalization changes.,market_cap_demotion,False
+AVP,AVP,2404,exit_in_window,1996-01-02,2015-03-23,,ticker,2015-03-23,Avon Products,Market capitalization changes.,market_cap_demotion,False
+AGN-201503,AGN,2400,exit_in_window,1996-01-02,2015-03-17,201503,ticker,2015-03-23,Allergan,Allergan was acquired by Actavis (and changed its name to Allergan).,acquired_merged,False
+CELG,CELG,2389,left_after_2019_01,2006-11-06,,,ticker_after_2019,2019-11-21,Celgene,Bristol-Myers Squibb acquired Celgene.,acquired_merged,False
+SWY-201501,SWY,2365,exit_in_window,1998-11-13,2015-01-27,201501,ticker,2015-01-27,Safeway,Safeway was acquired by a private equity consortium.,acquired_merged,False
+SE-201702,SE,2347,exit_2016_2019,2007-01-03,2017-02-27,201702,ticker,2017-02-28,Spectra Energy,SE was acquired by ENB,acquired_merged,False
+AVB,AVB,2342,left_after_2019_01,2007-01-10,,,,,,,unknown,False
+BMS,BMS,2328,exit_in_window,1996-01-02,2014-12-05,,ticker,2014-12-05,Bemis Company,Market capitalization changes.,market_cap_demotion,False
+VAR,VAR,2319,left_after_2019_01,2007-02-12,,,ticker_after_2019,2021-04-20,Varian Medical Systems,Siemens Healthineers acquired Varian Medical Systems.,acquired_merged,False
+WIN,WIN,2275,exit_in_window,2006-07-18,2015-04-07,,ticker,2015-04-07,Windstream Communications,Market capitalization changes.,market_cap_demotion,False
+HCBK-201510,HCBK,2272,exit_in_window,2007-02-15,2015-11-02,201510,ticker,2015-11-02,Hudson City Bancorp,HPQ completed the corporate spin-off of Hewlett Packard Enterprise.,spinoff_other,False
+DTV-201507,DTV,2255,exit_in_window,2006-12-04,2015-07-27,201507,ticker,2015-07-29,DirecTV,DirecTV was acquired by AT&T.,acquired_merged,False
+RDC,RDC,2250,exit_in_window,1996-01-02,2014-08-19,,ticker,2014-08-18,Rowan Companies,Market capitalization changes.,market_cap_demotion,False
+IR,IR,2248,current_member,1996-01-02,,,,,,,current_member_not_in_panel,False
+PCP-201601,PCP,2240,exit_2016_2019,2007-06-01,2016-02-01,201601,ticker,2016-02-01,Precision Castparts Corporation,,unknown,False
+DFS,DFS,2219,left_after_2019_01,2007-07-02,,,ticker_after_2019,2025-05-19,Discover Financial,Capital One acquired Discover Financial.,acquired_merged,False
+X,X,2216,exit_in_window,1996-01-02,2014-07-02,,ticker,2014-07-02,United States Steel,Market capitalization changes.,market_cap_demotion,False
+FRX-201406,FRX,2215,exit_in_window,2000-11-22,2014-07-01,201406,ticker,2014-07-01,Forest Laboratories,Actavis acquired Forest Laboratories.,acquired_merged,False
+IGT-201504,IGT,2208,exit_in_window,2001-09-04,2014-06-20,201504,ticker,2014-06-20,International Game Technology,Market capitalization changes.,market_cap_demotion,False
+JEF,JEF,2179,left_after_2019_01,2007-08-27,,,ticker_after_2019,2019-09-26,Jefferies Financial Group,SPB completed the corporate spin-off of Jefferies Financial Group.,spinoff_other,False
+TEG-201506,TEG,2178,exit_in_window,2007-02-22,2015-06-30,201506,ticker,2015-07-01,Integrys Energy Group,Integrys was acquired.,acquired_merged,False
+LSI-201405,LSI,2176,exit_in_window,1996-01-02,2014-05-07,201405,ticker,2014-05-08,LSI Corporation,Avago acquired LSI.,acquired_merged,False
+BEAM-201404,BEAM,2172,exit_in_window,1996-01-02,2014-05-01,201404,ticker,2014-05-01,Suntory Global Spirits,Beam was acquired by Suntory.,acquired_merged,False
+SLM,SLM,2172,exit_in_window,1998-07-01,2014-05-01,,ticker,2014-05-01,SLM Corporation,SLM completed the corporate spin-off of Navient.,spinoff_other,False
+ANDV,ANDV,2156,exit_2016_2019,2007-09-27,2018-09-19,,ticker,2018-10-01,Andeavor,ANDV was acquired by Marathon Petroleum.,acquired_merged,False
+TDC,TDC,2154,exit_2016_2019,2007-10-01,2017-06-19,,ticker,2017-06-19,Teradata,Market capitalization changes.,market_cap_demotion,False
+NBL,NBL,2149,left_after_2019_01,2007-10-08,,,ticker_after_2019,2020-10-12,Noble Energy,Chevron acquired Noble Energy.,acquired_merged,False
+JEC,JEC,2135,left_after_2019_01,2007-10-26,,,,,,,unknown,False
+POM-201603,POM,2125,exit_2016_2019,2007-11-09,2016-03-24,201603,ticker,2016-03-30,Pepco Holdings,Exelon acquired Pepco.,acquired_merged,False
+GME,GME,2100,exit_2016_2019,2007-12-14,2016-04-25,,ticker,2016-04-25,GameStop,Global Payments acquired Heartland Payment Systems.,acquired_merged,False
+RRC,RRC,2095,exit_2016_2019,2007-12-21,2018-06-18,,ticker,2018-06-18,Range Resources,Market capitalization changes.,market_cap_demotion,False
+TSS,TSS,2087,left_after_2019_01,2008-01-02,,,ticker_after_2019,2019-09-23,TSYS,Global Payments acquired TSS.,acquired_merged,False
+VIAV,VIAV,2079,exit_in_window,2000-07-27,2013-12-23,,,,,,unknown,False
+MOLX-201312,MOLX,2069,exit_in_window,1999-12-01,2013-12-09,201312,ticker,2013-12-10,Molex,MOLX was acquired by Koch Industries.,acquired_merged,False
+CAM-201604,CAM,2068,exit_2016_2019,2008-01-29,2016-04-04,201604,ticker,2016-04-04,Cameron International,Schlumberger acquired Cameron.,acquired_merged,False
+JCP,JCP,2064,exit_in_window,1996-01-02,2013-12-02,,ticker,2013-12-02,JCPenney,Ingersoll Rand completed the corporate spin-off of Allegion.,spinoff_other,False
+BTUUQ-201704,BTUUQ,2045,exit_in_window,2006-11-20,2014-09-22,201704,ticker_prefix,2014-09-20,Peabody Energy,Market capitalization changes.,market_cap_demotion,True
+DELL-201310,DELL,2040,exit_in_window,1996-09-06,2013-10-29,201310,ticker,2013-10-29,Dell,Founder Michael Dell and Silver Lake Partners acquired Dell.,acquired_merged,False
+HCP,HCP,2024,left_after_2019_01,2008-03-31,,,,,,,unknown,False
+NE,NE,2017,exit_in_window,2001-01-16,2015-07-20,,ticker,2015-07-20,Noble Corporation,eBay completed the corporate spin-off of PayPal.,spinoff_other,False
+BMC-201309,BMC,2006,exit_in_window,1998-10-01,2013-09-11,201309,ticker,2013-09-10,BMC Software,BMC was acquired by a consortium.,acquired_merged,False
+SWN,SWN,1975,exit_2016_2019,2008-06-06,2017-04-04,,ticker,2017-04-04,Southwestern Energy,"HPE completed the corporate spin-off of Everett, merged with CSC to form DXC Technology.",acquired_merged,False
+COG,COG,1964,left_after_2019_01,2008-06-23,,,,,,,unknown,False
+S,S,1960,exit_in_window,1996-01-02,2013-07-09,,ticker,2013-07-08,Sprint Nextel,Softbank consortium purchase resulted in public float below 50%.,acquired_merged,False
+SNI-201803,SNI,1958,exit_2016_2019,2008-07-01,2018-03-07,201803,ticker,2018-03-07,Scripps Networks Interactive,Discovery Communications acquired Scripps Networks Interactive.,acquired_merged,False
+APOL-201702,APOL,1954,exit_in_window,2002-05-15,2013-07-01,201702,ticker,2013-07-01,Apollo Education Group,Market capitalization changes.,market_cap_demotion,False
+FHN,FHN,1949,exit_in_window,2002-05-06,2013-06-24,,ticker,2013-06-21,First Horizon,Pfizer completed the corporate spin-off of Zoetis.,spinoff_other,False
+HNZ-201306,HNZ,1938,exit_in_window,1996-01-02,2013-06-07,201306,ticker,2013-06-06,Heinz,HNZ was acquired by a consortium.,acquired_merged,False
+CVH-201305,CVH,1915,exit_in_window,2005-08-30,2013-05-07,201305,ticker,2013-05-08,Coventry Health Care,CVH was acquired by Aetna.,acquired_merged,False
+HRS,HRS,1899,left_after_2019_01,1996-01-02,,,,,,,unknown,False
+PXD,PXD,1897,left_after_2019_01,2008-09-24,,,ticker_after_2019,2024-05-08,Pioneer Natural Resources,ExxonMobil acquired Pioneer Natural Resources.,acquired_merged,False
+FLS,FLS,1891,left_after_2019_01,2008-10-02,,,ticker_after_2019,2021-03-22,Flowserve,Market capitalization changes.,market_cap_demotion,False
+DF,DF,1864,exit_in_window,2006-04-03,2013-05-24,,ticker,2013-05-23,Dean Foods,DF was too small after spinoff of White Wave Foods.,spinoff_other,False
+PBCT,PBCT,1861,left_after_2019_01,2008-11-13,,,ticker_after_2019,2022-04-04,People's United Financial,M&T Bank acquired People's United Financial.,acquired_merged,False
+XRAY,XRAY,1860,left_after_2019_01,2008-11-14,,,ticker_after_2019,2024-04-03,Dentsply Sirona,Market capitalization changes.,market_cap_demotion,False
+BIG,BIG,1857,exit_in_window,1998-01-20,2013-02-14,,ticker,2013-02-15,Big Lots,Market capitalization changes.,market_cap_demotion,False
+SRCL,SRCL,1857,exit_2016_2019,2008-11-19,2018-12-03,,ticker,2018-12-03,Stericycle,Market capitalization changes.,market_cap_demotion,False
+DNB,DNB,1848,exit_2016_2019,2008-12-02,2017-04-05,,ticker,2017-04-05,Dun & Bradstreet,Gartner acquired CEB.,acquired_merged,False
+LO-201506,LO,1827,exit_in_window,2008-06-11,2015-06-12,201506,ticker,2015-06-11,Lorillard Tobacco Company,Lorillard was acquired.,acquired_merged,False
+FII,FII,1826,exit_in_window,2003-04-16,2013-01-02,,ticker,2013-01-02,Federated Investors,Abbott Labs completed the corporate spin-off of AbbVie.,spinoff_other,False
+FLIR,FLIR,1825,left_after_2019_01,2009-01-02,,,ticker_after_2019,2021-05-14,FLIR Systems,Teledyne Technologies acquired FLIR Systems.,acquired_merged,False
+SCG,SCG,1825,exit_2016_2019,2009-01-02,2018-09-18,,,,,,unknown,False
+OI,OI,1825,exit_2016_2019,1997-08-04,2016-12-02,,ticker,2016-12-02,Owens-Illinois,Market capitalization changes.,market_cap_demotion,False
+RRD,RRD,1811,exit_in_window,1996-01-02,2012-12-12,,ticker,2012-12-11,RR Donnelley,Market capitalization changes.,market_cap_demotion,False
+DO,DO,1786,exit_2016_2019,2009-02-26,2016-10-03,,ticker,2016-09-30,Diamond Offshore Drilling,Siris Capital Group acquired Polycom.,acquired_merged,False
+TWC-201605,TWC,1764,exit_2016_2019,2009-03-30,2016-05-18,201605,ticker,2016-05-18,Time Warner Cable,Time Warner Cable was acquired by Charter.,acquired_merged,False
+SUN-201210,SUN,1763,exit_in_window,1996-01-02,2012-10-05,201210,ticker,2012-10-10,Sunoco,Sunoco was acquired by Energy Transfer Partners (ETP),acquired_merged,False
+LXK-201611,LXK,1759,exit_in_window,1999-08-13,2012-10-01,201611,ticker,2012-10-01,Lexmark,Tyco completed the corporate spin-off of ADT.,spinoff_other,False
+ANF,ANF,1757,exit_in_window,2007-03-29,2013-12-23,,ticker,2013-12-23,Abercrombie & Fitch,Market capitalization changes.,market_cap_demotion,False
+GHC,GHC,1755,exit_in_window,2007-12-31,2014-09-22,,ticker,2014-09-20,Graham Holdings,Market capitalization changes.,market_cap_demotion,False
+SHLD,SHLD,1741,exit_in_window,2005-03-28,2012-09-05,,ticker,2012-09-05,Sears Holdings,SHLD below public float threshold.,unknown,False
+FTI-201701,FTI,1715,exit_2016_2019,2009-06-05,2017-01-17,201701,,,,,unknown,False
+GR-201207,GR,1713,exit_in_window,1996-01-02,2012-07-27,201207,ticker,2012-07-31,Goodrich Corporation,Goodrich was acquired by United Technologies.,acquired_merged,False
+PGN-201207,PGN,1694,exit_in_window,1996-01-02,2012-07-02,201207,ticker,2012-07-02,Progress Energy,Progress Energy was acquired by Duke Energy.,acquired_merged,False
+HSH-201408,HSH,1693,exit_in_window,1996-01-02,2012-06-29,201408,,,,,unknown,False
+RHT,RHT,1679,left_after_2019_01,2009-07-27,,,ticker_after_2019,2019-07-15,Red Hat,IBM acquired Red Hat.,acquired_merged,False
+NVLS-201206,NVLS,1675,exit_in_window,2000-06-19,2012-06-05,201206,ticker,2012-06-05,Novellus Systems,Novellus Systems was acquired by Lam Research.,acquired_merged,False
+EP-201205,EP,1668,exit_in_window,1999-10-26,2012-05-25,201205,ticker,2012-05-17,El Paso Corporation,El Paso was acquired by Kinder Morgan.,acquired_merged,False
+ESV,ESV,1667,exit_2016_2019,2007-01-04,2016-03-30,,ticker,2016-03-30,Ensco,Centene acquired Health Net.,acquired_merged,False
+FMC,FMC,1662,left_after_2019_01,1996-01-02,,,ticker_after_2019,2025-03-24,FMC Corporation,Market capitalization changes.,market_cap_demotion,False
+SVU,SVU,1650,exit_in_window,1996-01-02,2012-05-01,,ticker,2012-04-23,Supervalu,ConocoPhillips completed the corporate spin-off of Phillips 66.,spinoff_other,False
+ARG-201605,ARG,1647,exit_2016_2019,2009-09-09,2016-05-23,201605,ticker,2016-05-23,Airgas,Airgas was acquired by Air Liquide.,acquired_merged,False
+MHS-201203,MHS,1629,exit_in_window,2003-08-20,2012-04-02,201203,ticker,2012-04-03,Medco Health Solutions,Medco was acquired by Express Scripts.,acquired_merged,False
+CEG-201203,CEG,1615,exit_in_window,1996-01-02,2012-03-13,201203,ticker,2012-03-13,Constellation Energy Group,Constellation was acquired by Exelon,acquired_merged,False
+NYX-201311,NYX,1579,exit_in_window,2007-10-25,2013-11-13,201311,ticker,2013-11-13,NYSE Euronext,ICE Exchange acquired NYSE Euronext.,acquired_merged,False
+MJN-201706,MJN,1574,exit_2016_2019,2009-12-21,2017-06-15,201706,ticker,2017-06-19,Mead Johnson,Reckitt Benckiser acquired Mead Johnson Nutrition.,acquired_merged,False
+CPWR-201412,CPWR,1565,exit_in_window,1999-01-04,2012-01-03,201412,ticker,2011-12-31,Compuware,Market capitalization changes.,market_cap_demotion,False
+DNR,DNR,1557,exit_in_window,2009-04-02,2015-03-23,,ticker,2015-03-23,Denbury Resources,Market capitalization changes.,market_cap_demotion,False
+TLAB-201312,TLAB,1556,exit_in_window,1996-01-02,2011-12-21,201312,ticker,2011-12-20,Tellabs,Expedia completed the corporate spin-off of TripAdvisor.,spinoff_other,False
+MWW-201610,MWW,1554,exit_in_window,2001-06-04,2011-12-19,201610,ticker,2011-12-16,Monster Worldwide,Market capitalization changes.,market_cap_demotion,False
+GAS-201112,GAS,1549,exit_in_window,1996-01-02,2011-12-12,201112,ticker,2011-12-12,Nicor Gas,"Nicor was acquired by AGL, which retained the GAS ticker.",acquired_merged,False
+URBN,URBN,1539,exit_2016_2019,2010-02-08,2017-03-20,,ticker,2017-03-20,Urban Outfitters,Market capitalization changes.,market_cap_demotion,False
+JNS-201705,JNS,1536,exit_in_window,2000-07-13,2011-11-23,201705,ticker,2011-11-18,Janus Capital Group,Market capitalization changes.,market_cap_demotion,False
+HP,HP,1524,left_after_2019_01,1996-01-02,,,ticker_after_2019,2020-05-22,Helmerich & Payne,Market capitalization changes.,market_cap_demotion,False
+COV-201501,COV,1524,exit_in_window,2007-07-02,2015-01-27,201501,ticker,2015-01-27,Covidien,Covidien was acquired by Medtronic.,acquired_merged,False
+DISCA,DISCA,1524,left_after_2019_01,2010-03-01,,,ticker_after_2019,2022-04-11,"Discovery, Inc.",WarnerMedia and Discovery merged to create Warner Bros. Discovery.,acquired_merged,False
+ITT,ITT,1520,exit_in_window,1996-01-02,2011-11-01,,ticker,2011-10-31,ITT,ITT Corp. completed the corporate spin-off of Xylem.,spinoff_other,False
+NSM-201109,NSM,1494,exit_in_window,1996-01-02,2011-09-26,201109,ticker,2011-09-23,National Semiconductor,National Semi was acquired by Texas Instruments.,acquired_merged,False
+CERN,CERN,1480,left_after_2019_01,2010-04-30,,,ticker_after_2019,2022-06-08,Cerner,Oracle acquired Cerner.,acquired_merged,False
+CFN-201503,CFN,1445,exit_in_window,2009-09-01,2015-03-17,201503,ticker,2015-03-18,Carefusion,Carefusion was acquired by Becton Dickinson.,acquired_merged,False
+KMX,KMX,1439,left_after_2019_01,2010-06-28,,,ticker_after_2019,2025-10-31,CarMax,Market capitalization changes.,market_cap_demotion,False
+MI-201107,MI,1436,exit_in_window,2002-02-11,2011-07-06,201107,ticker,2011-07-05,Marshall & Ilsley,Marshall & Ilsley was acquired by Bank of Montreal.,acquired_merged,False
+RSHCQ-201510,RSHCQ,1433,exit_in_window,1996-01-02,2011-07-01,201510,ticker_prefix,2011-06-30,RadioShack,Market capitalization changes.,market_cap_demotion,True
+PLD-201106,PLD,1413,exit_in_window,2003-07-17,2011-06-03,201106,,,,,unknown,False
+NOVL-201104,NOVL,1387,exit_in_window,1996-01-02,2011-04-28,201104,ticker,2011-04-27,Novell,Novell was acquired by private equity firms.,acquired_merged,False
+GENZ-201104,GENZ,1369,exit_in_window,2001-12-14,2011-04-04,201104,ticker,2011-04-01,Genzyme,Genzyme was acquired by Sanofi Aventis.,acquired_merged,False
+Q-201103,Q,1368,exit_in_window,2000-07-06,2011-04-01,201103,ticker,2011-03-31,Qwest Communications,Qwest was acquired by CenturyLink.,acquired_merged,False
+LIFE-201402,LIFE,1349,exit_in_window,2008-11-24,2014-01-24,201402,ticker,2014-01-24,Life Technologies,Life Technologies was acquired by Thermo Fisher Scientific.,acquired_merged,False
+TIE-201301,TIE,1345,exit_in_window,2007-10-29,2012-12-24,201301,ticker,2012-12-21,Titanium Metals,TIE was acquired by Precision Cast Parts.,acquired_merged,False
+AYE-201102,AYE,1344,exit_in_window,2000-12-11,2011-02-28,201102,ticker,2011-02-25,Allegheny Energy,Alleghany was acquired by First Energy.,acquired_merged,False
+RIG,RIG,1341,exit_2016_2019,1999-12-31,2017-07-26,,ticker,2017-07-26,Transocean,Market capitalization changes.,market_cap_demotion,False
+QLGC-201608,QLGC,1315,exit_in_window,2000-12-12,2011-01-18,201608,,,,,unknown,False
+CVC-201606,CVC,1314,exit_2016_2019,2010-12-20,2016-06-21,201606,ticker,2016-06-22,Cablevision Systems,Cablevision Systems was acquired by Altice.,acquired_merged,False
+NFX,NFX,1314,left_after_2019_01,2010-12-20,,,ticker_after_2019,2019-02-15,Newfield Exploration,Encana acquired Newfield Exploration.,acquired_merged,False
+MDP,MDP,1305,exit_in_window,1996-01-02,2011-01-04,,ticker,2011-01-03,Meredith Corp,Motorola completed the corporate spin-off of Motorola Mobility.,spinoff_other,False
+QEP,QEP,1304,exit_in_window,2010-07-01,2015-07-01,,ticker,2015-07-01,QEP Resources,Baxter completed the corporate spin-off of Baxalta.,spinoff_other,False
+KG-201102,KG,1294,exit_in_window,2000-10-03,2010-12-20,201102,ticker,2010-12-17,King Pharmaceuticals,King was acquired by Pfizer.,acquired_merged,False
+NYT,NYT,1294,exit_in_window,1996-01-02,2010-12-20,,ticker,2010-12-17,The New York Times Company,Market capitalization changes.,market_cap_demotion,False
+EKDKQ-201309,EKDKQ,1294,exit_in_window,1996-01-02,2010-12-20,201309,ticker_prefix,2010-12-17,Eastman Kodak,Market capitalization changes.,market_cap_demotion,True
+ODP,ODP,1294,exit_in_window,1999-06-24,2010-12-20,,ticker,2010-12-17,Office Depot,Market capitalization changes.,market_cap_demotion,False
+PTV-201011,PTV,1271,exit_in_window,1999-11-05,2010-11-17,201011,ticker,2010-11-17,Pactiv,Reynolds Group Holdings acquired Pactiv.,acquired_merged,False
+CBE-201211,CBE,1229,exit_in_window,1996-01-02,2012-12-03,201211,ticker,2012-12-03,Cooper Industries,Cooper was acquired by Eaton Corp. (ETN),acquired_merged,False
+JOY-201704,JOY,1203,exit_in_window,2011-02-28,2015-10-08,201704,ticker,2015-10-07,Joy Global,Market capitalization changes.,market_cap_demotion,False
+SUNEQ-201712,SUNEQ,1187,exit_in_window,2007-05-31,2011-12-19,201712,,,,,unknown,True
+MIL-201007,MIL,1182,exit_in_window,1996-01-02,2010-07-15,201007,ticker,2010-07-14,Millipore,Millipore was acquired by Merck KGaA.,acquired_merged,False
+XTO-201006,XTO,1169,exit_in_window,2004-12-29,2010-06-28,201006,ticker,2010-06-28,XTO Energy,XTO was acquired by ExxonMobil.,acquired_merged,False
+BJS-201004,BJS,1127,exit_in_window,2002-05-15,2010-04-29,201004,ticker,2010-04-29,BJ Services,BJ Services was acquired by Baker Hughes.,acquired_merged,False
+CLF,CLF,1117,exit_in_window,2009-12-21,2014-04-02,,ticker,2014-04-02,Cliffs Natural Resources,Market capitalization changes.,market_cap_demotion,False
+BDK-201003,BDK,1094,exit_in_window,1996-01-02,2010-03-15,201003,,,,,unknown,False
+PBG-201002,PBG,1084,exit_in_window,2001-05-14,2010-03-01,201002,,,,,unknown,False
+RX-201002,RX,1083,exit_in_window,1996-11-04,2010-02-26,201002,ticker,2010-02-26,IMS Health,IMS was acquired by affiliates of TPG Capital,acquired_merged,False
+BNI-201002,BNI,1075,exit_in_window,1996-01-02,2010-02-16,201002,,,,,unknown,False
+ACS-201002,ACS,1069,exit_in_window,2004-04-02,2010-02-08,201002,,,,,unknown,False
+JAVA-201001,JAVA,1061,exit_in_window,1996-01-02,2010-01-27,201001,,,,,unknown,False
+GAS-201606,GAS,1058,exit_2016_2019,2011-12-13,2016-07-01,201606,ticker,2016-07-01,AGL Resources,AGL Resources was acquired by Southern Company.,acquired_merged,False
+BWA,BWA,1054,left_after_2019_01,2011-12-19,,,ticker_after_2019,2025-03-24,BorgWarner,Market capitalization changes.,market_cap_demotion,False
+PRGO,PRGO,1054,left_after_2019_01,2011-12-19,,,ticker_after_2019,2021-09-20,Perrigo,Market capitalization changes.,market_cap_demotion,False
+TRIP,TRIP,1052,left_after_2019_01,2011-12-21,,,ticker_after_2019,2019-12-23,TripAdvisor,Market capitalization changes.,market_cap_demotion,False
+KBH,KBH,1034,exit_in_window,1996-01-02,2009-12-21,,ticker,2009-12-18,KB Home,Market capitalization changes.,market_cap_demotion,False
+CVG,CVG,1034,exit_in_window,2000-06-13,2009-12-21,,ticker,2009-12-18,Convergys,Market capitalization changes.,market_cap_demotion,False
+DYN-201804,DYN,1034,exit_in_window,2000-10-03,2009-12-21,201804,ticker,2009-12-18,Dynegy,Market capitalization changes.,market_cap_demotion,False
+MBI,MBI,1034,exit_in_window,1996-12-03,2009-12-21,,ticker,2009-12-18,MBIA,Market capitalization changes.,market_cap_demotion,False
+SII-201008,SII,1019,exit_in_window,2006-10-02,2010-08-27,201008,ticker,2010-08-26,Smith International,Smith was acquired by Schlumberger.,acquired_merged,False
+SGP-200911,SGP,1001,exit_in_window,1996-01-02,2009-11-04,200911,ticker,2009-11-03,Schering-Plough,Schering-Plough was acquired by Merck & Co.,acquired_merged,False
+WYE-200910,WYE,988,exit_in_window,1996-01-02,2009-10-16,200910,,,,,unknown,False
+FOSL,FOSL,977,exit_2016_2019,2012-04-04,2016-01-05,,ticker,2016-01-05,Fossil Group,Willis Holdings merged with Towers Watson and was renamed Willis Towers Watson.,acquired_merged,False
+CTX-200908,CTX,946,exit_in_window,1996-01-02,2009-08-19,200908,ticker,2009-08-19,Centex Corp.,Centex was acquired by Pulte Homes.,acquired_merged,False
+ALXN,ALXN,940,left_after_2019_01,2012-05-25,,,ticker_after_2019,2021-07-21,Alexion Pharmaceuticals,AstraZeneca acquired Alexion Pharmaceuticals.,acquired_merged,False
+STR-201609,STR,934,exit_in_window,2006-12-01,2010-07-01,201609,ticker,2010-06-30,Questar,"Company split. QEP retained, but ticker changed.",spinoff_other,False
+CITGQ-200912,CITGQ,929,exit_in_window,2004-10-27,2009-07-27,200912,,,,,unknown,True
+AKS,AKS,904,exit_in_window,2008-07-01,2011-12-19,,ticker,2011-12-16,AK Steel,Market capitalization changes.,market_cap_demotion,False
+GGP,GGP,896,exit_2016_2019,2007-07-02,2018-01-02,,,,,,unknown,False
+GGP-201808,GGP,896,exit_2016_2019,2007-07-02,2018-08-28,201808,ticker,2018-08-28,GGP Inc.,GGP was acquired by Brookfield Property Partners.,acquired_merged,False
+MTLQQ-201103,MTLQQ,891,exit_in_window,1996-01-02,2009-06-03,201103,,,,,unknown,True
+ATGE,ATGE,864,exit_in_window,2009-06-09,2012-10-01,,,,,,unknown,False
+ADT-201604,ADT,848,exit_2016_2019,2012-10-02,2016-05-02,201604,ticker,2016-05-03,ADT,ADT was acquired by Apollo.,acquired_merged,False
+ROH-200904,ROH,847,exit_in_window,1996-01-02,2009-04-02,200904,,,,,unknown,False
+JNY-201404,JNY,826,exit_in_window,2001-12-17,2009-03-04,201404,ticker,2009-03-03,Jones Apparel Group,Market capitalization changes.,market_cap_demotion,False
+WFT,WFT,822,exit_in_window,2005-07-22,2009-02-26,,,,,,unknown,False
+EQ-200906,EQ,814,exit_in_window,2006-05-18,2009-07-01,200906,,,,,unknown,False
+SOV-200901,SOV,803,exit_in_window,2004-07-01,2009-01-30,200901,,,,,unknown,False
+UST-200901,UST,785,exit_in_window,1996-01-02,2009-01-06,200901,,,,,unknown,False
+NCC-200812,NCC,783,exit_in_window,1996-01-02,2009-01-02,200812,,,,,unknown,False
+MER-200812,MER,783,exit_in_window,1996-01-02,2009-01-02,200812,,,,,unknown,False
+WB-200812,WB,783,exit_in_window,1996-01-02,2009-01-02,200812,ticker,2008-12-31,Wachovia Bank,Wachovia Bank was acquired by Wells Fargo.,acquired_merged,False
+MEE-201106,MEE,768,exit_in_window,1996-01-02,2011-06-02,201106,ticker,2011-06-01,Massey Energy,Alpha Natural Resources acquired Massey Energy.,acquired_merged,False
+AW-200812,AW,763,exit_in_window,1999-08-02,2008-12-05,200812,,,,,unknown,False
+KATE-201707,KATE,760,exit_in_window,1996-01-02,2008-12-02,201707,,,,,unknown,False
+CEPH-201110,CEPH,759,exit_in_window,2008-11-17,2011-10-14,201110,ticker,2011-10-14,Cephalon,Cephalon was acquired by Teva Pharmaceutical Industries.,acquired_merged,False
+ABI-200811,ABI,754,exit_in_window,1996-01-02,2008-11-24,200811,,,,,unknown,False
+PVH,PVH,751,left_after_2019_01,2013-02-14,,,ticker_after_2019,2022-09-19,PVH,Market capitalization changes.,market_cap_demotion,False
+BUD-200811,BUD,750,exit_in_window,1996-01-02,2008-11-18,200811,,,,,unknown,False
+ASH,ASH,748,exit_in_window,1996-01-02,2008-11-14,,,,,,unknown,False
+HPC-200811,HPC,748,exit_in_window,1996-01-02,2008-11-14,200811,,,,,unknown,False
+UIS,UIS,745,exit_in_window,1996-01-02,2008-11-11,,,,,,unknown,False
+MTG,MTG,738,exit_in_window,1996-07-19,2008-10-31,,,,,,unknown,False
+BRL-200812,BRL,736,exit_in_window,2006-02-27,2008-12-23,200812,,,,,unknown,False
+DDS,DDS,731,exit_in_window,1996-01-02,2008-10-22,,,,,,unknown,False
+WWY-200810,WWY,720,exit_in_window,1996-01-02,2008-10-07,200810,,,,,unknown,False
+KRFT-201507,KRFT,719,exit_in_window,2012-10-02,2015-07-06,201507,ticker,2015-07-06,Kraft Foods,Kraft merged with Heinz.,acquired_merged,False
+WEN-200809,WEN,715,exit_in_window,1996-01-02,2008-09-30,200809,,,,,unknown,False
+WAMUQ-201203,WAMUQ,715,exit_in_window,1997-07-02,2008-09-30,201203,,,,,unknown,True
+SAF-200809,SAF,710,exit_in_window,1996-01-02,2008-09-23,200809,,,,,unknown,False
+LEHMQ-201203,LEHMQ,706,exit_in_window,1998-01-12,2008-09-17,201203,ticker_prefix,2008-09-16,Lehman Brothers,Lehman Brothers filed for bankruptcy.,bankruptcy_distress,True
+FMCC,FMCC,702,exit_in_window,1996-01-02,2008-09-11,,,,,,unknown,False
+FNMA,FNMA,702,exit_in_window,1996-01-02,2008-09-11,,ticker_prefix,2008-09-12,Fannie Mae,Market capitalization changes.,market_cap_demotion,False
+MAC,MAC,691,left_after_2019_01,2013-05-09,,,ticker_after_2019,2019-12-23,Macerich,Market capitalization changes.,market_cap_demotion,False
+EDS-200808,EDS,690,exit_in_window,1998-08-11,2008-08-26,200808,,,,,unknown,False
+KSU,KSU,680,left_after_2019_01,1999-04-05,,,ticker_after_2019,2021-12-14,Kansas City Southern,Canadian Pacific acquired Kansas City Southern.,acquired_merged,False
+CCU-200807,CCU,672,exit_in_window,1997-09-02,2008-07-31,200807,,,,,unknown,False
+SSP,SSP,650,exit_in_window,2005-12-20,2008-07-01,,,,,,unknown,False
+CFC-200806,CFC,650,exit_in_window,1997-06-18,2008-07-01,200806,ticker,2008-07-01,Countrywide Financial Corp,Market capitalization changes.,market_cap_demotion,False
+NLSN,NLSN,648,left_after_2019_01,2013-07-09,,,ticker_after_2019,2022-10-12,Nielsen Holdings,Elliott Investment Management acquired Nielsen Holdings.,acquired_merged,False
+BC,BC,644,exit_in_window,1996-01-02,2008-06-23,,ticker,2008-06-23,Brunswick,Market capitalization changes.,market_cap_demotion,False
+OMX-201311,OMX,644,exit_in_window,1996-01-02,2008-06-23,201311,ticker,2008-06-23,OfficeMax,Market capitalization changes.,market_cap_demotion,False
+ABKFQ-201304,ABKFQ,636,exit_in_window,2000-12-11,2008-06-11,201304,ticker_prefix,2008-06-10,Ambac Financial,Market capitalization changes.,market_cap_demotion,True
+PETM-201503,PETM,634,exit_in_window,2012-10-05,2015-03-12,201503,ticker,2015-03-12,PetSmart,PetSmart was acquired by private equity consortium.,acquired_merged,False
+TT-200806,TT,633,exit_in_window,2002-05-13,2008-06-06,200806,,,,,unknown,False
+BSC-200805,BSC,629,exit_in_window,1998-07-01,2008-06-02,200805,,,,,unknown,False
+CCTYQ-201009,CCTYQ,584,exit_in_window,1996-01-02,2008-03-31,201009,,,,,unknown,True
+WPX,WPX,579,exit_in_window,2012-01-03,2014-03-24,,ticker,2014-03-21,WPX Energy,Market capitalization changes.,market_cap_demotion,False
+MFE-201102,MFE,570,exit_in_window,2008-12-23,2011-03-01,201102,ticker,2011-02-28,McAfee,McAfee was acquired by Intel.,acquired_merged,False
+KORS,KORS,557,exit_2016_2019,2013-11-13,2018-09-19,,,,,,unknown,False
+HET-200801,HET,540,exit_in_window,1996-01-02,2008-01-29,200801,,,,,unknown,False
+FB,FB,529,left_after_2019_01,2013-12-23,,,,,,,unknown,False
+MHK,MHK,529,left_after_2019_01,2013-12-23,,,ticker_after_2019,2025-12-22,Mohawk Industries,Market capitalization changes.,market_cap_demotion,False
+ADS,ADS,529,left_after_2019_01,2013-12-23,,,ticker_after_2019,2020-06-22,Alliance Data Systems,Market capitalization changes.,market_cap_demotion,False
+DDR,DDR,526,exit_in_window,2007-03-23,2009-03-30,,,,,,unknown,False
+SNV,SNV,521,exit_in_window,1997-12-01,2008-01-02,,,,,,unknown,False
+TIN-201202,TIN,519,exit_in_window,1996-01-02,2007-12-31,201202,,,,,unknown,False
+TRB-200712,TRB,513,exit_in_window,1996-01-02,2007-12-21,200712,ticker,2007-12-20,Tribune Media,Tribune was acquired.,acquired_merged,False
+DJ-200712,DJ,508,exit_in_window,1996-01-02,2007-12-14,200712,ticker,2007-12-13,Dow Jones,Dow Jones was acquired by News Corporation.,acquired_merged,False
+TEX,TEX,491,exit_in_window,2006-12-20,2008-11-06,,,,,,unknown,False
+AT-200711,AT,489,exit_in_window,1996-01-02,2007-11-19,200711,,,,,unknown,False
+TEK-200711,TEK,488,exit_in_window,1996-01-02,2007-11-16,200711,,,,,unknown,False
+HCR-200712,HCR,483,exit_in_window,1998-09-28,2007-11-09,200712,,,,,unknown,False
+BOL-200710,BOL,474,exit_in_window,1996-01-02,2007-10-29,200710,,,,,unknown,False
+CBH-200803,CBH,474,exit_in_window,2006-06-06,2008-03-31,200803,,,,,unknown,False
+AV-200710,AV,473,exit_in_window,2000-10-02,2007-10-26,200710,ticker,2007-10-26,Avaya,Avaya was acquired.,acquired_merged,False
+HLT-200710,HLT,472,exit_in_window,1996-01-02,2007-10-25,200710,,,,,unknown,False
+MTW,MTW,467,exit_in_window,2007-11-16,2009-09-01,,,,,,unknown,False
+GMCR-201603,GMCR,464,exit_2016_2019,2014-03-24,2016-03-03,201603,ticker,2016-03-07,Keurig Green Mountain,JAB Holding Company acquired Keurig Green Mountain.,acquired_merged,False
+TXU-200710,TXU,461,exit_in_window,1996-01-02,2007-10-10,200710,,,,,unknown,False
+ASN-200710,ASN,459,exit_in_window,2004-12-20,2007-10-08,200710,,,,,unknown,False
+SLR-200710,SLR,455,exit_in_window,1998-12-31,2007-10-02,200710,ticker,2007-10-02,Solectron,Solectron was acquired by Flextronics.,acquired_merged,False
+NCR,NCR,454,exit_in_window,2000-01-04,2007-10-01,,ticker,2007-10-01,NCR Corporation,NCR Corporation completed the corporate spin-off of Teradata.,spinoff_other,False
+MXIM,MXIM,452,left_after_2019_01,2000-05-10,,,ticker_after_2019,2021-08-30,Maxim Integrated,Analog Devices acquired Maxim Integrated Products.,acquired_merged,False
+FDC-200709,FDC,450,exit_in_window,1996-01-02,2007-09-25,200709,ticker,2007-09-26,First Data,FDC was acquired by KKR.,acquired_merged,False
+IAC,IAC,449,exit_in_window,2006-12-01,2008-08-21,,,,,,unknown,False
+CBSS-200709,CBSS,438,exit_in_window,2004-12-20,2007-09-07,200709,,,,,unknown,False
+UAA,UAA,436,left_after_2019_01,2014-05-01,,,ticker_after_2019,2022-06-21,Under Armour (Class A),Market capitalization changes.,market_cap_demotion,False
+NAVI,NAVI,436,exit_2016_2019,2014-05-01,2018-06-05,,ticker,2018-06-05,Navient,Westar Energy acquired Great Plains Energy and changed name to Evergy.,acquired_merged,False
+ACAS-201701,ACAS,432,exit_in_window,2007-07-09,2009-03-04,201701,ticker,2009-03-03,American Capital,Market capitalization changes.,market_cap_demotion,False
+KSE-200708,KSE,429,exit_in_window,2000-08-21,2007-08-27,200708,ticker,2007-08-24,KeySpan,KeySpan was acquired by National Grid plc.,acquired_merged,False
+XEC,XEC,400,left_after_2019_01,2014-06-20,,,ticker_after_2019,2020-03-03,Cimarex Energy,"Gardner Denver acquired Ingersoll Rand's industrial businesses then changed its name to the ""new"" Ingersoll Rand Inc.",acquired_merged,False
+BMET-200709,BMET,397,exit_in_window,1996-01-02,2007-07-12,200709,,,,,unknown,False
+DG-200707,DG,394,exit_in_window,1998-07-16,2007-07-09,200707,,,,,unknown,False
+AMG,AMG,393,left_after_2019_01,2014-07-01,,,ticker_after_2019,2019-12-23,Affiliated Managers Group,Market capitalization changes.,market_cap_demotion,False
+MEL-200706,MEL,389,exit_in_window,1996-01-02,2007-07-02,200706,,,,,unknown,False
+ADCT-201012,ADCT,389,exit_in_window,1999-08-02,2007-07-02,201012,ticker,2007-07-02,ADC Telecommunications,Discover Financial Services was listed on New York Stock Exchange.,unknown,False
+SANM,SANM,389,exit_in_window,2000-06-21,2007-07-02,,,,,,unknown,False
+PMCS-201601,PMCS,389,exit_in_window,2001-08-03,2007-07-02,201601,,,,,unknown,False
+MEDI-200706,MEDI,368,exit_in_window,2000-06-16,2007-06-01,200706,,,,,unknown,False
+KMI-200705,KMI,367,exit_in_window,2000-12-12,2007-05-31,200705,,,,,unknown,False
+DISCK,DISCK,366,left_after_2019_01,2014-08-07,,,ticker_after_2019,2022-04-11,"Discovery, Inc.",WarnerMedia and Discovery merged to create Warner Bros. Discovery.,acquired_merged,False
+MMI-201205,MMI,360,exit_in_window,2011-01-04,2012-05-22,201205,ticker,2012-05-21,Motorola Mobility,Motorola Mobility was acquired by Google.,acquired_merged,False
+MNK,MNK,358,exit_2016_2019,2014-08-19,2017-07-26,,ticker,2017-07-26,Mallinckrodt,Market capitalization changes.,market_cap_demotion,False
+ANRZQ-201607,ANRZQ,348,exit_in_window,2011-06-02,2012-10-02,201607,ticker_prefix,2012-10-02,Alpha Natural Resources,Kraft split into two companies.,spinoff_other,True
+TSG-200703,TSG,324,exit_in_window,2000-03-16,2007-04-02,200703,ticker,2007-03-30,Sabre Corporation,Sabre was acquired.,acquired_merged,False
+UVN-200703,UVN,322,exit_in_window,2001-02-07,2007-03-29,200703,,,,,unknown,False
+CMX-200703,CMX,318,exit_in_window,2004-03-25,2007-03-23,200703,,,,,unknown,False
+PD-200703,PD,315,exit_in_window,1996-01-02,2007-03-20,200703,,,,,unknown,False
+HMA-201401,HMA,303,exit_in_window,2001-11-07,2007-03-02,201401,,,,,unknown,False
+LVLT-201710,LVLT,302,exit_2016_2019,2014-11-05,2017-10-13,201710,ticker,2017-10-13,Level 3 Communications,CenturyLink acquired Level 3 Communications.,acquired_merged,False
+PGL-200702,PGL,297,exit_in_window,1996-01-02,2007-02-22,200702,,,,,unknown,False
+APCC-200702,APCC,292,exit_in_window,2000-06-01,2007-02-15,200702,,,,,unknown,False
+EOP-200702,EOP,289,exit_in_window,2001-10-10,2007-02-12,200702,,,,,unknown,False
+CMVT-201302,CMVT,282,exit_in_window,1999-10-27,2007-02-01,201302,,,,,unknown,False
+SBL-200701,SBL,266,exit_in_window,2000-12-11,2007-01-10,200701,ticker,2007-01-10,Symbol Technologies,Symbol Technologies was acquired by Motorola.,acquired_merged,False
+BLS-200612,BLS,261,exit_in_window,1996-01-02,2007-01-03,200612,,,,,unknown,False
+NAV,NAV,251,exit_in_window,1996-01-02,2006-12-20,,,,,,unknown,False
+ENDP,ENDP,243,exit_2016_2019,2015-01-27,2017-03-02,,ticker,2017-03-02,Endo International,Regency Centers acquired EQY.,acquired_merged,False
+FSL-200612,FSL,239,exit_in_window,2004-12-03,2006-12-04,200612,,,,,unknown,False
+NFB-200611,NFB,238,exit_in_window,2002-07-17,2006-12-01,200611,,,,,unknown,False
+LU-200611,LU,238,exit_in_window,1996-10-01,2006-12-01,200611,,,,,unknown,False
+HCA-200611,HCA,229,exit_in_window,1996-01-02,2006-11-20,200611,,,,,unknown,False
+ACV-201105,ACV,228,exit_in_window,1996-01-02,2006-11-17,201105,,,,,unknown,False
+FSH-200611,FSH,223,exit_in_window,2004-08-03,2006-11-10,200611,,,,,unknown,False
+LPX,LPX,223,exit_in_window,1996-01-02,2006-11-10,,,,,,unknown,False
+ASO-200611,ASO,219,exit_in_window,1999-03-10,2006-11-06,200611,,,,,unknown,False
+AAL,AAL,204,left_after_2019_01,2015-03-23,,,ticker_after_2019,2024-09-23,American Airlines Group,Market capitalization changes.,market_cap_demotion,False
+SLG,SLG,204,left_after_2019_01,2015-03-23,,,ticker_after_2019,2021-03-22,SL Green Realty,Market capitalization changes.,market_cap_demotion,False
+HBI,HBI,204,left_after_2019_01,2015-03-23,,,ticker_after_2019,2021-12-20,Hanesbrands,Market capitalization changes.,market_cap_demotion,False
+ANDW-200712,ANDW,194,exit_in_window,1996-01-02,2006-10-02,200712,,,,,unknown,False
+GDW-200609,GDW,194,exit_in_window,1996-01-02,2006-10-02,200609,,,,,unknown,False
+H-200704,H,180,exit_in_window,2006-08-01,2007-04-10,200704,,,,,unknown,False
+KMG-200608,KMG,158,exit_in_window,1996-01-02,2006-08-11,200608,,,,,unknown,False
+GTW-200710,GTW,150,exit_in_window,1998-04-27,2006-08-01,200710,,,,,unknown,False
+CAR,CAR,150,exit_in_window,1996-01-02,2006-08-01,,,,,,unknown,False
+QRVO,QRVO,145,left_after_2019_01,2015-06-12,,,ticker_after_2019,2024-12-23,Qorvo,Market capitalization changes.,market_cap_demotion,False
+CTB,CTB,140,exit_in_window,1996-01-02,2006-07-18,,,,,,unknown,False
+BXLT-201606,BXLT,132,exit_2016_2019,2015-07-01,2016-06-03,201606,ticker,2016-06-03,Baxalta,SHPG acquired Baxalta.,acquired_merged,False
+WRK,WRK,131,left_after_2019_01,2015-07-02,,,,,,,unknown,False
+CPGX-201606,CPGX,131,exit_2016_2019,2015-07-02,2016-07-01,201606,ticker,2016-07-05,Columbia Pipeline Group,CPGX was acquired by TRP.,acquired_merged,False
+AAP,AAP,126,left_after_2019_01,2015-07-09,,,ticker_after_2019,2023-08-25,Advance Auto Parts,Johnson & Johnson offered to exchange the shares of Kenvue held for shares of Johnson & Johnson in a split-off exchange offer.,spinoff_other,False
+KRI-200606,KRI,126,exit_in_window,1996-01-02,2006-06-28,200606,,,,,unknown,False
+SIG,SIG,112,exit_2016_2019,2015-07-29,2018-03-19,,ticker,2018-03-19,Signet Jewelers,Market capitalization changes.,market_cap_demotion,False
+EC-200606,EC,110,exit_in_window,1996-01-02,2006-06-06,200606,,,,,unknown,False
+ABS-200606,ABS,108,exit_in_window,1996-01-02,2006-06-02,200606,ticker,2006-06-02,Albertsons,Albertsons was acquired by SuperValu and CVS Corp.,acquired_merged,False
+AMCC-201701,AMCC,97,exit_in_window,2001-01-02,2006-05-18,201701,,,,,unknown,False
+ATVI,ATVI,89,left_after_2019_01,2015-08-31,,,ticker_after_2019,2023-10-18,Activision Blizzard,Acquisition of Activision Blizzard by Microsoft.,acquired_merged,False
+GDT-200604,GDT,79,exit_in_window,1996-12-19,2006-04-24,200604,,,,,unknown,False
+CHIR-200604,CHIR,77,exit_in_window,2000-11-24,2006-04-20,200604,,,,,unknown,False
+FOX,FOX,74,current_member,2015-09-21,,,,,,,current_member_not_in_panel,False
+CIN-200603,CIN,64,exit_in_window,1996-01-02,2006-04-03,200603,,,,,unknown,False
+JP-200603,JP,64,exit_in_window,1996-01-02,2006-04-03,200603,,,,,unknown,False
+BR-200603,BR,64,exit_in_window,1996-01-02,2006-04-03,200603,,,,,unknown,False
+MYG-200603,MYG,64,exit_in_window,1996-01-02,2006-04-03,200603,,,,,unknown,False
+CMCSK-201512,CMCSK,60,exit_in_window,2015-09-21,2015-12-14,201512,ticker,2015-12-15,Comcast Series K,CMCSK shares were no longer listed.,unknown,False
+DCNAQ-200801,DCNAQ,43,exit_in_window,1996-01-02,2006-03-03,200801,,,,,unknown,True
+SFA-200602,SFA,39,exit_in_window,1996-01-02,2006-02-27,200602,,,,,unknown,False
+CSRA-201804,CSRA,24,exit_2016_2019,2015-11-30,2018-04-04,201804,ticker,2018-04-04,CSRA,General Dynamics acquired CSRA.,acquired_merged,False
+SEBL-200601,SEBL,21,exit_in_window,2000-05-05,2006-02-01,200601,,,,,unknown,False
+RBK-200601,RBK,21,exit_in_window,1996-01-02,2006-02-01,200601,,,,,unknown,False
+FCPT,FCPT,5,exit_in_window,2015-11-10,2015-11-17,,,,,,unknown,False
+MERQ-200611,MERQ,1,exit_in_window,2000-06-29,2006-01-04,200611,,,,,unknown,False

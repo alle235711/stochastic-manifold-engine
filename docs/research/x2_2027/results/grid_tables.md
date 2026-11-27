@@ -115,7 +115,7 @@ Unità: probabilità in %; mediana e media in multipli del capitale iniziale; 'l
 | | P(<½) | 10,9 | 11,0 | 11,0 | 11,0 | 11,0 |
 | | teorico senza attriti | 27,0 | 35,5 | 39,3 | 43,1 | 47,1 |
 
-Sharpe netto dello spread di finanziamento del 2 %: s − 0,117 (s=0,34 lordo ≈ 0,23 netto; s=0,44 lordo ≈ 0,33 netto, il campione 1926–2026 dà 0,34 netto).
+Sharpe netto dello spread di finanziamento del 2 %: circa s − 0,12 (0,02/0,171 sul campione 1926–2026; s=0,34 lordo ≈ 0,22 netto; s=0,44 ≈ 0,32, il campione dà 0,34 netto).
 
 ### Tabella 3 — portafoglio misto X + Y sugli stessi percorsi (totale del capitale; in %)
 

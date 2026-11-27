@@ -146,8 +146,8 @@ def build():
             out["table2"][case][ck] = {s: {"p_target": f[s][mk], "p_below_half": f[s]["p_bh"],
                                            "theory": theory_at(cell["q"], float(s))} for s in S_FIXED}
         md.append("")
-    md.append("Sharpe netto dello spread di finanziamento del 2 %: s − 0,117 (s=0,34 lordo ≈ 0,23 netto; "
-              "s=0,44 lordo ≈ 0,33 netto, il campione 1926–2026 dà 0,34 netto).\n")
+    md.append("Sharpe netto dello spread di finanziamento del 2 %: circa s − 0,12 (0,02/0,171 sul campione 1926–2026; "
+              "s=0,34 lordo ≈ 0,22 netto; s=0,44 ≈ 0,32, il campione dà 0,34 netto).\n")
 
     # ----- Table 3 mixes
     out["table3"] = {}

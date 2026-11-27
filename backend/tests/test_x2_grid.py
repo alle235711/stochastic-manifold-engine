@@ -114,3 +114,57 @@ def test_floor_zero_and_cap_statistics(paths):
     assert res["max_k"] <= 20 + 1e-12 and res["max_k"] > 15
     assert res["p_below_floor"] == 0.0
     assert res["mean_leverage_total"] > 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# helpers of docs/research/x2_2027/x2_2027_grid.py (pure, no data)
+# ---------------------------------------------------------------------------------------------------------------
+
+def _grid_module():
+    import importlib.util
+    import sys
+    from pathlib import Path
+    d = Path(__file__).resolve().parents[2] / "docs" / "research" / "x2_2027"
+    sys.path.insert(0, str(d))
+    spec = importlib.util.spec_from_file_location("x2_2027_grid", d / "x2_2027_grid.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    spec2 = importlib.util.spec_from_file_location("x2_2027_grid_tables", d / "x2_2027_grid_tables.py")
+    t = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(t)
+    return m, t
+
+
+def test_mixture_weights_are_a_probability_and_integrate_linear_curves():
+    m, _ = _grid_module()
+    grid = [-0.25, 0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
+    c = m.mixture_weights(grid, 0.44, 0.10)
+    assert abs(c.sum() - 1.0) < 1e-12 and np.all(c >= 0)
+    # the interpolant of a linear curve is the curve: its integral is the mean
+    assert abs(float(c @ np.array(grid)) - 0.44) < 1e-3
+    # all the mass of a tiny sd sits on the two neighbouring grid points of the mean
+    c2 = m.mixture_weights(grid, 0.5, 1e-6)
+    assert abs(c2[3] - 0.5) < 1e-3 and abs(c2[4] - 0.5) < 1e-3
+
+
+def test_weighted_quantile_and_cells():
+    m, _ = _grid_module()
+    v = np.arange(1.0, 101.0)
+    assert m.weighted_quantile(v, np.ones(100), [0.5])[0] in (50.0, 51.0)
+    assert m.weighted_quantile(np.array([0.0, 10.0]), np.array([0.9, 0.1]), [0.5])[0] == 0.0
+    cells = m.build_cells(0.327)
+    assert len(cells) == 6
+    assert abs(cells["m200F0"]["b"] - 2.3513513513513513) < 1e-12
+    assert abs(cells["m150F50"]["b_cushion"] - cells["m200F0"]["b"]) < 1e-12       # cushion target = the x2 target
+    assert abs(cells["m125F50"]["b_cushion"] - cells["m150F0"]["b"]) < 1e-12
+    assert abs(cells["m150F50"]["q"] - 1.0 / cells["m200F0"]["b"]) < 1e-12        # q = (1-F)/(b-F) = 1/b'
+    assert abs(cells["m150F50"]["x"] - cells["m200F0"]["x"]) < 1e-9
+
+
+def test_theory_integral_matches_numerical_integration():
+    from scipy.stats import norm
+    _, t = _grid_module()
+    q, mu, sd = 0.4253, 0.4393, 0.0994
+    z = np.linspace(-8, 8, 20001)
+    num = float(np.sum(norm.pdf(z) * norm.cdf(norm.ppf(q) + mu + sd * z)) * (z[1] - z[0]))
+    assert abs(t.theory_bar(q, mu, sd) - num) < 1e-6

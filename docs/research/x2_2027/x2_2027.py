@@ -485,6 +485,63 @@ def cmd_fees_summary(_args) -> None:
         print(u, v["realistic_verdict"], json.dumps(v["best_per_fee"], indent=1))
 
 
+def cmd_correct(_args) -> None:
+    """POST HOC, declared (X2_2027 §6, deviation 3): for U1 the s grid is the GROSS Sharpe of Mkt-RF (the simulator
+    charges the financing spread itself), while the pre-registered planning distribution was NET of that spread:
+    the spread was counted twice. Consistent reading: integrate the curves over the posterior of the GROSS Sharpe
+    (same prior, same SE). U2 is unaffected (fin_spread = 0)."""
+    data = _load("data")
+    summ = _load("summary")
+    fees = _load("fees_summary")
+    out = {"rule": cmd_correct.__doc__, "per_underlying": {}}
+    for uname in ("U1", "U1_last20"):
+        d = data[uname]
+        se = d["se"]
+        pv = 1.0 / (1.0 / 0.25 + 1.0 / se ** 2)
+        pm = pv * d["sharpe_gross"] / se ** 2
+        ps = math.sqrt(pv)
+        rows = []
+        for c in summ["per_underlying"][uname]["cells"]:
+            s = np.array([float(k) for k in c["curve"]])
+            o = np.argsort(s)
+            rec = {"policy": c["policy"], "costs": c["costs"], "cap": c["cap"], "tax": c["tax"]}
+            for mt in ("p_target", "p_below_half", "median_W", "mean_maxdd", "p_ruin"):
+                y = np.array([v[mt] for v in c["curve"].values()])[o]
+                rec[f"{mt}_bar"] = _p_bar(s[o], y, pm, ps)
+                rec[f"{mt}_at_mean_minus_sd"] = float(np.interp(pm - ps, s[o], y))
+                rec[f"{mt}_at_mean_plus_sd"] = float(np.interp(pm + ps, s[o], y))
+            rows.append(rec)
+        frows = []
+        if uname in fees["per_underlying"]:
+            for c in fees["per_underlying"][uname]["cells"]:
+                s = np.array([float(k) for k in c["curve_p_target"]])
+                o = np.argsort(s)
+                y = np.array(list(c["curve_p_target"].values()))[o]
+                yb = np.array(list(c["curve_p_below_half"].values()))[o]
+                frows.append({"policy": c["policy"], "fee": c["fee"], "band": c["band"],
+                              "p_target_bar": _p_bar(s[o], y, pm, ps),
+                              "p_target_at_mean_minus_sd": float(np.interp(pm - ps, s[o], y)),
+                              "p_target_at_mean_plus_sd": float(np.interp(pm + ps, s[o], y)),
+                              "p_below_half_bar": _p_bar(s[o], yb, pm, ps)})
+        cand = [r for r in rows if r["costs"] == "base" and str(r["cap"]) == "20" and r["tax"] == "tax26"
+                and (r["policy"] in ("P2_lock", "P3_browne") or r["policy"].startswith("P4_three"))]
+        best = max(cand, key=lambda r: r["p_target_bar"])
+        pb, plo = best["p_target_bar"], best["p_target_at_mean_minus_sd"]
+        verdict = "YES" if (pb >= 0.50 and plo >= 0.45) else ("NO" if pb < 0.45 else "BORDERLINE")
+        fb = max([r for r in frows if r["fee"] == 0.002], key=lambda r: r["p_target_bar"]) if frows else None
+        fverdict = None
+        if fb:
+            fverdict = "YES" if (fb["p_target_bar"] >= 0.5 and fb["p_target_at_mean_minus_sd"] >= 0.45) else (
+                "NO" if fb["p_target_bar"] < 0.45 else "BORDERLINE")
+        out["per_underlying"][uname] = {"posterior_gross": {"mean": pm, "sd": ps}, "cells": rows, "fees": frows,
+                                        "selected": best, "verdict": verdict, "fee_2eur_best": fb,
+                                        "fee_2eur_verdict": fverdict}
+        print(uname, round(pm, 3), round(ps, 3), verdict, best["policy"], round(pb, 3), round(plo, 3),
+              round(best["p_target_at_mean_plus_sd"], 3), "| fee2", fverdict, fb and (fb["policy"], fb["band"],
+                                                                                    round(fb["p_target_bar"], 3)))
+    _dump("summary_corrected", out)
+
+
 def cmd_register(_args) -> None:
     from research import registry
     lines = registry.read_trials(REGISTRY)
@@ -521,10 +578,11 @@ def main() -> None:
         p.add_argument("--cache", default="/tmp/x2_2027_series.npz")
     sub.add_parser("summary")
     sub.add_parser("fees_summary")
+    sub.add_parser("correct")
     sub.add_parser("register")
     a = ap.parse_args()
     {"theory": cmd_theory, "data": cmd_data, "synthetic": cmd_synthetic, "bootstrap": cmd_bootstrap, "fees": cmd_fees,
-     "summary": cmd_summary, "fees_summary": cmd_fees_summary, "register": cmd_register}[a.cmd](a)
+     "summary": cmd_summary, "fees_summary": cmd_fees_summary, "correct": cmd_correct, "register": cmd_register}[a.cmd](a)
 
 
 if __name__ == "__main__":

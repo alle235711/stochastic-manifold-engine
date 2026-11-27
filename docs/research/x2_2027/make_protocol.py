@@ -17,6 +17,7 @@ RES = HERE / "results"
 
 def main() -> None:
     summ = json.loads((RES / "summary.json").read_text())
+    corr = json.loads((RES / "summary_corrected.json").read_text())
     fees = json.loads((RES / "fees_summary.json").read_text())
     theory = json.loads((RES / "theory.json").read_text())
     data = json.loads((RES / "data.json").read_text())
@@ -24,6 +25,8 @@ def main() -> None:
     prereg_hash = json.loads(reg[0])["entry_hash"]
     u1 = summ["per_underlying"]["U1"]["selected"]
     f1 = fees["per_underlying"]["U1"]["best_per_fee"]["0.002"]
+    c1 = corr["per_underlying"]["U1"]
+    grid25 = next(c for c in c1["cells"] if c["policy"] == "P2_lock_grid_x2.5" and c["costs"] == "base")
 
     proto = {
         "protocol_id": "x2_2027",
@@ -40,7 +43,9 @@ def main() -> None:
             "selected_cell_U1_proportional_costs": {k: u1.get(k) for k in (
                 "policy", "costs", "cap", "p_target_bar", "p_target_at_mean_minus_sd", "p_target_at_mean_plus_sd",
                 "p_below_half_bar", "median_W_bar", "mean_maxdd_bar")},
-            "selected_cell_U1_fee_2eur_per_order": f1,
+            "selected_cell_U1_fee_2eur_per_order_prereg_reading": f1,
+            "consistent_reading_U1": {"posterior_gross": c1["posterior_gross"], "selected": c1["selected"],
+                                      "x_2p5": grid25, "fee_2eur": c1["fee_2eur_best"], "verdict": c1["verdict"]},
             "planning_sharpe_U1": {k: data["U1"][k] for k in ("sharpe_net", "se", "post_mean", "post_sd")},
         },
         "objective": {
@@ -92,19 +97,18 @@ def main() -> None:
                          "naked short options", "any instrument without a KID available to an Italian retail client"],
         },
         "policy_primary_B1": {
-            "name": u1.get("policy"),
-            "rule": "notional N_t = min(x_t / sigma_hat_t, cap) * W_t; Browne digital replication: "
-                    "x_t = phi(eta)/(Phi(eta) sqrt(tau)), eta = Phi^-1(W_t e^{r tau} / b), r = 0 "
-                    "(if the selected policy is P2_lock: x_t = constant x of basis.selected_cell; if P4: "
-                    "models.x2.sim._three_level_x with h = 0.55, q_loss = 0.15)",
-            "code_reference": "backend/models/x2/sim.py (_browne_x, simulate): the daily recorder MUST call the same "
-                              "function; its sha256 is part of the freeze",
+            "name": "P2_lock: constant volatility with stop at the target",
+            "rule": "notional N_t = k_t W_t, k_t = min(x / sigma_hat_t, cap); x constant",
+            "x": "USER_DECISION, default 2.5 (selected cell 3.02; P flat for x in [2, 4], x = 2.5 has the lowest ruin "
+                 "at equal P: X2_2027 §6 point 7)",
+            "code_reference": "backend/models/x2/sim.py (simulate, Policy('const_lock')): the daily recorder MUST call "
+                              "the same function on its own records; its sha256 is part of the freeze",
             "cap": 20,
-            "sigma_hat": "EWMA of squared daily close-to-close (decision_time) index returns, half-life 20 trading days, "
-                         "started from the 60 trading days before 2027-01-04 (realised, computed on 2026-12-31)",
-            "band": "trade only if |N_target - N_now| > band * max(|N_target|, |N_now|); band = 0.25 if the fee per "
-                    "order is >= 1 EUR, else 0 (amendment 1 results)",
-            "stop_target": "if W net of the exit cost >= b: close everything, stay in cash until year end",
+            "sigma_hat": "EWMA of squared daily (decision_time to decision_time) index returns, half-life 20 trading "
+                         "days, started from the 60 trading days before 2027-01-04 (realised, computed on 2026-12-31)",
+            "band": "trade only if |N_target - N_now| > band * max(|N_target|, |N_now|); band = 0.25, or 0.5 if the "
+                    "fee per order exceeds 0.3 % of the real capital (amendment 1 results)",
+            "stop_target": "if W net of the exit cost >= b W_0: close everything, stay in cash until year end",
             "ruin": "if W <= 0.01 W_0: close everything; the book is finished",
             "rounding": "notional rounded down to the vehicle's lot; a target below one lot = no position",
         },
@@ -121,6 +125,8 @@ def main() -> None:
             "B0_const_xstar": "constant x = sqrt(2 ln b) = 1.308, no stop (the user's formula)",
             "B_kelly": "constant x = planning Sharpe of U1 (Kelly), no stop",
             "B2_lock": "constant x = x_star_hit(planning s, b), stop at target",
+            "B3_browne": "Browne digital replication x = phi(eta)/(Phi(eta) sqrt(tau)), eta = Phi^-1(W/b), cap 20, "
+                         "band 0.25",
             "B4_three_level": "three-level claim, h = 0.55, q_loss = 0.15 (floor on part of the paths)",
             "B_digital": "one-shot: on 2027-01-04 buy on paper an OESX (Euro Stoxx 50) December-2027 call spread with "
                          "payoff/premium = b at the Eurex daily settlement prices (if a December-2027 series is "
@@ -131,8 +137,9 @@ def main() -> None:
         },
         "costs_and_taxes": {
             "recorded": "every order: time, side, quantity, price, mid at decision_time, fee, financing charged",
-            "paper_cost_model": "proportional 0.0005 per unit of notional turnover + financing spread 2 %/yr on the "
-                                "notional + the broker fee per order (user_decisions)",
+            "paper_cost_model": "proportional 0.0005 per unit of notional turnover + the vehicle's financing spread "
+                                "read on its KID (USER_DECISION; 2 %/yr in X2_2027) on the notional + the broker fee "
+                                "per order (user_decisions)",
             "tax": "computed once on 2027-12-31 at 26 % on the year's net gain of the real book (category of "
                    "certificates / CFDs: NON VERIFICATO, X2_2027 §5); success is judged on W after this tax",
         },

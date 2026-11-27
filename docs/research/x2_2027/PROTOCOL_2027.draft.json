@@ -1,0 +1,224 @@
+{
+ "protocol_id": "x2_2027",
+ "version": "0.1-draft",
+ "status": "DRAFT, not frozen. To freeze: copy to PROTOCOL_2027.json with every field marked USER_DECISION filled, commit, write its sha256 as a line of docs/research/x2_2027/registry.jsonl (study x2_2027.freeze, label confirmatory) and push, all BEFORE 2027-01-01T00:00:00+01:00. After freezing nothing in it changes during 2027; a change is a new protocol, effective from 2028-01-01. If the file is not frozen in time, the forward year does not exist (paper books started later are exploratory, labelled as such).",
+ "basis": {
+  "report": "docs/research/X2_2027.md",
+  "prereg_registry_line_1": "3af795682f1397ca9ffd40c267fdafdf0427b496070011767abbda12d3156106",
+  "selected_cell_U1_proportional_costs": {
+   "policy": "P2_lock",
+   "costs": "base",
+   "cap": 20,
+   "p_target_bar": 0.45584180895414206,
+   "p_target_at_mean_minus_sd": 0.42440051237303134,
+   "p_target_at_mean_plus_sd": 0.4871445772160285,
+   "p_below_half_bar": 0.52017160986909,
+   "median_W_bar": 0.5027523694854148,
+   "mean_maxdd_bar": 0.7478448643759903
+  },
+  "selected_cell_U1_fee_2eur_per_order_prereg_reading": {
+   "policy": "const_lock(x=3.02)",
+   "band": 0.25,
+   "p_target_bar": 0.43447435300024106,
+   "p_target_at_mean_minus_sd": 0.4041751373085278,
+   "p_target_at_mean_plus_sd": 0.4645834478232485,
+   "p_below_half_bar": 0.5465717688501935,
+   "median_W_bar": 0.26075439811128853,
+   "mean_maxdd_bar": 0.7552394252411644,
+   "mean_orders_bar": 16.328034546068018
+  },
+  "consistent_reading_U1": {
+   "posterior_gross": {
+    "mean": 0.4394045125402109,
+    "sd": 0.09939380120325368
+   },
+   "selected": {
+    "policy": "P2_lock",
+    "costs": "base",
+    "cap": 20,
+    "tax": "tax26",
+    "p_target_bar": 0.49111889969044137,
+    "p_target_at_mean_minus_sd": 0.4598933847824785,
+    "p_target_at_mean_plus_sd": 0.5223285717801402,
+    "p_below_half_bar": 0.4830693621124784,
+    "p_below_half_at_mean_minus_sd": 0.5156863688567715,
+    "p_below_half_at_mean_plus_sd": 0.4505875438177327,
+    "median_W_bar": 1.0678249768822456,
+    "median_W_at_mean_minus_sd": 0.43986266333263446,
+    "median_W_at_mean_plus_sd": 1.8229985781000972,
+    "mean_maxdd_bar": 0.7306968304134185,
+    "mean_maxdd_at_mean_minus_sd": 0.7458460981917393,
+    "mean_maxdd_at_mean_plus_sd": 0.7155578959410647,
+    "p_ruin_bar": 0.3649016109242708,
+    "p_ruin_at_mean_minus_sd": 0.3921068294442607,
+    "p_ruin_at_mean_plus_sd": 0.33805424095608405
+   },
+   "x_2p5": {
+    "policy": "P2_lock_grid_x2.5",
+    "costs": "base",
+    "cap": 20,
+    "tax": "tax26",
+    "p_target_bar": 0.492818382526011,
+    "p_target_at_mean_minus_sd": 0.459733636498897,
+    "p_target_at_mean_plus_sd": 0.5258340443784716,
+    "p_below_half_bar": 0.4723139197863525,
+    "p_below_half_at_mean_minus_sd": 0.5067812001532144,
+    "p_below_half_at_mean_plus_sd": 0.43785747880755577,
+    "median_W_bar": 1.1740960432810212,
+    "median_W_at_mean_minus_sd": 0.5769034963452697,
+    "median_W_at_mean_plus_sd": 1.8752710457769244,
+    "mean_maxdd_bar": 0.730080071749637,
+    "mean_maxdd_at_mean_minus_sd": 0.7461544948617409,
+    "mean_maxdd_at_mean_plus_sd": 0.7139441262055259,
+    "p_ruin_bar": 0.300543260125001,
+    "p_ruin_at_mean_minus_sd": 0.327461810699421,
+    "p_ruin_at_mean_plus_sd": 0.27396353294636544
+   },
+   "fee_2eur": {
+    "policy": "const_lock(x=3.02)",
+    "fee": 0.002,
+    "band": 0.25,
+    "p_target_bar": 0.4684023946508572,
+    "p_target_at_mean_minus_sd": 0.4383482589242692,
+    "p_target_at_mean_plus_sd": 0.4984476915936546,
+    "p_below_half_bar": 0.51090901554508
+   },
+   "verdict": "BORDERLINE"
+  },
+  "planning_sharpe_U1": {
+   "sharpe_net": 0.34054234118180426,
+   "se": 0.10141783801300464,
+   "post_mean": 0.3270852960546186,
+   "post_sd": 0.09939380120325368
+  }
+ },
+ "objective": {
+  "primary": "W_2027-12-31 >= b x W_2027-01-04 for the REAL book and for paper book B1, b = 1 + 1/(1 - 0.26) = 2.351351 (x2 net of a 26 % tax on the year's net gain)",
+  "knowledge": "one year of daily records under frozen rules: implementation shortfall, realised costs per order and per unit of turnover, realised index Sharpe (descriptive), crypto funding yield, operational reliability; for the choices of 2028",
+  "declared_risk": "the policy is all-or-nothing by construction (X2_2027 Prop. 3): P(W_T < W_0/2) is about 1 - P(x2); the real capital can go to ~0 (turbo knock-out / ruin floor). Accepted by the user at freeze (field user_acceptance)"
+ },
+ "user_decisions": {
+  "real_capital_eur": "USER_DECISION: R in [0, 1000]; with a fixed fee F per order the fee fraction is F/R (X2_2027 §3.4): below ~400 EUR with 2 EUR orders the probability drops by several points",
+  "vehicle": "USER_DECISION among vehicles.allowed (verified on the user's own account before freeze)",
+  "broker_fee_per_order_eur": "USER_DECISION (read on the user's price list); sets the band of the rule",
+  "user_acceptance": "USER_DECISION: free text, 'accetto la perdita del capitale reale'",
+  "tax_rate_assumed": 0.26
+ },
+ "calendar": {
+  "timezone": "Europe/Rome",
+  "start": "first trading day of 2027 of the vehicle (expected 2027-01-04): first decision at decision_time",
+  "end": "last trading day of 2027 of the vehicle: position closed at decision_time; valuation = cash",
+  "decision_time": "17:15 Europe/Rome on each trading day of the vehicle (US cash session open, before the Xetra close); missed decision = no trade that day (hold)",
+  "tau": "remaining trading days / 252 (the policy's time left)"
+ },
+ "instrument": {
+  "exposure": "long S&P 500 (price index) in EUR",
+  "reference_price": "S&P 500 index level at decision_time from ONE declared feed (USER_DECISION: broker quote of the vehicle's underlying, or a public delayed feed); the same feed for every paper book",
+  "fx": "non-quanto vehicles add EURUSD risk: P&L recorded in EUR; the paper books use the same EUR P&L"
+ },
+ "vehicles": {
+  "allowed": {
+   "V1_turbo": "open-end turbo long certificates on the S&P 500 listed on SeDeX (Borsa Italiana); outside the ESMA CFD caps (Q&A 5.10, VERIFICATO); knock-out = loss of that certificate (VERIFICATO, BNP brochure); choose at each rebalance the certificate whose leverage is closest to the target notional / amount invested, knock-out distance >= 5 %; financing Euribor 1M + issuer spread (spread NON TROVATO: read it on the KID before freeze)",
+   "V2_cfd": "index CFD on the S&P 500 (ESMA cap 20:1 retail, 50 % close-out, negative balance protection; VERIFICATO in PREMIA_X2 sources); only if the account allows it with the real capital (IBKR margin-account minimum 2000 EUR, NON VERIFICATO)"
+  },
+  "excluded": [
+   "Hyperliquid and any venue not authorised in the EEA (X2_2027 §5)",
+   "naked short options",
+   "any instrument without a KID available to an Italian retail client"
+  ]
+ },
+ "policy_primary_B1": {
+  "name": "P2_lock: constant volatility with stop at the target",
+  "rule": "notional N_t = k_t W_t, k_t = min(x / sigma_hat_t, cap); x constant",
+  "x": "USER_DECISION, default 2.5 (selected cell 3.02; P flat for x in [2, 4], x = 2.5 has the lowest ruin at equal P: X2_2027 §6 point 7)",
+  "code_reference": "backend/models/x2/sim.py (simulate, Policy('const_lock')): the daily recorder MUST call the same function on its own records; its sha256 is part of the freeze",
+  "cap": 20,
+  "sigma_hat": "EWMA of squared daily (decision_time to decision_time) index returns, half-life 20 trading days, started from the 60 trading days before 2027-01-04 (realised, computed on 2026-12-31)",
+  "band": "trade only if |N_target - N_now| > band * max(|N_target|, |N_now|); band = 0.25, or 0.5 if the fee per order exceeds 0.3 % of the real capital (amendment 1 results)",
+  "stop_target": "if W net of the exit cost >= b W_0: close everything, stay in cash until year end",
+  "ruin": "if W <= 0.01 W_0: close everything; the book is finished",
+  "rounding": "notional rounded down to the vehicle's lot; a target below one lot = no position"
+ },
+ "safety_stops": [
+  "feed missing or stale > 15 min at decision_time: no trade that day",
+  "vehicle not quoted (market maker absent) at decision_time: retry once at 17:25, else no trade",
+  "turbo knocked out: its value is 0; the next decision uses the remaining W",
+  "venue changes a leverage limit: cap = min(new limit, 20), incident logged",
+  "never add real capital during 2027; never withdraw except at the stop or at the end",
+  "no discretionary order: any order not produced by the rule is an incident and is reported"
+ ],
+ "paper_books": {
+  "B1": "primary policy on the reference price, cost model of the vehicle (mirror of the real book)",
+  "B0_const_xstar": "constant x = sqrt(2 ln b) = 1.308, no stop (the user's formula)",
+  "B_kelly": "constant x = planning Sharpe of U1 (Kelly), no stop",
+  "B2_lock": "constant x = x_star_hit(planning s, b), stop at target",
+  "B3_browne": "Browne digital replication x = phi(eta)/(Phi(eta) sqrt(tau)), eta = Phi^-1(W/b), cap 20, band 0.25",
+  "B4_three_level": "three-level claim, h = 0.55, q_loss = 0.15 (floor on part of the paths)",
+  "B_digital": "one-shot: on 2027-01-04 buy on paper an OESX (Euro Stoxx 50) December-2027 call spread with payoff/premium = b at the Eurex daily settlement prices (if a December-2027 series is listed; NON VERIFICATO); held to expiry",
+  "B_carry": "hedged BTC/ETH carry on paper: short perpetual (Kraken EEA) + long spot, L = 2, funding as published by the venue every settlement; measures the 2027 funding yield",
+  "B_btc_browne": "Browne on the BTC perpetual (Kraken EEA), cap 2 and cap 10 (two books)"
+ },
+ "costs_and_taxes": {
+  "recorded": "every order: time, side, quantity, price, mid at decision_time, fee, financing charged",
+  "paper_cost_model": "proportional 0.0005 per unit of notional turnover + the vehicle's financing spread read on its KID (USER_DECISION; 2 %/yr in X2_2027) on the notional + the broker fee per order (user_decisions)",
+  "tax": "computed once on 2027-12-31 at 26 % on the year's net gain of the real book (category of certificates / CFDs: NON VERIFICATO, X2_2027 §5); success is judged on W after this tax"
+ },
+ "daily_record": [
+  "date",
+  "decision_time_actual",
+  "reference_price",
+  "sigma_hat",
+  "tau",
+  "W_before",
+  "x_target",
+  "k_target",
+  "N_target",
+  "N_held_after",
+  "orders",
+  "fees",
+  "financing",
+  "W_after_close",
+  "locked",
+  "ruined",
+  "feed_status",
+  "incidents",
+  "model_W_same_prices (B1 paper)"
+ ],
+ "endpoints": {
+  "E1_primary": {
+   "what": "success indicator W_T >= b, real book and B1",
+   "inference": "none: one Bernoulli draw; reported with the predicted P (Brier term)"
+  },
+  "E2_shortfall": {
+   "what": "W_real - W_B1 per day and at the end (implementation shortfall)",
+   "inference": "mean daily difference with Newey-West SE; MDE declared at freeze from the number of orders (expected tens to a few hundred)"
+  },
+  "E3_costs": {
+   "what": "realised cost per order and per unit of turnover vs the model (0.0005 + fee)",
+   "inference": "one-sample t on per-order costs; with n orders MDE ~ 2.5 sd/sqrt(n)"
+  },
+  "E4_index_sharpe": {
+   "what": "realised Sharpe of the index excess return in 2027",
+   "inference": "descriptive only: SE ~ 1.0 in one year, MDE ~ 2.5 (alpha 5 % one-sided, power 80 %) against s ~ 0.33"
+  },
+  "E5_carry_yield": {
+   "what": "funding yield of B_carry, net",
+   "inference": "HAC mean; reported with SE"
+  },
+  "E6_operations": {
+   "what": "share of decisions executed on time, feed incidents, knock-outs, cap hits"
+  },
+  "multiplicity": "E2, E3, E5 form one Benjamini-Hochberg family at q = 0.10; E1, E4, E6 descriptive"
+ },
+ "what_this_year_cannot_tell": [
+  "whether the index Sharpe is 0, 0.3 or 0.6 (E4 is descriptive)",
+  "whether P(x2) was 0.45 or 0.55 (E1 is one draw)"
+ ],
+ "theory_reference": {
+  "ceiling_tax26_s_0_0p2_0p4": [
+   0.4252873563218391,
+   0.504633536706158,
+   0.5837962249116028
+  ]
+ }
+}

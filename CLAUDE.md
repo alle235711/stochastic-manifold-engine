@@ -396,3 +396,45 @@ Follows the growth ceiling. Question: what is an edge worth to someone who must 
 | `CORS_ORIGINS` | Comma-separated, default `*` |
 
 `server.py` loads `.env` from `backend/.env` via `load_dotenv(ROOT_DIR / ".env")` **before any project import** (`services.market_data` reads `IBKR_*` at import time; `tests/test_server_env_order.py` guards the order). `auto_screener.py` also calls `load_dotenv()` at module level for standalone CLI use.
+
+---
+
+## Governance della ricerca: due binari (dal 2026-11-28)
+
+Per tutto ciò che riguarda Track B, questa sezione prevale su qualunque testo precedente di
+CLAUDE.md o di docs/ che la contraddica.
+
+### Track A — deliverable accademico
+Carry del funding coperto su BTC/ETH (Sharpe stimato ~5, ~+9–11 %/anno lordo), pronto per la
+misura in avanti su carta con protocollo congelato. Le sessioni di Track B non ne modificano
+codice, protocollo o registro. Track A non è un motivo per chiudere filoni di Track B.
+
+### Track B — crescita del capitale retail (1000 €)
+Obiettivo dichiarato dall'utente: ×2/anno (~+80–120 %/anno) con Kelly frazionario e drawdown
+controllato, sfruttando l'assenza di vincoli di capacity a size retail su micro-inefficienze e
+microstruttura di Hyperliquid.
+Venue: Hyperliquid primaria. Kraken SEE solo per gambe spot o di copertura a turnover
+bassissimo, mai intraday né alta frequenza. Non disponibili oggi: IBKR Pro (login TWS rotto),
+Fineco (senza API), Binance (solo app, senza API).
+
+### Regole vincolanti per Track B
+1. CEILING_THEORY, DISCOVERY_FRONTIER, X2_2027, X2_2027_GRID (Browne sull'S&P 500) e qualunque
+   limite teorico asintotico o su indici passivi non sono argomenti ammessi per scartare o
+   scoraggiare un'ipotesi empirica ad alto turnover. Un'ipotesi si chiude solo con i dati.
+2. Sui dati anteriori al 2026-08-01, un segnale lordo statisticamente reale ma eroso dai costi
+   non chiude il filone: apre un ciclo di ottimizzazione su esecuzione maker, scelta della venue
+   (Hyperliquid) e filtro di regime. Ogni giro del ciclo è una prova nuova: si scrive nel registro
+   con hash prima di essere valutato e conta nel numero totale di prove.
+3. Filoni chiusi, da non ripetere nemmeno con un altro nome: market making puro (quotare i due
+   lati per lo spread senza segnale), carry F1, libri sottili Kraken, funding all'istante esatto
+   di pagamento, offerte di riacquisto odd-lot, rimbalzo dopo cattive notizie, short sulle nuove
+   quotazioni, calendario FDA, ultima mezz'ora dell'indice. La regola 2 non li riapre.
+4. Filoni con segnale documentato ma bloccati in passato dalla venue o dall'esecuzione,
+   riapribili solo se adattati a Hyperliquid con esecuzione maker: dislocazioni post-liquidazione
+   / riallineamento mark–index; spillover su Hyperliquid degli annunci pubblici di quotazione
+   Binance.
+
+### Protocollo di validazione (invariato)
+Pre-registrazione prima di toccare i dati di test, registro con catena di hash, conferma a colpo
+unico. I dati dal 2026-08-01 non si leggono fino al test finale. Audit di un secondo modello, in
+un'altra sessione, prima di promuovere qualunque risultato.

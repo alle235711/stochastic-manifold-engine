@@ -21,7 +21,8 @@ def test_half_spread_and_depth():
 
 
 def test_latency_move():
-    ts = np.array([0, 1000, 2000, 3000]); mid = np.array([100.0, 101.0, 100.0, 100.0])
+    ts = np.array([0, 1000, 2000, 3000])
+    mid = np.array([100.0, 101.0, 100.0, 100.0])
     m = calib.latency_move_bp(ts, mid, 1.0, [0, 1000])
     assert np.allclose(m, [100.0, abs(100 - 101) / 101 * 1e4])
     assert calib.latency_move_bp(ts, mid, 1.0, [3000]).size == 0  # past the last quote

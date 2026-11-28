@@ -49,34 +49,41 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     out = a.out
     out.mkdir(parents=True, exist_ok=True)
-    p, fund, h0 = study.load_inputs("discovery")
-    f = features.compute(p)
-    day_lo, day_hi = study.discovery_window(p, f)
-    cells = list(study.line2_cells())
+    cells = [dict(c, interval="4h") for c in study.line2_cells()]
     for sf in a.extra:
-        cells += [c for c in json.loads(sf.read_text())["cells"]]
+        sp = json.loads(sf.read_text())
+        cells += [dict(c, interval=c.get("interval", sp.get("interval", "4h"))) for c in sp["cells"]]
     rows, daily = [], []
-    for spec in cells:
-        e = study.evaluate(p, f, fund, h0, spec, day_lo, day_hi, costs=spec.get("costs"))
-        cid = study.cell_id(spec)
-        d = e["_daily"].reset_index().rename(columns={"index": "day"})
-        d.insert(0, "cell_id", cid)
-        daily.append(d)
-        rows.append(dict(cell_id=cid, spec=json.dumps(spec, sort_keys=True), n_trades=e["n_trades"],
-                         gross_mean=e["gross"].get("mean"), gross_t=e["gross"].get("t_hac"),
-                         net_mean=e["net"].get("mean"), net_t=e["net"].get("t_hac"),
-                         sharpe_ann=e["net"].get("sharpe_ann"), mdd_unit=e["mdd_unit"]))
-        if cid in a.trades:
-            from crypto.hlb.book import Costs, run_book
-            t = study.cell_trades(p, f, spec)
-            res = run_book(p, t, costs=Costs(**(spec.get("costs") or study.DEFAULT_COSTS)), funding=fund,
-                           funding_h0=h0, day_lo=day_lo, day_hi=day_hi, exit_mode=spec.get("exit_mode", "taker"))
-            tr = res.trades.copy()
-            tr["fill_open_ms"] = p.t_open[tr["fill"].to_numpy()]
-            tr["exit_close_ms"] = p.t_close[tr["exit"].to_numpy()]
-            tr.to_parquet(out / f"trades_discovery_{cid}.parquet", index=False)
+    windows = {}
+    from crypto.hlb.book import Costs, run_book
+    for iv in sorted({c["interval"] for c in cells}):
+        p, fund, h0 = study.load_inputs("discovery", interval=iv)
+        f = features.compute(p)
+        day_lo, day_hi = study.discovery_window(p, f)
+        windows[iv] = dict(day_lo=day_lo, day_hi=day_hi)
+        for spec in [c for c in cells if c["interval"] == iv]:
+            sp = {k: v for k, v in spec.items() if k != "interval" or iv != "4h"}
+            e = study.evaluate(p, f, fund, h0, sp, day_lo, day_hi, costs=sp.get("costs"))
+            cid = study.cell_id(sp)
+            d = e["_daily"].reset_index().rename(columns={"index": "day"})
+            d.insert(0, "cell_id", cid)
+            daily.append(d)
+            rows.append(dict(cell_id=cid, interval=iv, spec=json.dumps(sp, sort_keys=True), n_trades=e["n_trades"],
+                             gross_mean=e["gross"].get("mean"), gross_t=e["gross"].get("t_hac"),
+                             net_mean=e["net"].get("mean"), net_t=e["net"].get("t_hac"),
+                             sharpe_ann=e["net"].get("sharpe_ann"), mdd_unit=e["mdd_unit"]))
+            if cid in a.trades:
+                t = study.cell_trades(p, f, sp)
+                res = run_book(p, t, costs=Costs(**(sp.get("costs") or study.DEFAULT_COSTS)), funding=fund,
+                               funding_h0=h0, day_lo=day_lo, day_hi=day_hi, exit_mode=sp.get("exit_mode", "taker"),
+                               hedge=study.hedge_for(p, f, sp))
+                tr = res.trades.copy()
+                tr["fill_open_ms"] = p.t_open[tr["fill"].to_numpy()]
+                tr["exit_close_ms"] = p.t_close[tr["exit"].to_numpy()]
+                tr.to_parquet(out / f"trades_discovery_{cid}.parquet", index=False)
     pd.DataFrame(rows).to_csv(out / "cells_discovery.csv", index=False)
     pd.concat(daily, ignore_index=True).to_parquet(out / "daily_discovery.parquet", index=False)
+    day_lo, day_hi = windows.get("4h", {}).get("day_lo"), windows.get("4h", {}).get("day_hi")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=BACKEND, capture_output=True, text=True).stdout.strip()
     head = registry.read_trials(study.REGISTRY)[-1]["entry_hash"]
     files = {}
@@ -87,7 +94,7 @@ def main(argv=None) -> int:
         files[fp.name] = dict(sha256=sha(fp), rows=n)
     man = dict(dataset="track_b_hl_01_v1", generator="docs/research/track_b_hl_01/export_derivatives.py",
                generator_commit=commit, registry_head=head, cutoff="2026-08-01T00:00:00Z",
-               window_discovery=dict(day_lo=day_lo, day_hi=day_hi), files=files,
+               window_discovery=windows, files=files,
                note="derived only; raw Hyperliquid candles/funding are NOT included (local cache, public API)")
     (out / "MANIFEST.json").write_text(json.dumps(man, indent=1, sort_keys=True))
     print(json.dumps(man, indent=1))

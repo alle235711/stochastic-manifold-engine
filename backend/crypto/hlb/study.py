@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -39,6 +38,8 @@ DEFAULT_COSTS = dict(maker=0.00015, taker=0.00045, slip={0: 0.0030, 1: 0.0015, 2
 # (mostly perps delisted before 2026) reach back to 2022: before this instant the cross-section would contain only
 # those, so the panel starts here for every coin (registry line 2: discovery [2024-08-17, 2026-01-01)).
 PANEL_START_MS = 1723881600000
+PER_TRADE_KEYS = ("gross", "to_fillbar_close", "slip_cost", "fee_in", "fee_out", "funding", "net",
+                  "mk0", "mk1", "mk3", "mk6")
 
 
 def load_inputs(period: str = "discovery", token: Optional[str] = None, interval: str = "4h"):
@@ -86,8 +87,8 @@ def evaluate(p, f, fund, h0, spec: Dict, day_lo: int, day_hi: int, costs: Option
     d = res.daily
     tr = res.trades
     net = d["net"].to_numpy()
-    out = dict(spec=spec, info={**res.info, **{k: v for k, v in t.info.items() if k in ("orders_posted",
-                                                                                         "orders_accepted", "fills")}})
+    keys = ("orders_posted", "orders_accepted", "fills")
+    out = dict(spec=spec, info={**res.info, **{k: v for k, v in t.info.items() if k in keys}})
     out["days"] = int(net.size)
     out["day_lo"] = int(day_lo)
     out["day_hi"] = int(day_hi)
@@ -98,9 +99,7 @@ def evaluate(p, f, fund, h0, spec: Dict, day_lo: int, day_hi: int, costs: Option
     if len(tr):
         w = tr["w"].to_numpy()
         comp["to_fillbar_close_per_day"] = float((tr["to_fillbar_close"] * w).sum() / max(net.size, 1))
-        out["per_trade"] = {k: float(tr[k].mean()) for k in ("gross", "to_fillbar_close", "slip_cost", "fee_in",
-                                                              "fee_out", "funding", "net", "max_adverse",
-                                                              "mk0", "mk1", "mk3", "mk6")}
+        out["per_trade"] = {k: float(tr[k].mean()) for k in PER_TRADE_KEYS + ("max_adverse",)}
         out["per_trade_median_net"] = float(tr["net"].median())
         out["hit_rate"] = float((tr["net"] > 0).mean())
         out["maker_share_of_executions"] = float(tr["maker"].sum() / (2 * len(tr)))
@@ -293,9 +292,7 @@ def run_validation(spec_file: Path, token: str) -> Dict:
                        exit_mode=c.get("exit_mode", "taker"))
         e = dict(spec=c, n_trades=int(len(res.trades)), net=stats.hac_summary(res.daily["net"].to_numpy()),
                  gross=stats.hac_summary(res.daily["gross"].to_numpy()), _daily=res.daily, info=res.info,
-                 per_trade={k: float(res.trades[k].mean()) for k in ("gross", "to_fillbar_close", "slip_cost",
-                                                                      "fee_in", "fee_out", "funding", "net",
-                                                                      "mk0", "mk1", "mk3", "mk6")}
+                 per_trade={k: float(res.trades[k].mean()) for k in PER_TRADE_KEYS}
                  if len(res.trades) else {},
                  components_daily_mean={k: float(res.daily[k].mean()) for k in ("gross", "fee", "slip", "funding",
                                                                                 "net")})
@@ -311,16 +308,57 @@ def run_validation(spec_file: Path, token: str) -> Dict:
     return dict(cells=out)
 
 
+def run_discovery_gross() -> Dict:
+    """Stage 1 of the line-2 evaluation: funding-independent quantities only (gross daily mean and HAC t, trade
+    counts, fill rates, markouts, the fill-bar component). Net figures need the complete funding panel and come
+    in stage 2 (run_discovery). Nothing net is computed or written here."""
+    from research import registry
+
+    p, _fund, h0 = load_inputs("discovery")
+    f = features.compute(p)
+    day_lo, day_hi = discovery_window(p, f)
+    zero = dict(maker=0.0, taker=0.0, slip={0: 0.0, 1: 0.0, 2: 0.0})
+    rows = []
+    for spec in line2_cells():
+        e = evaluate(p, f, None, h0, spec, day_lo, day_hi, costs=zero)
+        g = e["gross"]
+        pt = e.get("per_trade", {})
+        rows.append(dict(id=cell_id(spec), spec=spec, n=e["n_trades"], fill_rate=e.get("fill_rate"),
+                         gross_mean=g.get("mean"), gross_t=g.get("t_hac"), gross_real=bool(g.get("t_hac", -9) >= 3.0),
+                         mk0=pt.get("mk0"), mk1=pt.get("mk1"), mk3=pt.get("mk3"), mk6=pt.get("mk6"),
+                         per_trade_gross=pt.get("gross"), to_fillbar_close=pt.get("to_fillbar_close"),
+                         dropped_cap=e["info"].get("dropped_cap"), exposure_mean=e["exposure_mean"]))
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    out = dict(stage="gross", window=dict(day_lo=day_lo, day_hi=day_hi), cells=rows)
+    (RESULTS / "discovery_line2_gross.json").write_text(json.dumps(registry._clean(out), indent=1, sort_keys=True))
+    registry.append_trial(STUDY, label="exploratory",
+                          config=dict(phase=1, evaluates="registry line 2 (68 cells)", stage="gross",
+                                      note="funding-independent stage; net in stage 2 with the full funding panel"),
+                          dataset_window=dict(day_lo=day_lo, day_hi=day_hi),
+                          metrics=dict(cells=[{k: r[k] for k in ("id", "spec", "n", "gross_mean", "gross_t",
+                                                                 "gross_real")} for r in rows]),
+                          note="phase 1 discovery evaluation of line 2, stage 1 (gross)", path=REGISTRY)
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m crypto.hlb.study")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("discovery")
+    sub.add_parser("discovery-gross")
     pc = sub.add_parser("cells")
     pc.add_argument("--spec", type=Path, required=True)
     pv = sub.add_parser("validate")
     pv.add_argument("--spec", type=Path, required=True)
     pv.add_argument("--token", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "discovery-gross":
+        r = run_discovery_gross()
+        for c in r["cells"]:
+            print(c["id"], json.dumps(c["spec"]), c["n"], c["fill_rate"] and round(c["fill_rate"], 4),
+                  round(c["gross_mean"] * 1e4, 2), round(c["gross_t"], 2), c["gross_real"],
+                  None if c["mk0"] is None else [round(c[k] * 1e4, 1) for k in ("mk0", "mk1", "mk3", "mk6")])
+        return 0
     if a.cmd == "cells":
         r = run_cells(a.spec)
         for c in r["cells"]:

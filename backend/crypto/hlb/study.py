@@ -43,6 +43,21 @@ PER_TRADE_KEYS = ("gross", "to_fillbar_close", "slip_cost", "fee_in", "fee_out",
 
 
 _PREMIUM: Dict = {}
+_FUND: Dict = {}
+
+
+def funding_regime_mask(p, t, hours: int = 24) -> np.ndarray:
+    """True where the coin's mean hourly funding over the `hours` rows stamped strictly before T_b (the row stamped
+    at the next bar open, published a few ms after T_b, is excluded) is > 0 (longs pay: long crowding).
+    NaN-only windows -> False."""
+    fund, h0 = _FUND[id(p)]
+    Hd = (p.t_close[t.dec] + 1 - h0) // grid.HOUR_MS  # hour index of the next bar open (= T_b + 1 ms)
+    idx = Hd[:, None] - np.arange(1, hours + 1)[None, :]
+    ok = (idx >= 0) & (idx < fund.shape[1])
+    vals = np.where(ok, fund[t.coin[:, None], np.clip(idx, 0, fund.shape[1] - 1)], np.nan)
+    cnt = np.isfinite(vals).sum(axis=1)
+    mean = np.where(cnt > 0, np.nansum(vals, axis=1) / np.maximum(cnt, 1), np.nan)
+    return np.isfinite(mean) & (mean > 0)
 
 
 def load_inputs(period: str = "discovery", token: Optional[str] = None, interval: str = "4h"):
@@ -60,6 +75,7 @@ def load_inputs(period: str = "discovery", token: Optional[str] = None, interval
     fund = grid.funding_grid(fu, p.coins, h0, h1)
     prem = grid.funding_grid(fu.drop(columns=["rate"]).rename(columns={"premium": "rate"}), p.coins, h0, h1)
     _PREMIUM[id(p)] = prem
+    _FUND[id(p)] = (fund, h0)
     return p, fund, h0
 
 
@@ -74,6 +90,10 @@ def cell_trades(p, f, spec: Dict):
     if hyp == "H1":
         t = trades.drm_trades(p, f, k=spec["k"], h=spec["h"], side=spec["side"], tiers=spec.get("tiers"),
                               delta=spec.get("delta", 0.0))
+        if spec.get("regime") == "funding_pos":
+            m = funding_regime_mask(p, t)
+            t = trades.Trades(t.coin[m], t.dec[m], t.fill[m], t.exit[m], t.side[m], t.entry[m], t.maker_entry[m],
+                              t.tier[m], t.sigma[m], t.fill_bar_mae[m], dict(t.info, regime_kept=int(m.sum())))
     elif hyp == "H1T":
         t = trades.taker_reversal_trades(p, f, k=spec["k"], h=spec["h"], side=spec["side"], tiers=spec.get("tiers"))
     elif hyp == "H2":

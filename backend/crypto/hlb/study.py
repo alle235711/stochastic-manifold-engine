@@ -51,8 +51,10 @@ def load_inputs(period: str = "discovery", token: Optional[str] = None, interval
     c = loader.load(f"candles_{interval}", period=period, validation_token=token)
     m = loader.load("meta")
     fu = loader.load("funding", period=period, validation_token=token)
-    c = c[c["t"] >= PANEL_START_MS]
-    p = grid.build_panel(c[["coin", "t", "o", "h", "l", "c", "v", "n"]], interval, meta=m, t_start=PANEL_START_MS)
+    start = PANEL_START_MS if interval == "4h" else None  # 1d candles are not truncated by the 5000 limit
+    if start is not None:
+        c = c[c["t"] >= start]
+    p = grid.build_panel(c[["coin", "t", "o", "h", "l", "c", "v", "n"]], interval, meta=m, t_start=start)
     h0 = int(p.t_open[0])
     h1 = int(p.t_close[-1] // grid.HOUR_MS * grid.HOUR_MS)
     fund = grid.funding_grid(fu, p.coins, h0, h1)
@@ -300,8 +302,9 @@ def run_cells(spec_file: Path, gross_only: bool = False) -> Dict:
     from research import registry
 
     spec = _registered_spec(spec_file)
+    iv = spec.get("interval", "4h")
     if gross_only:
-        p, _fund, h0 = load_inputs("discovery")
+        p, _fund, h0 = load_inputs("discovery", interval=iv)
         f = features.compute(p)
         day_lo, day_hi = discovery_window(p, f)
         zero = dict(maker=0.0, taker=0.0, slip={0: 0.0, 1: 0.0, 2: 0.0})
@@ -324,7 +327,7 @@ def run_cells(spec_file: Path, gross_only: bool = False) -> Dict:
                                                                      "gross_real")} for r in rows]),
                               note=f"evaluation of registered spec {spec['name']}, stage gross", path=REGISTRY)
         return dict(name=spec["name"], cells=rows, gross_only=True)
-    p, fund, h0 = load_inputs("discovery")
+    p, fund, h0 = load_inputs("discovery", interval=iv)
     f = features.compute(p)
     day_lo, day_hi = discovery_window(p, f)
     evals = [evaluate(p, f, fund, h0, c, day_lo, day_hi, costs=c.get("costs")) for c in spec["cells"]]

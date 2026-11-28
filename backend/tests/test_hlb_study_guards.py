@@ -92,3 +92,25 @@ def test_btc_hedge_leg_accounting():
     w = 1 / 20
     expected = w * (-(55.0 - 50.0) / 50.0 - 2 * (0.00045 + 0.0005)) + w * (-0.00045)  # hedge + X exit taker fee
     assert abs(res.daily["net"].sum() - expected) < 1e-12
+
+
+def test_zero_trade_bar_with_synthetic_range_never_fills():
+    import numpy as np
+
+    from crypto.hlb import features, trades
+    from crypto.hlb.grid import Panel
+
+    t_open = 1735689600000 + np.arange(3) * 14_400_000
+    o = np.array([[100.0, 100.0, 100.0]])
+    h = np.array([[100.0, 100.0, 100.0]])
+    lo = np.array([[100.0, 80.0, 100.0]])  # deep synthetic low in bar 1
+    c = o.copy()
+    n_tr = np.array([[5.0, 0.0, 5.0]])  # ... but no trade in bar 1
+    p = Panel("4h", ["X"], t_open, o, h, lo, c, np.array([[1.0, 0.0, 1.0]]), n_tr,
+              dict(szDecimals=np.array([2.0]), maxLeverage=np.array([5.0])))
+    z = np.zeros((1, 3))
+    f = features.Features(z, np.full((1, 3), 0.01), z + 1e6, z + 1e6, np.full((1, 3), 999),
+                          np.ones((1, 3), dtype=bool), np.zeros((1, 3), dtype=np.int64), {})
+    assert len(trades.drm_trades(p, f, k=3, h=0, side=1)) == 0
+    n_tr[0, 1] = 1.0
+    assert len(trades.drm_trades(p, f, k=3, h=0, side=1)) == 1

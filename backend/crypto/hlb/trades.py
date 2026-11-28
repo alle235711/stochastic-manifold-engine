@@ -8,6 +8,8 @@ exit bar e (taker, decision price C_e moved against us by `slip`).
 H1 — deep resting maker (DRM). At T_b, for an eligible coin, a post-only buy at L = C_b exp(-k sigma_b) (rounded
 down to the tick) and / or a post-only sell at U = C_b exp(+k sigma_b) (rounded up). Live during bar b+1 only.
   * ALO rejected (no fill) if the bar's first trade O_{b+1} is already at or through the limit.
+  * A bar with no trade (n = 0) never fills: Hyperliquid returns such candles with a synthetic range (h > l with
+    v = n = 0, measured on the 4h and 1d panels), which is not a print.
   * Fill rule (registry line 1, strict trade-through, never on touch): buy filled iff l_{b+1} <= L - tick
     ("through"), or, in the conservative variant, iff l_{b+1} <= L exp(-delta sigma_b) - tick ("deep-through",
     delta > 0: the print must go beyond the limit by delta sigma, a proxy for enough notional beyond the level to
@@ -97,7 +99,7 @@ def drm_trades(p: Panel, f: Features, *, k: float, h: int, side: int, tiers: Opt
     tick = price_tick(raw, szd)
     lim = round_limit(raw, tick, side)
     o1, h1, l1 = p.o[ci, fb], p.h[ci, fb], p.l[ci, fb]
-    present = np.isfinite(o1)
+    present = np.isfinite(o1) & (p.n[ci, fb] > 0)  # a bar without trades prints nothing (its OHLC is synthetic)
     if side > 0:
         accepted = present & (o1 > lim)
         thr = lim * np.exp(-delta * base_sig[ci, b]) - tick

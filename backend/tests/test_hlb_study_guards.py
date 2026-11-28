@@ -114,3 +114,25 @@ def test_zero_trade_bar_with_synthetic_range_never_fills():
     assert len(trades.drm_trades(p, f, k=3, h=0, side=1)) == 0
     n_tr[0, 1] = 1.0
     assert len(trades.drm_trades(p, f, k=3, h=0, side=1)) == 1
+
+
+def test_worst_intraday_mark_of_a_long_is_bounded_by_its_notional():
+    """A maker long filled at L whose bar then prints 1 % of L loses at most w (simple return), never ln(100) w."""
+    import numpy as np
+
+    from crypto.hlb.book import Costs, run_book
+    from crypto.hlb.grid import Panel
+    from crypto.hlb.trades import Trades
+
+    nb = 4
+    t_open = 1735689600000 + np.arange(nb) * 14_400_000
+    c = np.array([[100.0, 100.0, 100.0, 100.0]])
+    lo = np.array([[100.0, 1.0, 100.0, 100.0]])
+    p = Panel("4h", ["X"], t_open, c.copy(), c.copy(), lo, c.copy(), np.ones((1, nb)), np.ones((1, nb)),
+              dict(szDecimals=np.array([2.0]), maxLeverage=np.array([5.0])))
+    t = Trades(np.array([0]), np.array([0]), np.array([1]), np.array([1]), np.array([1]), np.array([90.0]),
+               np.array([True]), np.array([2]), np.array([0.01]), np.array([np.log(90.0)]))
+    res = run_book(p, t, costs=Costs(maker=0.0, taker=0.0, slip={0: 0, 1: 0, 2: 0}), K=20)
+    w = 1 / 20
+    assert res.daily["worst_intraday"].min() >= -w - 1e-12
+    assert abs(res.daily["worst_intraday"].min() - (-w * (90.0 - 1.0) / 90.0)) < 1e-12

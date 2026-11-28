@@ -168,8 +168,8 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
         ext = np.where(s > 0, lo, hi)
         ext = np.where(np.isfinite(ext), ext, path)
         worst = s * (ext - prev) / E
-        if t.maker_entry[q]:
-            worst[0] = min(worst[0], -t.fill_bar_mae[q] * 1.0)  # ln(L/low) ~ (L-low)/L, log is the larger loss
+        # (the fill-bar extreme is already in `worst`: s (low - L)/L for a long, a simple return, so a long position
+        # never marks below -100 % of its notional; the log excursion fill_bar_mae is kept only as a trade field)
         fee_in = costs.maker if t.maker_entry[q] else costs.taker
         fee_out = (costs.maker if maker_exit else costs.taker) * X / E
         # funding

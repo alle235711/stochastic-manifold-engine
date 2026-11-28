@@ -90,8 +90,8 @@ def cell_trades(p, f, spec: Dict):
         idx = Hf[:, None] + np.arange(1, 5)[None, :]
         ok = idx < prem.shape[1]
         vals = np.where(ok, prem[t.coin[:, None], np.minimum(idx, prem.shape[1] - 1)], np.nan)
-        with np.errstate(invalid="ignore"):
-            pm = np.nanmean(vals, axis=1)
+        cnt = np.isfinite(vals).sum(axis=1)
+        pm = np.where(cnt > 0, np.nansum(vals, axis=1) / np.maximum(cnt, 1), np.nan)
         dislocated = np.where(t.side > 0, pm <= -spec["p0"], pm >= spec["p0"])
         dislocated &= np.isfinite(pm)
         new_exit = np.where(dislocated, t.exit, t.fill)
@@ -201,6 +201,17 @@ def _strip(o: Dict) -> Dict:
     return {k: v for k, v in o.items() if not k.startswith("_")}
 
 
+def registered_trials() -> int:
+    """N for the deflated Sharpe: the largest cumulative trial count declared by any registry line so far."""
+    from research import registry
+
+    n = 0
+    for line in registry.read_trials(REGISTRY):
+        c = line.get("config", {})
+        n = max(n, int(c.get("cumulative_trials") or 0))
+    return n
+
+
 def add_dsr(evals: List[Dict], n_trials: int) -> float:
     srs = [e["net"]["mean"] / e["net"]["sd"] for e in evals if e["net"].get("sd")]
     var_sr = float(np.var(srs, ddof=1)) if len(srs) > 2 else None
@@ -222,7 +233,7 @@ def run_discovery(out_name: str = "discovery_line2") -> Dict:
     day_lo, day_hi = discovery_window(p, f)
     cells = line2_cells()
     evals = [evaluate(p, f, fund, h0, s, day_lo, day_hi) for s in cells]
-    n_trials = len(cells)
+    n_trials = max(len(cells), registered_trials())
     var_sr = add_dsr(evals, n_trials)
     summary = dict(window=dict(day_lo=day_lo, day_hi=day_hi, days=day_hi - day_lo,
                                first_day=str(pd.to_datetime(day_lo * DAY_MS, unit="ms").date()),
@@ -317,7 +328,7 @@ def run_cells(spec_file: Path, gross_only: bool = False) -> Dict:
     f = features.compute(p)
     day_lo, day_hi = discovery_window(p, f)
     evals = [evaluate(p, f, fund, h0, c, day_lo, day_hi, costs=c.get("costs")) for c in spec["cells"]]
-    n_trials = int(spec["cumulative_trials"])
+    n_trials = max(int(spec["cumulative_trials"]), registered_trials())
     add_dsr(evals, n_trials)
     # cross-trial variance: reuse the line-2 variance (the extra cells are few)
     v2 = json.loads((RESULTS / "discovery_line2.json").read_text()).get("var_sr_daily")

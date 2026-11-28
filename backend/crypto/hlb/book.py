@@ -65,7 +65,11 @@ def _ffill_row(x: np.ndarray) -> np.ndarray:
 
 def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray] = None, funding_h0: int = 0,
              K: int = 20, gross_cap: float = 1.0, seed: int = 20261128, day_lo: Optional[int] = None,
-             day_hi: Optional[int] = None) -> BookResult:
+             day_hi: Optional[int] = None, exit_mode: str = "taker") -> BookResult:
+    """exit_mode "taker": exit at C_e moved by slip, taker fee. "maker": at T_e post an ALO at C_e rounded away
+    from the market (sell up / buy down) live during bar e+1; filled iff bar e+1 prints strictly through it
+    (h >= px + tick for a sell) with its open not already through (else ALO rejected -> taker at C_e); unfilled ->
+    taker at the close of e+1 with slip. The holding then extends to bar e+1 (marks, funding)."""
     n_c, n_b = p.shape
     dt = p.dt
     dt_h = dt // HOUR_MS
@@ -75,6 +79,29 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
     maxlev = p.meta.get("maxLeverage", np.full(n_c, 3.0))
     maxlev = np.where(np.isfinite(maxlev) & (maxlev > 0), maxlev, 3.0)
 
+    ex_bar = t.exit.copy()
+    ex_px = np.full(len(t), np.nan)  # maker exit price when filled
+    if exit_mode == "maker":
+        from crypto.hlb.grid import price_tick, round_limit
+        szd_all = p.meta.get("szDecimals", np.full(n_c, 2.0))
+        for q in range(len(t)):
+            c, e, s_ = t.coin[q], t.exit[q], t.side[q]
+            if e + 1 >= n_b or not np.isfinite(closes[c, e]):
+                continue
+            raw = np.array([closes[c, e]])
+            tk = price_tick(raw, np.array([szd_all[c]]))
+            px = float(round_limit(raw, tk, -s_)[0])  # long exits with a sell rounded up
+            o1, h1, l1 = p.o[c, e + 1], p.h[c, e + 1], p.l[c, e + 1]
+            if not np.isfinite(o1):
+                ex_bar[q] = e + 1
+                continue
+            rejected = (o1 >= px) if s_ > 0 else (o1 <= px)
+            if rejected:
+                continue
+            filled = (h1 >= px + tk[0]) if s_ > 0 else (l1 <= px - tk[0])
+            ex_bar[q] = e + 1
+            if filled:
+                ex_px[q] = px
     order = np.lexsort((np.arange(len(t)), t.fill))
     accepted = np.zeros(len(t), dtype=bool)
     weight = np.zeros(len(t))
@@ -101,8 +128,8 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
             accepted[q] = True
             weight[q] = w0
             room -= w0
-            busy_until[c] = t.exit[q]
-            active_w[f:t.exit[q] + 1] += w0
+            busy_until[c] = ex_bar[q]
+            active_w[f:ex_bar[q] + 1] += w0
         i = j
 
     idx = np.flatnonzero(accepted)
@@ -117,12 +144,15 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
     rows = []
     n_fund_missing = 0
     for k, q in enumerate(idx):
-        c, f, e, s, E, w = t.coin[q], t.fill[q], t.exit[q], t.side[q], t.entry[q], weight[q]
-        path = closes[c, f:e + 1]
+        c, f, e, s, E, w = t.coin[q], t.fill[q], ex_bar[q], t.side[q], t.entry[q], weight[q]
+        path = closes[c, f:e + 1].copy()
         if not np.isfinite(path[-1]):
             path = np.nan_to_num(path, nan=E)
+        maker_exit = bool(np.isfinite(ex_px[q]))
+        if maker_exit:
+            path[-1] = ex_px[q]
         Ce = path[-1]
-        X = Ce * (1.0 - s * slip[k])
+        X = Ce if maker_exit else Ce * (1.0 - s * slip[k])
         prev = np.concatenate([[E], path[:-1]])
         incr = s * (path - prev) / E
         gross_tot = float(incr.sum())  # = s (C_e - E)/E
@@ -136,7 +166,7 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
         if t.maker_entry[q]:
             worst[0] = min(worst[0], -t.fill_bar_mae[q] * 1.0)  # ln(L/low) ~ (L-low)/L, log is the larger loss
         fee_in = costs.maker if t.maker_entry[q] else costs.taker
-        fee_out = costs.taker * X / E
+        fee_out = (costs.maker if maker_exit else costs.taker) * X / E
         # funding
         fund = 0.0
         fund_by_bar = np.zeros(e - f + 1)
@@ -179,10 +209,10 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
         rows.append((int(c), p.coins[c], int(t.dec[q]), int(f), int(e), int(s), float(E), float(Ce), float(X),
                      float(w), bool(t.maker_entry[q]), int(t.tier[q]), float(t.sigma[q]), gross_tot,
                      float(s * np.log(path[0] / E)), slip_cost, fee_in, fee_out, fund, net,
-                     float(-worst.min()), *mk))
+                     float(-worst.min()), *mk, maker_exit))
     cols = ["coin_idx", "coin", "dec", "fill", "exit", "side", "entry", "close_exit", "exit_px", "w", "maker",
             "tier", "sigma", "gross", "to_fillbar_close", "slip_cost", "fee_in", "fee_out", "funding", "net",
-            "max_adverse", "mk0", "mk1", "mk3", "mk6"]
+            "max_adverse", "mk0", "mk1", "mk3", "mk6", "maker_exit"]
     tr = pd.DataFrame(rows, columns=cols)
 
     day = (p.t_close // DAY_MS).astype(np.int64)
@@ -201,5 +231,6 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
         hi = np.inf if day_hi is None else day_hi
         daily = daily[(daily.index >= lo) & (daily.index < hi)]
     info = dict(n_candidates=int(len(t)), n_accepted=int(accepted.sum()), dropped_cap=int(dropped_cap),
-                dropped_busy=int(dropped_busy), K=K, gross_cap=gross_cap, funding_missing_hours=n_fund_missing)
+                dropped_busy=int(dropped_busy), K=K, gross_cap=gross_cap, funding_missing_hours=n_fund_missing,
+                exit_mode=exit_mode)
     return BookResult(tr, daily, bars, info)

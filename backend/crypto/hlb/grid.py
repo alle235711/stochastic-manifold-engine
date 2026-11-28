@@ -111,7 +111,7 @@ def price_tick(px: np.ndarray, sz_decimals: np.ndarray) -> np.ndarray:
         sig = 10.0 ** (np.floor(np.log10(np.abs(px))) - 4.0)
     dec = 10.0 ** (-(6.0 - np.asarray(sz_decimals, dtype=np.float64)))
     tick = np.maximum(sig, dec)
-    return np.where(px >= 1e4, np.maximum(tick, 1.0), tick)
+    return np.where(px >= 1e4, 1.0, tick)  # integer prices are always allowed
 
 
 def round_limit(px: np.ndarray, tick: np.ndarray, side: int) -> np.ndarray:

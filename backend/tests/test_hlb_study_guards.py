@@ -66,3 +66,29 @@ def test_validation_is_one_shot(reg, tmp_path, monkeypatch):
     monkeypatch.setattr(study, "load_inputs", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no load")))
     with pytest.raises(SystemExit, match="one shot"):
         study.run_validation(f, e["entry_hash"])
+
+
+def test_btc_hedge_leg_accounting():
+    """Long X (flat) hedged with beta=1 short BTC from the fill-bar close: BTC +10% => hedge loses 10% of w,
+    plus two taker fees and two slips on the hedge notional; no funding."""
+    import numpy as np
+
+    from crypto.hlb.book import Costs, run_book
+    from crypto.hlb.grid import Panel
+    from crypto.hlb.trades import Trades
+
+    nb = 8
+    t_open = 1735689600000 + np.arange(nb) * 14_400_000
+    cx = np.full(nb, 100.0)
+    cb = np.array([50.0, 50.0, 50.0, 50.0, 52.0, 55.0, 55.0, 55.0])
+    c = np.vstack([cx, cb])
+    p = Panel("4h", ["X", "BTC"], t_open, c.copy(), c.copy(), c.copy(), c.copy(), np.ones((2, nb)),
+              np.ones((2, nb)), dict(szDecimals=np.array([2.0, 5.0]), maxLeverage=np.array([5.0, 40.0])))
+    t = Trades(np.array([0]), np.array([2]), np.array([3]), np.array([5]), np.array([1]), np.array([100.0]),
+               np.array([True]), np.array([2]), np.array([0.01]), np.array([0.0]))
+    beta = np.ones((2, nb))
+    cs = Costs(maker=0.0, taker=0.00045, slip={0: 0.0, 1: 0.0, 2: 0.0})
+    res = run_book(p, t, costs=cs, K=20, hedge=dict(ref=1, beta=beta, slip=0.0005))
+    w = 1 / 20
+    expected = w * (-(55.0 - 50.0) / 50.0 - 2 * (0.00045 + 0.0005)) + w * (-0.00045)  # hedge + X exit taker fee
+    assert abs(res.daily["net"].sum() - expected) < 1e-12

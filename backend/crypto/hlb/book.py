@@ -65,8 +65,13 @@ def _ffill_row(x: np.ndarray) -> np.ndarray:
 
 def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray] = None, funding_h0: int = 0,
              K: int = 20, gross_cap: float = 1.0, seed: int = 20261128, day_lo: Optional[int] = None,
-             day_hi: Optional[int] = None, exit_mode: str = "taker") -> BookResult:
-    """exit_mode "taker": exit at C_e moved by slip, taker fee. "maker": at T_e post an ALO at C_e rounded away
+             day_hi: Optional[int] = None, exit_mode: str = "taker", hedge: Optional[dict] = None) -> BookResult:
+    """hedge (optional) = dict(ref=coin index of BTC, beta=(n_c, n_b) causal beta array read at the decision bar,
+    slip=ref slip, beta_clip=(0, 3)): every accepted trade of side s and weight w carries a reference leg of side -s
+    and notional beta*w, opened as taker at the reference close of the FILL bar and closed as taker at the reference
+    close of the exit bar (fees and slip on both legs, reference funding while held); the fill-bar move stays
+    unhedged. The leg adds to the maintenance weight and to the worst intraday mark, not to the gross cap.
+    exit_mode "taker": exit at C_e moved by slip, taker fee. "maker": at T_e post an ALO at C_e rounded away
     from the market (sell up / buy down) live during bar e+1; filled iff bar e+1 prints strictly through it
     (h >= px + tick for a sell) with its open not already through (else ALO rejected -> taker at C_e); unfilled ->
     taker at the close of e+1 with slip. The holding then extends to bar e+1 (marks, funding)."""
@@ -205,14 +210,49 @@ def run_book(p: Panel, t: Trades, *, costs: Costs, funding: Optional[np.ndarray]
         bar_close[sl] += w * fund_by_bar
         bar_worst[sl] += w * (worst - incr)  # extra loss beyond the close mark in that bar
         bar_mm[sl] += w / (2.0 * maxlev[c])
+        h_net = 0.0
+        if hedge is not None and e > f:
+            beta = hedge["beta"][c, t.dec[q]]
+            beta = float(np.clip(beta, *hedge.get("beta_clip", (0.0, 3.0)))) if np.isfinite(beta) else 0.0
+            if beta > 0:
+                r_ = hedge["ref"]
+                hp = closes[r_, f:e + 1]
+                hs = -s
+                hw = beta * w
+                hinc = hs * (hp[1:] - hp[:-1]) / hp[0]
+                hcost = 2.0 * (costs.taker + hedge.get("slip", 0.0005))
+                hfund = np.zeros(e - f + 1)
+                if funding is not None:
+                    hrs = np.arange((p.t_open[f + 1] - funding_h0) // HOUR_MS,
+                                    (p.t_open[e] - funding_h0) // HOUR_MS + dt_h)
+                    hrs = hrs[(hrs >= 0) & (hrs < funding.shape[1])]
+                    rr = np.nan_to_num(funding[r_, hrs])
+                    b_of = ((funding_h0 + hrs * HOUR_MS) - p.t_open[f]) // dt
+                    np.add.at(hfund, np.clip(b_of, 0, e - f), -hs * rr)
+                hext = np.where(hs > 0, p.l[r_, f + 1:e + 1], p.h[r_, f + 1:e + 1])
+                hext = np.where(np.isfinite(hext), hext, hp[1:])
+                hworst = hs * (hext - hp[:-1]) / hp[0]
+                bar_gross[f + 1:e + 1] += hw * hinc
+                bar_close[f + 1:e + 1] += hw * hinc
+                bar_fee[f] -= hw * costs.taker
+                bar_fee[e] -= hw * costs.taker
+                bar_slip[f] -= hw * hedge.get("slip", 0.0005)
+                bar_slip[e] -= hw * hedge.get("slip", 0.0005)
+                bar_close[f] -= hw * hcost / 2.0
+                bar_close[e] -= hw * hcost / 2.0
+                bar_fund[f:e + 1] += hw * hfund
+                bar_close[f:e + 1] += hw * hfund
+                bar_worst[f + 1:e + 1] += hw * (hworst - hinc)
+                bar_mm[f:e + 1] += hw / (2.0 * maxlev[r_])
+                h_net = float(hinc.sum() - hcost + hfund.sum()) * beta
         mk = [s * np.log(closes[c, min(f + j, n_b - 1)] / E) for j in (0, 1, 3, 6)]
         rows.append((int(c), p.coins[c], int(t.dec[q]), int(f), int(e), int(s), float(E), float(Ce), float(X),
                      float(w), bool(t.maker_entry[q]), int(t.tier[q]), float(t.sigma[q]), gross_tot,
                      float(s * np.log(path[0] / E)), slip_cost, fee_in, fee_out, fund, net,
-                     float(-worst.min()), *mk, maker_exit))
+                     float(-worst.min()), *mk, maker_exit, h_net))
     cols = ["coin_idx", "coin", "dec", "fill", "exit", "side", "entry", "close_exit", "exit_px", "w", "maker",
             "tier", "sigma", "gross", "to_fillbar_close", "slip_cost", "fee_in", "fee_out", "funding", "net",
-            "max_adverse", "mk0", "mk1", "mk3", "mk6", "maker_exit"]
+            "max_adverse", "mk0", "mk1", "mk3", "mk6", "maker_exit", "hedge_net"]
     tr = pd.DataFrame(rows, columns=cols)
 
     day = (p.t_close // DAY_MS).astype(np.int64)

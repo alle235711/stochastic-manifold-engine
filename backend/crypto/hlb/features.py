@@ -112,7 +112,8 @@ def compute(p: Panel, *, hl: float = 30.0, seed: int = 30, floor: float = 0.002,
     adv_bars = adv_days * bars_per_day
     adv = bars_per_day * rolling_median_rows(notional, adv_bars)
     age = bar_age(p.c)
-    eligible = (age >= min_age_days * bars_per_day) & np.isfinite(p.c) & np.isfinite(sig) & (np.nan_to_num(adv) >= min_adv)
+    eligible = ((age >= min_age_days * bars_per_day) & np.isfinite(p.c) & np.isfinite(sig)
+                & (np.nan_to_num(adv) >= min_adv))
     tier = terciles(np.nan_to_num(adv), eligible)
     return Features(r, sig, notional, adv, age, eligible, tier,
                     dict(hl=hl, seed=seed, floor=floor, adv_days=adv_days, min_age_days=min_age_days,

@@ -15,7 +15,6 @@ from __future__ import annotations
 import gzip
 import json
 import os
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
@@ -72,7 +71,8 @@ def date_ms(s: str) -> int:
 def candle_body(coin: str, interval: str, start_ms: int, end_ms: Optional[int] = None) -> dict:
     end = cutoff.request_end(end_ms)
     cutoff.check_request(start_ms, end)
-    return {"type": "candleSnapshot", "req": {"coin": coin, "interval": interval, "startTime": int(start_ms), "endTime": end}}
+    return {"type": "candleSnapshot",
+            "req": {"coin": coin, "interval": interval, "startTime": int(start_ms), "endTime": end}}
 
 
 def funding_body(coin: str, start_ms: int, end_ms: Optional[int] = None) -> dict:

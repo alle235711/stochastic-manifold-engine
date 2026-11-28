@@ -34,7 +34,8 @@ def half_spread_bp(bid, ask):
 
 def top_depth_usd(bid, bid_sz, ask, ask_sz):
     """Top-of-book depth in USD: mean of the two sides' price*size."""
-    return (np.asarray(bid, float) * np.asarray(bid_sz, float) + np.asarray(ask, float) * np.asarray(ask_sz, float)) / 2.0
+    b = np.asarray(bid, float) * np.asarray(bid_sz, float)
+    return (b + np.asarray(ask, float) * np.asarray(ask_sz, float)) / 2.0
 
 
 def latency_move_bp(ts_ms, mid, lam_s: float, t_ms) -> np.ndarray:

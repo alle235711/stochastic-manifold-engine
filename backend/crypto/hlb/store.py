@@ -10,13 +10,12 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Optional
 
-import numpy as np
 import pandas as pd
 
 from . import cutoff
-from .fetch import RAW, ROOT, META_FILE, _read_gz, _safe, load_meta
+from .fetch import RAW, ROOT, META_FILE, _read_gz, load_meta
 
 V1 = ROOT / "v1"
 CANDLE_KINDS = ("candles_4h", "candles_1d", "candles_1h")

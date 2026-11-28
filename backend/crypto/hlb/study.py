@@ -71,6 +71,11 @@ def cell_trades(p, f, spec: Dict):
         t = trades.taker_reversal_trades(p, f, k=spec["k"], h=spec["h"], side=spec["side"], tiers=spec.get("tiers"))
     elif hyp == "H2":
         t = trades.leadlag_trades(p, f, z0=spec["z0"], h=spec["h"], tiers=spec["tiers"])
+    elif hyp == "H3":
+        parts = [trades.drm_trades(p, f, k=spec["k"], h=spec["h"], side=sd, tiers=spec.get("tiers"),
+                                   delta=spec.get("delta", 0.0)) for sd in (1, -1)]
+        t = trades.Trades.concat(parts)
+        t.info = dict(hyp="H3", fills=len(t), orders_posted=sum(x.info["orders_posted"] for x in parts))
     else:
         raise ValueError(hyp)
     keep = (t.exit - t.fill) == spec["h"]  # drop holdings truncated by the end of the window
@@ -83,7 +88,7 @@ def evaluate(p, f, fund, h0, spec: Dict, day_lo: int, day_hi: int, costs: Option
     cs = Costs(**(costs or DEFAULT_COSTS))
     t = cell_trades(p, f, spec)
     res = run_book(p, t, costs=cs, funding=fund, funding_h0=h0, day_lo=day_lo, day_hi=day_hi,
-                   exit_mode=spec.get("exit_mode", "taker"))
+                   exit_mode=spec.get("exit_mode", "taker"), hedge=hedge_for(p, f, spec))
     d = res.daily
     tr = res.trades
     net = d["net"].to_numpy()
@@ -118,6 +123,21 @@ def evaluate(p, f, fund, h0, spec: Dict, day_lo: int, day_hi: int, costs: Option
     out["mdd_unit"] = _mdd(np.cumsum(net))
     out["_daily"] = d
     return out
+
+
+_BETA_CACHE: Dict = {}
+
+
+def hedge_for(p, f, spec: Dict):
+    """BTC beta hedge (crypto/hlb/book.run_book `hedge`): 180-bar rolling OLS beta of each coin on BTC, read at
+    the decision bar (uses bars <= b only), clipped to [0, 3]; BTC taker slip 5 bp."""
+    if spec.get("hedge") != "BTC":
+        return None
+    key = (id(p), id(f))
+    if key not in _BETA_CACHE:
+        ib = p.coin_index("BTC")
+        _BETA_CACHE[key] = features.rolling_beta(f.logret, f.logret[ib], 180)
+    return dict(ref=p.coin_index("BTC"), beta=_BETA_CACHE[key], slip=DEFAULT_COSTS["slip"][2], beta_clip=(0.0, 3.0))
 
 
 def discovery_window(p, f):
@@ -234,11 +254,36 @@ def _registered_spec(spec_file: Path) -> Dict:
     raise SystemExit(f"{spec_file}: sha256 {h} is not registered; write the pre-registration line first")
 
 
-def run_cells(spec_file: Path) -> Dict:
-    """Extra registered cells (robustness checks, optimisation rounds) on the DISCOVERY window."""
+def run_cells(spec_file: Path, gross_only: bool = False) -> Dict:
+    """Extra registered cells (robustness checks, optimisation rounds) on the DISCOVERY window. gross_only: the
+    funding-independent stage (gross mean and t, counts, markouts), as run_discovery_gross."""
     from research import registry
 
     spec = _registered_spec(spec_file)
+    if gross_only:
+        p, _fund, h0 = load_inputs("discovery")
+        f = features.compute(p)
+        day_lo, day_hi = discovery_window(p, f)
+        zero = dict(maker=0.0, taker=0.0, slip={0: 0.0, 1: 0.0, 2: 0.0})
+        rows = []
+        for c in spec["cells"]:
+            hspec = dict(c)
+            e = evaluate(p, f, None, h0, hspec, day_lo, day_hi, costs=zero)
+            g = e["gross"]
+            pt = e.get("per_trade", {})
+            rows.append(dict(id=cell_id(c), spec=c, n=e["n_trades"], gross_mean=g.get("mean"), gross_t=g.get("t_hac"),
+                             gross_real=bool(g.get("t_hac", -9) >= 3.0),
+                             mk=[pt.get(k) for k in ("mk0", "mk1", "mk3", "mk6")],
+                             gross_ex_top5_t=stats.hac_summary(
+                                 np.sort(e["_daily"]["gross"].to_numpy())[:-5])["t_hac"]))
+        (RESULTS / f"{spec['name']}_gross.json").write_text(json.dumps(registry._clean(dict(cells=rows)), indent=1))
+        registry.append_trial(STUDY, label="exploratory",
+                              config=dict(evaluates=spec["name"], spec_sha256_evaluated=spec["_sha"], stage="gross"),
+                              dataset_window=dict(day_lo=day_lo, day_hi=day_hi),
+                              metrics=dict(cells=[{k: r[k] for k in ("id", "spec", "n", "gross_mean", "gross_t",
+                                                                     "gross_real")} for r in rows]),
+                              note=f"evaluation of registered spec {spec['name']}, stage gross", path=REGISTRY)
+        return dict(name=spec["name"], cells=rows, gross_only=True)
     p, fund, h0 = load_inputs("discovery")
     f = features.compute(p)
     day_lo, day_hi = discovery_window(p, f)
@@ -289,7 +334,7 @@ def run_validation(spec_file: Path, token: str) -> Dict:
                           t.maker_entry[keep], t.tier[keep], t.sigma[keep], t.fill_bar_mae[keep], dict(t.info))
         cs = Costs(**(c.get("costs") or DEFAULT_COSTS))
         res = run_book(p, t, costs=cs, funding=fund, funding_h0=h0, day_lo=day_lo, day_hi=day_hi,
-                       exit_mode=c.get("exit_mode", "taker"))
+                       exit_mode=c.get("exit_mode", "taker"), hedge=hedge_for(p, f, c))
         e = dict(spec=c, n_trades=int(len(res.trades)), net=stats.hac_summary(res.daily["net"].to_numpy()),
                  gross=stats.hac_summary(res.daily["gross"].to_numpy()), _daily=res.daily, info=res.info,
                  per_trade={k: float(res.trades[k].mean()) for k in PER_TRADE_KEYS}
@@ -348,6 +393,7 @@ def main(argv=None) -> int:
     sub.add_parser("discovery-gross")
     pc = sub.add_parser("cells")
     pc.add_argument("--spec", type=Path, required=True)
+    pc.add_argument("--gross-only", action="store_true")
     pv = sub.add_parser("validate")
     pv.add_argument("--spec", type=Path, required=True)
     pv.add_argument("--token", required=True)
@@ -360,7 +406,13 @@ def main(argv=None) -> int:
                   None if c["mk0"] is None else [round(c[k] * 1e4, 1) for k in ("mk0", "mk1", "mk3", "mk6")])
         return 0
     if a.cmd == "cells":
-        r = run_cells(a.spec)
+        r = run_cells(a.spec, gross_only=a.gross_only)
+        if a.gross_only:
+            for c in r["cells"]:
+                print(c["id"], json.dumps(c["spec"]), c["n"], round(c["gross_mean"] * 1e4, 2), round(c["gross_t"], 2),
+                      c["gross_real"], [None if x is None else round(x * 1e4, 1) for x in c["mk"]],
+                      round(c["gross_ex_top5_t"], 2))
+            return 0
         for c in r["cells"]:
             print(c["id"], c["spec"], c["n_trades"], c["net"].get("t_hac"), c["net"].get("sharpe_ann"), c["flags"])
         return 0

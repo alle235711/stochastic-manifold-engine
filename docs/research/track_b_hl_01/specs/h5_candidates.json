@@ -1,0 +1,52 @@
+{
+ "cells": [
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.5,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.5,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  }
+ ],
+ "cumulative_trials": 122,
+ "interval": "1d",
+ "name": "h5_candidates",
+ "note": "net stage of the two gross-real H5 cells + the required deep-through robustness variants"
+}

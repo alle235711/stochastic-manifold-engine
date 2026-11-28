@@ -60,7 +60,7 @@ def _candles_frame(kind: str, raw_root: Path) -> tuple[pd.DataFrame, int, list]:
 
 def _funding_frame(raw_root: Path) -> tuple[pd.DataFrame, int, list, dict]:
     recs, cut, errs, cov = [], 0, [], {}
-    for sub in ("funding", "funding_d", "funding_v"):
+    for sub in ("funding", "funding_e", "funding_d", "funding_v"):
         d = raw_root / sub
         for p in sorted(d.glob("*.json.gz")) if d.exists() else []:
             try:

@@ -28,18 +28,19 @@ all'audit di un secondo modello prima di qualunque uso della convalida.
 
 | Famiglia (registro) | Celle | Esito sulla scoperta | Termine che la chiude |
 |---|---|---|---|
-| H1 — ordini passivi profondi (k σ sotto/sopra la chiusura), barre a 4h (riga 2) | 54 | lordo mai reale: t massimo 2,44 (soglia 3,0); lato lungo positivo in 27/27 celle, corto negativo; netto massimo t = 1,85 (Sharpe 1,50, DSR 0,03) | **segnale lordo**: è in parte beta di mercato (correlazione col BTC 0,15–0,26) e viene da pochi giorni (37–57 % dai 5 migliori); nel terzile **piccolo** la selezione avversa e lo slittamento (−7 pb/giorno) lo annullano |
+| H1 — ordini passivi profondi (k σ sotto/sopra la chiusura), barre a 4h (riga 2) | 54 | lordo mai reale: t massimo 2,44 (soglia 3,0); lato lungo positivo in 26/27 celle, corto negativo in 24/27; netto massimo t = 1,85 (Sharpe 1,50, DSR 0,03) | **segnale lordo**: è in parte beta di mercato (correlazione giornaliera col BTC 0,03–0,41 nelle 18 celle lunghe dei terzili medio e grande) e viene da pochi giorni (i 5 migliori fanno dal 37 % al 131 % del lordo; senza di essi t ≤ 1,72; `results/audit_support.json`); nel terzile **piccolo** la selezione avversa e lo slittamento (−7 pb/giorno) lo annullano |
 | H1-T — stesso shock, entrata taker alla chiusura (riga 2, controllo) | 6 | lordo ≈ 0 (t tra −0,6 e +0,6) | **segnale**: a 4h non c'è inversione chiusura-chiusura; il lordo di H1 viene dal prezzo d'ingresso del fill passivo (markout fill → chiusura della barra) |
 | H2 — ritardo dei perp piccoli dopo un grande movimento del BTC (riga 2) | 8 | lordo t ≤ 1,29; a z₀ = 3 negativo | **segnale** assente; nel terzile piccolo lo slittamento (−8 pb/giorno) supera il lordo |
-| H3 — H1 su entrambi i lati, coperta in beta col BTC, detenzione 12–24 h (riga 4, post hoc) | 24 | lordo t ≤ 2,21; senza i 5 giorni migliori t ≤ 0,72 | **segnale** concentrato in pochi giorni; la copertura toglie la deriva e costa |
+| H3 — H1 su entrambi i lati, coperta in beta col BTC, detenzione 12–24 h (riga 4, post hoc) | 24 | lordo t ≤ 2,21; senza i 5 giorni migliori t ≤ 0,72 (`results/h3_round1_gross.json`) | **segnale** concentrato in pochi giorni; la copertura toglie la deriva e costa |
 | H4 — H1 tenuta solo se il premio orario (libro contro oracolo) mostra una dislocazione propria della venue (riga 6, post hoc) | 16 | lordo t ≤ 2,68; netto t ≤ 1,82 | **segnale** non abbastanza forte; la diagnostica del meccanismo va nel verso atteso (§6.4) |
-| **H5 — H1 su barre giornaliere** (storia intera dal 2023; riga 11, post hoc) + 2 varianti deep-through (riga 13) + 5 varianti di ottimizzazione (riga 15) | 19 | **lordo reale** nel lato lungo del terzile grande (t = 3,45 e 3,46); **netto t = 3,34 / 3,40, Sharpe 1,94 / 1,87** (IC bootstrap [1,25; 2,88]), positivo in entrambe le metà e senza i 5 giorni migliori; **DSR 0,000** con la varianza fra prove registrata (0,86 con 1/T) | **deflazione per prove multiple** (non i costi: 0,7 pb/giorno su 15 di lordo) e **coda**: il 2025-10-10 il segno peggiore intragiornaliero a esposizione unitaria è −66 %, che limita la leva di Kelly a ~1,4 e porta P(×2 in 12 mesi) a 0,03 con il modello di liquidazione registrato |
+| **H5 — H1 su barre giornaliere** (storia intera dal 2023; riga 11, post hoc) + 2 varianti deep-through (riga 13) + 5 varianti di ottimizzazione (riga 15) | 19 | **lordo reale** nel lato lungo del terzile grande (t = 3,45 e 3,46); **netto t = 3,34 / 3,40, Sharpe 1,94 / 1,87** (IC bootstrap [1,25; 2,88]), positivo in entrambe le metà e senza i 5 giorni migliori; **DSR 0,000** con la varianza fra prove registrata (0,86 / 0,72 con 1/T; la variante "ampiezza" del giro di ottimizzazione arriva a 0,975 con 1/T, sopra la soglia, ma la regola registrata usa l'altra varianza) | **deflazione per prove multiple** (non i costi: 0,7 pb/giorno su 15 di lordo) e **coda**: il 2025-10-10 il segno peggiore intragiornaliero a esposizione unitaria è −66 %, che limita la leva di Kelly a ~1,4 e porta P(×2 in 12 mesi) a 0,03 con il modello di liquidazione registrato |
 
 **Rispetto all'obiettivo di Track B** (×2/anno con Kelly frazionario): nessuna candidata. La cella migliore (H5,
 lungo, terzili medio + grande, h = 0; variante di ottimizzazione) ha in campione Sharpe netto 2,28 e P(×2) a
 f = 0,5 di 0,16 con la liquidazione registrata, 0,88 con la liquidazione valutata sulle sole chiusure (limite
-ottimista, 0,47 al limite inferiore dell'IC). La differenza fra i due numeri è **una sola giornata** (2025-10-10) e
-dipende da quanto il prezzo mark di Hyperliquid abbia seguito i minimi dell'ultimo scambio: è la prima cosa da
+ottimista, 0,47 al limite inferiore dell'IC). La differenza fra i due numeri viene da **una sola giornata**: togliendo il 2025-10-10 dalla serie, anche con la
+liquidazione registrata P(×2) a f = 0,5 sale a 0,85 (0,42 al limite inferiore; `results/audit_support.json`). Quanto
+quel giorno pesi davvero dipende da quanto il prezzo mark di Hyperliquid abbia seguito i minimi dell'ultimo scambio: è la prima cosa da
 misurare (§9), con i dati `asset_ctxs` a pagamento.
 
 **Che cosa è stato possibile vedere e che cosa no.** Con dati gratuiti la storia di Hyperliquid prima del taglio è a
@@ -212,8 +213,9 @@ concorrenti istituzionali, è il peggiore in ogni famiglia; il fill profondo nei
 supera il lordo. (ii) Il lordo del lato lungo nei terzili medio e grande viene per più della metà (56–63 %) dal tratto fill →
 chiusura della barra (il rimbalzo dentro la barra dello stoppino) e per il resto dalla deriva successiva, correlata
 col BTC; il lato corto perde in un periodo rialzista. (iii) H1-T (entrare dopo lo shock, a mercato) non ha lordo:
-quel che c'è di H1 è il **prezzo d'ingresso** che solo un ordine passivo ottiene. (iv) Con 68 prove, il massimo
-t = 2,44 è quello atteso dal caso fra celle correlate.
+quel che c'è di H1 è il **prezzo d'ingresso** che solo un ordine passivo ottiene. (iv) Con 68 prove il massimo t = 2,44 è dell'ordine del massimo atteso sotto il nullo per 68 prove
+indipendenti (≈ 2,4); le celle sono correlate (il massimo atteso è quindi più basso) ma il lato lungo contiene la
+deriva di mercato, che sposta tutte le sue celle verso l'alto.
 
 ### 6.2 H2 (ritardo dopo il BTC)
 
@@ -258,7 +260,7 @@ Per scambio (h = 0): lordo +3,86 %, di cui **+3,29 % dal fill alla chiusura dell
 0,015 % + 0,047 %, slittamento 0,052 %, funding −0,069 %; netto medio +3,68 %, mediano +2,09 %, 70 % positivi; 96 monete;
 tasso di fill 3,0 % degli ordini posti; quota maker 50 % delle esecuzioni (entrata passiva, uscita taker); turnover
 0,078 del capitale al giorno a esposizione unitaria; markout +3,29 / +3,32 / +4,19 / +4,01 % a 0 / 1 / 3 / 6 giorni.
-Drawdown massimo del libro unitario 5 %. Sensibilità (riga 17): commissioni ×1,5 → 14,3 pb/g; staking −40 % → 14,5;
+Drawdown massimo del libro unitario 5 %. Sensibilità (riga 17): commissioni ×1,5 → 14,2 pb/g; staking −40 % → 14,5;
 referral −4 % → 14,4; slittamento ×0,5 → 14,5, ×2 → 14,2. La latenza non conta a questa risoluzione (ordini fermi per
 un giorno). Nessuna liquidazione nel libro unitario.
 
@@ -304,8 +306,9 @@ giornata (limite ottimista: è ciò che varrebbe se il prezzo mark non seguisse 
 | ampiezza | sulle chiusure | 4,81 | 0,53 / 0,88 | 1,36 | 10 % | 0,18 / 0,47 |
 
 Rendimento netto a esposizione unitaria: h = 0 grande **0,144 %/giorno** [IC bootstrap 0,069; 0,234], cioè
-52 %/anno semplice; ampiezza 0,184 %/giorno [0,096; 0,288]. Tutto il divario fra le due righe di ogni cella è il
-**2025-10-10**: quel giorno, a esposizione unitaria, il libro ha −12 % alla chiusura ma −66 % al punto peggiore
+52 %/anno semplice; ampiezza 0,184 %/giorno [0,096; 0,288]. Quasi tutto il divario fra le due righe di ogni cella è il
+**2025-10-10** (senza quel giorno, con la liquidazione registrata, *m\** = 4,6 e P(×2) a f = 0,5 = 0,84 per h = 0;
+0,50 per h = 2; 0,85 per "ampiezza"; `results/audit_support.json`): quel giorno, a esposizione unitaria, il libro ha −12 % alla chiusura ma −66 % al punto peggiore
 pessimista (gli ordini a −2,5σ si riempiono all'inizio del crollo e i minimi arrivano molto più in basso). Con margine
 incrociato e leva > ~1,4 quel giorno il conto viene liquidato. La strategia è, in sostanza, **corta della coda di
 continuazione dei crolli lampo**: vince quasi sempre poco, e il suo rischio sta tutto nei giorni come quello.
@@ -334,18 +337,19 @@ Proposta per quella sessione, **dopo** l'audit di un secondo modello (non una pr
   H1/H4): non esiste una fonte gratuita prima del taglio. `s3://hyperliquid-archive/asset_ctxs/` (mark, oracolo,
   mid, prezzi d'impatto, funding, OI) è *requester pays*: stimato 0–4 $ una tantum per 2023-02 → 2026-07 (dimensioni
   dei file non note, NON VERIFICATO), serve un **account AWS dell'utente**. Gli istantanei `l2Book` (fino a ~2025-04,
-  fonte secondaria) costerebbero ~65 $ verso internet ma **0 $ se letti da una macchina EC2 in us-east-1** (il
-  trasferimento nella stessa regione è gratuito, VERIFICATO sulla pagina dei prezzi AWS), cioè pochi centesimi di
-  calcolo: dentro il budget. **Domanda all'utente**: vuoi fornire credenziali AWS (o lanciare tu lo scaricatore su una
+  fonte secondaria) costerebbero ~65 $ verso internet (intervallo 21–176 $, su dimensioni dei file **ipotizzate**: NON VERIFICATO) ma
+  **0 $ di trasferimento se letti da una macchina EC2 in us-east-1** (gratuità nella stessa regione VERIFICATA sulla
+  pagina dei prezzi AWS; resta il costo della macchina e delle richieste, non stimato con precisione): probabilmente
+  dentro il budget, da confermare listando il bucket. **Domanda all'utente**: vuoi fornire credenziali AWS (o lanciare tu lo scaricatore su una
   tua macchina) per questi due archivi?
 - **Tardis, campioni gratuiti del primo del mese** (trades, quote, book, `derivative_ticker` con mark e oracolo, dal
   2024-10-29): esistono ma da questo sandbox la quota anonima è esaurita (HTTP 429). Lanciati da un IP dell'utente
   (19 giorni di scoperta, pochi GB) calibrerebbero spread, movimento nella latenza, nozionale oltre il livello e la
   distanza mark–ultimo scambio negli stoppini. Licenza: uso interno/ricerca, niente ridistribuzione (VERIFICATO).
-- Slittamento taker per terzile (30/15/5 pb): **parametro dichiarato**, non misurato; per H5 conta poco (≤ 0,6
-  pb/giorno fra ×0,5 e ×2), per H1/H2 nel terzile piccolo è il termine che li chiude.
+- Slittamento taker per terzile (30/15/5 pb): **parametro dichiarato**, non misurato; per H5 conta poco (≤ 0,3
+  pb/giorno fra ×0,5 e ×2 nelle due celle pre-registrate, 0,9 nella variante "ampiezza"), per H1/H2 nel terzile piccolo è il termine che li chiude.
 - Riempimenti parziali: la regola "oltre il livello" garantisce il riempimento completo solo se il nozionale scambiato
-  oltre il limite supera l'ordine; senza tick non è misurato. Per H5 la variante deep-through (−60 % del netto, t 1,4–1,9)
+  oltre il limite supera l'ordine; senza tick non è misurato. Per H5 la variante deep-through (−64 % del netto per h = 0, −49 % per h = 2; t 1,4–1,9)
   ne dà la scala.
 - Bias di sopravvivenza dei metadati (`maxLeverage` di oggi) e Termini d'uso per l'Italia: §2, §3.
 - Il funding è pagato su `size × oracle`; nel libro su `size × prezzo d'ingresso` (errore del secondo ordine).
@@ -362,13 +366,16 @@ Proposta per quella sessione, **dopo** l'audit di un secondo modello (non una pr
    prima di essere valutati e contati in N.
 5. **Passo di prezzo** sopra 10 000 $ (intero, non 10) corretto dopo la riga 2, prima di ogni valutazione.
 6. **Barre senza scambi**: il codice ora impone n > 0 nella barra di fill (la regola registrata lo implicava); a 4h
-   nessun fill era interessato (verificato: variazione 0 su tutte le 68 celle).
+   nessun fill era interessato (verificato rivalutando tutte le 68 celle: variazione massima del netto medio = 0).
 7. **Segno peggiore intragiornaliero**: per la barra di fill usavo l'escursione logaritmica, che sotto −63 % supera una
    perdita del 100 %; sostituita con il rendimento semplice (test aggiunto). Tocca solo il modello di liquidazione e
    Kelly; i numeri Kelly dentro `h5_candidates.json` e `h5_opt_round1.json` sono superati da
    `h5_kelly_sensitivity.json`.
 8. **Download del funding in parallelo** (due processi, uno in avanti e uno all'indietro) per rientrare nel tempo; con
    tre processi l'API ha rifiutato alcune richieste, riprese poi senza perdite.
+9. **Controllo indipendente dei numeri** (subagente Sonnet in sola lettura, contro `results/*.json` e il registro):
+   5 discrepanze e 5 affermazioni troppo forti, tutte corrette in questa versione; tre diagnostiche citate che erano
+   state solo stampate sono ora salvate in `results/audit_support.json`.
 
 ## Appendice — riprodurre
 

@@ -42,6 +42,9 @@ PER_TRADE_KEYS = ("gross", "to_fillbar_close", "slip_cost", "fee_in", "fee_out",
                   "mk0", "mk1", "mk3", "mk6")
 
 
+_PREMIUM: Dict = {}
+
+
 def load_inputs(period: str = "discovery", token: Optional[str] = None, interval: str = "4h"):
     from crypto.hlb import loader  # I/O only here
 
@@ -53,6 +56,8 @@ def load_inputs(period: str = "discovery", token: Optional[str] = None, interval
     h0 = int(p.t_open[0])
     h1 = int(p.t_close[-1] // grid.HOUR_MS * grid.HOUR_MS)
     fund = grid.funding_grid(fu, p.coins, h0, h1)
+    prem = grid.funding_grid(fu.drop(columns=["rate"]).rename(columns={"premium": "rate"}), p.coins, h0, h1)
+    _PREMIUM[id(p)] = prem
     return p, fund, h0
 
 
@@ -71,6 +76,29 @@ def cell_trades(p, f, spec: Dict):
         t = trades.taker_reversal_trades(p, f, k=spec["k"], h=spec["h"], side=spec["side"], tiers=spec.get("tiers"))
     elif hyp == "H2":
         t = trades.leadlag_trades(p, f, z0=spec["z0"], h=spec["h"], tiers=spec["tiers"])
+    elif hyp == "H4":
+        # H1 fills (both sides); at the fill-bar close hold h more bars only if the fill bar's mean hourly premium
+        # (Hyperliquid impact price vs oracle, fundingHistory `premium`, the 4 rows stamped t_f+1h .. t_f+4h) shows a
+        # venue-specific dislocation in the fill direction: <= -p0 for a long, >= +p0 for a short; else exit at the
+        # fill-bar close (h = 0).
+        prem = _PREMIUM[id(p)]
+        parts = [trades.drm_trades(p, f, k=spec["k"], h=spec["h"], side=sd, tiers=spec.get("tiers"),
+                                   delta=spec.get("delta", 0.0)) for sd in (1, -1)]
+        t = trades.Trades.concat(parts)
+        h0 = int(p.t_open[0])
+        Hf = (p.t_open[t.fill] - h0) // grid.HOUR_MS
+        idx = Hf[:, None] + np.arange(1, 5)[None, :]
+        ok = idx < prem.shape[1]
+        vals = np.where(ok, prem[t.coin[:, None], np.minimum(idx, prem.shape[1] - 1)], np.nan)
+        with np.errstate(invalid="ignore"):
+            pm = np.nanmean(vals, axis=1)
+        dislocated = np.where(t.side > 0, pm <= -spec["p0"], pm >= spec["p0"])
+        dislocated &= np.isfinite(pm)
+        new_exit = np.where(dislocated, t.exit, t.fill)
+        t = trades.Trades(t.coin, t.dec, t.fill, new_exit, t.side, t.entry, t.maker_entry, t.tier, t.sigma,
+                          t.fill_bar_mae, dict(hyp="H4", fills=len(t), dislocated=int(dislocated.sum()),
+                                               orders_posted=sum(x.info["orders_posted"] for x in parts)))
+        t.info["_planned_h"] = np.where(dislocated, spec["h"], 0)
     elif hyp == "H3":
         parts = [trades.drm_trades(p, f, k=spec["k"], h=spec["h"], side=sd, tiers=spec.get("tiers"),
                                    delta=spec.get("delta", 0.0)) for sd in (1, -1)]
@@ -78,7 +106,8 @@ def cell_trades(p, f, spec: Dict):
         t.info = dict(hyp="H3", fills=len(t), orders_posted=sum(x.info["orders_posted"] for x in parts))
     else:
         raise ValueError(hyp)
-    keep = (t.exit - t.fill) == spec["h"]  # drop holdings truncated by the end of the window
+    planned = t.info.pop("_planned_h", spec["h"])
+    keep = (t.exit - t.fill) == planned  # drop holdings truncated by the end of the window
     t2 = trades.Trades(t.coin[keep], t.dec[keep], t.fill[keep], t.exit[keep], t.side[keep], t.entry[keep],
                        t.maker_entry[keep], t.tier[keep], t.sigma[keep], t.fill_bar_mae[keep], dict(t.info))
     return t2

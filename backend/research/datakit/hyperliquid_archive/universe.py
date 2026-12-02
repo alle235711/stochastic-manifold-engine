@@ -1,15 +1,20 @@
 """
-research/datakit/hyperliquid_archive/universe.py — point-in-time universe (output B) from the Hyperliquid daily candles (pure pandas/numpy).
+research/datakit/hyperliquid_archive/universe.py — point-in-time universe (output B) from the Hyperliquid daily candles
+(pure pandas/numpy).
 
-For every UTC day of the discovery window and every coin with REAL trades that day (n > 0): notional volume (base volume x
-close: a proxy, the candle carries no turnover), first / last day with trades, `isDelisted` of today's `meta`, and the H5
+For every UTC day of the discovery window and every coin with REAL trades that day (n > 0): notional volume (base volume
+x
+close: a proxy, the candle carries no turnover), first / last day with trades, `isDelisted` of today's `meta`, and the
+H5
 liquidity tier exactly as the registered engine builds it:
     adv      = rolling median over 30 bars of v * c (0 where the coin has no candle), min_periods = 30
     sigma_ok = at least 30 valid log returns of the closes so far
     eligible = age >= 30 bars & close finite & sigma_ok & adv >= 200 000 USD
     tier     = terciles of adv among the eligible coins of the bar (0 small, 1 mid, 2 large), stable ordering
-A candle with n == 0 is a synthetic range (h > l, v = n = 0): it is kept in the panel exactly as the registered engine keeps it
-(the registered cells do not mask it) but is NOT an active day. `meta` is today's: a coin removed from it is invisible, and
+A candle with n == 0 is a synthetic range (h > l, v = n = 0): it is kept in the panel exactly as the registered engine
+keeps it
+(the registered cells do not mask it) but is NOT an active day. `meta` is today's: a coin removed from it is invisible,
+and
 `maxLeverage` is today's, not the historical one (declared in the quality report).
 """
 
@@ -31,11 +36,25 @@ def candles_frame(raw_by_coin: Dict[str, List[dict]]) -> pd.DataFrame:
         if not rows:
             continue
         df = pd.DataFrame(rows)
-        df = pd.DataFrame({"coin": coin, "t": df["t"].astype("int64"), "T": df["T"].astype("int64"),
-                           "o": df["o"].astype(float), "h": df["h"].astype(float), "l": df["l"].astype(float),
-                           "c": df["c"].astype(float), "v": df["v"].astype(float), "n": df["n"].astype("int64")})
+        df = pd.DataFrame(
+            {
+                "coin": coin,
+                "t": df["t"].astype("int64"),
+                "T": df["T"].astype("int64"),
+                "o": df["o"].astype(float),
+                "h": df["h"].astype(float),
+                "l": df["l"].astype(float),
+                "c": df["c"].astype(float),
+                "v": df["v"].astype(float),
+                "n": df["n"].astype("int64"),
+            }
+        )
         parts.append(df)
-    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["coin", "t", "T", "o", "h", "l", "c", "v", "n"])
+    return (
+        pd.concat(parts, ignore_index=True)
+        if parts
+        else pd.DataFrame(columns=["coin", "t", "T", "o", "h", "l", "c", "v", "n"])
+    )
 
 
 def tier_panel(df: pd.DataFrame):
@@ -63,7 +82,9 @@ def tier_panel(df: pd.DataFrame):
     sigma_ok = ret_ok >= SIGMA_SEED
     notional = np.where(np.isfinite(c), v * c, 0.0)
     adv = pd.DataFrame(notional.T).rolling(ADV_DAYS, min_periods=ADV_DAYS).median().to_numpy().T
-    first = np.array([np.argmax(np.isfinite(c[i])) if np.isfinite(c[i]).any() else c.shape[1] for i in range(len(coins))])
+    first = np.array(
+        [np.argmax(np.isfinite(c[i])) if np.isfinite(c[i]).any() else c.shape[1] for i in range(len(coins))]
+    )
     age = np.arange(c.shape[1])[None, :] - first[:, None]
     elig = (age >= MIN_AGE) & np.isfinite(c) & sigma_ok & (np.nan_to_num(adv) >= MIN_ADV)
     tier = np.full(c.shape, -1, dtype=np.int64)
@@ -88,14 +109,22 @@ def point_in_time_universe(df: pd.DataFrame, delisted: Dict[str, bool], last_all
     real["notional_usd"] = real["v"] * real["c"]
     ii = real["coin"].map(ci).to_numpy()
     jj = ((real["t"].to_numpy(np.int64) - t0) // DAY_MS).astype(np.int64)
-    out = pd.DataFrame({
-        "day_ms": real["t"].to_numpy(np.int64), "coin": real["coin"].to_numpy(), "n_trades": real["n"].to_numpy(np.int64),
-        "volume_base": real["v"].to_numpy(float), "notional_usd_proxy": real["notional_usd"].to_numpy(float),
-        "first_trade_day_ms": real["coin"].map(first).to_numpy(np.int64), "last_trade_day_ms": real["coin"].map(last).to_numpy(np.int64),
-        "is_delisted_meta": real["coin"].map(lambda c: bool(delisted.get(c, False))).to_numpy(),
-        "in_meta_today": real["coin"].map(lambda c: c in delisted).to_numpy(),
-        "adv30_usd": adv[ii, jj], "eligible_h5": elig[ii, jj], "tier_h5": tier[ii, jj].astype(np.int8),
-    })
+    out = pd.DataFrame(
+        {
+            "day_ms": real["t"].to_numpy(np.int64),
+            "coin": real["coin"].to_numpy(),
+            "n_trades": real["n"].to_numpy(np.int64),
+            "volume_base": real["v"].to_numpy(float),
+            "notional_usd_proxy": real["notional_usd"].to_numpy(float),
+            "first_trade_day_ms": real["coin"].map(first).to_numpy(np.int64),
+            "last_trade_day_ms": real["coin"].map(last).to_numpy(np.int64),
+            "is_delisted_meta": real["coin"].map(lambda c: bool(delisted.get(c, False))).to_numpy(),
+            "in_meta_today": real["coin"].map(lambda c: c in delisted).to_numpy(),
+            "adv30_usd": adv[ii, jj],
+            "eligible_h5": elig[ii, jj],
+            "tier_h5": tier[ii, jj].astype(np.int8),
+        }
+    )
     return out.sort_values(["day_ms", "coin"], kind="stable").reset_index(drop=True)
 
 
@@ -105,12 +134,23 @@ def tier_lookup(pit: pd.DataFrame) -> Dict[tuple, int]:
 
 
 def no_trade_bars(df: pd.DataFrame, last_allowed_ms: int) -> pd.DataFrame:
-    """Daily bars with n == 0 (synthetic range: h > l, v = n = 0), marked explicitly; `pre_first_trade` = before the coin's first real trade."""
+    """Daily bars with n == 0 (synthetic range: h > l, v = n = 0), marked explicitly; `pre_first_trade` = before the
+    coin's
+    first real trade."""
     df = df[df["T"] <= last_allowed_ms]
     first = df[df["n"] > 0].groupby("coin")["t"].min()
     z = df[df["n"] == 0].copy()
     ft = z["coin"].map(first)
-    out = pd.DataFrame({"day_ms": z["t"].to_numpy(np.int64), "coin": z["coin"].to_numpy(), "o": z["o"].to_numpy(float), "h": z["h"].to_numpy(float),
-                        "l": z["l"].to_numpy(float), "c": z["c"].to_numpy(float), "n": z["n"].to_numpy(np.int64),
-                        "pre_first_trade": (z["t"] < ft.fillna(np.inf)).to_numpy()})
+    out = pd.DataFrame(
+        {
+            "day_ms": z["t"].to_numpy(np.int64),
+            "coin": z["coin"].to_numpy(),
+            "o": z["o"].to_numpy(float),
+            "h": z["h"].to_numpy(float),
+            "l": z["l"].to_numpy(float),
+            "c": z["c"].to_numpy(float),
+            "n": z["n"].to_numpy(np.int64),
+            "pre_first_trade": (z["t"] < ft.fillna(np.inf)).to_numpy(),
+        }
+    )
     return out.sort_values(["day_ms", "coin"], kind="stable").reset_index(drop=True)

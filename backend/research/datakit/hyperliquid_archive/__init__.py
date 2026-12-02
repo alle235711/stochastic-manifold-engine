@@ -1,5 +1,6 @@
 """
-research/datakit/hyperliquid_archive — deterministic reconstruction of the Hyperliquid mark-price bracket (research only).
+research/datakit/hyperliquid_archive — deterministic reconstruction of the Hyperliquid mark-price bracket (research
+only).
 
 Question served: how far down can the MARK price (the price margin and liquidations use) of the H5 book's positions have
 been during the 2025-10-09 → 13 stress, and for how long, using only public data dated before the validation window

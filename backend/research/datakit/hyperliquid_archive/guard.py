@@ -2,8 +2,10 @@
 research/datakit/hyperliquid_archive/guard.py — the date guard (anti-leakage), centralised.
 
     VALIDATION_START_MS   read from line 1 (index 0) of docs/research/track_b_hl_01/registry.jsonl at import time
-                          (`config.split.validation` = "[2026-01-01T00:00Z, 2026-08-01T00:00Z) ..."). If that date is not
-                          the expected 2026-01-01T00:00:00Z the import raises `ValidationStartMismatch` and nothing runs.
+                          (`config.split.validation` = "[2026-01-01T00:00Z, 2026-08-01T00:00Z) ..."). If that date is
+                          not
+                          the expected 2026-01-01T00:00:00Z the import raises `ValidationStartMismatch` and nothing
+                          runs.
     HARD_CUTOFF_MS        2026-08-01T00:00:00Z (the project holdout, crypto/holdout_freeze.json)
     LIMIT_MS              min of the two: no timestamp >= LIMIT_MS may be requested, read from disk, parsed or written.
 
@@ -23,7 +25,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable
 
 import numpy as np
 
@@ -61,7 +63,9 @@ def read_validation_start_ms(registry_path: Path) -> int:
     text = str(((entry.get("config") or {}).get("split") or {}).get("validation", ""))
     m = _START_RE.search(text)
     if not m:
-        raise ValidationStartMismatch(f"{registry_path}: line 1 has no parseable config.split.validation ({text[:80]!r})")
+        raise ValidationStartMismatch(
+            f"{registry_path}: line 1 has no parseable config.split.validation ({text[:80]!r})"
+        )
     d, hh, mm, ss = m.group(1), m.group(2), m.group(3), m.group(4) or "00"
     return _iso_to_ms(f"{d}T{hh}:{mm}:{ss}Z")
 
@@ -71,7 +75,8 @@ def _load_validation_start() -> int:
     if ms != EXPECTED_VALIDATION_START_MS:
         got = datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         raise ValidationStartMismatch(
-            f"registry line 1 says the validation starts at {got}; expected {EXPECTED_VALIDATION_START}. Stop and report."
+            f"registry line 1 says the validation starts at {got}; expected {EXPECTED_VALIDATION_START}. Stop and "
+            f"report."
         )
     return ms
 
@@ -82,9 +87,14 @@ LAST_ALLOWED_MS = LIMIT_MS - 1
 
 
 def assert_pre_validation_timestamp(ts_ms: Any, what: str = "timestamp") -> None:
-    """Raise `PreValidationViolation` if any timestamp (epoch ms) is >= the validation start; ValueError if implausible."""
-    a = np.asarray(list(ts_ms) if isinstance(ts_ms, (set, frozenset)) or (hasattr(ts_ms, "__iter__") and not hasattr(ts_ms, "shape")
-                                                                      and not isinstance(ts_ms, (str, bytes))) else ts_ms)
+    """Raise `PreValidationViolation` if any timestamp (epoch ms) is >= the validation start; ValueError
+    if implausible."""
+    a = np.asarray(
+        list(ts_ms)
+        if isinstance(ts_ms, (set, frozenset))
+        or (hasattr(ts_ms, "__iter__") and not hasattr(ts_ms, "shape") and not isinstance(ts_ms, (str, bytes)))
+        else ts_ms
+    )
     if a.size == 0:
         return
     if a.dtype.kind == "f":

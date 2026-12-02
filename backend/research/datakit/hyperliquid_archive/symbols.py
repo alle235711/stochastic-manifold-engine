@@ -1,15 +1,20 @@
 """
 research/datakit/hyperliquid_archive/symbols.py — Hyperliquid coin -> external perpetual symbols (pure rules, no I/O).
 
-Hyperliquid quotes the memecoins that trade in tiny units as `k<NAME>` = price of 1000 units (kPEPE, kBONK, kSHIB, kFLOKI,
+Hyperliquid quotes the memecoins that trade in tiny units as `k<NAME>` = price of 1000 units (kPEPE, kBONK, kSHIB,
+kFLOKI,
 kLUNC, kDOGS, kNEIRO, ...). Binance USDⓈ-M and Bybit list the same contract as `1000<NAME>USDT` (Bybit: `SHIB1000USDT`),
-at the SAME price scale; OKX lists `<NAME>-USDT-SWAP` quoted per ONE unit, so its prices are multiplied by 1000 (`okx_scale`).
+at the SAME price scale; OKX lists `<NAME>-USDT-SWAP` quoted per ONE unit, so its prices are multiplied by 1000
+(`okx_scale`).
 
-`CANDIDATES_OVERRIDES` lists the historical ticker changes known before any download; a candidate list is tried in order for
-each (coin, day) and the symbol that answered is recorded. Availability of every symbol on every day is NOT assumed: a missing
+`CANDIDATES_OVERRIDES` lists the historical ticker changes known before any download; a candidate list is tried in order
+for
+each (coin, day) and the symbol that answered is recorded. Availability of every symbol on every day is NOT assumed: a
+missing
 file (HTTP 404) is recorded, and a coin whose files are all missing is written to `unmapped_hl_native.json`.
 
-Weights of the external perpetual mid prices in the Hyperliquid mark (docs, robust price indices): Binance 3, OKX 2, Bybit 2,
+Weights of the external perpetual mid prices in the Hyperliquid mark (docs, robust price indices): Binance 3, OKX 2,
+Bybit 2,
 Gate 1, MEXC 1. Only the first three are reconstructed here; Gate and MEXC are declared absent in every output.
 """
 
@@ -63,7 +68,8 @@ def okx_inst(coin: str) -> Tuple[str, float]:
 
 
 def bybit_symbol(coin: str) -> Tuple[str, float]:
-    """(linear symbol, price multiplier to the Hyperliquid unit); the price scale of `1000<NAME>USDT` equals HL's `k<NAME>`."""
+    """(linear symbol, price multiplier to the Hyperliquid unit); the price scale of `1000<NAME>USDT` equals HL's
+    `k<NAME>`."""
     m = K_PREFIX.match(coin)
     if m:
         name = m.group(1)
@@ -79,8 +85,10 @@ def build_symbol_map(coins: List[str]) -> Dict[str, dict]:
         byb, byb_scale = bybit_symbol(coin)
         out[coin] = {
             "binance": binance_candidates(coin),
-            "okx": okx, "okx_scale": okx_scale,
-            "bybit": byb, "bybit_scale": byb_scale,
+            "okx": okx,
+            "okx_scale": okx_scale,
+            "bybit": byb,
+            "bybit_scale": byb_scale,
             "k_prefixed": is_k_coin(coin),
         }
     return out

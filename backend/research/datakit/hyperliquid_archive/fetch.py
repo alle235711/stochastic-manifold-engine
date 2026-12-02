@@ -8,9 +8,11 @@ research/datakit/hyperliquid_archive/fetch.py — resumable acquisition of the p
     python -m research.datakit.hyperliquid_archive.fetch hl-funding --set crash|h5-days
     python -m research.datakit.hyperliquid_archive.fetch cex --source binance|okx|bybit --set crash|h5-days
     python -m research.datakit.hyperliquid_archive.fetch map           # symbol_map.json / unmapped_hl_native.json
-    python -m research.datakit.hyperliquid_archive.fetch all          # everything, in the order that serves the crash first
+    python -m research.datakit.hyperliquid_archive.fetch all          # everything, in the order that serves the crash
+    first
 
-Sets:  crash     the coins with an H5 position open on 2025-10-09 → 13 plus the majors; window 2025-10-01 → 20 for HL data
+Sets:  crash     the coins with an H5 position open on 2025-10-09 → 13 plus the majors; window 2025-10-01 → 20 for HL
+data
                  (funding, 4h candles) and the 5 days of the 1-minute grid for the CEX files
        h5-days   every (coin, day) of `h5_days.csv` (2724 coin-days, 147 coins)
        universe  every coin of `meta` plus every coin of h5-days (1d candles of the whole discovery window)
@@ -27,14 +29,14 @@ import json
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
 from . import cex, guard, hl_client, symbols
-from .io_utils import archive_root, read_json_gz, write_bytes_atomic, write_json_atomic, write_json_gz_atomic
+from .io_utils import archive_root, read_json_gz, write_json_atomic, write_json_gz_atomic
 
 HERE = Path(__file__).resolve().parent
 DAY_MS = 86_400_000
@@ -65,9 +67,14 @@ def crash_coins(h5: pd.DataFrame) -> List[str]:
     return sorted(set(w["coin"]) | set(MAJORS))
 
 
-def plan_funding_windows(day_indices: Sequence[int], max_span_days: int = FUNDING_MAX_SPAN_DAYS) -> List[Tuple[int, int]]:
-    """Greedy windows [start_ms, end_ms] (inclusive) that cover every day (UTC day index) with at most 500 hourly rows each.
-    The end reaches the first stamp of the next day (the hour that closes at midnight is stamped there), clipped to the guard."""
+def plan_funding_windows(
+    day_indices: Sequence[int], max_span_days: int = FUNDING_MAX_SPAN_DAYS
+) -> List[Tuple[int, int]]:
+    """Greedy windows [start_ms, end_ms] (inclusive) that cover every day (UTC day index) with at most 500 hourly rows
+    each.
+    The end reaches the first stamp of the next day (the hour that closes at midnight is stamped there), clipped to the
+    guard.
+    """
     out: List[Tuple[int, int]] = []
     days = sorted(set(int(d) for d in day_indices))
     i = 0
@@ -130,7 +137,8 @@ def meta_report(meta: dict) -> dict:
     uni = meta["universe"]
     delisted = [u for u in uni if u.get("isDelisted")]
     return {
-        "n_universe": len(uni), "n_isDelisted": len(delisted),
+        "n_universe": len(uni),
+        "n_isDelisted": len(delisted),
         "fields_of_a_delisted_entry": sorted(delisted[0].keys()) if delisted else [],
         "fields_of_an_active_entry": sorted(next(u for u in uni if not u.get("isDelisted")).keys()),
         "delisted_examples": [u["name"] for u in delisted[:12]],
@@ -144,8 +152,17 @@ def fetch_candles(root: Path, client: hl_client.HLClient, coin: str, interval: s
         return "cached"
     start, end = day_to_ms(start_day), candle_end_ms()
     rows = client.candles(coin, interval, start, end)
-    write_json_gz_atomic(p, {"coin": coin, "interval": interval, "start_ms": start, "end_ms": end,
-                             "status": "ok" if rows else "empty", "rows": rows})
+    write_json_gz_atomic(
+        p,
+        {
+            "coin": coin,
+            "interval": interval,
+            "start_ms": start,
+            "end_ms": end,
+            "status": "ok" if rows else "empty",
+            "rows": rows,
+        },
+    )
     return "ok" if rows else "empty"
 
 
@@ -158,8 +175,14 @@ def fetch_funding_window(root: Path, client: hl_client.HLClient, coin: str, star
     return "ok" if rows else "empty"
 
 
-def run_hl(root: Path, client: hl_client.HLClient, jobs: List[Tuple[str, Callable[[], str]]], *, label: str,
-           max_seconds: Optional[float] = None) -> Dict[str, int]:
+def run_hl(
+    root: Path,
+    client: hl_client.HLClient,
+    jobs: List[Tuple[str, Callable[[], str]]],
+    *,
+    label: str,
+    max_seconds: Optional[float] = None,
+) -> Dict[str, int]:
     t0 = time.monotonic()
     counts: Dict[str, int] = {}
     for i, (name, fn) in enumerate(jobs, 1):
@@ -171,16 +194,24 @@ def run_hl(root: Path, client: hl_client.HLClient, jobs: List[Tuple[str, Callabl
         if st != "cached":
             log_line(root, job=label, name=name, status=st)
         if i % 25 == 0 or i == len(jobs):
-            print(f"[{label}] {i}/{len(jobs)} {counts} 429s={client.n_429} waited={client.limiter.waited_s:.0f}s", file=sys.stderr, flush=True)
+            print(
+                f"[{label}] {i}/{len(jobs)} {counts} 429s={client.n_429} waited={client.limiter.waited_s:.0f}s",
+                file=sys.stderr,
+                flush=True,
+            )
     return counts
 
 
-def hl_candle_jobs(root: Path, client: hl_client.HLClient, interval: str, coins: Iterable[str]) -> List[Tuple[str, Callable[[], str]]]:
+def hl_candle_jobs(
+    root: Path, client: hl_client.HLClient, interval: str, coins: Iterable[str]
+) -> List[Tuple[str, Callable[[], str]]]:
     start = DAILY_START if interval == "1d" else FOUR_H_START
     return [(f"{c}:{interval}", (lambda c=c: fetch_candles(root, client, c, interval, start))) for c in coins]
 
 
-def hl_funding_jobs(root: Path, client: hl_client.HLClient, set_name: str, h5: pd.DataFrame) -> List[Tuple[str, Callable[[], str]]]:
+def hl_funding_jobs(
+    root: Path, client: hl_client.HLClient, set_name: str, h5: pd.DataFrame
+) -> List[Tuple[str, Callable[[], str]]]:
     jobs: List[Tuple[str, Callable[[], str]]] = []
     if set_name == "crash":
         s, e = day_to_ms(CRASH_HL_START), day_to_ms(CRASH_HL_END_EXCL) + HOUR_MS - 1
@@ -214,14 +245,12 @@ def run_binance(root: Path, tasks: List[Tuple[str, List[str], str]], workers: in
     client = cex.make_client()
 
     def one(coin: str, cands: List[str], day: str) -> Tuple[str, str, str]:
-        last = "missing"
         for sym in cands:
             ok = True
             for kind in cex.BINANCE_KINDS:
                 st = cex.fetch_binance_day(root, client, kind, sym, day, sleep=time.sleep)
                 if st == "missing":
                     ok = False
-                    last = "missing"
                     break
             if ok:
                 return coin, day, sym
@@ -272,7 +301,8 @@ def run_bybit(root: Path, coins: List[str]) -> Dict[str, int]:
 
 # ── symbol map ─────────────────────────────────────────────────────────────────────────────────────────────────
 def write_symbol_map(root: Path, out_dir: Path, coins: List[str], requested: Optional[List[str]] = None) -> dict:
-    """symbol_map.json for every coin; unmapped_hl_native.json = coins REQUESTED on Binance (crash set and H5 days) for which no file exists
+    """symbol_map.json for every coin; unmapped_hl_native.json = coins REQUESTED on Binance (crash set and H5 days) for
+    which no file exists
     on any day; coins of `meta` that were never requested are listed apart (`not_requested`)."""
     smap = symbols.build_symbol_map(coins)
     served_p = root / "raw" / "cex" / "binance_served.json"
@@ -283,13 +313,23 @@ def write_symbol_map(root: Path, out_dir: Path, coins: List[str], requested: Opt
     for c, e in smap.items():
         e["binance_served"] = sorted(by_coin.get(c, []))
     req = set(requested) if requested is not None else set(coins)
-    unmapped = {c: {"reason": "requested on Binance USDⓈ-M (1m klines) but no file exists for any requested day (HTTP 404 on every candidate)",
-                    "binance_candidates_tried": smap[c]["binance"]}
-                for c in sorted(req) if c in smap and c not in by_coin}
+    unmapped = {
+        c: {
+            "reason": (
+                "requested on Binance USDⓈ-M (1m klines) but no file exists for any requested day (HTTP 404 on every "
+                "candidate)"
+            ),
+            "binance_candidates_tried": smap[c]["binance"],
+        }
+        for c in sorted(req)
+        if c in smap and c not in by_coin
+    }
     out_dir.mkdir(parents=True, exist_ok=True)
     write_json_atomic(out_dir / "symbol_map.json", {"c3_weights": symbols.C3_WEIGHTS, "coins": smap})
-    write_json_atomic(out_dir / "unmapped_hl_native.json", {"coins": unmapped, "n": len(unmapped),
-                                                            "not_requested": sorted(set(coins) - req)})
+    write_json_atomic(
+        out_dir / "unmapped_hl_native.json",
+        {"coins": unmapped, "n": len(unmapped), "not_requested": sorted(set(coins) - req)},
+    )
     return {"mapped": len(req & set(by_coin)), "unmapped": len(unmapped), "not_requested": len(set(coins) - req)}
 
 
@@ -324,12 +364,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if a.cmd == "plan":
         fw = sum(1 for _ in hl_funding_jobs(root, hl_client.HLClient.__new__(hl_client.HLClient), "h5-days", h5))
-        print(json.dumps({
-            "crash_coins": len(cc), "h5_coins": len(h5_coins), "h5_coin_days": int(len(h5)),
-            "hl_funding_windows_h5_days": fw, "hl_funding_requests_crash": len(cc),
-            "binance_files_crash": len(cc) * len(CRASH_GRID_DAYS) * 3, "binance_files_h5_days": int(len(h5)) * 3,
-            "limit_ms": guard.LIMIT_MS, "validation_start_ms": guard.VALIDATION_START_MS,
-        }, indent=1))
+        print(
+            json.dumps(
+                {
+                    "crash_coins": len(cc),
+                    "h5_coins": len(h5_coins),
+                    "h5_coin_days": int(len(h5)),
+                    "hl_funding_windows_h5_days": fw,
+                    "hl_funding_requests_crash": len(cc),
+                    "binance_files_crash": len(cc) * len(CRASH_GRID_DAYS) * 3,
+                    "binance_files_h5_days": int(len(h5)) * 3,
+                    "limit_ms": guard.LIMIT_MS,
+                    "validation_start_ms": guard.VALIDATION_START_MS,
+                },
+                indent=1,
+            )
+        )
         return 0
     if a.cmd == "meta":
         m = fetch_meta(root, hl())
@@ -339,12 +389,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         client = hl()
         m = fetch_meta(root, client)
         meta_coins = [u["name"] for u in m["universe"]]
-        coins = {"universe": sorted(set(meta_coins) | set(h5_coins)), "h5-days": sorted(set(h5_coins) | set(cc)), "crash": cc}[a.set_name]
-        run_hl(root, client, hl_candle_jobs(root, client, a.interval, coins), label=f"hl-candles-{a.interval}", max_seconds=a.max_seconds)
+        coins = {
+            "universe": sorted(set(meta_coins) | set(h5_coins)),
+            "h5-days": sorted(set(h5_coins) | set(cc)),
+            "crash": cc,
+        }[a.set_name]
+        run_hl(
+            root,
+            client,
+            hl_candle_jobs(root, client, a.interval, coins),
+            label=f"hl-candles-{a.interval}",
+            max_seconds=a.max_seconds,
+        )
         return 0
     if a.cmd == "hl-funding":
         client = hl()
-        run_hl(root, client, hl_funding_jobs(root, client, a.set_name, h5), label=f"hl-funding-{a.set_name}", max_seconds=a.max_seconds)
+        run_hl(
+            root,
+            client,
+            hl_funding_jobs(root, client, a.set_name, h5),
+            label=f"hl-funding-{a.set_name}",
+            max_seconds=a.max_seconds,
+        )
         return 0
     if a.cmd == "cex":
         if a.source == "binance":
@@ -367,8 +433,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         meta_coins = [u["name"] for u in m["universe"]]
         run_hl(root, client, hl_funding_jobs(root, client, "crash", h5), label="hl-funding-crash")
         run_hl(root, client, hl_candle_jobs(root, client, "4h", sorted(set(h5_coins) | set(cc))), label="hl-candles-4h")
-        run_hl(root, client, hl_candle_jobs(root, client, "1d", sorted(set(meta_coins) | set(h5_coins))), label="hl-candles-1d")
-        run_hl(root, client, hl_funding_jobs(root, client, "h5-days", h5), label="hl-funding-h5-days", max_seconds=budget)
+        run_hl(
+            root,
+            client,
+            hl_candle_jobs(root, client, "1d", sorted(set(meta_coins) | set(h5_coins))),
+            label="hl-candles-1d",
+        )
+        run_hl(
+            root, client, hl_funding_jobs(root, client, "h5-days", h5), label="hl-funding-h5-days", max_seconds=budget
+        )
         return 0
     return 2
 

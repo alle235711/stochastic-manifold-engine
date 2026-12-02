@@ -1,28 +1,37 @@
 """
-research/datakit/hyperliquid_archive/markmath.py — pure maths of the Hyperliquid mark-price bracket (numpy only, no I/O).
+research/datakit/hyperliquid_archive/markmath.py — pure maths of the Hyperliquid mark-price bracket (numpy only, no
+I/O).
 
 The mark price (docs, trading/robust-price-indices) is the median of three inputs
     C1 = O + EMA_150s(mid_HL − O)            O = oracle price, mid_HL = Hyperliquid mid
     C2 = median(best bid, best ask, last trade on Hyperliquid)
     C3 = weighted median of the perp mid prices on Binance (3), OKX (2), Bybit (2), Gate (1), MEXC (1)
     (if exactly two of the three exist, EMA_30s(C2) is added to the inputs of the median)
-and margin, unrealised P&L and liquidations are valued at it. Observable here at one minute: an oracle proxy (Binance index),
-the CEX perpetual prices (C3 components) and the extremes of the Hyperliquid 4h / 1d bars. NOT observable: HL mid, bid, ask,
-last, inside the bar. The unobserved HL-local inputs are therefore replaced by four explicit scenarios (all oriented for a
+and margin, unrealised P&L and liquidations are valued at it. Observable here at one minute: an oracle proxy (Binance
+index),
+the CEX perpetual prices (C3 components) and the extremes of the Hyperliquid 4h / 1d bars. NOT observable: HL mid, bid,
+ask,
+last, inside the bar. The unobserved HL-local inputs are therefore replaced by four explicit scenarios (all oriented for
+a
 LONG book, i.e. "pessimistic" = low mark):
 
     mark_opt        C1 = O, C2 free  =>  median(O, C2, C3) <= max(O, C3) for any C2: the upper limit of the mark
                     (no local dislocation; equals O when the index is above the perps, as in a crash)
-    mark_mid        C1 = O (1 + p~),  C2 = O (1 + d^)   with d^ the reconstructed relative HL deviation (CEX basis shape,
-                    scaled so that its hourly mean equals the hourly average `premium` of fundingHistory, clipped to the range
+    mark_mid        C1 = O (1 + p~),  C2 = O (1 + d^)   with d^ the reconstructed relative HL deviation (CEX basis
+    shape,
+                    scaled so that its hourly mean equals the hourly average `premium` of fundingHistory, clipped to the
+                    range
                     printed by the HL 4h bar) and p~ = EMA_150s(d^)
-    mark_pess_sync  the HL bar low L is placed at the CEX panic minute t* (argmin of the CEX basket low inside the 4h bar):
-                    value = mark_mid − max(mark_mid − L, 0) g(t), g = 1 on [t*−2 min, t*+2 min], exp(−(t−t*−2min)/150 s) after, 0 before
+    mark_pess_sync  the HL bar low L is placed at the CEX panic minute t* (argmin of the CEX basket low inside the 4h
+    bar):
+                    value = mark_mid − max(mark_mid − L, 0) g(t), g = 1 on [t*−2 min, t*+2 min], exp(−(t−t*−2min)/150 s)
+                    after, 0 before
     mark_pess_bar   the bar low L applied to the whole 240 minutes (extreme limit, no intra-bar timestamp)
     ordering enforced:  mark_pess_bar <= mark_pess_sync <= mark_mid <= mark_opt
 
 `premium` is the HOURLY AVERAGE of 5-second samples  (max(impact_bid − O, 0) − max(O − impact_ask, 0)) / O  and is never
-turned into a point price. Pointwise |sample| <= |mid − O| / O, hence |P̄_h| <= mean |mid deviation|: P̄_h is a lower bound of
+turned into a point price. Pointwise |sample| <= |mid − O| / O, hence |P̄_h| <= mean |mid deviation|: P̄_h is a lower
+bound of
 the average dislocation of the HL mid, used only as an integral constraint (`premium_constrained_deviation`) and as a
 duration diagnostic (`dislocation_duration_bound`).
 """
@@ -44,7 +53,8 @@ def ema_irregular(t_s: np.ndarray, x: np.ndarray, tau_s: float = TAU_S, init: Op
     """
     EMA of an irregularly sampled series with alpha(dt) = 1 − exp(−dt / tau), dt = time since the previous VALID sample:
         s_i = s_{i-1} + alpha(t_i − t_{i-1}) (x_i − s_{i-1}).
-    NaN samples do not update the state (the output there carries the previous state; NaN before the first valid sample).
+    NaN samples do not update the state (the output there carries the previous state; NaN before the first valid
+    sample).
     `init` seeds the state at the first valid sample's predecessor instant (None: the first valid sample is the state).
     Semigroup property: a constant input c from state s0 gives c + (s0 − c) exp(−T/tau) whatever the partition of T.
     """
@@ -72,7 +82,9 @@ def ema_irregular(t_s: np.ndarray, x: np.ndarray, tau_s: float = TAU_S, init: Op
 
 def ema_hl_doc(t_s: np.ndarray, x: np.ndarray, tau_s: float = TAU_S) -> np.ndarray:
     """The update written in the Hyperliquid docs: N = N e^{-t/tau} + sample t,  D = D e^{-t/tau} + t,  ema = N / D
-    (t = time since the last update). Same steady state as `ema_irregular`; differs in the transient. Used as a sensitivity."""
+    (t = time since the last update). Same steady state as `ema_irregular`; differs in the transient. Used as a
+    sensitivity.
+    """
     t = np.asarray(t_s, dtype=np.float64)
     v = np.asarray(x, dtype=np.float64)
     out = np.full(v.shape, np.nan)
@@ -96,7 +108,9 @@ def ema_hl_doc(t_s: np.ndarray, x: np.ndarray, tau_s: float = TAU_S) -> np.ndarr
 # ── medians ──────────────────────────────────────────────────────────────────────────────────────────────────────
 def weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
     """Weighted median of the finite values: the smallest value whose cumulative weight reaches half the total; when the
-    cumulative weight equals exactly half, the midpoint with the next value. NaN values are dropped (weights renormalise)."""
+    cumulative weight equals exactly half, the midpoint with the next value. NaN values are dropped (weights
+    renormalise).
+    """
     v = np.asarray(values, dtype=np.float64)
     w = np.asarray(weights, dtype=np.float64)
     ok = np.isfinite(v) & (w > 0)
@@ -127,7 +141,8 @@ def weighted_median_rows(values: np.ndarray, weights: np.ndarray) -> Tuple[np.nd
 
 
 def median3(a: np.ndarray, b: np.ndarray, c: np.ndarray, ema30_c2: Optional[np.ndarray] = None) -> np.ndarray:
-    """Elementwise median of C1, C2, C3. When exactly two are finite and `ema30_c2` is given, the median is taken over the
+    """Elementwise median of C1, C2, C3. When exactly two are finite and `ema30_c2` is given, the median is taken over
+    the
     two plus EMA_30s(C2) (the docs' rule for a missing input); with fewer than two finite inputs the result is NaN."""
     stack = np.vstack([np.asarray(a, float), np.asarray(b, float), np.asarray(c, float)])
     fin = np.isfinite(stack)
@@ -144,23 +159,34 @@ def median3(a: np.ndarray, b: np.ndarray, c: np.ndarray, ema30_c2: Optional[np.n
 
 
 # ── premium as an integral constraint ──────────────────────────────────────────────────────────────────────────────
-def premium_constrained_deviation(x: np.ndarray, hour_id: np.ndarray, premium_avg: Dict[int, float],
-                                  lo: Optional[np.ndarray] = None, hi: Optional[np.ndarray] = None) -> Tuple[np.ndarray, np.ndarray, Dict[int, float]]:
+def premium_constrained_deviation(
+    x: np.ndarray,
+    hour_id: np.ndarray,
+    premium_avg: Dict[int, float],
+    lo: Optional[np.ndarray] = None,
+    hi: Optional[np.ndarray] = None,
+) -> Tuple[np.ndarray, np.ndarray, Dict[int, float]]:
     """
     Reconstructed relative deviation d^ of the HL mid from the oracle, minute by minute (central scenario).
     x          CEX basis (perp − index)/index per minute (NaN if unobserved): the SHAPE of the stress inside the hour
-    hour_id    id of the funding row that averages each minute; premium_avg[hour id] = P̄_h (fundingHistory, an hourly mean)
-    lo, hi     physical bounds of the deviation per minute: (HL 4h bar low / oracle − 1, HL 4h bar high / oracle − 1); the HL mid
+    hour_id    id of the funding row that averages each minute; premium_avg[hour id] = P̄_h (fundingHistory, an hourly
+    mean)
+    lo, hi     physical bounds of the deviation per minute: (HL 4h bar low / oracle − 1, HL 4h bar high / oracle − 1);
+    the HL mid
                cannot leave the range printed by its own bar. None = unbounded.
 
-    Because |sample premium| <= |mid − O| / O pointwise, P̄_h is a LOWER bound of the hourly mean |deviation|. The central
-    estimate is the least dislocated path that honours it: d^ = clip(lambda x_s, lo, hi) with x_s the part of x having the sign of
+    Because |sample premium| <= |mid − O| / O pointwise, P̄_h is a LOWER bound of the hourly mean |deviation|. The
+    central
+    estimate is the least dislocated path that honours it: d^ = clip(lambda x_s, lo, hi) with x_s the part of x having
+    the sign of
     P̄_h, and lambda >= 0 the unique root of  mean_h(d^) = P̄_h  (monotone in lambda: bisection, no arbitrary cap).
     status codes per minute:
         0  constrained   the root exists
         1  constant      no stress of the sign of P̄_h in the hour: d^ = P̄_h (clipped), the premium itself
-        2  no_premium    no funding row: d^ = 0, flagged (no information, NOT "no dislocation")
-        3  pinned        even with every stressed minute at the physical bound the mean cannot reach P̄_h: d^ = the bound there
+        2  no_premium    no funding row: d^ = the CEX basis clipped to the bar range (lambda = 1), flagged; NaN where
+                         the basis is NaN. Never C1 = O: that is the `mark_opt` scenario only
+        3  pinned        even with every stressed minute at the physical bound the mean cannot reach P̄_h: d^ = the
+        bound there
     Returns (d^, status, lambda by hour id; inf when pinned).
     """
     x = np.asarray(x, float)
@@ -174,6 +200,10 @@ def premium_constrained_deviation(x: np.ndarray, hour_id: np.ndarray, premium_av
         idx = np.flatnonzero(h == hid)
         p = premium_avg.get(int(hid), np.nan)
         if not np.isfinite(p):
+            # no funding row: NOT "no dislocation" and never C1 = O. The CEX basis itself (lambda = 1, no premium to
+            # constrain it) clipped to the range of the HL bar is the only information left; flagged 2.
+            idx = np.flatnonzero(h == hid)
+            d[idx] = np.where(np.isfinite(x[idx]), np.minimum(np.maximum(x[idx], lo_a[idx]), hi_a[idx]), np.nan)
             continue
         xs = x[idx]
         ok = np.isfinite(xs)
@@ -199,7 +229,8 @@ def premium_constrained_deviation(x: np.ndarray, hour_id: np.ndarray, premium_av
             while u(top) < tgt and top < 1e12:
                 top *= 2.0
             if u(top) < tgt - 1e-15:  # even every stressed minute at its physical bound cannot reach the premium:
-                # the premium says the dislocation lasted longer than the CEX stress shows -> a flat floor at P̄ under the pinned stress
+                # the premium says the dislocation lasted longer than the CEX stress shows -> a flat floor at P̄ under
+                # the pinned stress
                 flat = np.minimum(np.maximum(p, l_i), h_i)
                 pinned = np.minimum(np.maximum(top * xsh, l_i), h_i)
                 d[idx] = np.where(ok, np.minimum(pinned, flat) if sgn < 0 else np.maximum(pinned, flat), flat)
@@ -220,7 +251,8 @@ def premium_constrained_deviation(x: np.ndarray, hour_id: np.ndarray, premium_av
 
 def dislocation_duration_bound(premium_avg: float, max_dev: float, hour_s: float = 3600.0) -> Dict[str, float]:
     """
-    Integral diagnostic of one hour. |sample| <= |mid − O|/O <= D (D = largest relative HL dislocation of the hour, from the
+    Integral diagnostic of one hour. |sample| <= |mid − O|/O <= D (D = largest relative HL dislocation of the hour, from
+    the
     bar low vs the index), so |P̄| <= D f with f the fraction of the hour with a non-zero dislocation:
         ratio  rho = |P̄| / D          (0: the tear lasted seconds, EMA_150s barely moves; ~1: it lasted the whole hour)
         duration lower bound  = min(hour, rho * hour)  seconds.
@@ -233,7 +265,9 @@ def dislocation_duration_bound(premium_avg: float, max_dev: float, hour_s: float
 
 
 # ── scenarios ────────────────────────────────────────────────────────────────────────────────────────────────────
-def sync_gate(t_ms: np.ndarray, t_star_ms: float, tau_s: float = TAU_S, half_window_s: float = SYNC_HALF_WINDOW_S) -> np.ndarray:
+def sync_gate(
+    t_ms: np.ndarray, t_star_ms: float, tau_s: float = TAU_S, half_window_s: float = SYNC_HALF_WINDOW_S
+) -> np.ndarray:
     """g(t): 0 before t*−2 min, 1 on [t*−2 min, t*+2 min], exp(−(t − t* − 2 min)/tau) after."""
     t = np.asarray(t_ms, dtype=np.float64) / 1000.0
     ts = t_star_ms / 1000.0
@@ -253,7 +287,9 @@ def pess_sync(base: np.ndarray, low: float, gate: np.ndarray) -> np.ndarray:
     return b - np.maximum(b - low, 0.0) * gate
 
 
-def enforce_bracket(pess_bar: np.ndarray, pess_sync_: np.ndarray, mid: np.ndarray, opt: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def enforce_bracket(
+    pess_bar: np.ndarray, pess_sync_: np.ndarray, mid: np.ndarray, opt: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """pess_bar <= pess_sync <= mid <= opt, elementwise, by successive minima from the top. NaN propagates (np.minimum):
     a minute without an HL bar keeps NaN in both pessimistic columns instead of inheriting the value above."""
     mid_ = np.minimum(mid, opt)

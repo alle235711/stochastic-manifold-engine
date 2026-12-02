@@ -1,6 +1,6 @@
 """ingest / verify: schema, duplicates, guard, clean absence, comparison with a fresh download (mock server)."""
+
 import argparse
-import gzip
 import json
 from pathlib import Path
 
@@ -33,7 +33,9 @@ def test_schema_and_guard_on_rows():
     with pytest.raises(ingest.SchemaError):
         ingest.check_rows({"not": "a list"}, ingest.CANDLE_KEYS, ("t",), "x")
     with pytest.raises(guard.PreValidationViolation):
-        ingest.check_rows([{"coin": "BTC", "fundingRate": "0", "premium": "0", "time": V}], ingest.FUNDING_KEYS, ("time",), "x")
+        ingest.check_rows(
+            [{"coin": "BTC", "fundingRate": "0", "premium": "0", "time": V}], ingest.FUNDING_KEYS, ("time",), "x"
+        )
 
 
 def write_local(hl: Path, funding_time=D0):
@@ -41,7 +43,14 @@ def write_local(hl: Path, funding_time=D0):
     (hl / "funding_1h").mkdir()
     for coin in ("BTC", "ETH", "AAA"):
         (hl / "candles_4h" / f"{coin}.json").write_text(json.dumps([c4(0), c4(1), c4(1), c4(2)]))
-        (hl / "funding_1h" / f"{coin}.json").write_text(json.dumps([{"coin": coin, "fundingRate": "0.00001", "premium": "0", "time": funding_time + 3_600_000 * i} for i in range(3)]))
+        (hl / "funding_1h" / f"{coin}.json").write_text(
+            json.dumps(
+                [
+                    {"coin": coin, "fundingRate": "0.00001", "premium": "0", "time": funding_time + 3_600_000 * i}
+                    for i in range(3)
+                ]
+            )
+        )
     (hl / "manifest.json").write_text("{}")
 
 
@@ -53,12 +62,18 @@ def test_ingest_normalises_hashes_and_reports(tmp_path, monkeypatch, capsys):
     assert ingest.cmd_ingest(a) == 0
     rep = json.loads(capsys.readouterr().out)
     assert rep["status"] == "ok" and rep["bulk"]["status"] == "absent"
-    assert rep["hl"]["candles_4h"] == {"files": 3, "rows": 9, "duplicates_dropped": 3} and rep["hl"]["funding_1h"]["rows"] == 9
+    assert (
+        rep["hl"]["candles_4h"] == {"files": 3, "rows": 9, "duplicates_dropped": 3}
+        and rep["hl"]["funding_1h"]["rows"] == 9
+    )
     out = tmp_path / "root" / "raw" / "local_ingest" / "hl" / "candles_4h" / "BTC.json.gz"
     assert len(read_json_gz(out)["rows"]) == 3
     man = (tmp_path / "root" / "raw" / "local_ingest" / "MANIFEST.csv").read_text().splitlines()
-    assert man[0] == "role,path,bytes,sha256" and len(man) == 1 + 2 * 6  # 3 candle + 3 funding files, each as input and as normalised copy
-    assert sum(l.startswith("local_input") for l in man) == 6 and sum(l.startswith("local_ingest") for l in man) == 6
+    assert (
+        man[0] == "role,path,bytes,sha256" and len(man) == 1 + 2 * 6
+    )  # 3 candle + 3 funding files, each as input and as normalised copy
+    n_in = sum(ln.startswith("local_input") for ln in man)
+    assert n_in == 6 and sum(ln.startswith("local_ingest") for ln in man) == 6
 
 
 def test_ingest_stops_on_a_row_in_2026(tmp_path, monkeypatch):
@@ -103,10 +118,55 @@ def test_verify_against_a_mock_server_counts_discrepancies(tmp_path, monkeypatch
     try:
         clk = FakeClock()
         real = hl_client.HLClient
-        monkeypatch.setattr(ingest.hl_client, "HLClient", lambda: real(m.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep))
+        monkeypatch.setattr(
+            ingest.hl_client,
+            "HLClient",
+            lambda: real(m.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep),
+        )
         assert ingest.main(["verify", "--hl-dir", str(hl), "--sample", "3"]) == 0
     finally:
         m.close()
     rep = json.loads(capsys.readouterr().out)
-    # the interval of the mock answer is "1d" while the local file is declared 4h: only the rows' t/o/h/l/c/v/n are compared
+    # the interval of the mock answer is "1d" while the local file is declared 4h: only the rows' t/o/h/l/c/v/n are
+    # compared
     assert rep["hl"]["BTC"]["common"] == 5 and rep["hl"]["BTC"]["different"] == 1 and rep["discrepancies"] == 1
+
+
+def test_verify_also_compares_funding_with_pagination(tmp_path, monkeypatch, capsys):
+    hl = tmp_path / "hl"
+    (hl / "candles_4h").mkdir(parents=True)
+    (hl / "funding_1h").mkdir()
+    (hl / "candles_4h" / "BTC.json").write_text(json.dumps([candle(i) for i in range(5)]))
+    fr = [{"coin": "BTC", "fundingRate": "0.0000125", "premium": "0", "time": D0 + 3_600_000 * i} for i in range(24)]
+    fr[7] = {**fr[7], "premium": "0.001"}  # one row differs from what the server returns
+    (hl / "funding_1h" / "BTC.json").write_text(json.dumps(fr))
+    m = MockHL()
+    try:
+        clk = FakeClock()
+        real = hl_client.HLClient
+        monkeypatch.setattr(
+            ingest.hl_client,
+            "HLClient",
+            lambda: real(m.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep),
+        )
+        assert ingest.main(["verify", "--hl-dir", str(hl), "--sample", "2"]) == 0
+    finally:
+        m.close()
+    rep = json.loads(capsys.readouterr().out)
+    assert (
+        rep["funding"]["BTC"]["common"] == 24 and rep["funding"]["BTC"]["different"] == 1 and rep["discrepancies"] == 1
+    )
+
+
+def test_funding_pagination_follows_the_last_row_and_stops_on_a_short_page():
+    class C:
+        calls = []
+
+        def funding(self, coin, s, e):
+            self.calls.append(s)
+            n = 500 if len(self.calls) == 1 else 120
+            return [{"coin": coin, "fundingRate": "0", "premium": "0", "time": s + 3_600_000 * i} for i in range(n)]
+
+    c = C()
+    out = ingest.fetch_funding_range(c, "BTC", D0, D0 + 700 * 3_600_000)
+    assert len(out) == 620 and c.calls == [D0, D0 + 499 * 3_600_000 + 1]

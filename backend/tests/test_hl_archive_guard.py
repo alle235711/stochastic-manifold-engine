@@ -1,9 +1,9 @@
-"""Date guard of research.datakit.hyperliquid_archive: nothing on/after the validation start (2026-01-01) or the holdout (2026-08-01)."""
+"""Date guard of research.datakit.hyperliquid_archive: nothing on/after the validation start (2026-01-01) or the holdout
+(2026-08-01)."""
+
 import ast
-import gzip
 import io
 import json
-import os
 import zipfile
 from pathlib import Path
 
@@ -46,7 +46,9 @@ def test_timestamps_on_or_after_the_validation_start_are_refused(bad):
         guard.assert_pre_validation_timestamp(bad)
 
 
-@pytest.mark.parametrize("ok", [V - 1, 1759968000000, [V - 1, V - 2], np.array([1700000000000, V - 1], dtype=np.int64), []])
+@pytest.mark.parametrize(
+    "ok", [V - 1, 1759968000000, [V - 1, V - 2], np.array([1700000000000, V - 1], dtype=np.int64), []]
+)
 def test_timestamps_before_it_pass(ok):
     guard.assert_pre_validation_timestamp(ok)
 
@@ -87,7 +89,9 @@ def test_guarded_decorator_checks_named_arguments_before_the_call():
 def test_no_flag_environment_variable_or_argument_moves_the_limit(monkeypatch):
     src = (PKG / "guard.py").read_text()
     tree = ast.parse(src)
-    names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)} | {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)} | {
+        n.id for n in ast.walk(tree) if isinstance(n, ast.Name)
+    }
     assert "environ" not in names and "getenv" not in names and "argv" not in names
     for var in ("HL_ARCHIVE_ROOT", "HOLDOUT_DISABLE", "ALLOW_VALIDATION", "TODAY"):
         monkeypatch.setenv(var, "1")
@@ -103,7 +107,9 @@ def test_the_violation_is_never_caught_in_the_package():
         for n in ast.walk(ast.parse(f.read_text())):
             if isinstance(n, ast.ExceptHandler):
                 t = ast.dump(n.type) if n.type is not None else "BARE"
-                if n.type is None or any(k in t for k in ("PreValidationViolation", "HoldoutViolation", "BaseException")):
+                if n.type is None or any(
+                    k in t for k in ("PreValidationViolation", "HoldoutViolation", "BaseException")
+                ):
                     bad.append(f"{f.name}:{n.lineno}")
                 if n.type is not None and ast.dump(n.type) in ("Name(id='Exception', ctx=Load())",):
                     # a broad handler is only acceptable where it cannot swallow the violation: re-raise it first
@@ -131,7 +137,9 @@ def test_hl_requests_beyond_the_start_never_leave():
     with pytest.raises(ValueError, match="open end"):
         c.info({"type": "fundingHistory", "coin": "BTC", "startTime": 1700000000000})
     with pytest.raises(guard.PreValidationViolation):
-        c.info({"type": "candleSnapshot", "req": {"coin": "BTC", "interval": "4h", "startTime": V, "endTime": V + 1000}})
+        c.info(
+            {"type": "candleSnapshot", "req": {"coin": "BTC", "interval": "4h", "startTime": V, "endTime": V + 1000}}
+        )
 
 
 def test_cex_requests_beyond_the_start_never_leave(tmp_path):
@@ -139,7 +147,14 @@ def test_cex_requests_beyond_the_start_never_leave(tmp_path):
         with pytest.raises(guard.PreValidationViolation):
             cex.fetch_binance_day(tmp_path, Boom(), "klines", "BTCUSDT", day, sleep=lambda s: None)
         with pytest.raises(guard.PreValidationViolation):
-            cex.fetch_okx_day(tmp_path, Boom(), "BTC-USDT-SWAP", day, pacer=cex.OkxPacer(0, lambda: 0.0, lambda s: None), sleep=lambda s: None)
+            cex.fetch_okx_day(
+                tmp_path,
+                Boom(),
+                "BTC-USDT-SWAP",
+                day,
+                pacer=cex.OkxPacer(0, lambda: 0.0, lambda s: None),
+                sleep=lambda s: None,
+            )
     with pytest.raises(guard.PreValidationViolation):
         cex.fetch_bybit_month(tmp_path, Boom(), "BTCUSDT", "2026-01", sleep=lambda s: None)
     # the last day before the start is allowed to reach the transport (here it is the Boom that stops it)
@@ -158,7 +173,8 @@ def test_parsers_refuse_rows_at_or_after_the_start():
 
 def _klines_zip(open_times):
     csv = "open_time,open,high,low,close,volume,close_time,quote_volume,count,tbv,tbqv,ignore\n" + "".join(
-        f"{t},1,1,1,1,1,{t + 59999},1,1,1,1,0\n" for t in open_times)
+        f"{t},1,1,1,1,1,{t + 59999},1,1,1,1,0\n" for t in open_times
+    )
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("x.csv", csv)
@@ -172,7 +188,9 @@ def test_a_binance_file_with_a_row_in_2026_is_refused_whole():
 
 
 def test_ingest_never_opens_a_month_that_reaches_2026_and_stops_on_a_bad_row(tmp_path, monkeypatch):
-    assert ingest.month_allowed("2025-12") and not ingest.month_allowed("2026-01") and not ingest.month_allowed("2026-07")
+    assert (
+        ingest.month_allowed("2025-12") and not ingest.month_allowed("2026-01") and not ingest.month_allowed("2026-07")
+    )
     bulk = tmp_path / "bulk" / "klines" / "BTCUSDT" / "1m"
     bulk.mkdir(parents=True)
     (bulk / "BTCUSDT-1m-2026-01.zip").write_bytes(b"NOT A ZIP: must never be opened")
@@ -180,7 +198,10 @@ def test_ingest_never_opens_a_month_that_reaches_2026_and_stops_on_a_bad_row(tmp
     monkeypatch.setenv("HL_ARCHIVE_ROOT", str(tmp_path / "root"))
     rep, man = {}, []
     ingest.ingest_bulk(tmp_path / "bulk", tmp_path / "root" / "raw", rep, man)
-    assert rep["bulk"]["files_skipped_by_guard"] == ["klines/BTCUSDT/1m/BTCUSDT-1m-2026-01.zip"] and rep["bulk"]["files_opened"] == 1
+    assert (
+        rep["bulk"]["files_skipped_by_guard"] == ["klines/BTCUSDT/1m/BTCUSDT-1m-2026-01.zip"]
+        and rep["bulk"]["files_opened"] == 1
+    )
     (bulk / "BTCUSDT-1m-2025-11.zip").write_bytes(_klines_zip([V + 1_000]))  # named November, content in 2026
     with pytest.raises(guard.PreValidationViolation):
         ingest.ingest_bulk(tmp_path / "bulk", tmp_path / "root" / "raw", {}, [])

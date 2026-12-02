@@ -1,18 +1,24 @@
 """
-research/datakit/hyperliquid_archive/ingest.py — validate, de-duplicate and hash the data ALREADY on the user's machine; `verify` it against a fresh public download.
+research/datakit/hyperliquid_archive/ingest.py — validate, de-duplicate and hash the data ALREADY on the user's machine;
+`verify` it against a fresh public download.
 
     python -m research.datakit.hyperliquid_archive.ingest ingest [--hl-dir D] [--bulk-dir D]
     python -m research.datakit.hyperliquid_archive.ingest verify [--hl-dir D] [--sample 12] [--seed 20261202]
 
 Default folders (relative to backend/):
     data/crypto/hyperliquid/oct2025_stress/        candles_4h/<COIN>.json, funding_1h/<COIN>.json, manifest.json
-    data/crypto/bulk_cache/data/futures/um/monthly/   klines/<SYM>/<interval>/<SYM>-<interval>-YYYY-MM.zip, fundingRate/<SYM>/<SYM>-fundingRate-YYYY-MM.zip
+    data/crypto/bulk_cache/data/futures/um/monthly/   klines/<SYM>/<interval>/<SYM>-<interval>-YYYY-MM.zip,
+    fundingRate/<SYM>/<SYM>-fundingRate-YYYY-MM.zip
 
-* A folder that does not exist (the cloud sandbox) is reported as `absent`; the exit code stays 0 and nothing else is touched.
-* Date guard: a monthly file whose month starts on/after 2026-01-01 is never opened (decided from the file NAME); every timestamp
+* A folder that does not exist (the cloud sandbox) is reported as `absent`; the exit code stays 0 and nothing else is
+  touched.
+* Date guard: a monthly file whose month starts on/after 2026-01-01 is never opened (decided from the file NAME); every
+  timestamp
   of every opened file is checked and `PreValidationViolation` stops the run (it is never caught here).
-* Duplicates: identical rows are collapsed, two rows with the same key and different content raise `ConflictingDuplicates`.
-* Output (git-ignored, under HL_ARCHIVE_ROOT/raw/local_ingest): normalised JSON.gz for the HL files, byte copies of the monthly zips,
+* Duplicates: identical rows are collapsed, two rows with the same key and different content raise
+  `ConflictingDuplicates`.
+* Output (git-ignored, under HL_ARCHIVE_ROOT/raw/local_ingest): normalised JSON.gz for the HL files, byte copies of the
+  monthly zips,
   and `MANIFEST.csv` with the sha256 of every input and output.
 """
 
@@ -32,7 +38,15 @@ import pandas as pd
 from crypto.bulk import normalize_epoch_ms
 
 from . import cex, guard, hl_client
-from .io_utils import BACKEND, archive_root, read_json, sha256_bytes, sha256_file, write_bytes_atomic, write_json_atomic, write_json_gz_atomic
+from .io_utils import (
+    BACKEND,
+    archive_root,
+    read_json,
+    sha256_bytes,
+    sha256_file,
+    write_bytes_atomic,
+    write_json_gz_atomic,
+)
 
 DEFAULT_HL_DIR = BACKEND / "data" / "crypto" / "hyperliquid" / "oct2025_stress"
 DEFAULT_BULK_DIR = BACKEND / "data" / "crypto" / "bulk_cache" / "data" / "futures" / "um" / "monthly"
@@ -89,7 +103,8 @@ def month_of_name(name: str) -> Optional[str]:
 
 
 def month_allowed(month: str) -> bool:
-    """A monthly file is opened only if its LAST day ends before the validation start (decided from the file NAME; a predicate,
+    """A monthly file is opened only if its LAST day ends before the validation start (decided from the file NAME; a
+    predicate,
     not a handler: the violation exception is never caught in this package)."""
     _first, last = cex.bybit_month_bounds(month)
     last_ms = int(pd.Timestamp(last, tz="UTC").timestamp() * 1000) + 86_399_999
@@ -97,16 +112,29 @@ def month_allowed(month: str) -> bool:
 
 
 def ingest_hl(hl_dir: Path, out_root: Path, report: dict, manifest: List[dict]) -> None:
-    rep = {"candles_4h": {"files": 0, "rows": 0, "duplicates_dropped": 0}, "funding_1h": {"files": 0, "rows": 0, "duplicates_dropped": 0}}
-    for sub, keys, tkeys, dkey, label in (("candles_4h", CANDLE_KEYS, ("t", "T"), ("t",), "candles_4h"), ("funding_1h", FUNDING_KEYS, ("time",), ("time",), "funding_1h")):
+    rep = {
+        "candles_4h": {"files": 0, "rows": 0, "duplicates_dropped": 0},
+        "funding_1h": {"files": 0, "rows": 0, "duplicates_dropped": 0},
+    }
+    for sub, keys, tkeys, dkey, label in (
+        ("candles_4h", CANDLE_KEYS, ("t", "T"), ("t",), "candles_4h"),
+        ("funding_1h", FUNDING_KEYS, ("time",), ("time",), "funding_1h"),
+    ):
         for p in sorted((hl_dir / sub).glob("*.json")) if (hl_dir / sub).exists() else []:
             rows = check_rows(read_json(p), keys, tkeys, f"{sub}/{p.name}")
             rows, dup = dedupe_rows(rows, dkey, f"{sub}/{p.name}")
             coin = p.stem
             dst = out_root / "local_ingest" / "hl" / sub / f"{coin}.json.gz"
             write_json_gz_atomic(dst, {"coin": coin, "source": f"local:{sub}", "rows": rows})
-            manifest += [{"role": "local_input", "path": str(p), "bytes": p.stat().st_size, "sha256": sha256_file(p)},
-                         {"role": "local_ingest", "path": str(dst.relative_to(out_root)), "bytes": dst.stat().st_size, "sha256": sha256_file(dst)}]
+            manifest += [
+                {"role": "local_input", "path": str(p), "bytes": p.stat().st_size, "sha256": sha256_file(p)},
+                {
+                    "role": "local_ingest",
+                    "path": str(dst.relative_to(out_root)),
+                    "bytes": dst.stat().st_size,
+                    "sha256": sha256_file(dst),
+                },
+            ]
             rep[label]["files"] += 1
             rep[label]["rows"] += len(rows)
             rep[label]["duplicates_dropped"] += dup
@@ -148,8 +176,15 @@ def ingest_bulk(bulk_dir: Path, out_root: Path, report: dict, manifest: List[dic
                 rows = int(len(np.unique(ct)))
             dst = out_root / "local_ingest" / "binance" / p.relative_to(bulk_dir)
             write_bytes_atomic(dst, raw)
-            manifest += [{"role": "local_input", "path": str(p), "bytes": len(raw), "sha256": sha256_bytes(raw)},
-                         {"role": "local_ingest", "path": str(dst.relative_to(out_root)), "bytes": len(raw), "sha256": sha256_bytes(raw)}]
+            manifest += [
+                {"role": "local_input", "path": str(p), "bytes": len(raw), "sha256": sha256_bytes(raw)},
+                {
+                    "role": "local_ingest",
+                    "path": str(dst.relative_to(out_root)),
+                    "bytes": len(raw),
+                    "sha256": sha256_bytes(raw),
+                },
+            ]
             rep["files_opened"] += 1
             rep["rows"] += rows
             rep["duplicates_dropped"] += dup
@@ -192,8 +227,46 @@ def compare_candles(local: List[dict], fresh: List[dict]) -> dict:
     b = {r["t"]: r for r in fresh}
     common = sorted(set(a) & set(b))
     diff = [t for t in common if any(str(a[t][k]) != str(b[t][k]) for k in ("o", "h", "l", "c", "v", "n"))]
-    return {"local_rows": len(a), "fresh_rows": len(b), "common": len(common), "only_local": len(set(a) - set(b)),
-            "only_fresh": len(set(b) - set(a)), "different": len(diff), "first_different_t": diff[:3]}
+    return {
+        "local_rows": len(a),
+        "fresh_rows": len(b),
+        "common": len(common),
+        "only_local": len(set(a) - set(b)),
+        "only_fresh": len(set(b) - set(a)),
+        "different": len(diff),
+        "first_different_t": diff[:3],
+    }
+
+
+def fetch_funding_range(client: Any, coin: str, start_ms: int, end_ms: int) -> List[dict]:
+    """fundingHistory pages of at most 500 rows from `start_ms` to `end_ms` (inclusive), both already before the
+    validation
+    start."""
+    out: List[dict] = []
+    cur = start_ms
+    while cur <= end_ms:
+        rows = client.funding(coin, cur, end_ms)
+        out += rows
+        if len(rows) < hl_client.FUNDING_PAGE_ROWS:
+            break
+        cur = int(rows[-1]["time"]) + 1
+    return out
+
+
+def compare_funding(local: List[dict], fresh: List[dict]) -> dict:
+    a = {r["time"]: r for r in local}
+    b = {r["time"]: r for r in fresh}
+    common = sorted(set(a) & set(b))
+    diff = [t for t in common if any(str(a[t][k]) != str(b[t][k]) for k in ("fundingRate", "premium"))]
+    return {
+        "local_rows": len(a),
+        "fresh_rows": len(b),
+        "common": len(common),
+        "only_local": len(set(a) - set(b)),
+        "only_fresh": len(set(b) - set(a)),
+        "different": len(diff),
+        "first_different_time": diff[:3],
+    }
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
@@ -215,7 +288,23 @@ def cmd_verify(a: argparse.Namespace) -> int:
         except Exception as exc:  # network down / rate limited: reported, never fatal for the public pipeline
             rep["hl"][coin] = {"status": "unreachable", "error": type(exc).__name__}
             rep["status"] = "partial"
-    rep["discrepancies"] = sum(v.get("different", 0) + v.get("only_local", 0) for v in rep["hl"].values())
+    fdir = a.hl_dir / "funding_1h"
+    rep["funding"] = {}
+    if fdir.exists():
+        fcoins = sorted(p.stem for p in fdir.glob("*.json"))
+        for coin in stratified_sample(fcoins, a.sample, a.seed):
+            rows = check_rows(read_json(fdir / f"{coin}.json"), FUNDING_KEYS, ("time",), f"funding_1h/{coin}")
+            if not rows:
+                continue
+            try:
+                fresh = fetch_funding_range(client, coin, min(r["time"] for r in rows), max(r["time"] for r in rows))
+                rep["funding"][coin] = compare_funding(rows, fresh)
+            except Exception as exc:
+                rep["funding"][coin] = {"status": "unreachable", "error": type(exc).__name__}
+                rep["status"] = "partial"
+    rep["discrepancies"] = sum(
+        v.get("different", 0) + v.get("only_local", 0) for v in list(rep["hl"].values()) + list(rep["funding"].values())
+    )
     print(json.dumps(rep, indent=1, sort_keys=True))
     return 0
 

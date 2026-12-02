@@ -210,9 +210,9 @@ def load(
 
 
 # ── Hyperliquid mark-bracket archive: derived dataset `hl_mark_bracket_v1` and registered H5 trade tables ─────────────
-# The package research/datakit/hyperliquid_archive never reads a parquet itself: it goes through the two functions below,
-# which apply the date guard (no timestamp on/after the validation start, 2026-01-01, line 1 of the Track B registry)
-# to every time column of the WHOLE file before a row is returned. `PreValidationViolation` is never caught.
+# The package research/datakit/hyperliquid_archive never reads a parquet itself: it goes through the two functions
+# below, which apply the date guard (no timestamp on/after the validation start, 2026-01-01, line 1 of the Track B
+# registry) to every time column of the WHOLE file before a row is returned. `PreValidationViolation` is never caught.
 
 HL_ARCHIVE_DATASET = "hl_mark_bracket_v1"
 
@@ -220,12 +220,13 @@ HL_ARCHIVE_DATASET = "hl_mark_bracket_v1"
 def hl_archive_default_root() -> Path:
     import os
 
-    return Path(os.environ.get("HL_MARK_BRACKET_ROOT") or (layout.BACKEND.parent.parent / "quantdesk-data" / HL_ARCHIVE_DATASET))
+    default = layout.BACKEND.parent.parent / "quantdesk-data" / HL_ARCHIVE_DATASET
+    return Path(os.environ.get("HL_MARK_BRACKET_ROOT") or default)
 
 
 def load_registered_table(path: Path, *, time_columns: Sequence[str], sha256: Optional[str] = None) -> pd.DataFrame:
-    """One parquet file (e.g. a registered H5 trade table of quantdesk-data/track_b_hl_01_v1) with the date guard applied
-    to `time_columns` over the whole file; `sha256` (if given) must match the file bytes."""
+    """One parquet file (e.g. a registered H5 trade table of quantdesk-data/track_b_hl_01_v1) with the date guard
+    applied to `time_columns` over the whole file; `sha256` (if given) must match the file bytes."""
     from .hyperliquid_archive import guard
 
     path = Path(path)
@@ -238,9 +239,12 @@ def load_registered_table(path: Path, *, time_columns: Sequence[str], sha256: Op
     return df
 
 
-def load_hl_archive(kind: str, *, root: Optional[Path] = None, coins: Optional[Sequence[str]] = None, verify: bool = True) -> pd.DataFrame:
-    """Rows of `kind` of the derived dataset hl_mark_bracket_v1 (MANIFEST.json lists the files of each kind with their time
-    column and sha256). Every file is verified, and the guard checks its whole time column before any row is returned."""
+def load_hl_archive(
+    kind: str, *, root: Optional[Path] = None, coins: Optional[Sequence[str]] = None, verify: bool = True
+) -> pd.DataFrame:
+    """Rows of `kind` of the derived dataset hl_mark_bracket_v1 (MANIFEST.json lists the files of each kind with
+    their time column and sha256). Every file is verified, and the guard checks its whole time column before any
+    row is returned."""
     from .hyperliquid_archive import guard
 
     root = Path(root) if root else hl_archive_default_root()

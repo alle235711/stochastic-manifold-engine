@@ -1,12 +1,24 @@
 """HL coin -> Binance / OKX / Bybit symbol rules, k-prefixed units, native coins, weights."""
+
 import pytest
 
 from research.datakit.hyperliquid_archive import fetch, symbols
 
 
-@pytest.mark.parametrize("coin,binance", [("BTC", ["BTCUSDT"]), ("kPEPE", ["1000PEPEUSDT"]), ("kBONK", ["1000BONKUSDT"]), ("kSHIB", ["1000SHIBUSDT"]),
-                                          ("kFLOKI", ["1000FLOKIUSDT"]), ("kLUNC", ["1000LUNCUSDT"]), ("MATIC", ["MATICUSDT", "POLUSDT"]),
-                                          ("FTM", ["FTMUSDT", "SUSDT"]), ("HYPE", ["HYPEUSDT"])])
+@pytest.mark.parametrize(
+    "coin,binance",
+    [
+        ("BTC", ["BTCUSDT"]),
+        ("kPEPE", ["1000PEPEUSDT"]),
+        ("kBONK", ["1000BONKUSDT"]),
+        ("kSHIB", ["1000SHIBUSDT"]),
+        ("kFLOKI", ["1000FLOKIUSDT"]),
+        ("kLUNC", ["1000LUNCUSDT"]),
+        ("MATIC", ["MATICUSDT", "POLUSDT"]),
+        ("FTM", ["FTMUSDT", "SUSDT"]),
+        ("HYPE", ["HYPEUSDT"]),
+    ],
+)
 def test_binance_candidates(coin, binance):
     assert symbols.binance_candidates(coin) == binance
 
@@ -41,7 +53,12 @@ def test_c3_weights_and_renormalisation():
 
 def test_h5_days_list_is_the_registered_one():
     h5 = fetch.load_h5_days()
-    assert len(h5) == 2724 and h5["coin"].nunique() == 147 and h5["day"].min() == "2023-03-15" and h5["day"].max() == "2025-12-31"
+    assert (
+        len(h5) == 2724
+        and h5["coin"].nunique() == 147
+        and h5["day"].min() == "2023-03-15"
+        and h5["day"].max() == "2025-12-31"
+    )
     w = h5[h5["day"].isin(fetch.CRASH_GRID_DAYS)]
     assert len(w) == 78 and w["coin"].nunique() == 37
     cc = fetch.crash_coins(h5)

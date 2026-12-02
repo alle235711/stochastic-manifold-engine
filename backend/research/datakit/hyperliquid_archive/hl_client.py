@@ -2,7 +2,8 @@
 research/datakit/hyperliquid_archive/hl_client.py — read-only client of the Hyperliquid `info` endpoint.
 
 * Whitelist of query types: `meta`, `candleSnapshot`, `fundingHistory` (nothing that names an address or an order).
-* Pinned URL https://api.hyperliquid.xyz/info; the base URL can be replaced only by a loopback address (mock server tests).
+* Pinned URL https://api.hyperliquid.xyz/info; the base URL can be replaced only by a loopback address (mock server
+  tests).
 * Rate limiting from the DOCUMENTED weights (docs: "REST requests share an aggregated weight limit of 1200 per minute";
   info requests weigh 20; `candleSnapshot` adds 1 per 60 items returned, `fundingHistory` 1 per 20): a sliding 60-second
   window with a budget of 1000 (the 1200 limit minus a 17 % margin) AND a minimum spacing of 1.15 s between requests.
@@ -67,7 +68,8 @@ def max_items(body: Dict[str, Any]) -> int:
 
 
 def info_weight(body: Dict[str, Any], n_items: Optional[int] = None) -> int:
-    """Documented weight: 20 for these info types, + 1 per 60 candles / + 1 per 20 funding rows returned (rounded up)."""
+    """Documented weight: 20 for these info types, + 1 per 60 candles / + 1 per 20 funding rows returned
+    (rounded up)."""
     n = max_items(body) if n_items is None else int(n_items)
     t = body.get("type")
     if t == "candleSnapshot":
@@ -80,8 +82,14 @@ def info_weight(body: Dict[str, Any], n_items: Optional[int] = None) -> int:
 class RateLimiter:
     """Thread-safe sliding-window weight budget plus a minimum spacing between consecutive requests."""
 
-    def __init__(self, budget: int = WEIGHT_BUDGET_PER_MIN, window_s: float = WINDOW_S, min_interval_s: float = MIN_INTERVAL_S,
-                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
+    def __init__(
+        self,
+        budget: int = WEIGHT_BUDGET_PER_MIN,
+        window_s: float = WINDOW_S,
+        min_interval_s: float = MIN_INTERVAL_S,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
         if budget > WEIGHT_LIMIT_PER_MIN:
             raise ValueError(f"budget {budget} exceeds the documented limit {WEIGHT_LIMIT_PER_MIN} per minute")
         self.budget, self.window_s, self.min_interval_s = budget, window_s, min_interval_s
@@ -162,13 +170,28 @@ def _check_body(body: Dict[str, Any]) -> None:
 
 
 class HLClient:
-    def __init__(self, base_url: str = HL_INFO_URL, *, limiter: Optional[RateLimiter] = None, max_retries: int = 8,
-                 backoff_base_s: float = 5.0, backoff_cap_s: float = 120.0, jitter: float = 0.25, seed: int = 20261202,
-                 timeout_s: float = 60.0, sleep: Callable[[float], None] = time.sleep,
-                 client: Optional[httpx.Client] = None):
+    def __init__(
+        self,
+        base_url: str = HL_INFO_URL,
+        *,
+        limiter: Optional[RateLimiter] = None,
+        max_retries: int = 8,
+        backoff_base_s: float = 5.0,
+        backoff_cap_s: float = 120.0,
+        jitter: float = 0.25,
+        seed: int = 20261202,
+        timeout_s: float = 60.0,
+        sleep: Callable[[float], None] = time.sleep,
+        client: Optional[httpx.Client] = None,
+    ):
         self.base_url = _check_base_url(base_url)
         self.limiter = limiter or RateLimiter(sleep=sleep)
-        self.max_retries, self.backoff_base_s, self.backoff_cap_s, self.jitter = max_retries, backoff_base_s, backoff_cap_s, jitter
+        self.max_retries, self.backoff_base_s, self.backoff_cap_s, self.jitter = (
+            max_retries,
+            backoff_base_s,
+            backoff_cap_s,
+            jitter,
+        )
         self._rng = random.Random(seed)
         self._sleep = sleep
         self._client = client or httpx.Client(timeout=timeout_s, headers={"User-Agent": USER_AGENT})
@@ -176,7 +199,7 @@ class HLClient:
         self.n_requests = 0
 
     def backoff_delay(self, attempt: int, retry_after: Optional[float] = None) -> float:
-        d = min(self.backoff_cap_s, self.backoff_base_s * (2 ** attempt)) * (1.0 + self.jitter * self._rng.random())
+        d = min(self.backoff_cap_s, self.backoff_base_s * (2**attempt)) * (1.0 + self.jitter * self._rng.random())
         return max(d, retry_after or 0.0)
 
     def _post(self, body: Dict[str, Any]) -> httpx.Response:
@@ -225,8 +248,12 @@ class HLClient:
         return self.info({"type": "meta"})
 
     def candles(self, coin: str, interval: str, start_ms: int, end_ms: int) -> List[dict]:
-        rows = self.info({"type": "candleSnapshot", "req": {"coin": coin, "interval": interval,
-                                                           "startTime": int(start_ms), "endTime": int(end_ms)}})
+        rows = self.info(
+            {
+                "type": "candleSnapshot",
+                "req": {"coin": coin, "interval": interval, "startTime": int(start_ms), "endTime": int(end_ms)},
+            }
+        )
         return parse_candles(rows)
 
     def funding(self, coin: str, start_ms: int, end_ms: int) -> List[dict]:
@@ -243,7 +270,9 @@ def parse_candles(rows: Any) -> List[dict]:
             if k not in r:
                 raise HLClientError(f"candleSnapshot row without {k!r}")
     if rows:
-        guard.assert_pre_validation_timestamp([r["T"] for r in rows] + [r["t"] for r in rows], what="candleSnapshot rows")
+        guard.assert_pre_validation_timestamp(
+            [r["T"] for r in rows] + [r["t"] for r in rows], what="candleSnapshot rows"
+        )
     return rows
 
 

@@ -1,13 +1,17 @@
 """
-research/datakit/hyperliquid_archive/cex.py — public 1-minute perpetual candles of the exchanges that feed the HL mark (C3).
+research/datakit/hyperliquid_archive/cex.py — public 1-minute perpetual candles of the exchanges that feed the HL mark
+(C3).
 
     Binance USDⓈ-M  data.binance.vision daily zips: klines (last trade), indexPriceKlines, markPriceKlines, 1m
-                    (+ the sibling .CHECKSUM, verified; the unit of the timestamps normalised by crypto.bulk.normalize_epoch_ms)
+                    (+ the sibling .CHECKSUM, verified; the unit of the timestamps normalised by
+                    crypto.bulk.normalize_epoch_ms)
     OKX             GET /api/v5/market/history-candles (instId `<NAME>-USDT-SWAP`, bar 1m, closed candles only)
     Bybit           public.bybit.com/kline_for_metatrader4 monthly 1m files of the linear contracts (MT4 text format
-                    `YYYY.MM.DD HH:MM,open,high,low,close,volume`, stamped UTC+3: converted, checked against Binance in the quality report)
+                    `YYYY.MM.DD HH:MM,open,high,low,close,volume`, stamped UTC+3: converted, checked against Binance in
+                    the quality report)
 
-GET only. Every date / timestamp is guarded BEFORE the request and again at parse time. A missing file (404) is recorded with
+GET only. Every date / timestamp is guarded BEFORE the request and again at parse time. A missing file (404) is recorded
+with
 a `<file>.missing` marker so a rerun does not ask again; any other failure is raised after retries and never recorded as
 "missing". The parsers are pure and take bytes.
 """
@@ -19,7 +23,7 @@ import io
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import httpx
 import numpy as np
@@ -34,12 +38,26 @@ VISION = "https://data.binance.vision/data/futures/um/daily"
 BINANCE_KINDS = {"klines": "perp", "indexPriceKlines": "index", "markPriceKlines": "mark"}
 OKX_URL = "https://www.okx.com/api/v5/market/history-candles"
 BYBIT_BASE = "https://public.bybit.com/kline_for_metatrader4"
-# the MT4 files are stamped UTC+3 all year (measured on BTCUSDT against Binance, 8 days of 2025-10 incl. after the EU DST change:
+# the MT4 files are stamped UTC+3 all year (measured on BTCUSDT against Binance, 8 days of 2025-10 incl. after the EU
+# DST change:
 # best offset +3 h every day, mean |close diff| ~1e-4); the open time in UTC is the file time minus 3 hours
 BYBIT_MT4_UTC_OFFSET_MS = 3 * 3_600_000
 OKX_MIN_INTERVAL_S = 0.12  # documented 20 requests / 2 s per IP for this endpoint -> 0.1 s; margin
 USER_AGENT = "sme-research-hl-archive/1 (public data, read only)"
-KLINE_COLS = ["open_time", "open", "high", "low", "close", "volume", "close_time", "quote_volume", "count", "tbv", "tbqv", "ignore"]
+KLINE_COLS = [
+    "open_time",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "close_time",
+    "quote_volume",
+    "count",
+    "tbv",
+    "tbqv",
+    "ignore",
+]
 DAY_MS = 86_400_000
 
 
@@ -63,20 +81,23 @@ def bybit_path(root: Path, sym: str, month: str) -> Path:
     return Path(root) / "raw" / "cex" / "bybit" / sym / f"{month}.csv.gz"
 
 
-def _get_with_retries(client: httpx.Client, url: str, *, params: Optional[dict] = None, retries: int = 5,
-                      sleep: Callable[[float], None]) -> httpx.Response:
+def _get_with_retries(
+    client: httpx.Client, url: str, *, params: Optional[dict] = None, retries: int = 5, sleep: Callable[[float], None]
+) -> httpx.Response:
     last: Optional[Exception] = None
     for k in range(retries):
         try:
             r = client.get(url, params=params)
             if r.status_code in (429, 418) or r.status_code >= 500:
-                sleep(min(60.0, 2.0 * (2 ** k)))
+                sleep(min(60.0, 2.0 * (2**k)))
                 continue
             return r
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             last = exc
-            sleep(min(30.0, 1.0 * (2 ** k)))
-    raise CexError(f"GET {url.split('?')[0]}: giving up after {retries} attempts ({type(last).__name__ if last else 'HTTP'})")
+            sleep(min(30.0, 1.0 * (2**k)))
+    raise CexError(
+        f"GET {url.split('?')[0]}: giving up after {retries} attempts ({type(last).__name__ if last else 'HTTP'})"
+    )
 
 
 # ── Binance ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -84,9 +105,11 @@ def binance_url(kind: str, sym: str, day: str) -> str:
     return f"{VISION}/{kind}/{sym}/1m/{sym}-1m-{day}.zip"
 
 
-def fetch_binance_day(root: Path, client: httpx.Client, kind: str, sym: str, day: str, *,
-                      sleep: Callable[[float], None]) -> str:
-    """'ok' | 'cached' | 'missing' (404, recorded) for one file; the zip is verified against its .CHECKSUM before it is kept."""
+def fetch_binance_day(
+    root: Path, client: httpx.Client, kind: str, sym: str, day: str, *, sleep: Callable[[float], None]
+) -> str:
+    """'ok' | 'cached' | 'missing' (404, recorded) for one file; the zip is verified against its .CHECKSUM before it is
+    kept."""
     guard.assert_date_pre_validation(day, what=f"binance {kind} {sym}")
     path = binance_zip_path(root, kind, sym, day)
     miss = path.with_suffix(".zip.missing")
@@ -138,8 +161,9 @@ class OkxPacer:
         self._last = self.clock()
 
 
-def fetch_okx_day(root: Path, client: httpx.Client, inst: str, day: str, *, pacer: OkxPacer,
-                  sleep: Callable[[float], None]) -> str:
+def fetch_okx_day(
+    root: Path, client: httpx.Client, inst: str, day: str, *, pacer: OkxPacer, sleep: Callable[[float], None]
+) -> str:
     """One UTC day of 1m closed candles [t0, t0 + 1 day) walking backwards with `after`; 'ok' | 'cached' | 'missing'."""
     guard.assert_date_pre_validation(day, what=f"okx {inst}")
     path = okx_path(root, inst, day)
@@ -156,7 +180,9 @@ def fetch_okx_day(root: Path, client: httpx.Client, inst: str, day: str, *, pace
     for _ in range(40):  # 1440 / 100 = 15 pages; the bound is only a runaway guard
         guard.assert_pre_validation_timestamp(after - 1, what=f"okx {inst} after")
         pacer.wait()
-        r = _get_with_retries(client, OKX_URL, params={"instId": inst, "bar": "1m", "after": str(after), "limit": "100"}, sleep=sleep)
+        r = _get_with_retries(
+            client, OKX_URL, params={"instId": inst, "bar": "1m", "after": str(after), "limit": "100"}, sleep=sleep
+        )
         if r.status_code != 200:
             raise CexError(f"okx {inst}: HTTP {r.status_code}")
         j = r.json()
@@ -181,7 +207,9 @@ def fetch_okx_day(root: Path, client: httpx.Client, inst: str, day: str, *, pace
         return "missing"
     rows.sort()
     guard.assert_pre_validation_timestamp([r[0] for r in rows], what=f"okx {inst} {day} rows")
-    write_json_gz_atomic(path, {"inst": inst, "day": day, "cols": ["open_time", "open", "high", "low", "close", "volume"], "rows": rows})
+    write_json_gz_atomic(
+        path, {"inst": inst, "day": day, "cols": ["open_time", "open", "high", "low", "close", "volume"], "rows": rows}
+    )
     return "ok"
 
 
@@ -189,7 +217,7 @@ def fetch_okx_day(root: Path, client: httpx.Client, inst: str, day: str, *, pace
 def bybit_month_bounds(month: str) -> Tuple[str, str]:
     y, m = int(month[:4]), int(month[5:7])
     first = datetime(y, m, 1, tzinfo=timezone.utc)
-    last = (datetime(y + (m == 12), (m % 12) + 1, 1, tzinfo=timezone.utc) - timedelta(days=1))
+    last = datetime(y + (m == 12), (m % 12) + 1, 1, tzinfo=timezone.utc) - timedelta(days=1)
     return first.strftime("%Y-%m-%d"), last.strftime("%Y-%m-%d")
 
 
@@ -218,12 +246,18 @@ def fetch_bybit_month(root: Path, client: httpx.Client, sym: str, month: str, *,
     return "ok"
 
 
-def parse_bybit_mt4(gz_bytes: bytes, *, what: str, day_from_ms: Optional[int] = None, day_to_ms: Optional[int] = None) -> pd.DataFrame:
-    """MT4 text `YYYY.MM.DD HH:MM,o,h,l,c,volume` (UTC) -> open_time ms + OHLC; optional [from, to) filter applied before the guard."""
+def parse_bybit_mt4(
+    gz_bytes: bytes, *, what: str, day_from_ms: Optional[int] = None, day_to_ms: Optional[int] = None
+) -> pd.DataFrame:
+    """MT4 text `YYYY.MM.DD HH:MM,o,h,l,c,volume` (UTC) -> open_time ms + OHLC; optional [from, to) filter applied
+    before
+    the guard."""
     text = gzip.decompress(gz_bytes).decode("utf-8")
     df = pd.read_csv(io.StringIO(text), header=None, names=["dt", "open", "high", "low", "close", "volume"])
     ts = pd.to_datetime(df["dt"], format="%Y.%m.%d %H:%M", utc=True)
-    ot = ((ts - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(milliseconds=1)).to_numpy(dtype=np.int64) - BYBIT_MT4_UTC_OFFSET_MS
+    ot = ((ts - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(milliseconds=1)).to_numpy(
+        dtype=np.int64
+    ) - BYBIT_MT4_UTC_OFFSET_MS
     keep = np.ones(ot.size, dtype=bool)
     if day_from_ms is not None:
         keep &= ot >= day_from_ms
@@ -237,5 +271,9 @@ def parse_bybit_mt4(gz_bytes: bytes, *, what: str, day_from_ms: Optional[int] = 
 
 
 def make_client() -> httpx.Client:
-    return httpx.Client(timeout=60.0, headers={"User-Agent": USER_AGENT}, follow_redirects=True,
-                        limits=httpx.Limits(max_connections=16, max_keepalive_connections=16))
+    return httpx.Client(
+        timeout=60.0,
+        headers={"User-Agent": USER_AGENT},
+        follow_redirects=True,
+        limits=httpx.Limits(max_connections=16, max_keepalive_connections=16),
+    )

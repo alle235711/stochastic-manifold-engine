@@ -1,8 +1,10 @@
 """
 research/datakit/hyperliquid_archive/io_utils.py — atomic, deterministic file helpers (no parquet reading here).
 
-Every file is written to `<name>.tmp` in the same directory, fsync-ed and moved with os.replace, so a crash never leaves a
-half-written file under its final name. Gzip members carry mtime = 0 and canonical JSON separators: the same payload gives
+Every file is written to `<name>.tmp` in the same directory, fsync-ed and moved with os.replace, so a crash never leaves
+a
+half-written file under its final name. Gzip members carry mtime = 0 and canonical JSON separators: the same payload
+gives
 the same bytes, hence the same sha256.
 """
 
@@ -21,7 +23,8 @@ DEFAULT_ROOT = BACKEND / "data" / "crypto" / "hyperliquid_archive"
 
 
 def archive_root() -> Path:
-    """Root of the git-ignored local archive (raw files and local derivatives); `HL_ARCHIVE_ROOT` only moves the folder."""
+    """Root of the git-ignored local archive (raw files and local derivatives); `HL_ARCHIVE_ROOT` only
+    moves the folder."""
     return Path(os.environ.get("HL_ARCHIVE_ROOT") or DEFAULT_ROOT)
 
 
@@ -52,7 +55,8 @@ def write_json_gz_atomic(path: Path, obj: Any) -> None:
 
 
 def sanitize(obj: Any) -> Any:
-    """Plain-JSON copy: numpy scalars/arrays -> Python, NaN / ±inf -> None (the files never carry a non-standard JSON token)."""
+    """Plain-JSON copy: numpy scalars/arrays -> Python, NaN / ±inf -> None (the files never carry a non-standard JSON
+    token)."""
     import math
 
     import numpy as np

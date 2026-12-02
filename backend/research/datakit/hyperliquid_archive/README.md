@@ -93,7 +93,7 @@ Il mark è la mediana di C1 = O + EMA₁₅₀ₛ(mid_HL − O), C2 = med(bid, a
 Gate e MEXC assenti). Il mid, il bid, l'ask e l'ultimo scambio di HL al minuto **non sono osservabili** prima della convalida: C1 e C2 sono scenari.
 
 * `mark_opt` = max(O, C3) (C1 = O, C2 libero: limite superiore per ogni C2); `mark_mid`: C1 = O(1 + p̃), C2 = O(1 + d̂) con d̂ la deviazione ricostruita (forma della base CEX,
-  scalata finché la media oraria raggiunge il `premium`, limitata dal range della barra 4h) e p̃ = EMA₁₅₀ₛ(d̂) con α(Δt) = 1 − e^{−Δt/150} su passo irregolare; fallback senza `premium`: d̂ = 0 con flag.
+  scalata finché la media oraria raggiunge il `premium`, limitata dal range della barra 4h) e p̃ = EMA₁₅₀ₛ(d̂) con α(Δt) = 1 − e^{−Δt/150} su passo irregolare; senza riga di `fundingHistory` d̂ = base CEX (λ = 1, stato 2) e **mai** C1 = O, che è lo scenario `mark_opt` e basta; se il `premium` supera quanto la barra 4h consente (stato 3, «pinned») sotto lo stress CEX si pone un pavimento piatto al `premium`.
 * `mark_pess_bar` = minimo della barra 4h su tutti i 240 minuti; `mark_pess_sync` = quel minimo nell'intorno ±2 minuti del minuto di panico CEX e rilassamento esponenziale τ = 150 s.
   Ordine garantito: `pess_bar ≤ pess_sync ≤ mid ≤ opt`. Orientata per posizioni **lunghe**.
 * Il `premium` di `fundingHistory` (media oraria di campioni a 5 s) **non** è mai trasformato in un prezzo puntuale: è un vincolo integrale (|P̄| ≤ media di |mid − O|/O) e una

@@ -1,4 +1,6 @@
-"""Hyperliquid info client: documented weights, rate limiter, HTTP 429 back-off on a real loopback mock server, resume, atomic writes."""
+"""Hyperliquid info client: documented weights, rate limiter, HTTP 429 back-off on a real loopback mock server, resume,
+atomic writes."""
+
 import ast
 import json
 import threading
@@ -54,7 +56,10 @@ class MockHL:
                 if body["type"] == "candleSnapshot":
                     out = [candle(i) for i in range(5)]
                 elif body["type"] == "fundingHistory":
-                    out = [{"coin": body["coin"], "fundingRate": "0.0000125", "premium": "0", "time": D0 + 3_600_000 * i} for i in range(24)]
+                    out = [
+                        {"coin": body["coin"], "fundingRate": "0.0000125", "premium": "0", "time": D0 + 3_600_000 * i}
+                        for i in range(24)
+                    ]
                 else:
                     out = {"universe": [{"name": "BTC", "szDecimals": 5, "maxLeverage": 40}]}
                 data = json.dumps(out).encode()
@@ -85,7 +90,10 @@ def mock():
 
 
 def test_documented_weights():
-    b = {"type": "candleSnapshot", "req": {"coin": "BTC", "interval": "4h", "startTime": D0, "endTime": D0 + 86_400_000 * 100 - 1}}
+    b = {
+        "type": "candleSnapshot",
+        "req": {"coin": "BTC", "interval": "4h", "startTime": D0, "endTime": D0 + 86_400_000 * 100 - 1},
+    }
     assert hl_client.max_items(b) == 601 and hl_client.info_weight(b) == 20 + 11  # 20 + ceil(601 / 60)
     assert hl_client.info_weight(b, 60) == 21 and hl_client.info_weight(b, 61) == 22
     f = {"type": "fundingHistory", "coin": "BTC", "startTime": D0, "endTime": D0 + 500 * 3_600_000}
@@ -125,7 +133,9 @@ def test_the_sliding_window_never_exceeds_the_weight_budget():
 def test_a_429_is_retried_with_exponential_backoff_and_deterministic_jitter(mock):
     mock.plan = [429, 429, 200]
     clk = FakeClock()
-    c = hl_client.HLClient(mock.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep, seed=7)
+    c = hl_client.HLClient(
+        mock.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep, seed=7
+    )
     rows = c.candles("BTC", "1d", D0, D0 + 5 * 86_400_000 - 1)
     assert len(rows) == 5 and c.n_429 == 2 and len(mock.bodies) == 3
     waits = [s for s in clk.sleeps if s >= 4.0]  # the back-offs (the spacing sleeps are ~1.15 s)
@@ -133,7 +143,9 @@ def test_a_429_is_retried_with_exponential_backoff_and_deterministic_jitter(mock
     # same seed -> same waits
     mock.plan = [429, 429, 200]
     clk2 = FakeClock()
-    c2 = hl_client.HLClient(mock.url, limiter=hl_client.RateLimiter(clock=clk2.now, sleep=clk2.sleep), sleep=clk2.sleep, seed=7)
+    c2 = hl_client.HLClient(
+        mock.url, limiter=hl_client.RateLimiter(clock=clk2.now, sleep=clk2.sleep), sleep=clk2.sleep, seed=7
+    )
     c2.candles("BTC", "1d", D0, D0 + 5 * 86_400_000 - 1)
     assert [s for s in clk2.sleeps if s >= 4.0] == waits
 
@@ -141,7 +153,9 @@ def test_a_429_is_retried_with_exponential_backoff_and_deterministic_jitter(mock
 def test_persistent_429_ends_in_a_typed_error_after_max_retries(mock):
     mock.plan = [429] * 20
     clk = FakeClock()
-    c = hl_client.HLClient(mock.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep, max_retries=4)
+    c = hl_client.HLClient(
+        mock.url, limiter=hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep), sleep=clk.sleep, max_retries=4
+    )
     with pytest.raises(hl_client.HLRateLimitError):
         c.meta()
     assert len(mock.bodies) == 4 and c.n_429 == 4
@@ -152,13 +166,16 @@ def test_the_limiter_is_frozen_during_a_429_back_off(mock):
     mock.plan = [429, 200]
     clk = FakeClock()
     lim = hl_client.RateLimiter(clock=clk.now, sleep=clk.sleep)
-    c = hl_client.HLClient(mock.url, limiter=lim, sleep=lambda s: None, seed=1)  # the client does not advance time; the limiter must
+    c = hl_client.HLClient(
+        mock.url, limiter=lim, sleep=lambda s: None, seed=1
+    )  # the client does not advance time; the limiter must
     c.meta()
     assert lim._frozen_until > 1000.0 and lim.waited_s >= 4.0
 
 
 def test_other_4xx_is_not_retried(mock):
     mock.plan = [400]
+
     # the mock only knows 429/200: emulate with a transport error path instead
     class Resp:
         status_code = 422
@@ -168,7 +185,9 @@ def test_other_4xx_is_not_retried(mock):
         def post(self, *a, **k):
             return Resp()
 
-    c = hl_client.HLClient(client=C(), sleep=lambda s: None, limiter=hl_client.RateLimiter(min_interval_s=0, sleep=lambda s: None))
+    c = hl_client.HLClient(
+        client=C(), sleep=lambda s: None, limiter=hl_client.RateLimiter(min_interval_s=0, sleep=lambda s: None)
+    )
     with pytest.raises(hl_client.HLClientError) as e:
         c.meta()
     assert e.value.status == 422
@@ -187,14 +206,24 @@ def test_one_post_call_in_the_whole_package():
     posts = []
     for f in PKG.glob("*.py"):
         for n in ast.walk(ast.parse(f.read_text())):
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in {"post", "put", "patch", "delete"}:
+            if (
+                isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute)
+                and n.func.attr in {"post", "put", "patch", "delete"}
+            ):
                 posts.append(f"{f.name}:{n.lineno}")
     assert len(posts) == 1 and posts[0].startswith("hl_client.py")
     forbidden = ("/order", "newOrder", "apiKey", "api_key", "X-MBX-APIKEY", "/exchange", "/account", "listenKey")
     for f in PKG.glob("*.py"):
         tree = ast.parse(f.read_text())
-        docstrings = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef))
-                      and n.body and isinstance(n.body[0], ast.Expr) and isinstance(getattr(n.body[0], "value", None), ast.Constant)}
+        docstrings = {
+            id(n.body[0].value)
+            for n in ast.walk(tree)
+            if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef))
+            and n.body
+            and isinstance(n.body[0], ast.Expr)
+            and isinstance(getattr(n.body[0], "value", None), ast.Constant)
+        }
         for n in ast.walk(tree):
             if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings:
                 for w in forbidden:

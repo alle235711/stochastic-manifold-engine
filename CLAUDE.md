@@ -438,3 +438,25 @@ Fineco (senza API), Binance (solo app, senza API).
 Pre-registrazione prima di toccare i dati di test, registro con catena di hash, conferma a colpo
 unico. I dati dal 2026-08-01 non si leggono fino al test finale. Audit di un secondo modello, in
 un'altra sessione, prima di promuovere qualunque risultato.
+
+### Errata post-audit (2026-12-02)
+Fonte: `docs/research/track_b_hl_01/AUDIT.md` (audit di un secondo modello su `TRACK_B_HL_01.md`,
+PR #53 unita a `main`; registro dell'audit `docs/research/track_b_hl_01/audit/registry_audit.jsonl`).
+Il corpo dei documenti dello studio non è stato riscritto: le correzioni sono blocchi di errata.
+1. **Track A.** Track A è il carry del funding coperto su BTC/ETH (sezione sopra), **non** il protocollo
+   in avanti di `X2_2027`. `TRACK_B_HL_01.md` §1 (iii) e la prima riga del registro dello studio
+   (`scope.track_a`) lo leggono male. Nessun effetto sul lavoro (AUDIT.md §0.1), ma quella riga è
+   immutabile: nelle pre-registrazioni successive va citata come errata.
+2. **Regola DSR.** La regola registrata dello studio (V = varianza fra le stime osservate delle 68 celle
+   della riga 2, N = 122 / 127) è sostituita, per il reporting, dalla formula corretta di AUDIT.md §2:
+   V = 1/(T−1) (o l'errore standard HAC), calcolata alla lunghezza della serie del candidato, e un N_eff
+   con metodo fissato prima. Con la regola registrata C1 dà 1,8e-06 (stampato 0,000); con la formula
+   corretta a N = 127 dà 0,850 (a) / 0,882 (b) e supera 0,95 se e solo se N_eff ≤ 46 (a) / 58 (b)
+   (N_eff 7,70 col rapporto di partecipazione, ONC 2, N implicito 32 col nullo Monte Carlo).
+   - Il DSR si riporta come **statistica con banda su N_eff** (nell'audit: 2, 7,7, 32, 127) e non è mai,
+     da solo, criterio di scarto di un'ipotesi Track B. Il cancello è la convalida one-shot
+     (protocollo di validazione, sotto).
+   - La correzione è **post hoc**: è stata adottata dopo aver visto il primo risultato (il DSR 0,000 della
+     regola registrata). Nel registro dell'audit le varianti (a)–(c) sono registrate in A0, prima di ogni
+     numero dell'audit; le scelte fatte dopo aver visto un numero sono dichiarate nelle righe B1 (forchetta
+     del mark del 2025-10-10, punto 3) e D0 (diagnostiche del DSR calcolate prima di registrarle).

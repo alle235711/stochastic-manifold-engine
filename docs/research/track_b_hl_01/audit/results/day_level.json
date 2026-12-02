@@ -1,0 +1,182 @@
+{
+ "C1": {
+  "1.0": {
+   "trades": 799,
+   "net_mean_pb": 14.36630429787061,
+   "net_t": 3.342561388775967,
+   "sharpe_ann": 1.9418160700124967,
+   "worst_day_net": -0.1189176740875571,
+   "worst_day": "2025-10-10",
+   "best5_share": 0.5032880890775921,
+   "net_mean_ex_top5_pb": 7.13591446068811,
+   "L_star_k1_min": 1.4591788062259077,
+   "L_star_k1_day": "2025-10-10",
+   "L_star_k1_5_min": 1.4322851902208829,
+   "n_days_Lstar_below_3": 1,
+   "n_days_Lstar_below_2": 1,
+   "n_days_Lstar_below_1_5": 1,
+   "days_with_Lstar_below_3": [
+    "2025-10-10(1.46)"
+   ],
+   "max_positions": 20,
+   "n_days_with_positions": 165,
+   "isolated_trades_liquidated_by_L": {
+    "1.0": 0,
+    "1.4": 11,
+    "2.0": 19,
+    "3.0": 30,
+    "5.0": 111
+   },
+   "isolated_min_ratio_over_trades": 0.06882111970869366,
+   "compare_with_study_worst_intraday": {
+    "max_abs_diff_A_vs_worst": 0.0057883648560291545,
+    "study_worst_1010": -0.6612496678294091,
+    "mine_A_1010": -0.6595809633795467
+   }
+  },
+  "0.5": {
+   "trades": 592,
+   "net_mean_pb": 10.54562587253145,
+   "net_t": 4.079654319737389,
+   "sharpe_ann": 2.3481852532044103,
+   "worst_day_net": -0.041538223070860754,
+   "worst_day": "2025-10-10",
+   "best5_share": 0.44000101284636217,
+   "net_mean_ex_top5_pb": 5.905539807518809,
+   "L_star_k1_min": 3.070115681724433,
+   "L_star_k1_day": "2025-10-10",
+   "L_star_k1_5_min": 2.999381165936492,
+   "n_days_Lstar_below_3": 0,
+   "n_days_Lstar_below_2": 0,
+   "n_days_Lstar_below_1_5": 0,
+   "days_with_Lstar_below_3": [],
+   "max_positions": 10,
+   "n_days_with_positions": 165,
+   "isolated_trades_liquidated_by_L": {
+    "1.0": 0,
+    "1.4": 5,
+    "2.0": 9,
+    "3.0": 16,
+    "5.0": 64
+   },
+   "isolated_min_ratio_over_trades": 0.06882111970869366
+  },
+  "0.25": {
+   "trades": 416,
+   "net_mean_pb": 6.241965482008515,
+   "net_t": 4.464071104189465,
+   "sharpe_ann": 2.569995501715818,
+   "worst_day_net": -0.04735403943297653,
+   "worst_day": "2025-10-10",
+   "best5_share": 0.35316856160613047,
+   "net_mean_ex_top5_pb": 4.0374995111324505,
+   "L_star_k1_min": 5.172636156389325,
+   "L_star_k1_day": "2025-10-10",
+   "L_star_k1_5_min": 5.105222522910032,
+   "n_days_Lstar_below_3": 0,
+   "n_days_Lstar_below_2": 0,
+   "n_days_Lstar_below_1_5": 0,
+   "days_with_Lstar_below_3": [],
+   "max_positions": 5,
+   "n_days_with_positions": 165,
+   "isolated_trades_liquidated_by_L": {
+    "1.0": 0,
+    "1.4": 4,
+    "2.0": 6,
+    "3.0": 11,
+    "5.0": 40
+   },
+   "isolated_min_ratio_over_trades": 0.06882111970869366
+  }
+ },
+ "C3": {
+  "1.0": {
+   "trades": 1177,
+   "net_mean_pb": 18.33951198770123,
+   "net_t": 3.771849903797008,
+   "sharpe_ann": 2.2782882713035573,
+   "worst_day_net": -0.12217611849140479,
+   "worst_day": "2025-10-10",
+   "best5_share": 0.44627763107214713,
+   "net_mean_ex_top5_pb": 10.15499802281068,
+   "L_star_k1_min": 1.6352589792175776,
+   "L_star_k1_day": "2025-10-10",
+   "L_star_k1_5_min": 1.5894099365688983,
+   "n_days_Lstar_below_3": 1,
+   "n_days_Lstar_below_2": 1,
+   "n_days_Lstar_below_1_5": 0,
+   "days_with_Lstar_below_3": [
+    "2025-10-10(1.64)"
+   ],
+   "max_positions": 20,
+   "n_days_with_positions": 237,
+   "isolated_trades_liquidated_by_L": {
+    "1.0": 0,
+    "1.4": 9,
+    "2.0": 17,
+    "3.0": 43,
+    "5.0": 197
+   },
+   "isolated_min_ratio_over_trades": 0.06882111970869366,
+   "compare_with_study_worst_intraday": {
+    "max_abs_diff_A_vs_worst": 0.005029050571774191,
+    "study_worst_1010": -0.5779934424772849,
+    "mine_A_1010": -0.5762431821260445
+   }
+  },
+  "0.5": {
+   "trades": 836,
+   "net_mean_pb": 12.128243890598092,
+   "net_t": 4.78905786726448,
+   "sharpe_ann": 2.8910773452455936,
+   "worst_day_net": -0.04576299495705539,
+   "worst_day": "2025-10-10",
+   "best5_share": 0.3530459893295666,
+   "net_mean_ex_top5_pb": 7.846416027411617,
+   "L_star_k1_min": 3.450425397332842,
+   "L_star_k1_day": "2025-10-10",
+   "L_star_k1_5_min": 3.337221288250342,
+   "n_days_Lstar_below_3": 0,
+   "n_days_Lstar_below_2": 0,
+   "n_days_Lstar_below_1_5": 0,
+   "days_with_Lstar_below_3": [],
+   "max_positions": 10,
+   "n_days_with_positions": 237,
+   "isolated_trades_liquidated_by_L": {
+    "1.0": 0,
+    "1.4": 4,
+    "2.0": 9,
+    "3.0": 26,
+    "5.0": 122
+   },
+   "isolated_min_ratio_over_trades": 0.06882111970869366
+  },
+  "0.25": {
+   "trades": 585,
+   "net_mean_pb": 8.477029774546189,
+   "net_t": 5.353247669856338,
+   "sharpe_ann": 3.2848798242600523,
+   "worst_day_net": -0.04081250298137916,
+   "worst_day": "2025-04-13",
+   "best5_share": 0.29538515315128644,
+   "net_mean_ex_top5_pb": 5.973041036323846,
+   "L_star_k1_min": 6.467531934761975,
+   "L_star_k1_day": "2025-10-10",
+   "L_star_k1_5_min": 6.254615262761133,
+   "n_days_Lstar_below_3": 0,
+   "n_days_Lstar_below_2": 0,
+   "n_days_Lstar_below_1_5": 0,
+   "days_with_Lstar_below_3": [],
+   "max_positions": 5,
+   "n_days_with_positions": 237,
+   "isolated_trades_liquidated_by_L": {
+    "1.0": 0,
+    "1.4": 3,
+    "2.0": 5,
+    "3.0": 16,
+    "5.0": 81
+   },
+   "isolated_min_ratio_over_trades": 0.06882111970869366
+  }
+ }
+}

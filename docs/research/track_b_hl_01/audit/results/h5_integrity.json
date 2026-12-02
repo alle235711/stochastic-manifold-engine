@@ -1,0 +1,219 @@
+{
+ "reproduction_gross": {
+  "C1": {
+   "n_mine": 799,
+   "n_study": 799,
+   "n_both": 799,
+   "only_mine": 0,
+   "only_study": 0,
+   "max_abs_entry": 0.0,
+   "max_abs_gross": 0.0,
+   "max_abs_sigma": 8.789619726501385e-11,
+   "max_abs_daily_gross": 0.0,
+   "max_abs_daily_fee": 0.0,
+   "max_abs_daily_slip": 0.0,
+   "orders_posted": 31798,
+   "fills_before_admission": 961,
+   "fill_rate": 0.030222026542549844
+  },
+  "C2": {
+   "n_mine": 687,
+   "n_study": 687,
+   "n_both": 687,
+   "only_mine": 0,
+   "only_study": 0,
+   "max_abs_entry": 0.0,
+   "max_abs_gross": 0.0,
+   "max_abs_sigma": 8.789619726501385e-11,
+   "max_abs_daily_gross": 0.0,
+   "max_abs_daily_fee": 0.0,
+   "max_abs_daily_slip": 0.0,
+   "orders_posted": 31798,
+   "fills_before_admission": 961,
+   "fill_rate": 0.030222026542549844
+  },
+  "C3": {
+   "n_mine": 1177,
+   "n_study": 1177,
+   "n_both": 1177,
+   "only_mine": 0,
+   "only_study": 0,
+   "max_abs_entry": 0.0,
+   "max_abs_gross": 0.0,
+   "max_abs_sigma": 6.128721280473926e-10,
+   "max_abs_daily_gross": 0.0,
+   "max_abs_daily_fee": 0.0,
+   "max_abs_daily_slip": 0.0,
+   "orders_posted": 63945,
+   "fills_before_admission": 1960,
+   "fill_rate": 0.03065134099616858
+  }
+ },
+ "T1_truncation_invariance": {
+  "decision_bars_tested": 40,
+  "seed": 20261202,
+  "max_abs_diff_sigma": 0.0,
+  "max_abs_diff_limit": 0.0,
+  "eligible_mismatches": 0,
+  "tier_mismatches": 0
+ },
+ "T2_fill_rule_C1": {
+  "orders": 31798,
+  "filled": 961,
+  "rejected_alo_open_through": 0,
+  "touch_only_not_filled": 1,
+  "min_ticks_through_over_fills": 1.0000000000001328,
+  "zero_trade_bars_with_orders": 0,
+  "zero_trade_bars_that_would_have_filled_on_synthetic_range": 0
+ },
+ "T3_bars_without_trades": {
+  "candles_returned_with_n0": 52929,
+  "candles_total": 176849,
+  "share_of_n0_before_first_real_trade": 0.9986019006593739,
+  "coins_with_synthetic_bars_before_first_trade": 124,
+  "median_days_between_first_candle_and_first_trade": 1.5,
+  "per_cell": {
+   "C1": {
+    "trades": 799,
+    "trades_with_a_n0_bar_in_the_31_closes_behind_sigma": 9,
+    "exit_bar_n0": 0
+   },
+   "C2": {
+    "trades": 687,
+    "trades_with_a_n0_bar_in_the_31_closes_behind_sigma": 6,
+    "exit_bar_n0": 0
+   },
+   "C3": {
+    "trades": 1177,
+    "trades_with_a_n0_bar_in_the_31_closes_behind_sigma": 24,
+    "exit_bar_n0": 0
+   }
+  }
+ },
+ "A1_mask_n0": {
+  "C1": {
+   "trades_masked": 805,
+   "trades_base": 799,
+   "gross_mean_masked": 0.0014022505044387918,
+   "gross_mean_base": 0.0015077908547416283,
+   "gross_t_masked": 3.3522922729308853,
+   "gross_t_base": 3.4540883371003606,
+   "trades_in_common": 738
+  },
+  "C2": {
+   "trades_masked": 691,
+   "trades_base": 687,
+   "gross_mean_masked": 0.0013996575487379634,
+   "gross_mean_base": 0.0014765916531087168,
+   "gross_t_masked": 3.332276996922701,
+   "gross_t_base": 3.4584802863067687,
+   "trades_in_common": 630
+  },
+  "C3": {
+   "trades_masked": 1188,
+   "trades_base": 1177,
+   "gross_mean_masked": 0.0018904369894114648,
+   "gross_mean_base": 0.001965669300403888,
+   "gross_t_masked": 4.257047809020044,
+   "gross_t_base": 3.940107309998092,
+   "trades_in_common": 1038
+  }
+ },
+ "survivorship": {
+  "coins_with_candles": 227,
+  "coins_in_meta": 235,
+  "flagged_delisted": 56,
+  "ended_before_last_30_days": 40,
+  "ended_early_not_flagged_delisted": [
+   "AXS",
+   "DASH",
+   "XMR"
+  ],
+  "flagged_delisted_still_trading_at_end": [
+   "ARK",
+   "BLAST",
+   "CHILLGUY",
+   "DOOD",
+   "FTT",
+   "FXS",
+   "IP",
+   "MAV",
+   "MAVIA",
+   "MEW",
+   "OM",
+   "PROMPT",
+   "SCR",
+   "TON",
+   "TST",
+   "USTC",
+   "VINE",
+   "YZY",
+   "ZEREBRO"
+  ],
+  "delisted_coins_ever_in_large_tercile": [
+   "AI16Z",
+   "CHILLGUY",
+   "FTM",
+   "FTT",
+   "IP",
+   "LAUNCHCOIN",
+   "LOOM",
+   "MATIC",
+   "MEW",
+   "MKR",
+   "NEIROETH",
+   "NTRN",
+   "OGN",
+   "OM",
+   "PIXEL",
+   "PROMPT",
+   "RNDR",
+   "TON",
+   "TST",
+   "VINE",
+   "YZY",
+   "ZEREBRO"
+  ],
+  "delisted_coins_ever_in_mid_or_large_tercile": 44,
+  "per_cell": {
+   "C1": {
+    "trades": 799,
+    "trades_on_delisted": 60,
+    "share_trades_on_delisted": 0.07509386733416772,
+    "gross_per_trade_delisted": 0.03705449505874346,
+    "gross_per_trade_others": 0.038777113669261086,
+    "gross_mean_all": 0.0015077908547416283,
+    "gross_t_all": 3.4540883371003606,
+    "survivor_only_trades": 730,
+    "survivor_only_gross_mean": 0.0014240937304184748,
+    "survivor_only_gross_t": 3.5230648774916906
+   },
+   "C2": {
+    "trades": 687,
+    "trades_on_delisted": 49,
+    "share_trades_on_delisted": 0.07132459970887918,
+    "gross_per_trade_delisted": 0.04032859613335307,
+    "gross_per_trade_others": 0.0443017176255991,
+    "gross_mean_all": 0.0014765916531087168,
+    "gross_t_all": 3.4584802863067687,
+    "survivor_only_trades": 628,
+    "survivor_only_gross_mean": 0.001357854638642111,
+    "survivor_only_gross_t": 3.7491626253042445
+   },
+   "C3": {
+    "trades": 1177,
+    "trades_on_delisted": 107,
+    "share_trades_on_delisted": 0.09090909090909091,
+    "gross_per_trade_delisted": 0.03133167722637889,
+    "gross_per_trade_others": 0.03449011010191503,
+    "gross_mean_all": 0.001965669300403888,
+    "gross_t_all": 3.940107309998092,
+    "survivor_only_trades": 1079,
+    "survivor_only_gross_mean": 0.001756559488298969,
+    "survivor_only_gross_t": 4.116036173494087
+   }
+  },
+  "probe_names_not_in_meta": 3,
+  "probe_names_not_in_meta_that_return_traded_candles": []
+ }
+}

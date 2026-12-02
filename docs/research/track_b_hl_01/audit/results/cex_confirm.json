@@ -1,0 +1,93 @@
+{
+ "C1": {
+  "trades": 799,
+  "by_status": {
+   "confirmed": {
+    "n": 746,
+    "share": 0.9336670838548186,
+    "gross_mean": 0.03218215208503476,
+    "net_mean": 0.030411410443736648,
+    "net_sum_share": 0.77108166537424,
+    "median_net": 0.016703083596633805
+   },
+   "unconfirmable": {
+    "n": 9,
+    "share": 0.011264080100125156,
+    "gross_mean": 0.10541442989424857,
+    "net_mean": 0.1035262960707625,
+    "net_sum_share": 0.03166782032781746,
+    "median_net": 0.0853483682386318
+   },
+   "unconfirmed": {
+    "n": 44,
+    "share": 0.05506883604505632,
+    "gross_mean": 0.13461230410509942,
+    "net_mean": 0.13189868969033175,
+    "net_sum_share": 0.19725051429794271,
+    "median_net": 0.1050230778331441
+   }
+  },
+  "book_all": {
+   "mean_pb": 14.366304297870604,
+   "t": 3.3425613887759673
+  },
+  "book_without_unconfirmed": {
+   "mean_pb": 11.532543386554883,
+   "t": 2.9343354990728163
+  },
+  "coins_unconfirmable": [
+   "HYPE",
+   "LAUNCHCOIN",
+   "MNT",
+   "POPCAT",
+   "PURR"
+  ]
+ },
+ "C3": {
+  "trades": 1177,
+  "by_status": {
+   "confirmed": {
+    "n": 1097,
+    "share": 0.9320305862361937,
+    "gross_mean": 0.028583823419263188,
+    "net_mean": 0.02633855935917494,
+    "net_sum_share": 0.7692737566412172,
+    "median_net": 0.014715722982066895
+   },
+   "unconfirmable": {
+    "n": 19,
+    "share": 0.016142735768903994,
+    "gross_mean": 0.057524574103514144,
+    "net_mean": 0.05454612123891144,
+    "net_sum_share": 0.02759305249245007,
+    "median_net": 0.0413436748112843
+   },
+   "unconfirmed": {
+    "n": 61,
+    "share": 0.051826677994902294,
+    "gross_mean": 0.12799157497333014,
+    "net_mean": 0.1250745021353752,
+    "net_sum_share": 0.2031331908663326,
+    "median_net": 0.09176889905660385
+   }
+  },
+  "book_all": {
+   "mean_pb": 18.33951198770123,
+   "t": 3.7718499037970075
+  },
+  "book_without_unconfirmed": {
+   "mean_pb": 14.61414839870812,
+   "t": 3.4010521979609534
+  },
+  "coins_unconfirmable": [
+   "APEX",
+   "BRETT",
+   "HYPE",
+   "MNT",
+   "POPCAT",
+   "PURR",
+   "REQ",
+   "kNEIRO"
+  ]
+ }
+}

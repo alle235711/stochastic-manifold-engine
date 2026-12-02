@@ -1,0 +1,393 @@
+{
+ "funding_rows": 64580,
+ "cells": {
+  "C1": {
+   "max_abs_daily_net": 0.0,
+   "n_days_diff_gt_1e9": 0,
+   "max_abs_daily_funding": 0.0,
+   "max_abs_trade_funding": 0.0,
+   "max_abs_trade_net": 0.0,
+   "net_mean_mine": 0.001436630429787061,
+   "net_mean_study": 0.001436630429787061,
+   "funding_mean_mine": -2.6822101909179688e-05,
+   "funding_mean_study": -2.6822101909179688e-05,
+   "n_trades_mine": 799,
+   "n_trades_study": 799,
+   "three_days_plus_1010": [
+    {
+     "day": 19677,
+     "date": "2023-11-16",
+     "n_trades": 3,
+     "pnl_usdc_mine": 1.9588,
+     "pnl_usdc_study": 1.9588,
+     "abs_diff_usdc": 0.0,
+     "equal_to_the_cent": true,
+     "sum_of_rounded_trade_pnl_usdc": 1.96,
+     "components_usdc": {
+      "gross": 2.3316,
+      "fee": -0.091,
+      "slip": -0.0762,
+      "funding": -0.2056
+     },
+     "trades": [
+      {
+       "coin": "BTC",
+       "entry": 35903.0,
+       "close_exit": 36176.0,
+       "gross": 0.007604,
+       "slip_cost": 0.000504,
+       "fee_in": 0.00015,
+       "fee_out": 0.000453,
+       "funding": -0.000344,
+       "net": 0.006153
+      },
+      {
+       "coin": "SOL",
+       "entry": 56.687,
+       "close_exit": 57.803,
+       "gross": 0.019687,
+       "slip_cost": 0.00051,
+       "fee_in": 0.00015,
+       "fee_out": 0.000459,
+       "funding": -0.000974,
+       "net": 0.017594
+      },
+      {
+       "coin": "SUI",
+       "entry": 0.55582,
+       "close_exit": 0.56657,
+       "gross": 0.019341,
+       "slip_cost": 0.00051,
+       "fee_in": 0.00015,
+       "fee_out": 0.000458,
+       "funding": -0.002793,
+       "net": 0.015429
+      }
+     ]
+    },
+    {
+     "day": 19911,
+     "date": "2024-07-07",
+     "n_trades": 1,
+     "pnl_usdc_mine": 0.2599,
+     "pnl_usdc_study": 0.2599,
+     "abs_diff_usdc": 0.0,
+     "equal_to_the_cent": true,
+     "sum_of_rounded_trade_pnl_usdc": 0.26,
+     "components_usdc": {
+      "gross": 0.3152,
+      "fee": -0.0301,
+      "slip": -0.0252,
+      "funding": 0.0
+     },
+     "trades": [
+      {
+       "coin": "ONDO",
+       "entry": 0.893,
+       "close_exit": 0.89863,
+       "gross": 0.006305,
+       "slip_cost": 0.000503,
+       "fee_in": 0.00015,
+       "fee_out": 0.000453,
+       "funding": 0.0,
+       "net": 0.005199
+      }
+     ]
+    },
+    {
+     "day": 20191,
+     "date": "2025-04-13",
+     "n_trades": 1,
+     "pnl_usdc_mine": -40.8125,
+     "pnl_usdc_study": -40.8125,
+     "abs_diff_usdc": 0.0,
+     "equal_to_the_cent": true,
+     "sum_of_rounded_trade_pnl_usdc": -40.81,
+     "components_usdc": {
+      "gross": -40.7738,
+      "fee": -0.0116,
+      "slip": -0.0046,
+      "funding": -0.0225
+     },
+     "trades": [
+      {
+       "coin": "OM",
+       "entry": 5.4925,
+       "close_exit": 1.0135,
+       "gross": -0.815476,
+       "slip_cost": 9.2e-05,
+       "fee_in": 0.00015,
+       "fee_out": 8.3e-05,
+       "funding": -0.000449,
+       "net": -0.81625
+      }
+     ]
+    },
+    {
+     "day": 20371,
+     "date": "2025-10-10",
+     "n_trades": 20,
+     "pnl_usdc_mine": -118.9177,
+     "pnl_usdc_study": -118.9177,
+     "abs_diff_usdc": 0.0,
+     "equal_to_the_cent": true,
+     "sum_of_rounded_trade_pnl_usdc": -118.91999999999999,
+     "components_usdc": {
+      "gross": -117.249,
+      "fee": -0.547,
+      "slip": -0.4414,
+      "funding": -0.6803
+     },
+     "trades": [
+      {
+       "coin": "AAVE",
+       "entry": 247.25,
+       "close_exit": 225.34,
+       "gross": -0.088615,
+       "slip_cost": 0.000456,
+       "fee_in": 0.00015,
+       "fee_out": 0.00041,
+       "funding": -0.002349,
+       "net": -0.091979
+      },
+      {
+       "coin": "ADA",
+       "entry": 0.74437,
+       "close_exit": 0.63485,
+       "gross": -0.147131,
+       "slip_cost": 0.000426,
+       "fee_in": 0.00015,
+       "fee_out": 0.000384,
+       "funding": -0.000417,
+       "net": -0.148509
+      },
+      {
+       "coin": "CRV",
+       "entry": 0.64941,
+       "close_exit": 0.49709,
+       "gross": -0.234551,
+       "slip_cost": 0.000383,
+       "fee_in": 0.00015,
+       "fee_out": 0.000344,
+       "funding": -0.000263,
+       "net": -0.235691
+      },
+      {
+       "coin": "EIGEN",
+       "entry": 1.502,
+       "close_exit": 1.1899,
+       "gross": -0.20779,
+       "slip_cost": 0.000396,
+       "fee_in": 0.00015,
+       "fee_out": 0.000356,
+       "funding": -0.000279,
+       "net": -0.208971
+      },
+      {
+       "coin": "ENA",
+       "entry": 0.47126,
+       "close_exit": 0.43583,
+       "gross": -0.075181,
+       "slip_cost": 0.000462,
+       "fee_in": 0.00015,
+       "fee_out": 0.000416,
+       "funding": -0.000455,
+       "net": -0.076664
+      },
+      {
+       "coin": "ETHFI",
+       "entry": 1.3782,
+       "close_exit": 1.1819,
+       "gross": -0.142432,
+       "slip_cost": 0.000429,
+       "fee_in": 0.00015,
+       "fee_out": 0.000386,
+       "funding": -0.003148,
+       "net": -0.146545
+      },
+      {
+       "coin": "FARTCOIN",
+       "entry": 0.52913,
+       "close_exit": 0.37006,
+       "gross": -0.300626,
+       "slip_cost": 0.00035,
+       "fee_in": 0.00015,
+       "fee_out": 0.000315,
+       "funding": -0.00029,
+       "net": -0.301729
+      },
+      {
+       "coin": "LAUNCHCOIN",
+       "entry": 0.088069,
+       "close_exit": 0.07895,
+       "gross": -0.103544,
+       "slip_cost": 0.000448,
+       "fee_in": 0.00015,
+       "fee_out": 0.000403,
+       "funding": -0.001617,
+       "net": -0.106163
+      },
+      {
+       "coin": "PENDLE",
+       "entry": 4.0377,
+       "close_exit": 3.5386,
+       "gross": -0.12361,
+       "slip_cost": 0.000438,
+       "fee_in": 0.00015,
+       "fee_out": 0.000394,
+       "funding": -0.000979,
+       "net": -0.125571
+      },
+      {
+       "coin": "PENGU",
+       "entry": 0.025584,
+       "close_exit": 0.023677,
+       "gross": -0.074539,
+       "slip_cost": 0.000463,
+       "fee_in": 0.00015,
+       "fee_out": 0.000416,
+       "funding": -0.000673,
+       "net": -0.076241
+      },
+      {
+       "coin": "PUMP",
+       "entry": 0.00445,
+       "close_exit": 0.004027,
+       "gross": -0.095056,
+       "slip_cost": 0.000452,
+       "fee_in": 0.00015,
+       "fee_out": 0.000407,
+       "funding": -0.000263,
+       "net": -0.096328
+      },
+      {
+       "coin": "SOL",
+       "entry": 200.33,
+       "close_exit": 187.53,
+       "gross": -0.063895,
+       "slip_cost": 0.000468,
+       "fee_in": 0.00015,
+       "fee_out": 0.000421,
+       "funding": -0.000263,
+       "net": -0.065196
+      },
+      {
+       "coin": "TRUMP",
+       "entry": 6.9025,
+       "close_exit": 5.3416,
+       "gross": -0.226135,
+       "slip_cost": 0.000387,
+       "fee_in": 0.00015,
+       "fee_out": 0.000348,
+       "funding": -0.000201,
+       "net": -0.227221
+      },
+      {
+       "coin": "UNI",
+       "entry": 7.0681,
+       "close_exit": 5.7917,
+       "gross": -0.180586,
+       "slip_cost": 0.00041,
+       "fee_in": 0.00015,
+       "fee_out": 0.000369,
+       "funding": -0.00053,
+       "net": -0.182044
+      },
+      {
+       "coin": "WLD",
+       "entry": 1.003,
+       "close_exit": 0.86935,
+       "gross": -0.13325,
+       "slip_cost": 0.000433,
+       "fee_in": 0.00015,
+       "fee_out": 0.00039,
+       "funding": -0.000385,
+       "net": -0.134609
+      },
+      {
+       "coin": "WLFI",
+       "entry": 0.14239,
+       "close_exit": 0.12461,
+       "gross": -0.124868,
+       "slip_cost": 0.000438,
+       "fee_in": 0.00015,
+       "fee_out": 0.000394,
+       "funding": -0.000239,
+       "net": -0.126088
+      },
+      {
+       "coin": "XRP",
+       "entry": 2.5947,
+       "close_exit": 2.3637,
+       "gross": -0.089028,
+       "slip_cost": 0.000455,
+       "fee_in": 0.00015,
+       "fee_out": 0.00041,
+       "funding": -0.000263,
+       "net": -0.090305
+      },
+      {
+       "coin": "ZORA",
+       "entry": 0.061506,
+       "close_exit": 0.090795,
+       "gross": 0.476197,
+       "slip_cost": 0.000738,
+       "fee_in": 0.00015,
+       "fee_out": 0.000664,
+       "funding": -7.5e-05,
+       "net": 0.47457
+      },
+      {
+       "coin": "kBONK",
+       "entry": 0.01641,
+       "close_exit": 0.012893,
+       "gross": -0.214321,
+       "slip_cost": 0.000393,
+       "fee_in": 0.00015,
+       "fee_out": 0.000353,
+       "funding": -0.000423,
+       "net": -0.215639
+      },
+      {
+       "coin": "kPEPE",
+       "entry": 0.00829,
+       "close_exit": 0.006665,
+       "gross": -0.196019,
+       "slip_cost": 0.000402,
+       "fee_in": 0.00015,
+       "fee_out": 0.000362,
+       "funding": -0.000497,
+       "net": -0.19743
+      }
+     ]
+    }
+   ]
+  },
+  "C2": {
+   "max_abs_daily_net": 0.0,
+   "n_days_diff_gt_1e9": 0,
+   "max_abs_daily_funding": 0.0,
+   "max_abs_trade_funding": 0.0,
+   "max_abs_trade_net": 0.0,
+   "net_mean_mine": 0.0014017185355467783,
+   "net_mean_study": 0.0014017185355467783,
+   "funding_mean_mine": -3.657882126953125e-05,
+   "funding_mean_study": -3.657882126953125e-05,
+   "n_trades_mine": 687,
+   "n_trades_study": 687
+  },
+  "C3": {
+   "max_abs_daily_net": 0.0007881311450000095,
+   "n_days_diff_gt_1e9": 27,
+   "max_abs_daily_funding": 0.0007881311450000008,
+   "max_abs_trade_funding": 0.004055283,
+   "max_abs_trade_net": 0.004055283,
+   "net_mean_mine": 0.001833951198770123,
+   "net_mean_study": 0.0018368836906207087,
+   "funding_mean_mine": -3.732540126953125e-05,
+   "funding_mean_study": -3.439290941894532e-05,
+   "n_trades_mine": 1177,
+   "n_trades_study": 1177
+  }
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "raw22/candles_1d.parquet": {
+  "rows": 176849,
+  "min_ts": 1609459200000,
+  "max_ts": 1767139200000,
+  "sha256": "92358da90e552d09af0920ff82d0b52a2e18b9b6739bd7f3a1bfff0772aece69",
+  "max_before_2026_01_01": true
+ },
+ "raw4h/candles_4h.parquet": {
+  "rows": 503973,
+  "min_ts": 1723852800000,
+  "max_ts": 1767211200000,
+  "sha256": "be20703f7e156cab1e07e3badc5ea7ac2cdbecb0041a756b2bb660470c78fe53",
+  "max_before_2026_01_01": true
+ },
+ "raw/funding_trades.parquet": {
+  "rows": 64580,
+  "min_ts": 1683849600048,
+  "max_ts": 1767222000093,
+  "sha256": "e882f7f683912b976739d5ee9d7245ed87ea6b783cafa7d255abfac7311f6125",
+  "max_before_2026_01_01": true
+ },
+ "cex/binance_1m.parquet": {
+  "rows": 756000,
+  "min_ts": 1759968000000,
+  "max_ts": 1760399940000,
+  "sha256": "538cfb8ce63f118a421d708b33cca7a21806a744e42d1c390a32359599ac7cfc",
+  "max_before_2026_01_01": true
+ },
+ "long/binance_daily_basket.parquet": {
+  "rows": 78938,
+  "min_ts": 1577836800000,
+  "max_ts": 1767139200000,
+  "sha256": "8fecedb49d6ab35bb482f89cc6cc5a1c66ec00e9ecd71d3cfd183b8815b0f30f",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part000.parquet": {
+  "rows": 864000,
+  "min_ts": 1686355200000,
+  "max_ts": 1762387140000,
+  "sha256": "4ed237e959a0c78f76955e8b0186c7ab0f5f5e1ff3795fc773d0276fa30105c6",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part001.parquet": {
+  "rows": 864000,
+  "min_ts": 1686355200000,
+  "max_ts": 1762387140000,
+  "sha256": "735de3ca0aa792e96117b95975ec487c9cfc58591af57720b6d89bdbb5809e37",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part002.parquet": {
+  "rows": 864000,
+  "min_ts": 1686355200000,
+  "max_ts": 1762214340000,
+  "sha256": "c816dd16d2f8ac1b8e13f43ce5189a889159c04c79967f72855653207aba40d5",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part003.parquet": {
+  "rows": 825120,
+  "min_ts": 1686355200000,
+  "max_ts": 1762214340000,
+  "sha256": "bd36d43d157f18b56411352b5808d4817ba3ed9530fe3ff83537295b67e55138",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part004.parquet": {
+  "rows": 833760,
+  "min_ts": 1686355200000,
+  "max_ts": 1762387140000,
+  "sha256": "95e74a624db6138febddf9635d04472e88fb18826d0d0b198139d4c02d623382",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part005.parquet": {
+  "rows": 846720,
+  "min_ts": 1686355200000,
+  "max_ts": 1762214340000,
+  "sha256": "7a8904108c795456b84a904ce2e7695bd3ac6a9a6c25344832c5fe031f35621f",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part006.parquet": {
+  "rows": 864000,
+  "min_ts": 1686355200000,
+  "max_ts": 1762387140000,
+  "sha256": "48786fbd0ce72dc20553ad5305f2c466873bdc1c68fd2e2c4c24c7accdf267c1",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part007.parquet": {
+  "rows": 864000,
+  "min_ts": 1686355200000,
+  "max_ts": 1762387140000,
+  "sha256": "39a1517998a41c4ff4d0f4ae2c3dc46303ccdc62e13d02a95f1f2d63fdba8c4e",
+  "max_before_2026_01_01": true
+ },
+ "cex_stress/binance_1m_stress_part008.parquet": {
+  "rows": 224640,
+  "min_ts": 1709078400000,
+  "max_ts": 1762387140000,
+  "sha256": "714498f6a02561213d45c0e2c19005e11ca06565c57fe995d86971839c51af44",
+  "max_before_2026_01_01": true
+ },
+ "raw22/meta.json": {
+  "sha256": "39bb9cba6e228b3e10104a65c8aff915393e4f8165a9bcdaf8fed74022a3d87a"
+ }
+}

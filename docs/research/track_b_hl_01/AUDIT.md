@@ -391,7 +391,7 @@ Il mark non è lo stoppino HL: a 21:20 UTC tutti i luoghi stampano lo stesso min
 
 ## Registro dell'audit e conteggio delle prove
 
-Catena propria `docs/research/track_b_hl_01/audit/registry_audit.jsonl` (7 righe, `python -m research.registry verify` → OK), che cita la testa del registro dello studio
+Catena propria `docs/research/track_b_hl_01/audit/registry_audit.jsonl` (8 righe, `python -m research.registry verify` → OK), che cita la testa del registro dello studio
 (`10a1a0cc…`, 127 prove) senza modificarlo (scriverci avrebbe cambiato N per ogni esecuzione futura di `registered_trials()`).
 
 | Riga | Contenuto | Prove |

@@ -585,6 +585,7 @@ def render_report(rep: dict) -> str:
         ("File mancanti (HTTP 404), per fonte", "missing_files"),
         ("Buchi temporali (crash, ≥ 1 minuto; per fonte)", "gaps_crash"),
         ("Riepilogo dei buchi, giorni H5 fuori dal crash", "gaps_h5_days"),
+        ("Profondità delle barre 4h servite dall'API", "hl_4h_buffer"),
         ("Barre giornaliere HL senza scambi (n = 0)", "n0_bars"),
     ):
         L += [
@@ -705,12 +706,15 @@ def run(args: argparse.Namespace) -> int:
     }
     n_exp = n_mi = n_mp = n_h4 = n_mark = 0
     h5_no_ref: Dict[str, List[str]] = {}
+    first4h: Dict[str, int] = {}
     no_cex: Dict[str, dict] = {}
     c3_rows: List[dict] = []
     ema_check: dict = {}
     for i, (tag, coin, days) in enumerate(segs, 1):
         inp = build_inputs(root, coin, days, tag, served, tiers, smap, funding_cache)
         res = grid.compute_coin(inp)
+        if inp.bars_4h is not None:
+            first4h[coin] = int(inp.bars_4h["t"][0])
         df_e = frame(res, coin, E_COLS, tag)
         df_d = frame({**res, "tier_h5": res["slip_bp"]}, coin, D_COLS, tag)
         wE.add(df_e)
@@ -862,6 +866,25 @@ def run(args: argparse.Namespace) -> int:
         "missing_files": {"counts": missing, "okx_examples": missing_crash},
         "gaps_crash": gaps_crash,
         "gaps_h5_days": gaps_h5,
+        "hl_4h_buffer": {
+            "coins": len(first4h),
+            "earliest_first_bar": (
+                datetime.fromtimestamp(min(first4h.values()) / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+                if first4h
+                else None
+            ),
+            "median_first_bar": (
+                datetime.fromtimestamp(float(np.median(list(first4h.values()))) / 1000, tz=timezone.utc).strftime(
+                    "%Y-%m-%dT%H:%MZ"
+                )
+                if first4h
+                else None
+            ),
+            "note": (
+                "the API keeps the last 5000 bars: the 4h series of an active coin starts at the median first bar; "
+                "a delisted coin keeps its whole life"
+            ),
+        },
         "n0_bars": {
             "synthetic_1d_bars_total": int(len(n0)),
             "of_which_before_first_real_trade": int(n0["pre_first_trade"].sum()),
@@ -924,9 +947,12 @@ def run(args: argparse.Namespace) -> int:
     )
     raw_rows = raw_manifest(root)
     write_manifest(out, entries, local_entries, raw_rows, args)
+    import resource
+
+    peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0  # Linux: KB; stderr only
     print(
         f"[derive] done in {time.time() - t_start:.0f}s: {sum(e.get('rows', 0) for e in entries):,} derived rows in "
-        f"{len(entries)} files",
+        f"{len(entries)} files; peak RSS {peak_mb:.0f} MB",
         file=sys.stderr,
     )
     return 0

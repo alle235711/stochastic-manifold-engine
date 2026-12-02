@@ -1,0 +1,67 @@
+{
+ "cells": [
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    1,
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "exit_mode": "maker",
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "regime": "funding_pos",
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hedge": "BTC",
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "regime": "funding_pos",
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  }
+ ],
+ "cumulative_trials": 127,
+ "interval": "1d",
+ "name": "h5_opt_round1"
+}

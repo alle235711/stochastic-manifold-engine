@@ -1,0 +1,182 @@
+{
+ "cells": [
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.001,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.001,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.001,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.001,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.003,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.003,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.003,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 3,
+   "p0": 0.003,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.001,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.001,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.001,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.001,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.003,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 1,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.003,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.003,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H4",
+   "k": 4,
+   "p0": 0.003,
+   "tiers": [
+    2
+   ]
+  }
+ ],
+ "cumulative_trials": 108,
+ "name": "h4_round1"
+}

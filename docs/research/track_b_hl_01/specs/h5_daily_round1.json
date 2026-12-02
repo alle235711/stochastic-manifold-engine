@@ -1,0 +1,139 @@
+{
+ "cells": [
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": -1,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": -1,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 0,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": -1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": 1,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": -1,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": -1,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 2,
+   "hyp": "H1",
+   "interval": "1d",
+   "k": 2.5,
+   "side": -1,
+   "tiers": [
+    2
+   ]
+  }
+ ],
+ "cumulative_trials": 120,
+ "interval": "1d",
+ "name": "h5_daily_round1"
+}

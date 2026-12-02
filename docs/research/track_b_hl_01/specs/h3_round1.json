@@ -1,0 +1,234 @@
+{
+ "cells": [
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hedge": "BTC",
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hyp": "H3",
+   "k": 3,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 3,
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    2
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    0
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    1
+   ]
+  },
+  {
+   "delta": 0.0,
+   "h": 6,
+   "hyp": "H3",
+   "k": 4,
+   "tiers": [
+    2
+   ]
+  }
+ ],
+ "cumulative_trials": 92,
+ "name": "h3_round1"
+}

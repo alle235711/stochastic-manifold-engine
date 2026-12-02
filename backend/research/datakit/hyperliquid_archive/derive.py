@@ -698,6 +698,7 @@ def run(args: argparse.Namespace) -> int:
     diag_crash: List[dict] = []
     panic_rows: List[dict] = []
     cov_rows: List[dict] = []
+    crash_h5 = set(h5[h5["day"].isin(fetch.CRASH_GRID_DAYS)]["coin"])
     gaps_crash: Dict[str, Dict[str, list]] = {}
     gaps_h5: Dict[str, Dict[str, int]] = {
         "minutes_expected": {},
@@ -740,6 +741,7 @@ def run(args: argparse.Namespace) -> int:
             panic_rows += panic_hour_row(coin, res, funding_cache[coin])
             ref_any = bool(res["has_cex_reference"].any())
             cov = {
+                "h5_position_in_window": coin in crash_h5,
                 "coin": coin,
                 "minutes": int(ts.size),
                 "index_obs": int((res["age_index"] == 0).sum()),
@@ -914,6 +916,10 @@ def run(args: argparse.Namespace) -> int:
             "(`cex_low_below_pess` gives, minute by minute, the relative shortfall; 0 = never below).",
             "Slippage of the exec_pess columns is the registered H5 tier cost (5/15/30 bp), taken from the tier of the"
             " day before the fill; an unknown tier is 30 bp.",
+            "Outside the crash window (h5-days) C3 is the Binance perpetual alone (weight renormalised to 1): OKX and "
+            "Bybit are fetched for the crash window only.",
+            "The full 1-minute grid (output A) of the h5-days is produced locally (--local-dir) and not published: its "
+            "sha256 is in MANIFEST.json (`local_only_not_published`).",
             "No verdict on H5 (leverage, liquidation, returns) is expressed here: the dataset is the input of that "
             "evaluation.",
         ],

@@ -9,6 +9,11 @@ Nessun ordine, nessuna chiave, nessun endpoint di conto: solo `info` pubblico di
 file statici di `data.binance.vision`. Gli archivi S3 `hyperliquid-archive` e `hydromancer-reservoir` non sono stati usati (un mio controllo
 che li includeva per errore è stato bloccato e non è stato ripetuto).
 
+> **AGGIORNAMENTO (post-audit, 2026-12-02).** Le voci su `tools/hl_archive/` e `hl_mark_bracket_v1/` («Input che non ho trovato»,
+> §1.5, «Risposte finali» (4) punto 9 e «Cosa non è verificato») sono chiuse da `docs/research/track_b_hl_01/CLOSURE_HL_ARCHIVE.md`:
+> i due artefatti non verranno creati, non sono «da spingere» e non sono «pianificati»; la forchetta del mark è quella derivata qui (§3).
+> Il testo che segue non è stato modificato.
+
 ## Input che non ho trovato (da leggere per primo)
 
 - **`tools/hl_archive/` non esiste** su nessun ramo di `stochastic-manifold-engine` (né su `main`, né su `research/track-b-hl-01`, né su alcuno dei 59 rami remoti: cercato nell'albero di ciascuno).

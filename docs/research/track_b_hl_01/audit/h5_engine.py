@@ -188,12 +188,12 @@ def funding_arrays(fund: pd.DataFrame, coins) -> Dict[str, Dict[int, float]]:
 
 
 def run_cell(p: Panel, f: dict, *, k: float, tiers, h: int, delta: float = 0.0, fund: Optional[pd.DataFrame] = None,
-             K: int = 20, funding_from_trades: Optional[pd.DataFrame] = None) -> Tuple[pd.DataFrame, pd.DataFrame, dict]:
+             K: int = 20, cap: float = 1.0, funding_from_trades: Optional[pd.DataFrame] = None) -> Tuple[pd.DataFrame, pd.DataFrame, dict]:
     nc, nb = p.shape
     cand = candidates(p, f, k=k, tiers=tiers, delta=delta)
     exit_ok = (cand["fill"] + h) <= nb - 1  # holdings truncated by the end of the window are dropped (as registered)
     cand = cand[exit_ok].reset_index(drop=True)
-    acc = admission(cand, h, nb, K=K)
+    acc = admission(cand, h, nb, K=K, cap=cap)
     tr = cand[acc].reset_index(drop=True)
     w = 1.0 / K
     closes = p.c.copy()

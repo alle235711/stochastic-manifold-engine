@@ -87,6 +87,22 @@ def dsr_b(x: np.ndarray, n: float) -> dict:
                 lag=lag, N=n, T=T, acf123=rho)
 
 
+def lo_factor(x: np.ndarray, q: int | None = None) -> float:
+    """Lo (2002): Var(SR_hat) is inflated by 1 + 2 sum_{k=1}^{q-1} (1 - k/q) rho_k (Bartlett weights); returns the SE inflation factor."""
+    T = x.size
+    q = q or nw_lag(T) + 1
+    xc = x - x.mean()
+    rho = [float(xc[k:] @ xc[:-k] / (xc @ xc)) for k in range(1, q)]
+    return math.sqrt(max(1 + 2 * sum((1 - k / q) * r for k, r in enumerate(rho, start=1)), 1e-9))
+
+
+def dsr_gaussian_den(x: np.ndarray, n: float) -> float:
+    """variant (a) with the Gaussian denominator (den = 1): what the PSR would be if skewness and kurtosis were ignored."""
+    T = x.size
+    sr = sr_of(x)
+    return float(sps.norm.cdf((sr * math.sqrt(T - 1) - emax(n))))
+
+
 def load(derived: Path):
     cells = pd.read_csv(derived / "cells_discovery.csv").drop_duplicates("cell_id").set_index("cell_id")
     daily = pd.read_parquet(derived / "daily_discovery.parquet").drop_duplicates(["cell_id", "day"])  # the 2 re-evaluated H5 cells appear twice, identical
@@ -170,6 +186,19 @@ def main(derived: Path, study_results: Path, out: Path) -> dict:
     res["variant_a"] = {k: dsr_a(series[c].to_numpy(), 127) for k, c in CAND.items()}
     res["variant_b"] = {k: dsr_b(series[c].to_numpy(), 127) for k, c in CAND.items()}
 
+    res["variant_b_lo2002_factor"] = {k: lo_factor(series[c].to_numpy()) for k, c in CAND.items()}
+    res["variant_a_gaussian_denominator"] = {k: dsr_gaussian_den(series[c].to_numpy(), 127) for k, c in CAND.items()}
+    # influence of the single best day on skew / kurtosis / PSR denominator
+    infl = {}
+    for k, c in CAND.items():
+        x = series[c].to_numpy()
+        j = int(np.argmax(x))
+        xr = np.delete(x, j)
+        infl[k] = dict(best_day_value=float(x[j]), g3=moments(x)[0], g4=moments(x)[1], g3_without_best=moments(xr)[0], g4_without_best=moments(xr)[1],
+                       dsr_a_127=dsr_a(x, 127)["dsr"], dsr_a_127_without_best_day=dsr_a(xr, 127)["dsr"],
+                       sr_ann_without_best_day=float(sr_of(xr) * math.sqrt(ANN)))
+    res["single_day_influence"] = infl
+
     # ---- (c) N effective ------------------------------------------------------------------------------------
     lo, hi = COMMON
     ids = list(series)
@@ -179,7 +208,18 @@ def main(derived: Path, study_results: Path, out: Path) -> dict:
     res["n_eff"] = dict(window_days=int(hi - lo), n_series=len(ids), n_constant_excluded=n_const,
                         participation_ratio=n_pr, onc=n_o, onc_quality_by_k=onc_table[:12],
                         top_eigenvalues=lam[:8].tolist(), share_first_eig=float(lam[0] / lam.sum()))
-    grid = sorted({1, 5, 10, 20, 40, 60, 127, round(n_pr), n_o})
+    # post-hoc cross-check (NOT registered before computing; declared in the audit): Monte-Carlo null of the maximum of the 127
+    # standardised Sharpe estimates under the observed correlation matrix (sign-symmetric dependence is not redundancy for a max)
+    sd_ = mat.std(axis=1)
+    cc = np.corrcoef(mat[sd_ > 1e-15])
+    w_, v_ = np.linalg.eigh(cc)
+    root = v_ * np.sqrt(np.clip(w_, 0, None))
+    rng = np.random.default_rng(20261202)
+    mx = (rng.standard_normal((20000, root.shape[1])) @ root.T).max(axis=1)
+    mc_mean = float(mx.mean())
+    n_impl = next(n for n in range(1, 3000) if emax(n) >= mc_mean)
+    res["mc_null_max"] = dict(mean_max=mc_mean, q95=float(np.quantile(mx, 0.95)), implied_N=n_impl, emax_127=emax(127), emax_PR=emax(round(n_pr)))
+    grid = sorted({1, 5, 10, 20, 40, 60, 127, round(n_pr), n_o, n_impl})
     res["dsr_vs_N"] = {k: {int(n): dict(a=dsr_a(series[c].to_numpy(), n)["dsr"], b=dsr_b(series[c].to_numpy(), n)["dsr"],
                                           registered=dsr_registered(series[c].to_numpy(), n, v_reg)["dsr"])
                            for n in grid} for k, c in CAND.items()}

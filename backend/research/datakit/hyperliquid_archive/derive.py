@@ -576,6 +576,7 @@ def render_report(rep: dict) -> str:
     for title, key in (
         ("Copertura per fonte, finestra del crash 2025-10-09 → 13 (minuti osservati su 7200)", "coverage_crash"),
         ("Fonti di C3 e pesi rinormalizzati per moneta (crash)", "c3_table"),
+        ("Copertura Binance dei giorni H5 fuori dal crash, per moneta", "coverage_h5_days"),
     ):
         df = rep.get(key)
         if df is not None and len(df):
@@ -708,6 +709,7 @@ def run(args: argparse.Namespace) -> int:
     n_exp = n_mi = n_mp = n_h4 = n_mark = 0
     h5_no_ref: Dict[str, List[str]] = {}
     first4h: Dict[str, int] = {}
+    h5_cov: Dict[str, Dict[str, int]] = {}
     no_cex: Dict[str, dict] = {}
     c3_rows: List[dict] = []
     ema_check: dict = {}
@@ -761,6 +763,9 @@ def run(args: argparse.Namespace) -> int:
                 "funding_rows": int(np.isfinite(res["hl_1h_premium"]).sum() // 60),
                 "has_cex_reference_minutes": int(res["has_cex_reference"].sum()),
             }
+            for src in ("index", "binance_perp", "binance_mark", "okx", "bybit"):
+                cov[f"{src}_pct"] = round(100.0 * cov[f"{src}_obs"] / cov["minutes"], 3)
+            cov["valid_g0_pct"] = round(100.0 * cov["valid_g0"] / cov["minutes"], 3)
             cov_rows.append(cov)
             if not ref_any:
                 no_cex[coin] = {
@@ -805,6 +810,19 @@ def run(args: argparse.Namespace) -> int:
             n_mp += int((res["age_binance"] != 0).sum())
             n_h4 += int(np.isfinite(res["hl_4h_low"]).sum())
             n_mark += int(np.isfinite(res["mark_pess_sync"]).sum())
+            hc = h5_cov.setdefault(
+                coin,
+                dict.fromkeys(
+                    ("coin_days", "minutes", "index_obs", "binance_perp_obs", "gap_runs", "longest_gap_min"), 0
+                ),
+            )
+            hc["coin_days"] += len(days)
+            hc["minutes"] += int(ts.size)
+            hc["index_obs"] += int((res["age_index"] == 0).sum())
+            hc["binance_perp_obs"] += int((res["age_binance"] == 0).sum())
+            runs = gap_runs(res["age_binance"] == 0, ts) if "binance" in inp.perp_close else []
+            hc["gap_runs"] += len(runs)
+            hc["longest_gap_min"] = max([hc["longest_gap_min"]] + [m for _, m in runs])
             if "binance" not in inp.perp_close:
                 h5_no_ref.setdefault(coin, []).extend(days)
         if i % 25 == 0 or i == len(segs):
@@ -866,6 +884,15 @@ def run(args: argparse.Namespace) -> int:
         "c3_table": c3_rows,
         "no_cex": no_cex,
         "missing_files": {"counts": missing, "okx_examples": missing_crash},
+        "coverage_h5_days": [
+            {
+                "coin": c,
+                **v,
+                "index_pct": round(100.0 * v["index_obs"] / v["minutes"], 3),
+                "binance_perp_pct": round(100.0 * v["binance_perp_obs"] / v["minutes"], 3),
+            }
+            for c, v in sorted(h5_cov.items())
+        ],
         "gaps_crash": gaps_crash,
         "gaps_h5_days": gaps_h5,
         "hl_4h_buffer": {

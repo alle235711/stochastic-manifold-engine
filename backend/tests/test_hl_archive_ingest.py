@@ -170,3 +170,17 @@ def test_funding_pagination_follows_the_last_row_and_stops_on_a_short_page():
     c = C()
     out = ingest.fetch_funding_range(c, "BTC", D0, D0 + 700 * 3_600_000)
     assert len(out) == 620 and c.calls == [D0, D0 + 499 * 3_600_000 + 1]
+
+
+def test_a_one_key_envelope_around_the_api_list_is_accepted(tmp_path, monkeypatch, capsys):
+    hl = tmp_path / "hl"
+    (hl / "candles_4h").mkdir(parents=True)
+    (hl / "candles_4h" / "BTC.json").write_text(json.dumps({"coin": "BTC", "rows": [c4(0), c4(1)]}))
+    assert (
+        ingest.unwrap_rows({"rows": [1]}) == [1]
+        and ingest.unwrap_rows([2]) == [2]
+        and ingest.unwrap_rows({"x": 1}) == {"x": 1}
+    )
+    monkeypatch.setenv("HL_ARCHIVE_ROOT", str(tmp_path / "root"))
+    assert ingest.cmd_ingest(argparse.Namespace(hl_dir=hl, bulk_dir=tmp_path / "none")) == 0
+    assert json.loads(capsys.readouterr().out)["hl"]["candles_4h"]["rows"] == 2

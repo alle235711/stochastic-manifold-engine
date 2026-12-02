@@ -82,6 +82,15 @@ def dedupe_rows(rows: List[dict], key: Tuple[str, ...], what: str) -> Tuple[List
     return sorted(seen.values(), key=lambda r: tuple(r[c] for c in key)), dropped
 
 
+def unwrap_rows(obj: Any) -> Any:
+    """The API list as is, or the same list inside an envelope (keys "rows", "candles", "funding" or "data")."""
+    if isinstance(obj, dict):
+        for k in ("rows", "candles", "funding", "data"):
+            if isinstance(obj.get(k), list):
+                return obj[k]
+    return obj
+
+
 def check_rows(rows: Any, keys: Sequence[str], time_keys: Sequence[str], what: str) -> List[dict]:
     if not isinstance(rows, list):
         raise SchemaError(f"{what}: not a JSON list")
@@ -121,7 +130,7 @@ def ingest_hl(hl_dir: Path, out_root: Path, report: dict, manifest: List[dict]) 
         ("funding_1h", FUNDING_KEYS, ("time",), ("time",), "funding_1h"),
     ):
         for p in sorted((hl_dir / sub).glob("*.json")) if (hl_dir / sub).exists() else []:
-            rows = check_rows(read_json(p), keys, tkeys, f"{sub}/{p.name}")
+            rows = check_rows(unwrap_rows(read_json(p)), keys, tkeys, f"{sub}/{p.name}")
             rows, dup = dedupe_rows(rows, dkey, f"{sub}/{p.name}")
             coin = p.stem
             dst = out_root / "local_ingest" / "hl" / sub / f"{coin}.json.gz"
@@ -278,7 +287,7 @@ def cmd_verify(a: argparse.Namespace) -> int:
     coins = sorted(p.stem for p in cdir.glob("*.json"))
     client = hl_client.HLClient()
     for coin in stratified_sample(coins, a.sample, a.seed):
-        rows = check_rows(read_json(cdir / f"{coin}.json"), CANDLE_KEYS, ("t", "T"), f"candles_4h/{coin}")
+        rows = check_rows(unwrap_rows(read_json(cdir / f"{coin}.json")), CANDLE_KEYS, ("t", "T"), f"candles_4h/{coin}")
         if not rows:
             continue
         t0, t1 = min(r["t"] for r in rows), max(r["T"] for r in rows)
@@ -293,7 +302,9 @@ def cmd_verify(a: argparse.Namespace) -> int:
     if fdir.exists():
         fcoins = sorted(p.stem for p in fdir.glob("*.json"))
         for coin in stratified_sample(fcoins, a.sample, a.seed):
-            rows = check_rows(read_json(fdir / f"{coin}.json"), FUNDING_KEYS, ("time",), f"funding_1h/{coin}")
+            rows = check_rows(
+                unwrap_rows(read_json(fdir / f"{coin}.json")), FUNDING_KEYS, ("time",), f"funding_1h/{coin}"
+            )
             if not rows:
                 continue
             try:

@@ -262,7 +262,8 @@ def hourly_diagnostic(
         xs = x[sel]
         Os = orc[sel]
         row = {
-            "hour_stamp_ms": int(s),
+            "hour_start_ms": int(s)
+            - HOUR_MS,  # the hour averaged by the row stamped s (never s itself: s can be 2026-01-01)
             "coin": coin,
             "n_minutes": int(sel.sum()),
             "premium_avg": fund.get(int(s), (np.nan, np.nan))[0],

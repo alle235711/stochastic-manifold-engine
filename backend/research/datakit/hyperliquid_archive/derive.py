@@ -32,7 +32,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Union, Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -86,16 +86,22 @@ def align(ts: np.ndarray, open_time: np.ndarray, values: np.ndarray) -> np.ndarr
     return out
 
 
-def binance_arrays(root: Path, sym: str, days: Sequence[str], ts: np.ndarray) -> Optional[Dict[str, np.ndarray]]:
-    """index / perp / mark close+low on the minute axis; None if the perp files are missing for every day."""
+def binance_arrays(
+    root: Path, sym: Union[str, Dict[str, str]], days: Sequence[str], ts: np.ndarray
+) -> Optional[Dict[str, np.ndarray]]:
+    """index / perp / mark close+low on the minute axis (`sym` = one symbol or one per day: a ticker can change inside a
+    run of days); None if the perp files are missing for every day."""
     res = {k: np.full(ts.shape, np.nan) for k in ("index_close", "index_low", "perp_close", "perp_low", "mark_close")}
     found = False
     for d in days:
         for kind, key in (("klines", "perp"), ("indexPriceKlines", "index"), ("markPriceKlines", "mark")):
-            p = cex.binance_zip_path(root, kind, sym, d)
+            sd = sym[d] if isinstance(sym, dict) else sym
+            if sd is None:
+                continue
+            p = cex.binance_zip_path(root, kind, sd, d)
             if not p.exists():
                 continue
-            df = cex.parse_binance_klines(p.read_bytes(), what=f"{sym} {kind} {d}")
+            df = cex.parse_binance_klines(p.read_bytes(), what=f"{sd} {kind} {d}")
             found = found or key == "perp"
             if key == "perp":
                 res["perp_close"] = np.where(
@@ -222,7 +228,7 @@ def day_runs(days: Sequence[str]) -> List[List[str]]:
     return runs
 
 
-def build_segments(h5: pd.DataFrame, which: str) -> List[Tuple[str, str, List[str]]]:
+def build_segments(h5: pd.DataFrame, which: str, days_from: Optional[str] = None) -> List[Tuple[str, str, List[str]]]:
     """(tag, coin, days) segments. crash: every crash coin x the 5 grid days; h5-days: the other coin-days, split into
     runs."""
     segs: List[Tuple[str, str, List[str]]] = []
@@ -233,7 +239,7 @@ def build_segments(h5: pd.DataFrame, which: str) -> List[Tuple[str, str, List[st
     if which in ("h5-days", "all"):
         crash_cd = {(c, d) for c in cc for d in fetch.CRASH_GRID_DAYS}
         for coin, g in h5.groupby("coin", sort=True):
-            days = [d for d in g["day"] if (coin, d) not in crash_cd]
+            days = [d for d in g["day"] if (coin, d) not in crash_cd and (days_from is None or d >= days_from)]
             for run in day_runs(days):
                 segs.append(("h5-days", coin, run))
     return segs
@@ -266,7 +272,7 @@ def build_inputs(
             None,
         )
     if sym is not None:
-        b = binance_arrays(root, sym, days, ts)
+        b = binance_arrays(root, {d: served.get(f"{coin}|{d}", sym) for d in days}, days, ts)
         if b is not None:
             idx_c, idx_l, mark_c = b["index_close"], b["index_low"], b["mark_close"]
             perp_close["binance"], perp_low["binance"] = b["perp_close"], b["perp_low"]
@@ -455,7 +461,7 @@ def stamp_convention_check(rows: List[dict]) -> dict:
     df = pd.DataFrame(rows)
     if df.empty:
         return {"status": "no data"}
-    df = df.sort_values(["coin", "hour_stamp_ms"])
+    df = df.sort_values(["coin", "hour_start_ms"])
     out = {}
     end = df.dropna(subset=["premium_avg", "cex_basis_mean"])
     out["end_window_corr"] = (
@@ -684,7 +690,7 @@ def run(args: argparse.Namespace) -> int:
     wN.add(n0)
     wN.flush()
 
-    segs = build_segments(h5, args.set_name)
+    segs = build_segments(h5, args.set_name, getattr(args, "days_from", None))
     wA_crash = PartWriter(out, "grid_1m_window", "grid_1m_crash_2025-10-09_2025-10-13", "ts_ms", rows_per_part=10**9)
     wA_h5 = (
         PartWriter(local or out, "grid_1m_h5_days", "grid_1m_h5_days", "ts_ms", rows_per_part=PART_ROWS)
@@ -845,8 +851,8 @@ def run(args: argparse.Namespace) -> int:
     wC = PartWriter(out, "daily_summary", "daily_summary", "day_ms", rows_per_part=10**9)
     wC.add(pd.DataFrame(daily_rows).sort_values(["day_ms", "coin"], kind="stable").reset_index(drop=True))
     wC.flush()
-    wH = PartWriter(out, "premium_hourly_diag", "premium_hourly_diag", "hour_stamp_ms", rows_per_part=10**9)
-    wH.add(pd.DataFrame(diag_rows).sort_values(["hour_stamp_ms", "coin"], kind="stable").reset_index(drop=True))
+    wH = PartWriter(out, "premium_hourly_diag", "premium_hourly_diag", "hour_start_ms", rows_per_part=10**9)
+    wH.add(pd.DataFrame(diag_rows).sort_values(["hour_start_ms", "coin"], kind="stable").reset_index(drop=True))
     wH.flush()
 
     # side files
@@ -1156,6 +1162,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--local-dir", type=Path, default=None, help="where the full A of the h5-days is written (not published)"
     )
     r.add_argument("--trades-dir", type=Path, default=None, help="registered H5 trade tables (optional tier check)")
+    r.add_argument(
+        "--days-from", default=None, help="smoke tests only: restrict the h5-days segments to days >= YYYY-MM-DD"
+    )
     r.add_argument(
         "--h5-days", type=Path, default=None, help="job list (default: the registered h5_days.csv of this package)"
     )

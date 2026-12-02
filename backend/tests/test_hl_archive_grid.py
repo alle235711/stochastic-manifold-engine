@@ -235,9 +235,7 @@ def test_hourly_diagnostic_separates_a_short_tear_from_a_persistent_dislocation(
             )
         )
         rows = grid.hourly_diagnostic("X", TS, res, bars(), funding(premium=prem))
-        h = [r for r in rows if r["hour_stamp_ms"] == T0 + 2 * 3_600_000][
-            0
-        ]  # hour 01:00-02:00 holds the minute-100 panic
+        h = [r for r in rows if r["hour_start_ms"] == T0 + 3_600_000][0]  # hour 01:00-02:00 holds the minute-100 panic
         assert h["hl_low_dev"] == pytest.approx(-0.20)
         if kind == "short":
             assert h["rho"] < 1e-4 and h["min_duration_s"] < 1.0

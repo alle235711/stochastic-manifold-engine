@@ -277,7 +277,7 @@ def test_b_c_and_the_hourly_diagnostic(built):
     extra = c[(c["coin"] == "AAA") & (c["day_ms"] == day_ms("2025-09-01"))].iloc[0]
     assert extra["index_min_low"] == 100.0 and extra["n_funding_rows"] == 24
     h = loader.load_hl_archive("premium_hourly_diag", root=out)
-    hh = h[(h["coin"] == "AAA") & (h["hour_stamp_ms"] == day_ms("2025-10-10") + 22 * 3_600_000)].iloc[
+    hh = h[(h["coin"] == "AAA") & (h["hour_start_ms"] == day_ms("2025-10-10") + 21 * 3_600_000)].iloc[
         0
     ]  # the hour [21:00, 22:00) holds the panic
     assert (
@@ -285,4 +285,4 @@ def test_b_c_and_the_hourly_diagnostic(built):
         and hh["premium_avg"] == pytest.approx(0.00001)
         and 0 <= hh["rho"] < 1e-3
     )
-    assert h["hour_stamp_ms"].max() < guard.LIMIT_MS
+    assert h["hour_start_ms"].max() < guard.LIMIT_MS

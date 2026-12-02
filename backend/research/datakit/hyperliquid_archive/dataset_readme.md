@@ -15,7 +15,7 @@ di ogni file e applica la guardia sulle date a tutta la colonna del tempo. Gener
 | `daily_summary` | `daily_summary.parquet` | `day_ms` | Uscita C: minimi giornalieri HL / CEX / indice con minuto esatto, funding e statistiche del premio |
 | `exec_pess` | `exec_pess_part*.parquet` | `ts_ms` | Uscita D: prezzo di esecuzione pessimistico di una liquidazione (barra / sincrono) con slittamento |
 | `mark_bracket` | `mark_bracket_part*.parquet` | `ts_ms` | Uscita E: `mark_pess_bar <= mark_pess_sync <= mark_mid <= mark_opt` e flag di qualità |
-| `premium_hourly_diag` | `premium_hourly_diag.parquet` | `hour_stamp_ms` | diagnostica integrale oraria del `premium` (rho, durata minima della dislocazione) |
+| `premium_hourly_diag` | `premium_hourly_diag.parquet` | `hour_start_ms` | diagnostica integrale oraria del `premium` (rho, durata minima della dislocazione) |
 | `candles_1d_n0` | `candles_1d_n0.parquet` | `day_ms` | barre giornaliere sintetiche (n = 0), marcate esplicitamente, con `pre_first_trade` |
 
 Metadati: `symbol_map.json`, `unmapped_hl_native.json`, `h5_days.csv` (+ provenienza), `quality_report.md/.json`, `MANIFEST.json`, `MANIFEST.csv`
@@ -32,5 +32,5 @@ Metadati: `symbol_map.json`, `unmapped_hl_native.json`, `h5_days.csv` (+ proveni
 * `hl_4h_n0` = la barra 4h contenente il minuto non ha scambi (intervallo sintetico, mai usato).
 * `cex_low_below_pess` = scarto relativo (0 = mai sotto) fra il minimo CEX del minuto e `mark_pess_sync`.
 * `exec_ref_cex` = minimo fra i minimi del minuto dell'indice e dei perp CEX disponibili; `exec_pess_*` applicano lo slittamento registrato del terzile (5 / 15 / 30 bp, `slip_bp`).
-* `premium_hourly_diag`: `premium_avg` è la media oraria dei campioni a 5 s (riga di funding timbrata alla FINE dell'ora, verificato nel report), `hl_low_dev` la dislocazione
+* `premium_hourly_diag`: `hour_start_ms` è l'inizio dell'ora mediata e `premium_avg` la media oraria dei campioni a 5 s (riga di funding timbrata alla FINE dell'ora, verificato nel report; l'ultima ora del 2025-12-31 ha premium NaN: la sua riga è timbrata 2026-01-01T00:00 e non viene mai richiesta), `hl_low_dev` la dislocazione
   massima della barra 4h contro l'indice, `rho` = |premium| / dislocazione massima, `min_duration_s` = limite inferiore della durata della dislocazione (nessuna soglia applicata).

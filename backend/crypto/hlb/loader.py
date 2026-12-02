@@ -70,7 +70,7 @@ def load(kind: str, period: str = "discovery", validation_token: Optional[str] =
     entry = json.loads(mpath.read_text()).get("files", {}).get(kind)
     if not entry or sha256_file(path) != entry["sha256"]:
         raise IntegrityError(f"{path.name}: sha256 does not match MANIFEST.json")
-    df = read_guarded_file(path)  # the single reader of the repository; this module's own cut checks follow
+    df = read_guarded_file(path)  # read through research.datakit.loader; this module's own cut checks follow
     if kind == "meta":
         return df
     col = TIME_COL[kind]

@@ -148,11 +148,16 @@ def compute_coin(inp: CoinInputs) -> Dict[str, np.ndarray]:
         nn = np.asarray(bars["n"], float)[pos]
         real = ok & (nn > 0)
         n0 = ok & (nn == 0)
+        # the 4h endpoint omits the bars without trades: inside the span of the series an ABSENT bar means zero trades
+        # (before the first bar the buffer simply does not reach: unknown, not n = 0)
+        in_span = (ts >= bt[0]) & (ts < bt[-1] + FOUR_H_MS)
+        absent = in_span & ~ok
+        n0 = n0 | absent
         L_bar = np.where(real, np.asarray(bars["l"], float)[pos], np.nan)
         H_bar = np.where(real, np.asarray(bars["h"], float)[pos], np.nan)
         hl["low"], hl["close"] = L_bar, np.where(real, np.asarray(bars["c"], float)[pos], np.nan)
         hl["volume"] = np.where(real, np.asarray(bars["v"], float)[pos], np.nan)
-        hl["trades_n"] = np.where(ok, nn, np.nan)
+        hl["trades_n"] = np.where(ok, nn, np.where(absent, 0.0, np.nan))
     out.update(
         {
             "hl_4h_low": hl["low"],

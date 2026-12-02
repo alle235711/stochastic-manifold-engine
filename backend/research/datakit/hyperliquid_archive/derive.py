@@ -760,11 +760,9 @@ def run(args: argparse.Namespace) -> int:
                 "valid_g0": int(res["valid_g0"].sum()),
                 "valid_g1": int(res["valid_g1"].sum()),
                 "valid_g3": int(res["valid_g3"].sum()),
-                "hl_4h_real_bars": (
-                    int(len(np.unique(res["hl_4h_low"][np.isfinite(res["hl_4h_low"])])))
-                    if np.isfinite(res["hl_4h_low"]).any()
-                    else 0
-                ),
+                "hl_4h_real_bars": round(
+                    float(np.isfinite(res["hl_4h_low"]).sum()) / 240.0, 2
+                ),  # 30 = every 4h bar of 5 days
                 "hl_4h_n0_minutes": int(res["hl_4h_n0"].sum()),
                 "funding_rows": int(np.isfinite(res["hl_1h_premium"]).sum() // 60),
                 "has_cex_reference_minutes": int(res["has_cex_reference"].sum()),

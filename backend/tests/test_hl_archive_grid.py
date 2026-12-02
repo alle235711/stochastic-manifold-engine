@@ -241,3 +241,21 @@ def test_hourly_diagnostic_separates_a_short_tear_from_a_persistent_dislocation(
             assert h["rho"] < 1e-4 and h["min_duration_s"] < 1.0
         else:
             assert h["rho"] == pytest.approx(0.9) and h["min_duration_s"] == pytest.approx(3240.0)
+
+
+def test_a_4h_bar_absent_inside_the_series_is_a_zero_trade_bar_but_before_the_first_bar_it_is_unknown():
+    full = bars(low=80.0, k=6)
+    keep = [0, 1, 3, 5]  # the bars 2 and 4 are omitted by the endpoint (no trades)
+    b = {k: v[keep] for k, v in full.items()}
+    res = grid.compute_coin(inputs(bars_4h=b))
+    m = np.arange(N)
+    assert res["hl_4h_n0"][(m >= 480) & (m < 720)].all() and res["hl_4h_n0"][(m >= 960) & (m < 1200)].all()
+    assert (res["hl_4h_trades_n"][(m >= 480) & (m < 720)] == 0).all() and np.isnan(
+        res["hl_4h_low"][(m >= 480) & (m < 720)]
+    ).all()
+    assert not res["hl_4h_n0"][:480].any() and not res["hl_4h_n0"][720:960].any()
+    late = {
+        k: v[[3, 4, 5]] for k, v in full.items()
+    }  # series starting at 12:00: the earlier minutes are outside its span
+    r2 = grid.compute_coin(inputs(bars_4h=late))
+    assert not r2["hl_4h_n0"][:720].any() and np.isnan(r2["hl_4h_trades_n"][:720]).all()

@@ -29,7 +29,8 @@ Metadati: `symbol_map.json`, `unmapped_hl_native.json`, `h5_days.csv` (+ proveni
   al massimo 3 minuti di riporto; `valid_gN` = tutte le serie richieste hanno età ≤ N (insiemi annidati con valori identici); una riga con `gap_class` = 4 non ha prezzi.
 * `c3_sources_used` (B = Binance, O = OKX, Y = Bybit) e `c3_total_weight` (somma dei pesi grezzi 3 / 2 / 2 delle fonti presenti): C3 è la mediana pesata rinormalizzata.
 * `has_cex_reference` = falso per le monete native HL (o senza file CEX): vi sono popolate solo le colonne HL (`hl_4h_*`, `hl_1h_*`).
-* `hl_4h_n0` = la barra 4h contenente il minuto non ha scambi (intervallo sintetico, mai usato).
+* `hl_4h_n0` = nessuno scambio nella barra 4h del minuto: barra con n = 0 oppure barra assente dentro la serie (l'endpoint omette le barre senza scambi; prima della prima barra
+  il buffer non arriva e il valore è ignoto, non n = 0). Mai usata: `hl_4h_low`, `mark_pess_*` e `exec_pess_*` restano NaN.
 * `cex_low_below_pess` = scarto relativo (0 = mai sotto) fra il minimo CEX del minuto e `mark_pess_sync`.
 * `exec_ref_cex` = minimo fra i minimi del minuto dell'indice e dei perp CEX disponibili; `exec_pess_*` applicano lo slittamento registrato del terzile (5 / 15 / 30 bp, `slip_bp`).
 * `premium_hourly_diag`: `hour_start_ms` è l'inizio dell'ora mediata e `premium_avg` la media oraria dei campioni a 5 s (riga di funding timbrata alla FINE dell'ora, verificato nel report; l'ultima ora del 2025-12-31 ha premium NaN: la sua riga è timbrata 2026-01-01T00:00 e non viene mai richiesta), `hl_low_dev` la dislocazione

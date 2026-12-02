@@ -20,6 +20,7 @@ from typing import Optional
 import pandas as pd
 
 from research import registry as _registry
+from research.datakit.loader import read_guarded_file
 
 from . import cutoff
 from .store import KINDS, V1, sha256_file
@@ -69,7 +70,7 @@ def load(kind: str, period: str = "discovery", validation_token: Optional[str] =
     entry = json.loads(mpath.read_text()).get("files", {}).get(kind)
     if not entry or sha256_file(path) != entry["sha256"]:
         raise IntegrityError(f"{path.name}: sha256 does not match MANIFEST.json")
-    df = pd.read_parquet(path)
+    df = read_guarded_file(path)  # the single reader of the repository; this module's own cut checks follow
     if kind == "meta":
         return df
     col = TIME_COL[kind]

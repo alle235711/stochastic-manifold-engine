@@ -207,3 +207,57 @@ def load(
     out = pd.concat(frames, ignore_index=True)
     out = out[["symbol"] + [c for c in out.columns if c != "symbol"]]
     return out.sort_values(["symbol", tcol], kind="stable").reset_index(drop=True)
+
+
+# ── Hyperliquid mark-bracket archive: derived dataset `hl_mark_bracket_v1` and registered H5 trade tables ─────────────
+# The package research/datakit/hyperliquid_archive never reads a parquet itself: it goes through the two functions below,
+# which apply the date guard (no timestamp on/after the validation start, 2026-01-01, line 1 of the Track B registry)
+# to every time column of the WHOLE file before a row is returned. `PreValidationViolation` is never caught.
+
+HL_ARCHIVE_DATASET = "hl_mark_bracket_v1"
+
+
+def hl_archive_default_root() -> Path:
+    import os
+
+    return Path(os.environ.get("HL_MARK_BRACKET_ROOT") or (layout.BACKEND.parent.parent / "quantdesk-data" / HL_ARCHIVE_DATASET))
+
+
+def load_registered_table(path: Path, *, time_columns: Sequence[str], sha256: Optional[str] = None) -> pd.DataFrame:
+    """One parquet file (e.g. a registered H5 trade table of quantdesk-data/track_b_hl_01_v1) with the date guard applied
+    to `time_columns` over the whole file; `sha256` (if given) must match the file bytes."""
+    from .hyperliquid_archive import guard
+
+    path = Path(path)
+    raw = path.read_bytes()
+    if sha256 is not None and _sha256(raw) != sha256:
+        raise IntegrityError(f"{path.name}: sha256 differs from the registered value")
+    df = pd.read_parquet(io.BytesIO(raw))
+    for c in time_columns:
+        guard.assert_pre_validation_timestamp(df[c].to_numpy(dtype=np.int64), what=f"{path.name}:{c}")
+    return df
+
+
+def load_hl_archive(kind: str, *, root: Optional[Path] = None, coins: Optional[Sequence[str]] = None, verify: bool = True) -> pd.DataFrame:
+    """Rows of `kind` of the derived dataset hl_mark_bracket_v1 (MANIFEST.json lists the files of each kind with their time
+    column and sha256). Every file is verified, and the guard checks its whole time column before any row is returned."""
+    from .hyperliquid_archive import guard
+
+    root = Path(root) if root else hl_archive_default_root()
+    manifest = _read_manifest(root)
+    entries = [f for f in manifest["files"] if f.get("kind") == kind]
+    if not entries:
+        raise DatasetNotFound(f"{root}: no file of kind {kind!r} in MANIFEST.json")
+    frames: List[pd.DataFrame] = []
+    for f in sorted(entries, key=lambda e: e["path"]):
+        raw = (root / f["path"]).read_bytes()
+        if verify and _sha256(raw) != f["sha256"]:
+            raise IntegrityError(f"{f['path']}: sha256 differs from MANIFEST.json")
+        df = pd.read_parquet(io.BytesIO(raw))
+        tcol = f["time_column"]
+        guard.assert_pre_validation_timestamp(df[tcol].to_numpy(dtype=np.int64), what=f"{f['path']}:{tcol}")
+        if coins is not None and "coin" in df.columns:
+            df = df[df["coin"].isin(list(coins))]
+        frames.append(df)
+    out = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0].reset_index(drop=True)
+    return out

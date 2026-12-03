@@ -370,7 +370,7 @@ Follows the growth ceiling. Question: what is an edge worth to someone who must 
 - **Dataset** `thinbook_v1/` in `quantdesk-data` (frozen, never overwritten; `MANIFEST.json` with sha256/rows/first-last ts): Kraken instruments, hourly funding of every perpetual, 1 d trade candles, 1 m index and mark candles and every public execution of the 66 candidates, Hyperliquid funding and 1 h / 4 h candles. `python -m crypto.thinbook` reads it through `store.py` (root `backend/data/crypto/thinbook/v1`, or `--root`).
 - **Tests** `tests/test_crypto_thinbook_{data,replay,boundaries}.py` (no network; a hand-built round trip to 1e-9, strict fill rule and latency, truncation-invariance = no look-ahead, portfolio accounting, audit fixes).
 
-### ETF scanner, multi-venue (Step 1; research, no orders)
+### ETF scanner, multi-venue (Steps 1–2; research, simulated signals, no orders)
 `backend/etf_scanner/` (new package; imports `services.intraday_bars`, `agent.data.market_cache`, `agent.sniper.levels`,
 `services.ticker_lookup`, `research.*` read-only; modifies none of them). Venues `.DE` XETRA, `.MI` Borsa Italiana,
 `.L` LSE (GBX/GBP/USD from the catalogue), `.PA`/`.AS` Euronext, NYSE/NASDAQ (no suffix) on exchange_calendars
@@ -382,6 +382,20 @@ k-session sharp-drop rules (dividend-corrected, EWMA-σ). Study: pre-registered 
 (`python -m etf_scanner.study_daily prereg|amend|freeze|run`, registry `docs/research/etf_rebound/registry.jsonl`,
 holdout guard with explicit windows, cutoff 2026-08-01): **null** (`docs/research/ETF_REBOUND_CALIBRATION.md`);
 panels `quantdesk-data/etf_rebound_v1/`. Progress: `docs/etf_scanner/PROGRESS.md`. Tests `tests/test_etf_scanner_*.py`.
+- **Step 2.** `bars.py` data-quality guard (flat O=H=L=C / zero-volume bars blanked on daily, dropped on intraday;
+  same-ISIN close coherence ±1.5 %; on by default in `MultiVenueYahooSource`, opt-in in the normalisers so the frozen
+  panels stay reproducible). `hitting.py` (pure first passage of `P_tp = E·(1+δ)`: gap → fill at the open, touch →
+  P_tp, invalid bar → censored, conservative MAE). Study `python -m etf_scanner.study_hitting_time prereg|amend|run`
+  (rules `study_rules.HT_*`, own registry `docs/research/etf_hitting_time/registry.jsonl`, frozen etf_rebound_v1
+  panels, last exit ≤ 2026-07-31): **null** — UCITS k=3, δ=0.5 %: 93.8 % filled within 20 sessions vs 90.8 % baseline,
+  policy +0.10 % [−0.71; +0.75] gross, −0.40 % at 50 bp (`docs/research/ETF_HITTING_TIME_CALIBRATION.md`).
+  Live tools (informative, paper only): `preclose_scanner.py` (T−25..T−5 per venue with exchange_calendars half
+  days/DST, provisional dd_k ≥ 4 %, regular trend at t−k, near the session low, target price·1.005), `storage.py`
+  (SQLite `backend/data/etf_scanner.db`, env `ETF_SCANNER_DB`, git-ignored: `monthly_history`,
+  `intraday_bars_archive`, `scanner_signals` PRE_CLOSE_TRIGGERED → TP_FILLED | EXPIRED | CENSORED, append-only
+  `signal_events`), `runner.py` (`python -m backend.etf_scanner.runner scan|loop|track|record|monthly|export-monthly|
+  signals|status`; notifiers stdout/JSONL/opt-in Gmail via `EMAIL_*`, no import from `automation/` or `alerts/`).
+  The live tools read post-2026-08-01 data by construction: any study on what they store needs its own prereg.
 
 ### Local verification: smoke tool and setup guide
 - **`backend/scripts/smoke_rooms.py`** (standard library only; run from `backend/` against a running backend): calls, read-only, the endpoints the frontend uses room by room (catalogue in `build_catalogue`, derived from `frontend/src/lib/api.js` and `NAV_ITEMS`) and writes `backend/data/smoke_report_<date>.md` (git-ignored) with HTTP status, time, `status`/`degraded`/`not_implemented`, NaN/Infinity (invalid JSON) and a class per endpoint: `OK`, `DEGRADED` (reason), `LENTO` (> 30 s), `SOLO-LOCALE` (Yahoo/TWS/Ollama/Gemini/torch unreachable, or HTTP 200 with synthetic/empty fallback data), `ERRORE`. Options: `--base`, `--ticker`, `--timeout`, `--with-gemini` (only `POST /quant-agent/systemic-analysis` without backtest), `--heavy`, `--only room,room`, `--with-journal-writes`. Never called: mutations (`/execute`, `/paper/*`, `/agent/halt`, review-queue actions, `/sniper/activate|deactivate`, journal/alerts/user writes), SSE/LLM streams (the advisor stream writes `journal/entries.json`) and `/api/convergence` (see above). Offline tests of the classification: `tests/test_smoke_rooms.py`.

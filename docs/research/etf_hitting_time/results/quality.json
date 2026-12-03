@@ -1,0 +1,1482 @@
+{
+ "summary": {
+  "cross_listing_mismatch": {
+   "EAM": {
+    "2010": 5,
+    "2011": 4
+   },
+   "EPA": {
+    "2022": 5,
+    "2023": 2
+   },
+   "MIL": {
+    "2010": 16,
+    "2011": 17,
+    "2012": 6,
+    "2013": 4,
+    "2014": 1,
+    "2020": 1,
+    "2022": 5,
+    "2023": 2
+   },
+   "XETRA": {
+    "2010": 12,
+    "2011": 21,
+    "2012": 5,
+    "2013": 4,
+    "2014": 2,
+    "2020": 1
+   }
+  },
+  "flat_bar": {
+   "EAM": {
+    "2009": 15,
+    "2010": 29,
+    "2011": 30,
+    "2012": 2,
+    "2023": 2,
+    "2025": 1
+   },
+   "EPA": {
+    "2008": 255,
+    "2011": 2,
+    "2015": 1,
+    "2022": 4,
+    "2023": 8,
+    "2025": 1
+   },
+   "LSE": {
+    "2009": 28,
+    "2010": 5,
+    "2011": 195,
+    "2012": 391,
+    "2013": 264,
+    "2014": 138,
+    "2015": 39,
+    "2016": 165,
+    "2017": 8,
+    "2019": 4,
+    "2025": 3
+   },
+   "MIL": {
+    "2008": 253,
+    "2009": 1,
+    "2010": 220,
+    "2011": 197,
+    "2012": 133,
+    "2013": 91,
+    "2014": 96,
+    "2015": 1,
+    "2016": 1,
+    "2022": 28
+   },
+   "XETRA": {
+    "2008": 1762,
+    "2009": 321,
+    "2010": 906,
+    "2011": 946,
+    "2012": 840,
+    "2013": 512,
+    "2014": 176,
+    "2015": 89,
+    "2016": 969,
+    "2017": 368,
+    "2018": 2,
+    "2025": 4
+   }
+  },
+  "ok": {
+   "EAM": {
+    "2009": 98,
+    "2010": 480,
+    "2011": 477,
+    "2012": 510,
+    "2013": 510,
+    "2014": 510,
+    "2015": 510,
+    "2016": 514,
+    "2017": 510,
+    "2018": 510,
+    "2019": 510,
+    "2020": 514,
+    "2021": 516,
+    "2022": 514,
+    "2023": 508,
+    "2024": 512,
+    "2025": 509,
+    "2026": 295
+   },
+   "EPA": {
+    "2009": 256,
+    "2010": 256,
+    "2011": 255,
+    "2012": 254,
+    "2013": 255,
+    "2014": 255,
+    "2015": 254,
+    "2016": 257,
+    "2017": 255,
+    "2018": 255,
+    "2019": 255,
+    "2020": 257,
+    "2021": 258,
+    "2022": 420,
+    "2023": 500,
+    "2024": 512,
+    "2025": 507,
+    "2026": 295
+   },
+   "LSE": {
+    "2009": 263,
+    "2010": 418,
+    "2011": 647,
+    "2012": 765,
+    "2013": 1001,
+    "2014": 1278,
+    "2015": 1507,
+    "2016": 1603,
+    "2017": 1756,
+    "2018": 1771,
+    "2019": 1880,
+    "2020": 2032,
+    "2021": 2024,
+    "2022": 2000,
+    "2023": 2008,
+    "2024": 2032,
+    "2025": 2012,
+    "2026": 1171
+   },
+   "MIL": {
+    "2009": 254,
+    "2010": 518,
+    "2011": 1034,
+    "2012": 1087,
+    "2013": 1287,
+    "2014": 1414,
+    "2015": 1759,
+    "2016": 1765,
+    "2017": 1775,
+    "2018": 1763,
+    "2019": 2003,
+    "2020": 2051,
+    "2021": 2317,
+    "2022": 2461,
+    "2023": 2536,
+    "2024": 2530,
+    "2025": 2362,
+    "2026": 1429
+   },
+   "NASDAQ": {
+    "2007": 502,
+    "2008": 506,
+    "2009": 504,
+    "2010": 504,
+    "2011": 504,
+    "2012": 500,
+    "2013": 504,
+    "2014": 504,
+    "2015": 504,
+    "2016": 504,
+    "2017": 502,
+    "2018": 502,
+    "2019": 504,
+    "2020": 506,
+    "2021": 504,
+    "2022": 502,
+    "2023": 500,
+    "2024": 504,
+    "2025": 500,
+    "2026": 290
+   },
+   "NYSE": {
+    "2007": 2008,
+    "2008": 2024,
+    "2009": 2016,
+    "2010": 2016,
+    "2011": 2016,
+    "2012": 2000,
+    "2013": 2016,
+    "2014": 2016,
+    "2015": 2016,
+    "2016": 2016,
+    "2017": 2008,
+    "2018": 2008,
+    "2019": 2016,
+    "2020": 2024,
+    "2021": 2016,
+    "2022": 2008,
+    "2023": 2000,
+    "2024": 2016,
+    "2025": 2000,
+    "2026": 1160
+   },
+   "XETRA": {
+    "2009": 1668,
+    "2010": 2130,
+    "2011": 2437,
+    "2012": 2679,
+    "2013": 3008,
+    "2014": 3490,
+    "2015": 3771,
+    "2016": 5485,
+    "2017": 6790,
+    "2018": 7491,
+    "2019": 7621,
+    "2020": 7871,
+    "2021": 7904,
+    "2022": 7967,
+    "2023": 7812,
+    "2024": 7874,
+    "2025": 7810,
+    "2026": 4566
+   }
+  },
+  "zero_volume": {
+   "EPA": {
+    "2022": 66
+   },
+   "LSE": {
+    "2010": 1,
+    "2011": 2
+   },
+   "MIL": {
+    "2010": 559,
+    "2023": 2
+   },
+   "XETRA": {
+    "2009": 12,
+    "2010": 1,
+    "2012": 11
+   }
+  }
+ },
+ "guard": {
+  "EUNL.DE": {
+   "rows": 4277,
+   "flat_bar": 216,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 31,
+    "2010": 112,
+    "2011": 55,
+    "2012": 15,
+    "2013": 3
+   }
+  },
+  "SWDA.MI": {
+   "rows": 4278,
+   "flat_bar": 244,
+   "zero_volume": 158,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 1,
+    "2010": 212,
+    "2011": 74,
+    "2012": 77,
+    "2013": 33,
+    "2014": 5
+   }
+  },
+  "IWDA.AS": {
+   "rows": 4314,
+   "flat_bar": 19,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 8,
+    "2010": 5,
+    "2011": 5,
+    "2012": 1
+   }
+  },
+  "SWDA.L": {
+   "rows": 4256,
+   "flat_bar": 154,
+   "zero_volume": 2,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 28,
+    "2010": 5,
+    "2011": 53,
+    "2012": 43,
+    "2013": 24,
+    "2014": 2,
+    "2025": 1
+   }
+  },
+  "VWCE.DE": {
+   "rows": 1783,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "VWRA.L": {
+   "rows": 1775,
+   "flat_bar": 4,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2019": 4
+   }
+  },
+  "SXR8.DE": {
+   "rows": 4115,
+   "flat_bar": 306,
+   "zero_volume": 2,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 45,
+    "2011": 110,
+    "2012": 97,
+    "2013": 55,
+    "2014": 1
+   }
+  },
+  "CSSPX.MI": {
+   "rows": 4116,
+   "flat_bar": 67,
+   "zero_volume": 86,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 132,
+    "2011": 14,
+    "2012": 6,
+    "2013": 1
+   }
+  },
+  "CSPX.L": {
+   "rows": 4011,
+   "flat_bar": 390,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2011": 20,
+    "2012": 174,
+    "2013": 135,
+    "2014": 61
+   }
+  },
+  "VUSA.DE": {
+   "rows": 2222,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "VUSA.MI": {
+   "rows": 1914,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "VUSA.L": {
+   "rows": 3587,
+   "flat_bar": 9,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2012": 9
+   }
+  },
+  "SXRV.DE": {
+   "rows": 4123,
+   "flat_bar": 534,
+   "zero_volume": 4,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 135,
+    "2011": 142,
+    "2012": 152,
+    "2013": 90,
+    "2014": 16,
+    "2016": 3
+   }
+  },
+  "CSNDX.MI": {
+   "rows": 4195,
+   "flat_bar": 97,
+   "zero_volume": 78,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 131,
+    "2011": 10,
+    "2012": 4,
+    "2013": 2,
+    "2022": 28
+   }
+  },
+  "CNDX.L": {
+   "rows": 4011,
+   "flat_bar": 444,
+   "zero_volume": 1,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2011": 123,
+    "2012": 165,
+    "2013": 105,
+    "2014": 42,
+    "2015": 5,
+    "2016": 4,
+    "2017": 1
+   }
+  },
+  "IS3N.DE": {
+   "rows": 3079,
+   "flat_bar": 4,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2014": 2,
+    "2016": 1,
+    "2025": 1
+   }
+  },
+  "EIMI.MI": {
+   "rows": 3052,
+   "flat_bar": 2,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2014": 1,
+    "2015": 1
+   }
+  },
+  "EIMI.L": {
+   "rows": 3077,
+   "flat_bar": 44,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2014": 33,
+    "2015": 10,
+    "2025": 1
+   }
+  },
+  "EXS1.DE": {
+   "rows": 4718,
+   "flat_bar": 253,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 252,
+    "2025": 1
+   }
+  },
+  "EUNK.DE": {
+   "rows": 4260,
+   "flat_bar": 578,
+   "zero_volume": 5,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 35,
+    "2010": 173,
+    "2011": 134,
+    "2012": 131,
+    "2013": 66,
+    "2014": 28,
+    "2015": 6,
+    "2016": 8,
+    "2017": 1,
+    "2025": 1
+   }
+  },
+  "IMAE.AS": {
+   "rows": 4302,
+   "flat_bar": 60,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 7,
+    "2010": 24,
+    "2011": 25,
+    "2012": 1,
+    "2023": 2,
+    "2025": 1
+   }
+  },
+  "SXR7.DE": {
+   "rows": 4162,
+   "flat_bar": 480,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 100,
+    "2011": 150,
+    "2012": 127,
+    "2013": 84,
+    "2014": 10,
+    "2016": 4,
+    "2017": 5
+   }
+  },
+  "CSEMU.MI": {
+   "rows": 4165,
+   "flat_bar": 238,
+   "zero_volume": 177,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 197,
+    "2011": 78,
+    "2012": 42,
+    "2013": 52,
+    "2014": 45,
+    "2016": 1
+   }
+  },
+  "SXRT.DE": {
+   "rows": 4162,
+   "flat_bar": 473,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 95,
+    "2011": 57,
+    "2012": 122,
+    "2013": 131,
+    "2014": 67,
+    "2016": 1
+   }
+  },
+  "CSSX5E.MI": {
+   "rows": 4165,
+   "flat_bar": 119,
+   "zero_volume": 62,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 107,
+    "2011": 20,
+    "2012": 4,
+    "2013": 3,
+    "2014": 45,
+    "2023": 2
+   }
+  },
+  "ISF.L": {
+   "rows": 4441,
+   "flat_bar": 2,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2010": 1,
+    "2011": 1
+   }
+  },
+  "CAC.PA": {
+   "rows": 4757,
+   "flat_bar": 259,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 255,
+    "2011": 2,
+    "2015": 1,
+    "2025": 1
+   }
+  },
+  "IMIB.MI": {
+   "rows": 4718,
+   "flat_bar": 254,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 253,
+    "2011": 1
+   }
+  },
+  "XDWT.DE": {
+   "rows": 2612,
+   "flat_bar": 3,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 3
+   }
+  },
+  "XDWH.DE": {
+   "rows": 2612,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "XDWF.DE": {
+   "rows": 2355,
+   "flat_bar": 8,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2017": 8
+   }
+  },
+  "XDWI.DE": {
+   "rows": 2612,
+   "flat_bar": 125,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 75,
+    "2017": 50
+   }
+  },
+  "XDW0.DE": {
+   "rows": 2612,
+   "flat_bar": 8,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 3,
+    "2017": 5
+   }
+  },
+  "XDWS.DE": {
+   "rows": 2612,
+   "flat_bar": 24,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 13,
+    "2017": 10,
+    "2018": 1
+   }
+  },
+  "XDWU.DE": {
+   "rows": 2612,
+   "flat_bar": 222,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 127,
+    "2017": 95
+   }
+  },
+  "XDWM.DE": {
+   "rows": 2612,
+   "flat_bar": 168,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 100,
+    "2017": 68
+   }
+  },
+  "XDWC.DE": {
+   "rows": 2612,
+   "flat_bar": 50,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 33,
+    "2017": 17
+   }
+  },
+  "XWTS.DE": {
+   "rows": 2612,
+   "flat_bar": 188,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2016": 118,
+    "2017": 69,
+    "2018": 1
+   }
+  },
+  "QDVE.DE": {
+   "rows": 2703,
+   "flat_bar": 83,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2015": 9,
+    "2016": 74
+   }
+  },
+  "IUIT.L": {
+   "rows": 2701,
+   "flat_bar": 193,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2015": 24,
+    "2016": 161,
+    "2017": 7,
+    "2025": 1
+   }
+  },
+  "QDVG.DE": {
+   "rows": 2703,
+   "flat_bar": 104,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2015": 15,
+    "2016": 83,
+    "2017": 6
+   }
+  },
+  "QDVF.DE": {
+   "rows": 2703,
+   "flat_bar": 155,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2015": 11,
+    "2016": 122,
+    "2017": 22
+   }
+  },
+  "QDVH.DE": {
+   "rows": 2703,
+   "flat_bar": 182,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2015": 15,
+    "2016": 163,
+    "2017": 4
+   }
+  },
+  "EXV3.DE": {
+   "rows": 4718,
+   "flat_bar": 545,
+   "zero_volume": 3,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 252,
+    "2009": 33,
+    "2010": 26,
+    "2011": 47,
+    "2012": 75,
+    "2013": 48,
+    "2014": 34,
+    "2015": 13,
+    "2016": 19,
+    "2017": 1
+   }
+  },
+  "EXV4.DE": {
+   "rows": 4718,
+   "flat_bar": 259,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 251,
+    "2011": 7,
+    "2012": 1
+   }
+  },
+  "EXV1.DE": {
+   "rows": 4718,
+   "flat_bar": 261,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 252,
+    "2010": 2,
+    "2011": 6,
+    "2012": 1
+   }
+  },
+  "EXH1.DE": {
+   "rows": 4718,
+   "flat_bar": 259,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 252,
+    "2009": 1,
+    "2011": 5,
+    "2012": 1
+   }
+  },
+  "EXH4.DE": {
+   "rows": 4718,
+   "flat_bar": 465,
+   "zero_volume": 5,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 250,
+    "2009": 55,
+    "2010": 6,
+    "2011": 30,
+    "2012": 54,
+    "2013": 15,
+    "2014": 17,
+    "2015": 20,
+    "2016": 17,
+    "2017": 6
+   }
+  },
+  "EXH9.DE": {
+   "rows": 4718,
+   "flat_bar": 267,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2008": 253,
+    "2011": 7,
+    "2012": 5,
+    "2016": 2
+   }
+  },
+  "SMH.MI": {
+   "rows": 1431,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "SEME.MI": {
+   "rows": 1176,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "SEME.PA": {
+   "rows": 1152,
+   "flat_bar": 12,
+   "zero_volume": 66,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2022": 70,
+    "2023": 8
+   }
+  },
+  "EUNH.DE": {
+   "rows": 4391,
+   "flat_bar": 675,
+   "zero_volume": 5,
+   "volume_reported": true,
+   "flagged_by_year": {
+    "2009": 178,
+    "2010": 213,
+    "2011": 196,
+    "2012": 70,
+    "2013": 20,
+    "2014": 1,
+    "2017": 1,
+    "2025": 1
+   }
+  },
+  "IWM": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "MDY": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "EFA": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "SOXX": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "XLI": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "XLB": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "XLU": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "VNQ": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "TLT": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  },
+  "GLD": {
+   "rows": 4925,
+   "flat_bar": 0,
+   "zero_volume": 0,
+   "volume_reported": true,
+   "flagged_by_year": {}
+  }
+ },
+ "cross_listing": {
+  "EUNL.DE": {
+   "siblings": [
+    "SWDA.MI",
+    "IWDA.AS"
+   ],
+   "sessions_compared": 3986,
+   "mismatch": 3,
+   "max_abs_dev": 0.028524436139392373,
+   "first_mismatch": "2010-05-21",
+   "last_mismatch": "2011-08-09"
+  },
+  "SWDA.MI": {
+   "siblings": [
+    "EUNL.DE",
+    "IWDA.AS"
+   ],
+   "sessions_compared": 3539,
+   "mismatch": 7,
+   "max_abs_dev": 0.03329757310896686,
+   "first_mismatch": "2010-02-05",
+   "last_mismatch": "2012-09-04"
+  },
+  "IWDA.AS": {
+   "siblings": [
+    "EUNL.DE",
+    "SWDA.MI"
+   ],
+   "sessions_compared": 4042,
+   "mismatch": 6,
+   "max_abs_dev": 0.03444449106852221,
+   "first_mismatch": "2010-02-09",
+   "last_mismatch": "2011-08-05"
+  },
+  "SWDA.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "VWCE.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "VWRA.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "SXR8.DE": {
+   "siblings": [
+    "CSSPX.MI"
+   ],
+   "sessions_compared": 3637,
+   "mismatch": 6,
+   "max_abs_dev": 0.28661151200099666,
+   "first_mismatch": "2010-05-31",
+   "last_mismatch": "2013-05-02"
+  },
+  "CSSPX.MI": {
+   "siblings": [
+    "SXR8.DE"
+   ],
+   "sessions_compared": 3637,
+   "mismatch": 6,
+   "max_abs_dev": 0.22276461023984262,
+   "first_mismatch": "2010-05-31",
+   "last_mismatch": "2013-05-02"
+  },
+  "CSPX.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "VUSA.DE": {
+   "siblings": [
+    "VUSA.MI"
+   ],
+   "sessions_compared": 1898,
+   "mismatch": 0,
+   "max_abs_dev": 0.012222720506783524,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "VUSA.MI": {
+   "siblings": [
+    "VUSA.DE"
+   ],
+   "sessions_compared": 1898,
+   "mismatch": 0,
+   "max_abs_dev": 0.012075129572930443,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "VUSA.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "SXRV.DE": {
+   "siblings": [
+    "CSNDX.MI"
+   ],
+   "sessions_compared": 3462,
+   "mismatch": 12,
+   "max_abs_dev": 0.40499426030461483,
+   "first_mismatch": "2010-09-03",
+   "last_mismatch": "2012-07-25"
+  },
+  "CSNDX.MI": {
+   "siblings": [
+    "SXRV.DE"
+   ],
+   "sessions_compared": 3462,
+   "mismatch": 12,
+   "max_abs_dev": 0.2882533201358478,
+   "first_mismatch": "2010-09-03",
+   "last_mismatch": "2012-07-25"
+  },
+  "CNDX.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "IS3N.DE": {
+   "siblings": [
+    "EIMI.MI"
+   ],
+   "sessions_compared": 2986,
+   "mismatch": 1,
+   "max_abs_dev": 0.06825231046586056,
+   "first_mismatch": "2014-12-15",
+   "last_mismatch": "2014-12-15"
+  },
+  "EIMI.MI": {
+   "siblings": [
+    "IS3N.DE"
+   ],
+   "sessions_compared": 2986,
+   "mismatch": 1,
+   "max_abs_dev": 0.07325192349013032,
+   "first_mismatch": "2014-12-15",
+   "last_mismatch": "2014-12-15"
+  },
+  "EIMI.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXS1.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EUNK.DE": {
+   "siblings": [
+    "IMAE.AS"
+   ],
+   "sessions_compared": 3557,
+   "mismatch": 3,
+   "max_abs_dev": 0.03374926460375982,
+   "first_mismatch": "2011-08-04",
+   "last_mismatch": "2011-10-12"
+  },
+  "IMAE.AS": {
+   "siblings": [
+    "EUNK.DE"
+   ],
+   "sessions_compared": 3557,
+   "mismatch": 3,
+   "max_abs_dev": 0.03264743759377298,
+   "first_mismatch": "2011-08-04",
+   "last_mismatch": "2011-10-12"
+  },
+  "SXR7.DE": {
+   "siblings": [
+    "CSEMU.MI"
+   ],
+   "sessions_compared": 3093,
+   "mismatch": 3,
+   "max_abs_dev": 0.028524374499733773,
+   "first_mismatch": "2010-06-04",
+   "last_mismatch": "2020-03-16"
+  },
+  "CSEMU.MI": {
+   "siblings": [
+    "SXR7.DE"
+   ],
+   "sessions_compared": 3093,
+   "mismatch": 3,
+   "max_abs_dev": 0.029361904458534482,
+   "first_mismatch": "2010-06-04",
+   "last_mismatch": "2020-03-16"
+  },
+  "SXRT.DE": {
+   "siblings": [
+    "CSSX5E.MI"
+   ],
+   "sessions_compared": 3520,
+   "mismatch": 17,
+   "max_abs_dev": 0.06887344770364912,
+   "first_mismatch": "2010-11-23",
+   "last_mismatch": "2014-01-31"
+  },
+  "CSSX5E.MI": {
+   "siblings": [
+    "SXRT.DE"
+   ],
+   "sessions_compared": 3520,
+   "mismatch": 16,
+   "max_abs_dev": 0.07396786992465532,
+   "first_mismatch": "2010-11-23",
+   "last_mismatch": "2013-07-04"
+  },
+  "ISF.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "CAC.PA": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "IMIB.MI": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWT.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWH.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWF.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWI.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDW0.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWS.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWU.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWM.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XDWC.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XWTS.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "QDVE.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "IUIT.L": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "QDVG.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "QDVF.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "QDVH.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXV3.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXV4.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXV1.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXH1.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXH4.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EXH9.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "SMH.MI": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "SEME.MI": {
+   "siblings": [
+    "SEME.PA"
+   ],
+   "sessions_compared": 1055,
+   "mismatch": 7,
+   "max_abs_dev": 0.040267906658739916,
+   "first_mismatch": "2022-12-01",
+   "last_mismatch": "2023-03-14"
+  },
+  "SEME.PA": {
+   "siblings": [
+    "SEME.MI"
+   ],
+   "sessions_compared": 1055,
+   "mismatch": 7,
+   "max_abs_dev": 0.04195744514341415,
+   "first_mismatch": "2022-12-01",
+   "last_mismatch": "2023-03-14"
+  },
+  "EUNH.DE": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "IWM": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "MDY": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "EFA": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "SOXX": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XLI": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XLB": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "XLU": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "VNQ": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "TLT": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  },
+  "GLD": {
+   "siblings": [],
+   "sessions_compared": 0,
+   "mismatch": 0,
+   "max_abs_dev": null,
+   "first_mismatch": null,
+   "last_mismatch": null
+  }
+ }
+}

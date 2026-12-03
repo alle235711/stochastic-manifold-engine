@@ -73,6 +73,10 @@ Fatto (ramo `ccr-d9f6206b-mqohan`, entrambi i repo):
   notifiche stdout / JSONL / e-mail opzionale (variabili `EMAIL_*`, mai stampate), nessun import da `automation/`
   o `alerts/`.
 - Test: `test_etf_scanner_{quality,hitting,preclose,storage,runner}.py` (+ i test dello Step 1).
+- Studio (riga 2 del registro, entry `f8eeb813…`): **esito nullo**, nessuna configurazione proposta. Primaria UCITS
+  k = 3, δ = 0,5 %: 310 eventi, fill 73,7 % a 1 seduta e 93,8 % a 20 (baseline 46,7 % e 90,8 %); policy a H = 20
+  +0,10 % [−0,71; +0,75] lordo, −0,00 % netto 10 pb, −0,40 % netto 50 pb, contrasto −0,06 %; il 6,2 % non eseguito
+  a 20 sedute vale −13,7 % in media. Report: `docs/research/ETF_HITTING_TIME_CALIBRATION.md`.
 
 Decisioni:
 

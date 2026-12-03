@@ -72,6 +72,7 @@ from routes.regime import router as regime_router
 from routes.sniper import router as sniper_router, adopt_sniper_runner
 from routes.mssa import router as mssa_router
 from routes.neural_operator_gp import router as neural_operator_gp_router
+from routes.etf_scanner import router as etf_scanner_router
 from alerts.alert_engine import start_scheduler, stop_scheduler
 from journal.advisor_verification import (
     start_scheduler as start_advisor_verification_scheduler,
@@ -899,6 +900,7 @@ api_router.include_router(regime_router)
 api_router.include_router(sniper_router)
 api_router.include_router(mssa_router)
 api_router.include_router(neural_operator_gp_router)
+api_router.include_router(etf_scanner_router)
 app.include_router(api_router)
 
 

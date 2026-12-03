@@ -974,3 +974,53 @@ export async function fetchSniperBars({ ticker, interval } = {}) {
     });
     return data;
 }
+
+// ---------------------------------------------------------------------------
+// ETF scanner (multi-venue, pre-close) — read-only views of the scanner
+// database (SQLite mode=ro on the backend): active signals with P_peak /
+// P_entry / P_tp / P_sl, the TP_FILLED / SL_HIT / EXPIRED history and the
+// monthly history. Simulated signals only: no order is ever sent.
+// ---------------------------------------------------------------------------
+const ETF_SCANNER_TIMEOUT = 20000;
+
+export async function fetchEtfScannerStatus() {
+    const { data } = await axios.get(`${API}/etf-scanner/status`, { timeout: ETF_SCANNER_TIMEOUT });
+    return data;
+}
+
+export async function fetchEtfScannerSignals({ limit = 200, ticker } = {}) {
+    const { data } = await axios.get(`${API}/etf-scanner/signals`, {
+        params: { limit, ticker },
+        timeout: ETF_SCANNER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchEtfScannerOutcomes({ state, limit = 200, ticker } = {}) {
+    const { data } = await axios.get(`${API}/etf-scanner/outcomes`, {
+        params: { state, limit, ticker },
+        timeout: ETF_SCANNER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchEtfScannerMonthly({ tickers, completeOnly = false } = {}) {
+    const { data } = await axios.get(`${API}/etf-scanner/monthly`, {
+        params: { format: "json", tickers, complete_only: completeOnly },
+        timeout: ETF_SCANNER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchEtfScannerUniverse() {
+    const { data } = await axios.get(`${API}/etf-scanner/universe`, { timeout: ETF_SCANNER_TIMEOUT });
+    return data;
+}
+
+/** URL of the CSV export of monthly_history (served as an attachment). */
+export function etfScannerMonthlyCsvUrl({ tickers, completeOnly = false } = {}) {
+    const q = new URLSearchParams({ format: "csv" });
+    if (tickers) q.set("tickers", tickers);
+    if (completeOnly) q.set("complete_only", "true");
+    return `${API}/etf-scanner/monthly?${q.toString()}`;
+}

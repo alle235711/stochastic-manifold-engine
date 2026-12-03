@@ -203,3 +203,22 @@ Deviazioni dalla lettera della richiesta e decisioni:
 - Il tipo di quotazione (quoteType) non è verificato ticker per ticker sull'universo grande (lo fa solo il catalogo a
   mano): la tabella ETF di financedatabase è l'autorità; storia, volume e barre degeneri sì.
 - Dipendenza: `financedatabase==2.5.2` in `backend/requirements-etf.txt` (serve solo a ricostruire l'universo).
+
+Risultato della costruzione reale (2026-12-03, `python -m etf_scanner.runner build-universe`, esito `OK` 1.000–1.200):
+
+- `financedatabase` 30.554 righe → 15.370 fuori perimetro, 4.812 escluse dalle regole → 10.372 candidati → verifica
+  Yahoo (44,5 min, cache `verify.jsonl`): 7.302 ok, 1.334 storia < 252 sedute, 1.156 barre degeneri O=H=L=C, 308
+  senza dati, 185 illiquidi, 87 fermi da > 10 giorni → 4.031 dopo liquidità (mediana 60 sedute ≥ 50.000 EUR) e dedup
+  ISIN (1.527 duplicati) → **1.200 quotazioni** dopo il taglio proporzionale per regione (2.831 tagliate, le meno
+  liquide: UE 496, USA 704).
+- Per venue: NYSE 577, XETRA 374, NASDAQ 127, LSE 54, MIL 40, EPA 24, EAM 4. La priorità `.MI`/`.DE` della dedup e la
+  liquidità fanno pesare XETRA molto più di EPA/EAM: gli UCITS quotati su più borse restano sul listing EUR più
+  liquido. Nessun ISIN né ticker duplicato, nessun nome con leva/inverso nel file.
+- Metadati euristici: distribuzione `UNK` per 760 fondi su 1.200 (ACC 264, DIST 176); settore `broad` 569. Servono a
+  filtrare in UI, non alle regole del segnale.
+- File: `etf_scanner/data/universe_1000.csv` (1.200 righe), `universe_1000.audit.csv` (ogni scarto con motivo, 13.984
+  righe), `universe_1000.meta.json`. La cache di verifica (`backend/data/etf_scanner/universe_cache/`) è git-ignored:
+  ricostruire richiede una nuova verifica (~45 min con i limiti di Yahoo, più veloce con cache ancora valida).
+- **Stadio 1 su dati reali** (stessa giornata, DB di prova): 1.200 ETF su 7 venue, **90 s**, 0 errori. 19 ETF con calo
+  ≥ 2,5 % dal picco a 3 sedute, **nessuno** con trend regolare (es. EWT: R² 0,73 ma drawdown annuo 37 %): 0
+  candidati, esito legittimo della regola di trend (passa il 23,5 % dell'universo), non un errore.

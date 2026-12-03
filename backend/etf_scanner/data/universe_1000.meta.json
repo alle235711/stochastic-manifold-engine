@@ -1,0 +1,51 @@
+{
+ "counts": {
+  "after_liquidity_and_dedupe": 4031,
+  "by_region": {
+   "EU": 496,
+   "US": 704
+  },
+  "by_venue": {
+   "EAM": 4,
+   "EPA": 24,
+   "LSE": 54,
+   "MIL": 40,
+   "NASDAQ": 127,
+   "NYSE": 577,
+   "XETRA": 374
+  },
+  "candidates": 10372,
+  "universe": 1200
+ },
+ "drops_by_reason": {
+  "ETN / ETC / ETP": 41,
+  "asset class not scanned": 1619,
+  "crypto product": 32,
+  "currency AUD not scanned": 1,
+  "currency JPY not scanned": 4,
+  "currency SEK not scanned": 6,
+  "duplicate ISIN": 1527,
+  "illiquid": 1744,
+  "inverse": 36,
+  "leveraged": 1,
+  "leveraged_or_inverse": 1487,
+  "money market / ultra-short / short-maturity bond": 374,
+  "no valid ISIN": 1186,
+  "single-contract / physical commodity product": 25,
+  "trimmed to 1200": 2831,
+  "verification": 3070
+ },
+ "generated_utc": "2026-12-03T16:45:48+00:00",
+ "source": {
+  "excluded_by_rules": 4812,
+  "fd_rows": 30554,
+  "name": "financedatabase",
+  "out_of_scope": 15370,
+  "smoke_limit": null
+ },
+ "target": {
+  "max": 1200,
+  "min": 1000,
+  "within_target": true
+ }
+}

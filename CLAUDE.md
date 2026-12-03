@@ -430,7 +430,8 @@ panels `quantdesk-data/etf_rebound_v1/`. Progress: `docs/etf_scanner/PROGRESS.md
     `etf_scanner/data/universe_1000.csv` (+ `.audit.csv`, `.meta.json`; a shortfall below 1,000 is reported, never
     padded). `universe.active_catalogue_path()`: explicit path → env `ETF_SCANNER_UNIVERSE` → `universe_1000.csv` →
     the hand catalogue (`DEFAULT_CATALOGUE`, which the studies still use). `batch_fetch.BackoffFetcher`: per-symbol
-    429 retry with exponential pause.
+    429 retry with exponential pause. Committed build of 2026-12-03: 1,200 listings (UE 496 / US 704; XETRA 374,
+    NYSE 577), full Stage 1 on live Yahoo in ~90 s; the verification cache is git-ignored (rebuild ≈ 45 min).
   - Two stages: `prefilter.py` (Stage 1, one raw daily download per venue, once per target session: regular trend and
     drawdown ≥ 2.5 % from the dividend-corrected peak; every row keeps a reason) → `twostage.TwoStageScanner` (Stage 2
     = `PreCloseScanner` on the candidates only; idiosyncratic label = benchmark k-session drop < 2 %, `NULL` when not

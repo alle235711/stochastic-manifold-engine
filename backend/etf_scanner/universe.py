@@ -24,6 +24,21 @@ are kept only when their `index_key` differs from every UCITS row's
 ("non-overlapping"): SPY, QQQ, XLK, XLV, XLF, XLE and EEM were left out for
 that reason.
 
+Expansion of 2026-12-03 (same two checks; ISIN fund name on OpenFIGI, ticker
+type / currency / exchange / long name / first monthly bar on Yahoo's chart
+metadata): defense (DFEN.DE + DFNS.MI, EUDF.DE, ASWC.DE; ITA), small caps
+(IUSN.DE, SXRG.DE, SXRJ.DE; IJR), emerging markets (XMME.DE + XMME.MI,
+QDV5.DE, ICGA.DE; VWO, FXI), technology (USPY.DE, 2B76.DE; IGV), health care
+(2B70.DE, 2B78.DE; XBI), energy (IQQH.DE, IS0D.DE; XOP), financials (EXX1.DE,
+XUFN.DE; KRE), industrials (2B7C.DE), XETRA siblings of two semiconductor
+funds (VVSM.DE, SEC0.DE), and two rows that the hard filter must drop
+(XSPS.L inverse, TQQQ 3x). ITA and IGV trade on Cboe BZX: they carry venue
+NYSE, which has the same XNYS session calendar. ZPRR.DE (Russell 2000) was
+left out because IWM already holds that `index_key`; SXRG.DE (MSCI USA Small
+Cap ESG Enhanced CTB, a different index) is the UCITS US small-cap row.
+Short histories are kept as they are: EUDF.DE starts in 2025-02, DFEN.DE in
+2023-02, ASWC.DE in 2023-06.
+
 Pipeline (`build_universe`)
   1. hard filter: leveraged_or_inverse rows are dropped;
   2. quote type: `services.ticker_lookup.validate_ticker` must answer type

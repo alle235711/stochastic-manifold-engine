@@ -24,15 +24,20 @@ def test_shipped_catalogue_is_valid_and_sized():
     assert set(U.REQUIRED) <= set(cat.columns)
     assert cat["isin"].map(U.isin_is_valid).all()
     kept, dropped = U.apply_hard_filter(cat)
-    assert {d.ticker for d in dropped} == {"LQQ.PA", "XS2L.MI", "XSD2.L"}
-    funds, _ = U.dedupe_isin(kept)
-    assert 30 <= len(funds) <= 50
+    assert {d.ticker for d in dropped} == {"LQQ.PA", "XS2L.MI", "XSD2.L", "XSPS.L", "TQQQ"}   # leveraged or inverse
+    funds, dup = U.dedupe_isin(kept)
+    assert 60 <= len(funds) <= 90
     assert funds["isin"].is_unique
+    assert {"DFNS.MI", "XMME.MI", "VVSM.DE", "SEC0.DE"} <= {d.ticker for d in dup}       # siblings of one fund
+    assert not {"ZPRR.DE", "SPY", "QQQ", "EEM"} & set(cat["ticker"])
     # US benchmarks do not overlap any UCITS exposure
     ucits_keys = set(funds.loc[funds["ucits"], "index_key"])
     assert not set(funds.loc[~funds["ucits"], "index_key"]) & ucits_keys
-    for sector in ("technology", "semiconductors", "healthcare", "industrials", "energy", "financials"):
-        assert (funds["sector"] == sector).any(), sector
+    for sector in ("technology", "semiconductors", "healthcare", "industrials", "energy", "financials", "defense",
+                   "small_cap", "emerging_markets"):
+        assert (funds.loc[funds["ucits"], "sector"] == sector).any(), sector
+    for sector in ("defense", "small_cap", "emerging_markets", "healthcare", "energy", "financials", "technology"):
+        assert (funds.loc[~funds["ucits"], "sector"] == sector).any(), sector
 
 
 def test_catalogue_validation_errors():

@@ -50,6 +50,35 @@ included), bar_end = min(start + interval, close), closed bars only (bar_end
 <= now - grace). Yahoo serves 60 days of 5m/15m bars, i.e. only recent data:
 the intraday path is operational (live scanner) and refuses to run when the
 source carries a study cutoff.
+
+Data-quality guard (Step 2; `quality_guard=True`, the source default):
+  Step 1 found Yahoo daily bars of European listings with no range (open =
+  high = low = close): all of 2008 for the iShares DE / CAC.PA / IMIB.MI
+  listings, 50-90 % of the first years of most XETRA listings, ~0 from 2017,
+  never on US listings. On such a day the open and the low are not prices.
+  `bar_quality` labels every row:
+    flat_bar     O = H = L = C. Daily: always. Intraday: only without
+                 volume (a 5-minute bar with one print is legitimately flat);
+    zero_volume  volume == 0 on a session row, when the listing reports
+                 volume at all (daily: some volume > 0 in the frame;
+                 intraday: some volume > 0 in that session) — a series that
+                 never reports volume is not judged on it;
+    missing      no close (a missing or stale session);
+    ok           otherwise.
+  `apply_quality_guard` turns the prices of flat_bar / zero_volume rows into
+  NaN (never filled, never replaced by a sibling's price), adds `quality`,
+  and makes `open_ok` require high > low on daily rows.
+  `cross_listing_guard` compares, session by session, the close of each
+  listing with the listings of the same ISIN and ISO currency
+  (`isin_siblings`): with one valid sibling close that day, the ratio of the
+  two; with two or more, the median of the whole group (own close included,
+  so a single outlier cannot drag the reference). |close / ref - 1| >
+  XL_TOL_CLOSE (1.5 %) marks the row `cross_listing_mismatch` and blanks it
+  (with two listings both are blanked: which one is wrong cannot be told).
+  Rows without a valid sibling at that date are left as they are.
+  `normalize_daily` / `normalize_intraday` keep their Step 1 behaviour unless
+  `quality_guard=True` is passed (the frozen etf_rebound panels were built
+  without it).
 """
 
 from __future__ import annotations
@@ -84,6 +113,124 @@ class UnitUnknownError(ValueError):
 
 class CutoffError(RuntimeError):
     """A request or a row reaches the study cutoff."""
+
+
+# ── data-quality guard (Step 2) ───────────────────────────────────────────
+Q_OK, Q_FLAT, Q_ZERO_VOLUME, Q_MISSING, Q_XL = "ok", "flat_bar", "zero_volume", "missing", "cross_listing_mismatch"
+Q_BAD = (Q_FLAT, Q_ZERO_VOLUME, Q_XL)
+XL_TOL_CLOSE = 0.015
+
+
+def _flat(df: pd.DataFrame) -> pd.Series:
+    o, h, lo, c = (df[k].astype(float) for k in PRICE_COLS)
+    fin = np.isfinite(o) & np.isfinite(h) & np.isfinite(lo) & np.isfinite(c)
+    return fin & (o == h) & (h == lo) & (lo == c)
+
+
+def bar_quality(df: pd.DataFrame, *, intraday: bool = False, session: Optional[pd.Series] = None) -> pd.Series:
+    """Quality label of every row (see the module docstring). Intraday rows are grouped by `session`
+    (default: the frame's `session` column, else the UTC date of the index) to decide whether the
+    listing reports volume in that session."""
+    if df.empty:
+        return pd.Series([], index=df.index, dtype=object)
+    vol = df["volume"].astype(float) if "volume" in df.columns else pd.Series(np.nan, index=df.index)
+    close = df["close"].astype(float)
+    flat = _flat(df)
+    zero = vol.eq(0.0)
+    if intraday:
+        if session is not None:
+            key = session
+        elif "session" in df.columns:
+            key = df["session"]
+        else:
+            key = pd.Series(pd.DatetimeIndex(df.index).normalize(), index=df.index)
+        reported = (vol > 0).groupby(pd.Series(np.asarray(key), index=df.index)).transform("any").astype(bool)
+        flat_bad = flat & ~(vol > 0)
+    else:
+        reported = pd.Series(bool((vol > 0).any()), index=df.index)
+        flat_bad = flat
+    q = pd.Series(Q_OK, index=df.index, dtype=object)
+    q[zero & reported] = Q_ZERO_VOLUME
+    q[flat_bad] = Q_FLAT
+    q[~np.isfinite(close)] = Q_MISSING
+    return q
+
+
+def apply_quality_guard(df: pd.DataFrame, *, intraday: bool = False) -> Tuple[pd.DataFrame, Dict]:
+    """Prices of flat_bar / zero_volume rows -> NaN, `quality` column, daily `open_ok` with high > low.
+    Report: counts per label, whether volume is reported, flagged rows per year."""
+    q = bar_quality(df, intraday=intraday)
+    out = df.copy()
+    bad = q.isin([Q_FLAT, Q_ZERO_VOLUME]).to_numpy()
+    out.loc[bad, PRICE_COLS] = np.nan
+    out["quality"] = q.to_numpy()
+    if not intraday and "open_ok" in out.columns:
+        o, h, lo = out["open"], out["high"], out["low"]
+        out["open_ok"] = ((o > 0) & (o >= lo) & (o <= h) & (h > lo)).to_numpy()
+    years = pd.DatetimeIndex(out.index).year if len(out) else pd.Index([])
+    flagged = pd.Series(bad, index=years)
+    rep = {"rows": int(len(out)), Q_FLAT: int((q == Q_FLAT).sum()), Q_ZERO_VOLUME: int((q == Q_ZERO_VOLUME).sum()),
+           "volume_reported": bool((out["volume"].astype(float) > 0).any()) if "volume" in out.columns else False,
+           "flagged_by_year": {int(y): int(n) for y, n in flagged.groupby(level=0).sum().items() if n}}
+    return out, rep
+
+
+def isin_siblings(listings: pd.DataFrame, available: Optional[Sequence[str]] = None) -> Dict[str, List[str]]:
+    """ticker -> the other listings with the same ISIN and the same ISO currency (GBX counts as GBP)."""
+    c = listings if available is None else listings[listings["ticker"].isin(set(available))]
+    c = c.assign(_iso=c["currency"].map(V.iso_currency))
+    out: Dict[str, List[str]] = {}
+    for _, g in c.groupby(["isin", "_iso"], sort=False):
+        tick = list(g["ticker"])
+        for t in tick:
+            out[t] = [x for x in tick if x != t]
+    return out
+
+
+def cross_listing_deviation(frames: Mapping[str, pd.DataFrame], ticker: str, siblings: Sequence[str]
+                            ) -> pd.DataFrame:
+    """Per session of `ticker`: number of siblings with a valid close that day, the reference (the sibling's close
+    with one sibling, the median of the group with own close included with two or more) and the deviation
+    close / ref - 1 (NaN without a sibling or without an own close)."""
+    own = frames[ticker]["close"].astype(float)
+    sib = [frames[s]["close"].astype(float).reindex(own.index) for s in siblings if s in frames]
+    if not sib:
+        return pd.DataFrame({"n_sib": 0, "ref": np.nan, "dev": np.nan}, index=own.index)
+    m = pd.concat(sib, axis=1)
+    n_sib = m.notna().sum(axis=1).astype(int)
+    group = pd.concat([own.rename("_own"), m], axis=1).median(axis=1, skipna=True)
+    single = m.max(axis=1, skipna=True)
+    ref = pd.Series(np.where(n_sib == 1, single, np.where(n_sib >= 2, group, np.nan)), index=own.index)
+    return pd.DataFrame({"n_sib": n_sib, "ref": ref, "dev": own / ref - 1.0}, index=own.index)
+
+
+def cross_listing_guard(frames: Mapping[str, pd.DataFrame], siblings: Mapping[str, Sequence[str]],
+                        tol: float = XL_TOL_CLOSE) -> Tuple[Dict[str, pd.DataFrame], Dict[str, Dict]]:
+    """Blank the sessions whose close disagrees with the same-ISIN, same-currency siblings by more than `tol`
+    (see `cross_listing_deviation`). Deviations are measured on the input frames (all listings first, then the
+    blanking), so the result does not depend on the order of the tickers. Rows keep a `quality` column."""
+    devs = {t: cross_listing_deviation(frames, t, siblings.get(t, [])) for t in frames}
+    out: Dict[str, pd.DataFrame] = {}
+    rep: Dict[str, Dict] = {}
+    for t, f in frames.items():
+        d = devs[t]
+        g = f.copy()
+        if "quality" not in g.columns:
+            g["quality"] = np.where(np.isfinite(g["close"].astype(float)), Q_OK, Q_MISSING)
+        bad = (d["dev"].abs() > tol).to_numpy()
+        g.loc[bad, PRICE_COLS] = np.nan
+        g.loc[bad, "quality"] = Q_XL
+        if "open_ok" in g.columns:
+            g.loc[bad, "open_ok"] = False
+        compared = d["dev"].notna()
+        mism = d.index[bad]
+        rep[t] = {"siblings": list(siblings.get(t, [])), "sessions_compared": int(compared.sum()),
+                  "mismatch": int(bad.sum()),
+                  "max_abs_dev": float(d["dev"].abs().max()) if compared.any() else None,
+                  "first_mismatch": mism[0].date().isoformat() if len(mism) else None,
+                  "last_mismatch": mism[-1].date().isoformat() if len(mism) else None}
+        out[t] = g
+    return out, rep
 
 
 # ── fetchers ──────────────────────────────────────────────────────────────
@@ -188,8 +335,9 @@ def repair_unit_glitches(df: pd.DataFrame, cols: Sequence[str] = PRICE_COLS) -> 
 
 def normalize_daily(raw: pd.DataFrame, venue: V.Venue, currency: str, *,
                     extras: Optional[pd.DataFrame] = None, adjusted: bool,
-                    cutoff: Optional[date] = None) -> Tuple[pd.DataFrame, Dict]:
-    """Yahoo daily OHLCV (+ extras) -> venue-session frame; see the module docstring."""
+                    cutoff: Optional[date] = None, quality_guard: bool = False) -> Tuple[pd.DataFrame, Dict]:
+    """Yahoo daily OHLCV (+ extras) -> venue-session frame; see the module docstring. With
+    `quality_guard` the flat / zero-volume rows are blanked and a `quality` column is added."""
     rep: Dict = {"venue": venue.code, "currency": V.iso_currency(currency), "adjusted": adjusted,
                  "rows_in": 0 if raw is None else int(len(raw)), "dividend_unit_fixes": 0,
                  "glitch_repairs": 0, "after_cutoff_dropped": 0, "non_session_dropped": 0,
@@ -244,13 +392,17 @@ def normalize_daily(raw: pd.DataFrame, venue: V.Venue, currency: str, *,
     df["open_ok"] = ((df["open"] > 0) & (df["open"] >= df["low"]) & (df["open"] <= df["high"])).to_numpy()
     if cutoff is not None and len(df) and df.index.max() >= pd.Timestamp(cutoff):
         raise CutoffError(f"row {df.index.max().date()} on/after the cutoff {cutoff}")
+    if quality_guard:
+        df, rep["quality"] = apply_quality_guard(df)
+        return df[cols + ["quality"]], rep
     return df[cols], rep
 
 
 def normalize_intraday(raw: pd.DataFrame, venue: V.Venue, currency: str, interval: str, now,
-                       grace: timedelta, source: str, fetched) -> pd.DataFrame:
+                       grace: timedelta, source: str, fetched, quality_guard: bool = False) -> pd.DataFrame:
     """Yahoo intraday OHLCV -> closed bars on the venue grid (BarSource schema +
-    session, minutes_to_close)."""
+    session, minutes_to_close). With `quality_guard` the flat-without-volume / zero-volume bars are
+    dropped and the guard report is left in `out.attrs["quality"]`."""
     if interval not in INTERVAL_MINUTES:
         raise ValueError(f"unsupported interval {interval!r}")
     if raw is None or raw.empty:
@@ -295,8 +447,14 @@ def normalize_intraday(raw: pd.DataFrame, venue: V.Venue, currency: str, interva
     out["source"] = source
     f = pd.Timestamp(fetched)
     out["fetched_utc"] = f.tz_convert("UTC") if f.tzinfo else f.tz_localize("UTC")
-    return out[["open", "high", "low", "close", "volume", "bar_end", "source", "fetched_utc", "session",
-                "minutes_to_close"]].dropna(subset=PRICE_COLS)
+    qrep = None
+    if quality_guard:
+        out, qrep = apply_quality_guard(out, intraday=True)
+    out = out[["open", "high", "low", "close", "volume", "bar_end", "source", "fetched_utc", "session",
+               "minutes_to_close"]].dropna(subset=PRICE_COLS)
+    if qrep is not None:
+        out.attrs["quality"] = qrep
+    return out
 
 
 def _empty_intraday() -> pd.DataFrame:
@@ -324,6 +482,8 @@ class MultiVenueYahooSource(BarSource):
                 with a cutoff the intraday path is refused
     window_guard  optional callable(start, end_inclusive) run before every daily request
                 (the study plugs research.holdout_guard here)
+    quality_guard blank / drop degenerate bars (flat, zero volume) on daily and intraday rows
+                (default True since Step 2; the frozen etf_rebound panels were built without it)
     """
 
     name = "yahoo_multivenue"
@@ -332,7 +492,7 @@ class MultiVenueYahooSource(BarSource):
                  fetcher_factory: Callable[[bool], Fetcher] = default_fetcher_factory,
                  sleep: Callable[[float], None] = time.sleep, cutoff: Optional[date] = None,
                  window_guard: Optional[Callable[[date, date], None]] = None, batch: int = 50,
-                 grace: timedelta = DEFAULT_GRACE, clock=utc_now):
+                 grace: timedelta = DEFAULT_GRACE, clock=utc_now, quality_guard: bool = True):
         super().__init__(grace=grace, clock=clock)
         self.venue_hints = {k.upper(): v for k, v in (venues or {}).items()}
         self.currencies = {k.upper(): v for k, v in (currencies or {}).items()}
@@ -341,6 +501,7 @@ class MultiVenueYahooSource(BarSource):
         self.cutoff = cutoff
         self.window_guard = window_guard
         self.batch = batch
+        self.quality_guard = quality_guard
 
     # identity
     def venue(self, ticker: str) -> V.Venue:
@@ -391,7 +552,8 @@ class MultiVenueYahooSource(BarSource):
                     missing.append(t)
                     continue
                 frames[t], reports[t] = normalize_daily(got[y], self.venue(t), self.currency(t),
-                                                        extras=extras.get(y), adjusted=adjusted, cutoff=self.cutoff)
+                                                        extras=extras.get(y), adjusted=adjusted, cutoff=self.cutoff,
+                                                        quality_guard=self.quality_guard)
                 reports[t]["yahoo_symbol"] = y
         return DailyResult(frames, reports, missing, errors)
 
@@ -412,7 +574,7 @@ class MultiVenueYahooSource(BarSource):
         if missing or sym not in got:
             raise BarSourceError("yahoo_failed", "; ".join(errors) or "no rows")
         return normalize_intraday(got[sym], self.venue(ticker), self.currency(ticker), interval, now,
-                                  self.grace, self.name, self.clock())
+                                  self.grace, self.name, self.clock(), quality_guard=self.quality_guard)
 
     def minutes_to_close(self, ticker: str, now=None) -> Optional[float]:
         return V.minutes_to_close(self.venue(ticker), now or self.clock())

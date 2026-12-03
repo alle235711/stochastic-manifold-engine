@@ -169,6 +169,7 @@ backend/data/crypto/
 
 # etf_scanner: frozen study panels (delivered to quantdesk-data) and the quote-type cache
 backend/data/etf_scanner/
+backend/data/etf_scanner.db*
 
 # datakit (frozen exploratory dataset): parquet output, resume sidecars, zip cache, run logs
 backend/data/datakit/

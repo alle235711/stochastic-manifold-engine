@@ -203,3 +203,164 @@ PREREG = {
     "selection_rule": SELECTION_RULE,
     "prior_looks": PRIOR_LOOKS,
 }
+
+
+# =====================================================================================================================
+# Step 2 — first-passage (hitting-time) calibration of a +0.5 % take-profit after a pre-close entry.
+# Study `etf_hitting_time`, its own registry docs/research/etf_hitting_time/registry.jsonl: line 1 = HT_PREREG + the
+# sha256 of the code below, written and pushed BEFORE the frozen panels are read for this question. Everything above
+# this banner is the etf_rebound pre-registration and is not changed (that study is closed: its code is the one of
+# its registry line 1; after Step 2 its commands refuse to run on this tree because bars.py and this file changed).
+# =====================================================================================================================
+HT_VERSION = 1
+HT_STUDY = "etf_hitting_time"
+
+HT_QUESTION = (
+    "An ETF in a regular multi-month uptrend closes >= 4 % below the highest dividend-corrected close of its last k "
+    "sessions, still in the lower quarter of the day's range. Bought at that close, with a resting (GTC) limit sell at "
+    "+0.5 % from the entry, how long until the limit fills (first passage), how deep is the adverse excursion before "
+    "it, and how many positions are still open after H_max sessions? The same for every comparable session without "
+    "the drop (baseline): a high fill rate is expected from volatility alone, so only the contrast says anything.")
+
+HT_DATASET = {
+    "name": "quantdesk-data etf_rebound_v1 (daily Yahoo panels frozen by the etf_rebound study, 63 listings, "
+            "2007-01-01 <= session < 2026-08-01)",
+    "manifest_sha256": "2e9ec0d36584e4e600b97888b98701e3b91b24a4a0f6e17b93b36bcd0ca4d7cc",
+    "files": {
+        "daily_raw.csv.gz": "1d96a27225029d59b2d8c81f2197645432dc3eb6cb3c111b9c529ad7986234b0",
+        "daily_adjusted.csv.gz": "37f0ff98eee8eb941073fb2edc5dc08dee42858847a88fba988ac63f73ac8f25",
+        "universe.csv": "b71c973cab88bcedfb3d956818bf50524ffc032ceeab7cb72779a50fa93c47a8",
+    },
+    "anchor": {"study": "etf_rebound.prereg",
+               "entry_hash": "f5651a01c7d9df70d6c501aa8bfda951eebdca705d40156d77b710352a8b39b0"},
+    "read": "only through study_hitting_time.load_panels: every file's sha256 is checked before it is parsed; "
+            "nothing is downloaded; any row dated on/after 2026-08-01 raises crypto.holdout.HoldoutViolation",
+    "universe": "the 45 listings of universe.csv (35 UCITS = role tradable, PRIMARY; 10 US benchmarks, reference); "
+                "the other 18 listings of the panel are used only as same-ISIN siblings by the cross-listing check",
+}
+
+HT_WINDOWS = {
+    "signal_first": "2008-01-02",
+    "signal_last_rule": "per venue: the last session t0 whose t0 + 20 (H_MAX) is a session <= 2026-07-31",
+    "holdout": "2026-08-01 onward: never read; nothing of it is in the frozen panels",
+    "guard": "research.holdout_guard.assert_development_only with dev = [2007-01-01, 2026-07-31], holdout = "
+             "[2026-08-01, 2099-12-31] (the windows of etf_rebound) on the signal window and the last exit session",
+}
+
+HT_DATA_QUALITY = {
+    "guard": "etf_scanner.bars.apply_quality_guard on every raw daily frame: flat bars (O = H = L = C) and zero-volume "
+             "rows of a listing that reports volume are blanked (prices NaN, never filled or replaced)",
+    "cross_listing": "etf_scanner.bars.cross_listing_guard: a session whose close differs by more than 1.5 % from the "
+                     "same ISIN and ISO currency listings of the panel (the sibling's close with one sibling; the "
+                     "median of the group, own close included, with two or more) is blanked (both listings when "
+                     "there are two)",
+    "adjusted": "the adjusted closes (trend) are blanked on the same sessions as the raw ones",
+    "trigger_bar": "the t0 bar must be valid after the guard (finite O/H/L/C, H > L)",
+    "paths": "an invalid bar in t0+1 .. t0+H_MAX before the fill censors the path: counted, never evaluated",
+    "report": "flagged rows per label, per venue and per year; censored paths per year",
+}
+
+HT_ENTRY = {
+    "price": "C[t0], the close of the trigger session (daily proxy of the price seen by the pre-close scanner between "
+             "T-25 and T-5 minutes; the gap between the two is not measurable on daily bars and is declared)",
+    "target": "P_tp = C[t0] * (1 + delta), a resting limit from session t0 + 1 (a fill in the last minutes of t0 is "
+              "ignored: conservative)",
+    "fill": "etf_scanner.hitting.first_passage: gap up (valid open >= P_tp) -> fill at the open; else High >= P_tp -> "
+            "fill at P_tp; sessions of the listing's venue",
+    "dividends": "cash dividends with ex-date in (t0, exit] are added to the return; the limit sees raw prices",
+    "mae": "min(0, min Low / C[t0] - 1) before the fill (conservative: the fill session's low counts on a touch fill, "
+           "not on a gap fill); also `mae_prior` (bars strictly before the fill session)",
+}
+
+HT_TRIGGER = {
+    "drop": "dd_k(t0) = 1 - C[t0] / ref_k(t0) >= 0.04, ref_k = max over t0-k..t0-1 of the dividend-corrected closes "
+            "(etf_scanner.signals.drawdown_k, all k closes valid)",
+    "trend": "etf_scanner.signals.is_regular_trend(signals.trend_metrics(adjusted closes up to t0-k, 252)) with its "
+             "declared defaults: slope_ann > 0, R^2 >= 0.6, positive months >= 0.6, max drawdown of the window <= 0.20",
+    "near_low": "(C[t0] - L[t0]) / (H[t0] - L[t0]) <= 0.25: the close is still in the lower quarter of the day's range",
+    "decluster": "per (listing, definition): the first trigger is the event, the next 5 sessions cannot carry another",
+}
+HT_THRESHOLD = 0.04
+HT_RANGE_POS_MAX = 0.25
+HT_DECLUSTER = 5
+HT_KS = (2, 3, 5)
+HT_DELTAS = (0.005, 0.0075, 0.010)
+HT_H_MAX = 20
+HT_HIT_HORIZONS = (1, 3, 5, 10, 20)
+HT_POLICY_HORIZONS = (5, 10, 20)
+HT_SENSITIVITY = {
+    "no_near_low": "k = 3, delta = 0.005, UCITS: drop + trend, without the near-low condition",
+    "no_trend": "k = 3, delta = 0.005, UCITS: drop + near-low, without the trend condition",
+}
+HT_BASELINE = (
+    "every session t of the same listings and window with a valid bar, an evaluable dd_k(t) < 0.04 and a regular "
+    "trend at t-k (the trend condition of the event): the same first passage from C[t] (unconditional entry at the "
+    "close of a trend day). Baselines of the sensitivity rows drop the condition the row drops.")
+
+HT_STATS = {
+    "per_cell": ["n events, censored, evaluable", "hit share within 1, 3, 5, 10, 20 sessions + 90 % CI, baseline, "
+                 "contrast + 90 % CI", "days to fill: median, p90 (filled only); gap-fill share",
+                 "MAE: median, p10, min (all evaluable), median of filled and of unfilled; mae_prior median",
+                 "still open at H = 5, 10, 20: share, MTM mean / median / p10",
+                 "policy return (take profit, else sell at Close[t0+H]) at H = 5, 10, 20: mean + 90 % CI, median, net "
+                 "of 10 and 50 bp, baseline mean, contrast + 90 % CI", "per year: n, hit within 20, policy mean at 20"],
+    "denominator": "evaluable paths at H_MAX (filled before any invalid bar, or fully observed for 20 sessions); "
+                   "every horizon h <= 20 is read on that same set",
+    "bootstrap": {"cluster": "calendar month of t0 (holding periods of up to 20 sessions overlap within a month)",
+                  "B": 4000, "seed": 20261203, "ci": 0.90,
+                  "code": "research.bad_news.stats.cluster_boot_mean / cluster_boot_diff (unchanged)"},
+    "costs_round_trip": {"base": 0.001, "retail_1000_eur": 0.005},
+    "cells": "population (UCITS, US) x k (2, 3, 5) x delta (0.5, 0.75, 1.0 %) = 18, + 2 sensitivity rows = K = 20",
+}
+
+HT_PRIMARY = {
+    "population": "UCITS", "k": 3, "delta": 0.005, "h": 20,
+    "statistics": "(1) hit share within 20 sessions vs baseline (contrast, 90 % CI); (2) mean policy return at H = 20 "
+                  "net of the base cost (10 bp) with its 90 % CI and its contrast with the baseline",
+}
+HT_SELECTION_RULE = (
+    "The primary configuration is proposed for a one-shot confirmation on data from 2026-08-01 on (a new frozen "
+    "pre-registration) only if BOTH the lower 90 % bound of its mean policy return at H = 20 net of 10 bp is > 0 AND "
+    "the lower 90 % bound of the contrast of that return with the baseline is > 0. Otherwise nothing is proposed and "
+    "the result reads 'no edge of the +0.5 % take-profit beyond volatility' (null). Hit shares never select; the "
+    "other 19 rows are descriptive (K = 20 reported next to them).")
+
+HT_PRIOR_LOOKS = [
+    "etf_rebound (Step 1, docs/research/ETF_REBOUND_CALIBRATION.md) on the same frozen panels: buying the open after a "
+    "4 % drop has no mean edge at 1-3 sessions (UCITS pct_3 open->close(t+1) -0.09 % [-0.23, +0.04]); the share of "
+    "+0.5 % touches from the next open (high of t+1..t+h) was 59.5 / 74.0 / 80.3 % at h = 1 / 2 / 3 for pct_2 UCITS "
+    "against 36.1 / 56.4 / 65.6 % baseline, and the -0.5 % tail grew as much as the +0.5 % one (volatility).",
+    "etf_rebound post hoc (registry line 5 of that study): degenerate Yahoo bars on European listings before 2017; "
+    "re-measured on range-valid bars the primary stayed null.",
+    "No first-passage from the close, no trend/near-low conditioning and no horizon beyond 3 sessions has been "
+    "computed on these panels before this line.",
+    "Track B governance (CLAUDE.md): 'rimbalzo dopo cattive notizie' is a closed line; this calibration conditions on "
+    "no news, uses diversified ETFs only and is labelled exploratory, outside Track B's venues.",
+]
+
+HT_PREREG = {
+    "version": HT_VERSION,
+    "study": HT_STUDY,
+    "question": HT_QUESTION,
+    "cutoff": CUTOFF.isoformat(),
+    "dataset": HT_DATASET,
+    "windows": HT_WINDOWS,
+    "data_quality": HT_DATA_QUALITY,
+    "entry": HT_ENTRY,
+    "trigger": HT_TRIGGER,
+    "threshold": HT_THRESHOLD,
+    "range_pos_max": HT_RANGE_POS_MAX,
+    "decluster": HT_DECLUSTER,
+    "ks": list(HT_KS),
+    "primary_k": HT_PRIMARY["k"],
+    "deltas": list(HT_DELTAS),
+    "h_max": HT_H_MAX,
+    "hit_horizons": list(HT_HIT_HORIZONS),
+    "policy_horizons": list(HT_POLICY_HORIZONS),
+    "sensitivity": HT_SENSITIVITY,
+    "baseline": HT_BASELINE,
+    "stats": HT_STATS,
+    "primary": HT_PRIMARY,
+    "selection_rule": HT_SELECTION_RULE,
+    "prior_looks": HT_PRIOR_LOOKS,
+}

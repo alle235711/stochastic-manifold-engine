@@ -5,3 +5,7 @@
 # XETRA (XETR), Borsa Italiana (XMIL), LSE (XLON), Euronext Paris/Amsterdam (XPAR/XAMS), NYSE/NASDAQ.
 # Resolved in the reference environment (Python 3.13, pandas 3.0.3): 4.13.4.
 exchange_calendars==4.13.4
+# financedatabase feeds `python -m etf_scanner.runner build-universe` (the ETF table: ISIN, category, exchange,
+# currency). Needed only to REBUILD universe_1000.csv; the scanner itself reads the committed CSV.
+# Resolved in the reference environment (Python 3.12, pandas 3.0): 2.5.2.
+financedatabase==2.5.2

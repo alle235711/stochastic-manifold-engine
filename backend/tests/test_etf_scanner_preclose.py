@@ -122,15 +122,16 @@ def test_signal_fires_with_drop_trend_and_near_low():
     assert ev.triggered, ev.reasons
     assert ev.drawdown == pytest.approx(1 - 95.5 / 100.4) and ev.peak_price == pytest.approx(100.4)
     assert ev.entry_price == 95.5 and ev.take_profit_price == pytest.approx(100.4 * 0.995)
-    assert ev.stop_loss_price == pytest.approx(95.5 * 0.99) and ev.stop_mode == "intrabar"
+    assert ev.stop_loss_price == pytest.approx(95.5 * 0.97) and ev.stop_mode == "close"     # defaults: 3 %, close
     assert ev.expected_gain_pct == pytest.approx(100 * (100.4 * 0.995 / 95.5 - 1)) and ev.trend_regular is True
     assert ev.range_pos <= 0.25 and ev.minutes_to_close == pytest.approx(20.0)
     assert ev.price_age_min == pytest.approx(5.0)
     n = ev.notification()
     assert n["isin"] == "IE00B4L5Y983" and n["drawdown_pct"] == pytest.approx(4.88, abs=0.01)
-    assert n["take_profit_price"] == pytest.approx(99.898) and n["stop_loss_price"] == pytest.approx(94.545)
+    assert n["take_profit_price"] == pytest.approx(99.898) and n["stop_loss_price"] == pytest.approx(95.5 * 0.97)
     assert n["peak_price"] == pytest.approx(100.4) and n["expected_gain_pct"] == pytest.approx(4.605, abs=1e-3)
-    assert (n["tp_gap_pct"], n["sl_pct"], n["minutes_to_close"]) == (0.5, 1.0, 20.0)
+    assert (n["tp_gap_pct"], n["sl_pct"], n["minutes_to_close"]) == (0.5, 3.0, 20.0)
+    assert n["stop_pct"] == 3.0 and n["stop_mode"] == "close"               # stop_pct mirrors the legacy sl_pct
 
 
 def test_levels_of_the_brief_example_and_config_checks():

@@ -28,8 +28,15 @@ A listing passing every condition is a SIGNAL with the peak-recovery levels
                      (dividend-corrected closes)
   entry_price        P_entry = the current price (pre-close entry)
   take_profit_price  P_tp = P_peak * (1 - tp_gap), tp_gap = 0.005 (a GTC limit just below the peak)
-  stop_loss_price    P_sl = P_entry * (1 - sl_pct), sl_pct = 0.01 (stop_mode intrabar or close)
+  stop_loss_price    P_sl = P_entry * (1 - stop_pct), stop_pct = 0.03 (`sl_pct` in the code, the same number),
+                     stop_mode "close" (a session CLOSE at or below P_sl) or "intrabar" (Low <= P_sl)
   expected_gain_pct  100 * (P_tp / P_entry - 1)  (peak 100, entry 96 -> TP 99.50, +3.65 %)
+Defaults since the 1,000-ETF scale-up (etf_scanner/params.py): stop 3 % in "close" mode (they were 1 %
+intrabar in the study grid, which hitting.py still carries untouched). The flag `idiosyncratic_flag` is added
+by twostage.py: 1 when the region's benchmark (SWDA.MI for the European venues, SPY for the US ones) fell
+less than 2 % over the same k-session window (an isolated drop), 0 when it fell 2 % or more (systemic),
+None when the benchmark is not evaluable. It never withholds a signal unless the CLI asks for
+`--idiosyncratic-only`.
 These levels replace the former target P_entry * 1.005 (study etf_hitting_time, closed
 with a null result: docs/research/ETF_HITTING_TIME_CALIBRATION.md). They are declared,
 not calibrated: the in-sample map of docs/research/ETF_PEAK_RECOVERY_EXPLORATION.md is
@@ -52,6 +59,7 @@ import pandas as pd
 
 from etf_scanner import bars as B
 from etf_scanner import hitting as HT
+from etf_scanner import params as PRM
 from etf_scanner import signals as S
 from etf_scanner import venues as V
 from services.intraday_bars import utc_now
@@ -59,21 +67,25 @@ from services.intraday_bars import utc_now
 
 @dataclass(frozen=True)
 class PreCloseConfig:
-    k: int = 3
-    threshold: float = 0.04
-    range_pos_max: float = 0.25
+    k: int = PRM.K
+    threshold: float = PRM.THRESHOLD
+    range_pos_max: float = PRM.RANGE_POS_MAX
     window_start_min: float = 25.0          # T - 25 minutes
     window_end_min: float = 5.0             # T - 5 minutes
-    tp_gap: float = 0.005                   # P_tp = P_peak * (1 - tp_gap)
-    sl_pct: float = 0.01                    # P_sl = P_entry * (1 - sl_pct)
-    stop_mode: str = "intrabar"             # hitting.STOP_MODES
+    tp_gap: float = PRM.TP_GAP              # P_tp = P_peak * (1 - tp_gap)
+    sl_pct: float = PRM.STOP_PCT            # P_sl = P_entry * (1 - sl_pct)  (the CLI calls it --stop-pct)
+    stop_mode: str = PRM.STOP_MODE          # hitting.STOP_MODES
     interval: str = "5m"
     require_trend: bool = True
-    trend_window: int = S.TREND_WINDOWS["12m"]
+    trend_window: int = PRM.TREND_WINDOW
     max_price_age_min: float = 30.0
     xl_tol: float = B.XL_TOL_CLOSE
     cross_check: bool = True
     daily_lookback_days: int = 430          # calendar days of daily history (>= 252 sessions + k)
+
+    @property
+    def stop_pct(self) -> float:
+        return self.sl_pct
 
     def __post_init__(self):
         if not self.window_start_min > self.window_end_min >= 0:
@@ -166,22 +178,33 @@ class PreCloseEvaluation:
     trend: Optional[Dict] = None
     xl_siblings: List[str] = field(default_factory=list)
     xl_dev: Optional[float] = None
-    tp_gap: float = 0.005
-    sl_pct: float = 0.01
-    stop_mode: str = "intrabar"
+    tp_gap: float = PRM.TP_GAP
+    sl_pct: float = PRM.STOP_PCT
+    stop_mode: str = PRM.STOP_MODE
     entry_price: Optional[float] = None
     take_profit_price: Optional[float] = None
     stop_loss_price: Optional[float] = None
     expected_gain_pct: Optional[float] = None
     reasons: List[str] = field(default_factory=list)
+    # set by twostage.py (None when the scan is run without it)
+    idiosyncratic_flag: Optional[bool] = None
+    benchmark: Optional[str] = None
+    market_drawdown: Optional[float] = None
+    universe_size: Optional[int] = None
+    stage1_drawdown: Optional[float] = None
 
     @property
     def triggered(self) -> bool:
         return not self.reasons
 
+    @property
+    def stop_pct(self) -> float:
+        return self.sl_pct
+
     def as_dict(self) -> Dict:
         d = asdict(self)
         d["triggered"] = self.triggered
+        d["stop_pct"] = self.sl_pct
         return d
 
     def notification(self) -> Dict:
@@ -193,7 +216,10 @@ class PreCloseEvaluation:
                 "take_profit_price": self.take_profit_price, "stop_loss_price": self.stop_loss_price,
                 "expected_gain_pct": None if self.expected_gain_pct is None else round(self.expected_gain_pct, 3),
                 "tp_gap_pct": round(100 * self.tp_gap, 3), "sl_pct": round(100 * self.sl_pct, 3),
-                "stop_mode": self.stop_mode,
+                "stop_pct": round(100 * self.sl_pct, 3), "stop_mode": self.stop_mode,
+                "idiosyncratic_flag": self.idiosyncratic_flag, "benchmark": self.benchmark,
+                "market_drawdown_pct": None if self.market_drawdown is None else round(100 * self.market_drawdown, 2),
+                "universe_size": self.universe_size,
                 "minutes_to_close": None if self.minutes_to_close is None else round(self.minutes_to_close, 1),
                 "price_age_min": None if self.price_age_min is None else round(self.price_age_min, 1),
                 "range_pos": None if self.range_pos is None else round(self.range_pos, 3), "k": self.k}
@@ -291,6 +317,7 @@ class ScanResult:
     venues: List[Dict]
     evaluations: List[PreCloseEvaluation]
     errors: Dict[str, str] = field(default_factory=dict)
+    stage: Dict = field(default_factory=dict)          # two-stage details (twostage.py); {} for a bare Stage 2
 
     @property
     def signals(self) -> List[PreCloseEvaluation]:
@@ -301,7 +328,7 @@ class ScanResult:
                 "venues": [{**w, "session": str(pd.Timestamp(w["session"]).date()),
                             "close_utc": _utc(w["close_utc"]).isoformat()} for w in self.venues],
                 "evaluations": [e.as_dict() for e in self.evaluations], "errors": dict(self.errors),
-                "n_signals": len(self.signals)}
+                "n_signals": len(self.signals), "stage": dict(self.stage)}
 
 
 class PreCloseScanner:

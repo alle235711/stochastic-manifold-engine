@@ -4,18 +4,19 @@ import { createRoot } from "react-dom/client";
 import EtfScannerPage from "./EtfScannerPage";
 import { ETF_SCANNER as T } from "../../constants/testIds";
 import {
-    fetchEtfScannerMonthly, fetchEtfScannerOutcomes, fetchEtfScannerSignals, fetchEtfScannerStatus,
-    fetchEtfScannerUniverse,
+    fetchEtfScannerCandidates, fetchEtfScannerMonthly, fetchEtfScannerOutcomes, fetchEtfScannerSignals,
+    fetchEtfScannerStatus, fetchEtfScannerUniverse,
 } from "../../lib/api";
 import { DISCLAIMER_TEXT, POLL_ACTIVE_MS, POLL_IDLE_MS } from "../../lib/etfScanner";
 import {
-    monthlyPayload, outcomesPayload, signalsPayload, statusPayload, universePayload,
+    candidatesPayload, monthlyPayload, outcomesPayload, signalsPayload, statusPayload, universePayload,
 } from "../../lib/__fixtures__/etfScannerPayload";
 
 jest.mock("../../lib/api", () => ({
     API: "http://localhost:8000/api",
     fetchEtfScannerStatus: jest.fn(),
     fetchEtfScannerSignals: jest.fn(),
+    fetchEtfScannerCandidates: jest.fn(),
     fetchEtfScannerOutcomes: jest.fn(),
     fetchEtfScannerMonthly: jest.fn(),
     fetchEtfScannerUniverse: jest.fn(),
@@ -27,6 +28,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 function backend(over = {}) {
     fetchEtfScannerStatus.mockImplementation(() => Promise.resolve(over.status ?? statusPayload()));
     fetchEtfScannerSignals.mockImplementation(() => Promise.resolve(over.signals ?? signalsPayload()));
+    fetchEtfScannerCandidates.mockImplementation(() => Promise.resolve(over.candidates ?? candidatesPayload()));
     fetchEtfScannerOutcomes.mockImplementation(() => Promise.resolve(over.outcomes ?? outcomesPayload()));
     fetchEtfScannerMonthly.mockImplementation(() => Promise.resolve(over.monthly ?? monthlyPayload()));
     fetchEtfScannerUniverse.mockImplementation(() => Promise.resolve(universePayload()));
@@ -89,7 +91,8 @@ describe("EtfScannerPage", () => {
         const rows = qa(T.activeRow);
         expect(rows).toHaveLength(1);
         const txt = rows[0].textContent;
-        ["EUNL.DE", "100.00 EUR", "96.000 EUR", "99.500 EUR", "95.040 EUR", "+3.65 %", "2026-09-29"].forEach((s) => {
+        ["EUNL.DE", "100.00 EUR", "96.000 EUR", "99.500 EUR", "93.120 EUR", "+3.65 %", "−3.0 % · chiusura", "isolato",
+            "2026-09-29"].forEach((s) => {
             expect(txt).toContain(s);
         });
         const out = qa(T.outcomeRow).map((r) => r.textContent);
@@ -100,6 +103,122 @@ describe("EtfScannerPage", () => {
         expect(q(T.universe).textContent).toContain("TQQQ");
         expect(q(T.dbNotice)).toBeNull();
         expectNoGarbage();
+    });
+
+    it("shows the active universe size, the live parameters and the state of the two stages", async () => {
+        backend();
+        await mount();
+        const tile = q(T.universeTile).textContent;
+        expect(tile).toContain("Universo attivo");
+        expect(tile).toContain("1043");
+        expect(tile).toContain("universo costruito");
+        const params = q(T.params).textContent;
+        ["picco × (1 − 0.5 %)", "ingresso × (1 − 3.0 %) · sulla chiusura", "≥ 2.5 % dal picco", "SWDA.MI (UE)",
+            "SPY (USA)"].forEach((t) => expect(params).toContain(t));
+        const rows = qa(T.stage1Row).map((r) => r.textContent);
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toContain("NYSE");
+        expect(rows[1]).toContain("XETRA");
+        expect(rows[1]).toContain("41.5 s");
+        const s2 = q(T.stage2).textContent;
+        expect(s2).toContain("3 candidati controllati");
+        expect(s2).toContain("1 segnali");
+        expect(q(T.universe).textContent).toContain("NYSE · 480");
+        expect(q(T.universe).textContent).toContain("1043 quotazioni attive");
+        expectNoGarbage();
+    });
+
+    it("lists the Stage-1 candidates; none gives the empty message", async () => {
+        backend();
+        await mount();
+        const rows = qa(T.candidateRow).map((r) => r.textContent);
+        expect(rows).toHaveLength(3);
+        expect(rows[0]).toContain("DFEN.DE");
+        expect(rows[0]).toContain("-5.2 %");
+        expect(rows[2]).toContain("97.300 USD");
+        expect(q(T.candidatesEmpty)).toBeNull();
+        await act(async () => root.unmount());
+        container.remove();
+        backend({ candidates: candidatesPayload({ candidates: [], n: 0 }) });
+        await mount();
+        expect(q(T.candidatesEmpty)).not.toBeNull();
+        expect(qa(T.candidateRow)).toHaveLength(0);
+        expectNoGarbage();
+    });
+
+    it("a stage that never ran, an unbuilt universe and a hand catalogue are reported, not hidden", async () => {
+        backend({
+            status: statusPayload({
+                stages: { stage1: [], stage2: null },
+                universe: { file: "etf_catalogue.csv", kind: "hand_catalogue", state: "ok", size: 72,
+                    by_venue: { XETRA: 40 }, by_sector: { broad: 16 }, target_min: 1000, target_max: 1200 },
+            }),
+        });
+        await mount();
+        expect(qa(T.stage1Row)).toHaveLength(0);
+        expect(q(T.stages).textContent).toContain("Stadio 1 non ancora eseguito");
+        expect(q(T.stage2).textContent).toContain("Nessuna scansione intraday registrata");
+        expect(q(T.universeTile).textContent).toContain("catalogo manuale");
+        expect(q(T.universeTile).textContent).toContain("72");
+        expectNoGarbage();
+    });
+
+    it("the venue and sector filters refetch the lists with the scope; the universe only when a filter changes", async () => {
+        backend();
+        await mount();
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200 });
+        expect(fetchEtfScannerUniverse).toHaveBeenCalledTimes(1);
+        await act(async () => { setSelect(q(T.venueFilter), "NYSE"); await flush(); });
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE" });
+        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE" });
+        expect(fetchEtfScannerOutcomes).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE" });
+        expect(fetchEtfScannerUniverse).toHaveBeenLastCalledWith({ venue: "NYSE" });
+        expect(fetchEtfScannerUniverse).toHaveBeenCalledTimes(2);
+        await act(async () => { setSelect(q(T.sectorFilter), "defense"); await flush(); });
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE", sector: "defense" });
+        expect(fetchEtfScannerUniverse).toHaveBeenLastCalledWith({ venue: "NYSE", sector: "defense" });
+        await act(async () => { setSelect(q(T.venueFilter), ""); await flush(); });
+        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith({ limit: 200, sector: "defense" });
+        const opts = [...q(T.sectorFilter).querySelectorAll("option")].map((o) => o.textContent);
+        expect(opts[0]).toBe("Tutti i settori");
+        expect(opts).toContain("defense (25)");
+    });
+
+    it("a poll does not refetch the universe", async () => {
+        jest.useFakeTimers();
+        backend();
+        await mount();
+        await act(async () => { jest.advanceTimersByTime(POLL_ACTIVE_MS); await flush(); });
+        expect(fetchEtfScannerStatus).toHaveBeenCalledTimes(2);
+        expect(fetchEtfScannerUniverse).toHaveBeenCalledTimes(1);
+    });
+
+    it("an unreachable /universe leaves the rest of the page standing", async () => {
+        backend();
+        fetchEtfScannerUniverse.mockImplementation(() => Promise.reject(new Error("boom")));
+        await mount();
+        expect(qa(T.activeRow)).toHaveLength(1);
+        expect(q(T.universe).textContent).toContain("1043 quotazioni attive");
+        expect(q(T.error)).toBeNull();
+        expectNoGarbage();
+    });
+
+    it("a stored 1 % intraday stop from before the two-stage scanner still renders", async () => {
+        backend();
+        await mount();
+        const out = qa(T.outcomeRow).map((r) => r.textContent);
+        expect(out[1]).toContain("95.040 EUR");
+        expect(out[1]).toContain("ambiguo");
+    });
+
+    it("states the 3 % close stop, the absence of a backtest gate and the Stage-1 blind spot", async () => {
+        backend();
+        await mount();
+        expect(q(T.disclaimer).textContent).toContain("SL = ingresso −3 % a chiusura di seduta");
+        const caveats = q(T.caveats).textContent;
+        expect(caveats).toContain("Nessun blocco passa/non passa da backtest");
+        expect(caveats).toContain("Lo stadio 1 vede solo le chiusure giornaliere");
+        expect(container.textContent).toContain("SL = ingresso × (1 − 3.0 %) · stop sulla chiusura");
     });
 
     it("an empty or missing database shows the notice and no garbage", async () => {

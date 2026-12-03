@@ -95,10 +95,10 @@ def test_scan_stores_and_notifies_once(tmp_path):
     assert set(item) >= {"ticker", "isin", "venue", "sector", "drawdown_pct", "price", "peak_price", "entry_price",
                          "take_profit_price", "stop_loss_price", "expected_gain_pct", "minutes_to_close"}
     assert item["take_profit_price"] == pytest.approx(100.4 * 0.995) and item["minutes_to_close"] == 20.0
-    assert item["stop_loss_price"] == pytest.approx(95.5 * 0.99) and item["peak_price"] == pytest.approx(100.4)
+    assert item["stop_loss_price"] == pytest.approx(95.5 * 0.97) and item["peak_price"] == pytest.approx(100.4)
     s = ST.list_signals(conn)
     assert len(s) == 1 and s[0]["state"] == ST.TRIGGERED and s[0]["trigger_date"] == "2026-03-02"
-    assert s[0]["take_profit_price"] == pytest.approx(99.898) and s[0]["stop_loss_price"] == pytest.approx(94.545)
+    assert s[0]["take_profit_price"] == pytest.approx(99.898) and s[0]["stop_loss_price"] == pytest.approx(95.5 * 0.97)
     again = _scan(conn, [n])                           # next scan of the same window
     assert again["new"] == [] and len(n.items) == 1 and len(ST.list_signals(conn)) == 1
 

@@ -6,11 +6,13 @@
  * and of the monthly history.
  *
  * Payloads come from routes/etf_scanner.py (backend/etf_scanner/query.py):
- *   /status   {db, counts, last_trigger_date, monthly, scanner}
- *   /signals  {db, signals: [...SIGNAL_FIELDS, expires_on, risk_pct, reward_risk], n}
- *   /outcomes {db, outcomes: [...OUTCOME_FIELDS], n, summary}
- *   /monthly  {db, columns, rows, n, tickers}
- *   /universe {funds, n_funds, n_listings, by_sector, dropped}
+ *   /status     {db, counts, last_trigger_date, monthly, scanner, universe, stages}
+ *   /signals    {db, signals: [...SIGNAL_FIELDS, expires_on, risk_pct, reward_risk], n}
+ *   /candidates {db, candidates: [Stage-1 rows + run_utc], n}
+ *   /outcomes   {db, outcomes: [...OUTCOME_FIELDS], n, summary}
+ *   /monthly    {db, columns, rows, n, tickers}
+ *   /universe   {funds, n_funds, n_shown, n_listings, by_sector, by_venue, dropped}
+ * /signals, /candidates, /outcomes and /universe take `venue` and `sector`.
  * Returns are fractions (ret, mae, drawdown); expected_gain_pct and risk_pct
  * are already in percent. Nothing is recomputed here except display maths.
  */
@@ -23,8 +25,13 @@ export const TICKER_RE = /^[A-Z0-9.\-^=]{1,15}$/;
 export const DISCLAIMER_TEXT =
     "Segnali simulati a scopo esclusivamente di ricerca: nessun ordine viene inviato e nulla di quanto " +
     "mostrato costituisce consulenza o sollecitazione all'investimento. I livelli di uscita (TP = picco " +
-    "pre-crollo −0,5 %, SL = ingresso −1 %) sono stati esplorati solo in-sample (studio " +
-    "etf_peak_recovery, nessuna regola confermata); gli esiti mostrati qui sono dati dal vivo, descrittivi.";
+    "pre-crollo −0,5 %, SL = ingresso −3 % a chiusura di seduta) sono parametri operativi " +
+    "dichiarati, esplorati solo in-sample (studio etf_peak_recovery, nessuna regola confermata): lo " +
+    "scanner segnala tutti gli ETF che soddisfano il filtro, senza alcun blocco derivato da backtest; gli " +
+    "esiti mostrati qui sono dati dal vivo, descrittivi.";
+
+export const VENUES = ["XETRA", "MIL", "LSE", "EPA", "EAM", "NYSE", "NASDAQ"];
+export const VENUE_OPTIONS = [{ value: "", label: "Tutte le venue" }, ...VENUES.map((v) => ({ value: v, label: v }))];
 
 export const STATES = ["PRE_CLOSE_TRIGGERED", "TP_FILLED", "SL_HIT", "EXPIRED", "CENSORED"];
 export const OUTCOME_STATES = ["TP_FILLED", "SL_HIT", "EXPIRED", "CENSORED"];
@@ -87,6 +94,27 @@ export const levelPosition = (price, sl, tp) => {
     return Math.min(1, Math.max(0, p));
 };
 
+/** Stop distance of a stored signal: `stop_pct`, else the legacy `sl_pct`; "−3.0 %". */
+const stopPctText = (s) => {
+    const v = isNum(s?.stop_pct) ? s.stop_pct : s?.sl_pct;
+    return isNum(v) ? `−${(100 * Number(v)).toFixed(1)} %` : DASH;
+};
+
+/**
+ * The idiosyncratic flag of a signal. 1 = the benchmark fell less than the threshold over the same k sessions
+ * (isolated drop), 0 = it fell as much (systemic), null = benchmark not evaluable (or a row from before the flag).
+ * A label, never a filter, unless the scanner runs with --idiosyncratic-only.
+ */
+export function idiosyncraticMeta(flag, benchmark, marketDrawdown) {
+    const detail = benchmark
+        ? `${benchmark} ${isNum(marketDrawdown) ? fmtFracPct(-Number(marketDrawdown), 1) : DASH} nelle k sedute`
+        : null;
+    if (flag === null || flag === undefined) return { label: DASH, tone: "muted", detail };
+    return Number(flag) === 1
+        ? { label: "isolato", tone: "positive", detail }
+        : { label: "sistemico", tone: "warning", detail };
+}
+
 /** One active signal → a display row. Recomputes nothing but the entry's place between SL and TP. */
 export function signalRow(s) {
     const cur = s?.currency;
@@ -107,6 +135,9 @@ export function signalRow(s) {
         risk: isNum(s?.risk_pct) ? `−${Number(s.risk_pct).toFixed(2)} %` : DASH,
         rewardRisk: isNum(s?.reward_risk) ? `${Number(s.reward_risk).toFixed(2)}×` : DASH,
         stopMode: s?.stop_mode === "close" ? "chiusura" : s?.stop_mode === "intrabar" ? "intraday" : DASH,
+        stopPct: stopPctText(s),
+        isolated: idiosyncraticMeta(s?.idiosyncratic_flag, s?.benchmark, s?.market_drawdown),
+        universeSize: isNum(s?.universe_size) ? String(Number(s.universe_size)) : DASH,
         barsSeen: isNum(s?.bars_seen) ? `${Number(s.bars_seen)}/${isNum(s?.h_max) ? Number(s.h_max) : "?"}` : DASH,
         mae: fmtFracPct(s?.mae, 2),
         entryPos: levelPosition(s?.entry_price, s?.stop_loss_price, s?.take_profit_price),
@@ -189,6 +220,110 @@ export function monthlyView(rows, ticker) {
 
 /** Rows → JSON text for a client-side download (what /monthly returned, unchanged). */
 export const monthlyJsonText = (rows) => `${JSON.stringify(Array.isArray(rows) ? rows : [], null, 1)}\n`;
+
+/** venue / sector selections → the query arguments of the list endpoints (only the ones that are set). */
+export const scopeArgs = (venue, sector) => ({
+    ...(venue ? { venue } : {}),
+    ...(sector ? { sector } : {}),
+});
+
+/** Sector select options from the counts of the active universe ("" = all). */
+export const sectorOptions = (bySector) => [
+    { value: "", label: "Tutti i settori" },
+    ...sectorList(bySector).map((s) => ({ value: s.sector, label: `${s.sector} (${s.n})` })),
+];
+
+const fmtDuration = (sec) => {
+    if (!isNum(sec)) return DASH;
+    const x = Number(sec);
+    return x < 90 ? `${x.toFixed(1)} s` : `${Math.floor(x / 60)} min ${String(Math.round(x % 60)).padStart(2, "0")} s`;
+};
+
+/** Active universe block of /status → the tile (value, sub, tone). */
+export function universeTile(u) {
+    if (!u || u.state !== "ok") {
+        return { value: DASH, sub: u?.state === "unreadable" ? "universo non leggibile" : "universo non disponibile", tone: "muted" };
+    }
+    const built = u.kind === "universe_1000";
+    let note;
+    if (built) note = u.within_target === false ? `fuori dall'intervallo ${u.target_min}–${u.target_max}` : "universo costruito";
+    else if (u.kind === "hand_catalogue") note = "catalogo manuale: eseguire build-universe";
+    else note = "universo personalizzato";
+    return {
+        value: String(u.size ?? 0),
+        sub: `${note} · ${u.file || DASH}`,
+        tone: built && u.within_target !== false ? "positive" : "warning",
+    };
+}
+
+/** Operating parameters of /status.scanner → [{key, label, value}] for the parameter strip. */
+export function paramsView(sc) {
+    const s = sc || {};
+    const idio = s.idiosyncratic || {};
+    const stop = isNum(s.stop_pct) ? s.stop_pct : s.sl_pct;
+    return [
+        { key: "trigger", label: "Trigger",
+            value: `calo ≥ ${fmtPct(100 * (isNum(s.threshold) ? s.threshold : 0.04), 1)} in k = ${isNum(s.k) ? s.k : 3} sedute` },
+        { key: "tp", label: "Take profit",
+            value: `picco × (1 − ${fmtPct(100 * (isNum(s.tp_gap) ? s.tp_gap : 0.005), 1)})` },
+        { key: "sl", label: "Stop loss",
+            value: `ingresso × (1 − ${fmtPct(100 * (isNum(stop) ? stop : 0.03), 1)}) · ${s.stop_mode === "intrabar" ? "intraday" : "sulla chiusura"}` },
+        { key: "stage1", label: "Prefiltro (stadio 1)",
+            value: `≥ ${fmtPct(100 * (isNum(s.stage1_min_drawdown) ? s.stage1_min_drawdown : 0.025), 1)} dal picco · trend regolare` },
+        { key: "idio", label: "Isolamento",
+            value: `${idio.benchmark_eu || DASH} (UE) · ${idio.benchmark_us || DASH} (USA) · benchmark < ${fmtPct(100 * (isNum(idio.benchmark_drop) ? idio.benchmark_drop : 0.02), 1)}${idio.only_default ? " · solo isolati" : ""}` },
+    ];
+}
+
+/** stages block of /status → Stage-1 rows per venue and the last Stage-2 scan. */
+export function stageView(stages) {
+    const st = stages || {};
+    const count = (v) => (isNum(v) ? String(Number(v)) : DASH);
+    return {
+        stage1: (Array.isArray(st.stage1) ? st.stage1 : []).map((r) => ({
+            key: `s1|${r.venue}|${r.target_session}`,
+            venue: r.venue || DASH,
+            session: r.target_session || DASH,
+            started: r.started_utc || DASH,
+            universe: count(r.universe_size),
+            loaded: count(r.n_loaded),
+            candidates: count(r.n_candidates),
+            errors: count(r.n_errors),
+            errorTone: isNum(r.n_errors) && Number(r.n_errors) > 0 ? "warning" : "neutral",
+            duration: fmtDuration(r.duration_s),
+        })),
+        stage2: st.stage2 ? {
+            started: st.stage2.started_utc || DASH,
+            venue: st.stage2.venue || DASH,
+            universe: count(st.stage2.universe_size),
+            candidates: count(st.stage2.n_candidates),
+            evaluated: count(st.stage2.n_evaluated),
+            signals: count(st.stage2.n_signals),
+            errors: count(st.stage2.n_errors),
+            duration: fmtDuration(st.stage2.duration_s),
+        } : null,
+    };
+}
+
+/** One Stage-1 candidate → a display row. */
+export function candidateRow(c) {
+    const cur = c?.currency;
+    return {
+        key: `${c?.run_id}|${c?.ticker}`,
+        ticker: c?.ticker || DASH,
+        name: c?.name || "",
+        venue: c?.venue || DASH,
+        sector: c?.sector || DASH,
+        session: c?.target_session || DASH,
+        lastSession: c?.last_session || DASH,
+        last: fmtPrice(c?.last_close, cur),
+        peak: fmtPrice(c?.peak_price, cur),
+        drawdown: fmtFracPct(isNum(c?.drawdown) ? -Number(c.drawdown) : null, 1),
+        slope: fmtFracPct(c?.slope_ann, 1),
+        r2: fmtNum(c?.r2, 2),
+        basis: c?.trend_basis || DASH,
+    };
+}
 
 /** Sector counts of /universe → sorted [{sector, n}], largest first. */
 export const sectorList = (bySector) => Object.entries(bySector || {})

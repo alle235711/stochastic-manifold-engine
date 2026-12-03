@@ -417,6 +417,32 @@ panels `quantdesk-data/etf_rebound_v1/`. Progress: `docs/etf_scanner/PROGRESS.md
   outcomes,monthly[?format=csv],universe}` (`routes/etf_scanner.py`, smoke room `etf-scanner`). Frontend
   `/etf-scanner` → `pages/quant/EtfScannerPage.jsx` (NAV_ITEMS `etf-scanner`, FASE 4 / Sintesi & Segnali), helpers
   `lib/etfScanner.js`, fixture `lib/__fixtures__/etfScannerPayload.js`, test ids `constants/testIds/etfScanner.js`.
+- **Step 4 (live scanner at ~1,000 ETF; no backtest gate).** Log and deviations: `docs/etf_scanner/PROGRESS.md`.
+  The live scanner always lists every ETF satisfying the filter. `bars.py`, `hitting.py`, `signals.py`, `venues.py`
+  stay byte-identical (closed studies hash them): the scanner passes its own values to `hitting.barrier_levels` /
+  `double_barrier_path`.
+  - `params.py`: the live defaults in one place (TP `P_peak·(1−0.005)`, stop **3 % on the close**, Stage-1
+    ≥ 2.5 % from `P_peak`, trend params = `signals.is_regular_trend` defaults, benchmarks `SWDA.MI` / `SPY`, universe
+    thresholds). In-sample candidates, not validated; changing one is a new registered trial (Track B rule 2).
+  - Universe: `python -m etf_scanner.runner build-universe` (`build_universe.py`, `financedatabase` from
+    `requirements-etf.txt`; excludes leveraged / inverse / single-asset ETN-ETC / money-market, ISIN de-dup, batch
+    Yahoo verification with a resumable cache in `backend/data/etf_scanner/universe_cache/`) →
+    `etf_scanner/data/universe_1000.csv` (+ `.audit.csv`, `.meta.json`; a shortfall below 1,000 is reported, never
+    padded). `universe.active_catalogue_path()`: explicit path → env `ETF_SCANNER_UNIVERSE` → `universe_1000.csv` →
+    the hand catalogue (`DEFAULT_CATALOGUE`, which the studies still use). `batch_fetch.BackoffFetcher`: per-symbol
+    429 retry with exponential pause.
+  - Two stages: `prefilter.py` (Stage 1, one raw daily download per venue, once per target session: regular trend and
+    drawdown ≥ 2.5 % from the dividend-corrected peak; every row keeps a reason) → `twostage.TwoStageScanner` (Stage 2
+    = `PreCloseScanner` on the candidates only; idiosyncratic label = benchmark k-session drop < 2 %, `NULL` when not
+    evaluable, never blocks unless `--idiosyncratic-only`). Runner: `stage1`, `scan` (`--no-prefilter` = old path),
+    `loop` (Stage 1 once per UTC day), `--stop-pct` (alias `--sl-pct`), `--stop-mode close|intrabar`.
+  - Storage schema 3 (additive): `scanner_signals` + `stop_pct`, `idiosyncratic_flag`, `benchmark`,
+    `market_drawdown`, `universe_size`; tables `scan_runs`, `stage1_candidates`; rows of schema 2 keep their 1 %
+    intraday stop. API: `status` adds `universe` and `stages`; `GET /api/etf-scanner/candidates`; `venue` / `sector`
+    filters on `signals`, `outcomes`, `candidates`, `universe`. Frontend: universe tile, venue / sector filters,
+    two-stage panel, candidates, «Isolato» column.
+  - Tests: `tests/test_etf_scanner_{batch_fetch,build_universe,twostage,params}.py` (+ extended `_api`, `_preclose`,
+    `_runner`); frontend `lib/etfScanner.test.js`, `pages/quant/EtfScannerPage.test.jsx`.
 
 ### Local verification: smoke tool and setup guide
 - **`backend/scripts/smoke_rooms.py`** (standard library only; run from `backend/` against a running backend): calls, read-only, the endpoints the frontend uses room by room (catalogue in `build_catalogue`, derived from `frontend/src/lib/api.js` and `NAV_ITEMS`) and writes `backend/data/smoke_report_<date>.md` (git-ignored) with HTTP status, time, `status`/`degraded`/`not_implemented`, NaN/Infinity (invalid JSON) and a class per endpoint: `OK`, `DEGRADED` (reason), `LENTO` (> 30 s), `SOLO-LOCALE` (Yahoo/TWS/Ollama/Gemini/torch unreachable, or HTTP 200 with synthetic/empty fallback data), `ERRORE`. Options: `--base`, `--ticker`, `--timeout`, `--with-gemini` (only `POST /quant-agent/systemic-analysis` without backtest), `--heavy`, `--only room,room`, `--with-journal-writes`. Never called: mutations (`/execute`, `/paper/*`, `/agent/halt`, review-queue actions, `/sniper/activate|deactivate`, journal/alerts/user writes), SSE/LLM streams (the advisor stream writes `journal/entries.json`) and `/api/convergence` (see above). Offline tests of the classification: `tests/test_smoke_rooms.py`.

@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from etf_scanner import query as Q
 from etf_scanner import storage as ST
+from etf_scanner import universe as U
 from etf_scanner import venues as V
 from routes import etf_scanner as route
 
@@ -85,7 +86,8 @@ def test_status_counts_and_defaults(db, client):
     assert b["counts"][ST.TRIGGERED] == 1 and b["counts"][ST.TP_FILLED] == 1 and b["counts"][ST.SL_HIT] == 1
     assert b["last_trigger_date"] == "2026-09-01" and b["monthly"]["tickers"] == 1
     sc = b["scanner"]
-    assert (sc["tp_gap"], sc["sl_pct"], sc["threshold"], sc["k"]) == (0.005, 0.01, 0.04, 3)
+    assert (sc["tp_gap"], sc["sl_pct"], sc["threshold"], sc["k"]) == (0.005, 0.03, 0.04, 3)
+    assert (sc["stop_pct"], sc["stop_mode"], sc["stage1_min_drawdown"]) == (0.03, "close", 0.025)
     assert "db" in b and str(db) not in json.dumps(b)                              # no absolute path served
 
 
@@ -171,7 +173,8 @@ def test_missing_and_old_databases_give_empty_payloads(tmp_path, monkeypatch, cl
     assert get(client, "/api/etf-scanner/signals")["n"] == 0
 
 
-def test_universe_is_offline_and_drops_leveraged_and_duplicates(client):
+def test_universe_is_offline_and_drops_leveraged_and_duplicates(client, monkeypatch):
+    monkeypatch.setenv(U.UNIVERSE_ENV, str(U.DEFAULT_CATALOGUE))      # hermetic: the hand catalogue
     b = get(client, "/api/etf-scanner/universe")
     tickers = {f["ticker"] for f in b["funds"]}
     dropped = {d["ticker"]: d["reason"] for d in b["dropped"]}
@@ -187,3 +190,149 @@ def test_expiry_is_null_without_the_calendar_extra(db, client, monkeypatch):
     monkeypatch.setattr(V, "offset_session", no_calendar)
     s = get(client, "/api/etf-scanner/signals")["signals"][0]
     assert s["expires_on"] is None and s["take_profit_price"] == 99.5
+
+
+# ── two-stage scan: universe, stages, candidates, filters ─────────────────
+def _cand(ticker, isin, venue, sector, dd, session="2026-09-01"):
+    return {"ticker": ticker, "isin": isin, "venue": venue, "sector": sector, "name": ticker, "currency": "EUR",
+            "target_session": session, "last_session": "2026-08-31", "last_close": 100.0 * (1 - dd),
+            "peak_price": 100.0, "drawdown": dd, "slope_ann": 0.12, "r2": 0.8, "pct_pos_months": 0.7,
+            "trend_max_dd": 0.1, "trend_basis": "adj_close"}
+
+
+@pytest.fixture
+def db2(db):
+    """`db` plus a NYSE defense signal with the new columns and two Stage-1 runs (XETRA, NYSE) and a scan."""
+    c = ST.connect(db)
+    ST.record_trigger(c, _ev(ticker="ITA", isin="US4642887529", venue="NYSE", sector="defense", session="2026-09-01",
+                             currency="USD", stop_pct=0.03, sl_pct=0.03, stop_mode="close",
+                             stop_loss_price=96.0 * 0.97, idiosyncratic_flag=True, benchmark="SPY",
+                             market_drawdown=0.004, universe_size=1043))
+    t0 = pd.Timestamp("2026-09-01 06:00", tz="UTC")
+    r_old = ST.record_scan_run(c, "stage1", started=t0 - pd.Timedelta(days=1), venue="XETRA",
+                               target_session="2026-08-31", universe_size=500, n_loaded=480, n_candidates=1)
+    r_x = ST.record_scan_run(c, "stage1", started=t0, venue="XETRA", target_session="2026-09-01", universe_size=500,
+                             n_loaded=490, n_candidates=2, n_errors=3, duration_s=41.5)
+    r_n = ST.record_scan_run(c, "stage1", started=t0, venue="NYSE", target_session="2026-09-01", universe_size=543,
+                             n_loaded=540, n_candidates=1, duration_s=30.0)
+    ST.record_scan_run(c, "stage2", started=t0 + pd.Timedelta(hours=9), venue="XETRA", target_session="2026-09-01",
+                       universe_size=1043, n_candidates=3, n_evaluated=3, n_signals=1, n_errors=0, duration_s=2.2)
+    rows = [(r_old, _cand("OLD.DE", "IE00B0M62Q58", "XETRA", "broad", 0.03, "2026-08-31")),
+            (r_x, _cand("EUNL.DE", "IE00B4L5Y983", "XETRA", "broad", 0.031)),
+            (r_x, _cand("DFEN.DE", "IE00BMW3QX54", "XETRA", "defense", 0.052)),
+            (r_n, _cand("ITA", "US4642887529", "NYSE", "defense", 0.027))]
+    for rid, r in rows:
+        c.execute(f"INSERT INTO stage1_candidates (run_id, {', '.join(ST.STAGE1_COLUMNS)}) "
+                  f"VALUES (?, {', '.join('?' for _ in ST.STAGE1_COLUMNS)})",
+                  [rid] + [r[k] for k in ST.STAGE1_COLUMNS])
+    c.commit()
+    c.close()
+    return db
+
+
+def test_status_reports_the_active_universe_and_the_two_stages(db2, client, monkeypatch):
+    monkeypatch.setenv(U.UNIVERSE_ENV, str(U.DEFAULT_CATALOGUE))
+    b = get(client, "/api/etf-scanner/status")
+    u = b["universe"]
+    assert u["state"] == "ok" and u["file"] == U.DEFAULT_CATALOGUE.name and u["kind"] == "hand_catalogue"
+    assert u["size"] > 0 and sum(u["by_venue"].values()) == u["size"] == sum(u["by_sector"].values())
+    assert (u["target_min"], u["target_max"]) == (1000, 1200)
+    s1 = {r["venue"]: r for r in b["stages"]["stage1"]}
+    assert set(s1) == {"XETRA", "NYSE"}
+    assert s1["XETRA"]["target_session"] == "2026-09-01" and s1["XETRA"]["n_candidates"] == 2      # the newest run
+    assert (s1["XETRA"]["universe_size"], s1["XETRA"]["n_loaded"], s1["XETRA"]["n_errors"]) == (500, 490, 3)
+    s2 = b["stages"]["stage2"]
+    assert (s2["universe_size"], s2["n_candidates"], s2["n_evaluated"], s2["n_signals"]) == (1043, 3, 3, 1)
+    sc = b["scanner"]
+    assert sc["idiosyncratic"]["benchmark_eu"] == "SWDA.MI" and sc["idiosyncratic"]["benchmark_us"] == "SPY"
+    assert sc["stop_modes"] == ["close", "intrabar"] and sc["levels"]["stop_loss"] == "P_entry * (1 - stop_pct)"
+
+
+def test_status_of_a_database_without_scan_runs_has_empty_stages(db, client):
+    b = get(client, "/api/etf-scanner/status")
+    assert b["stages"] == {"stage1": [], "stage2": None} and b["universe"]["state"] == "ok"
+
+
+def test_a_built_universe_is_reported_with_its_meta(tmp_path, monkeypatch, client):
+    cat = pd.read_csv(U.DEFAULT_CATALOGUE)
+    path = tmp_path / "universe_1000.csv"
+    cat.to_csv(path, index=False)
+    path.with_suffix(".meta.json").write_text(json.dumps({"generated_utc": "2026-12-03T10:00:00+00:00",
+                                                          "target": {"within_target": False, "min": 1000,
+                                                                     "max": 1200, "n": len(cat)}}))
+    monkeypatch.setenv(U.UNIVERSE_ENV, str(path))
+    u = get(client, "/api/etf-scanner/status")["universe"]
+    assert u["kind"] == "custom" and u["within_target"] is False and u["generated_utc"].startswith("2026-12-03")
+    monkeypatch.setenv(U.UNIVERSE_ENV, str(tmp_path / "missing.csv"))
+    assert get(client, "/api/etf-scanner/status")["universe"]["state"] == "unreadable"
+
+
+def test_candidates_are_the_latest_run_of_each_venue_sorted_by_drawdown(db2, client):
+    b = get(client, "/api/etf-scanner/candidates")
+    assert [c["ticker"] for c in b["candidates"]] == ["DFEN.DE", "EUNL.DE", "ITA"] and b["n"] == 3
+    assert "OLD.DE" not in {c["ticker"] for c in b["candidates"]}                  # an older XETRA run
+    top = b["candidates"][0]
+    assert top["drawdown"] == pytest.approx(0.052) and top["peak_price"] == 100.0 and top["trend_basis"] == "adj_close"
+    assert top["run_utc"].startswith("2026-09-01")
+    assert [c["ticker"] for c in get(client, "/api/etf-scanner/candidates", limit="1")["candidates"]] == ["DFEN.DE"]
+
+
+def test_candidates_filters_by_venue_and_sector(db2, client):
+    assert [c["ticker"] for c in get(client, "/api/etf-scanner/candidates", venue="NYSE")["candidates"]] == ["ITA"]
+    assert [c["ticker"] for c in get(client, "/api/etf-scanner/candidates", venue="xetra")["candidates"]] == \
+        ["DFEN.DE", "EUNL.DE"]                                                       # case-insensitive
+    assert [c["ticker"] for c in get(client, "/api/etf-scanner/candidates", sector="defense")["candidates"]] == \
+        ["DFEN.DE", "ITA"]
+    assert get(client, "/api/etf-scanner/candidates", venue="NYSE", sector="broad")["n"] == 0
+
+
+def test_candidates_without_stage_tables_or_database_are_empty(db, client, tmp_path, monkeypatch):
+    assert get(client, "/api/etf-scanner/candidates")["candidates"] == []
+    monkeypatch.setenv(ST.DB_ENV, str(tmp_path / "none.db"))
+    assert get(client, "/api/etf-scanner/candidates")["n"] == 0 and not (tmp_path / "none.db").exists()
+
+
+def test_signals_carry_the_new_parameters_and_filter_by_venue_and_sector(db2, client):
+    allsig = {s["ticker"]: s for s in get(client, "/api/etf-scanner/signals")["signals"]}
+    assert set(allsig) == {"EUNL.DE", "ITA"}
+    ita = allsig["ITA"]
+    assert (ita["stop_pct"], ita["stop_mode"], ita["universe_size"], ita["benchmark"]) == (0.03, "close", 1043, "SPY")
+    assert ita["idiosyncratic_flag"] == 1 and ita["market_drawdown"] == pytest.approx(0.004)
+    assert ita["risk_pct"] == pytest.approx(3.0)
+    old = allsig["EUNL.DE"]                                                           # a row from before the columns
+    assert old["idiosyncratic_flag"] is None and old["universe_size"] is None and old["stop_pct"] == 0.01
+    assert [s["ticker"] for s in get(client, "/api/etf-scanner/signals", venue="NYSE")["signals"]] == ["ITA"]
+    assert [s["ticker"] for s in get(client, "/api/etf-scanner/signals", sector="broad")["signals"]] == ["EUNL.DE"]
+    assert get(client, "/api/etf-scanner/signals", venue="XETRA", sector="defense")["n"] == 0
+
+
+def test_outcomes_filter_by_venue_and_sector(db2, client):
+    assert get(client, "/api/etf-scanner/outcomes", venue="XETRA")["n"] == 2
+    assert get(client, "/api/etf-scanner/outcomes", venue="NYSE")["n"] == 0
+    assert get(client, "/api/etf-scanner/outcomes", sector="defense")["n"] == 0
+
+
+def test_universe_filters_by_venue_and_sector_offline(client, monkeypatch):
+    monkeypatch.setenv(U.UNIVERSE_ENV, str(U.DEFAULT_CATALOGUE))
+    full = get(client, "/api/etf-scanner/universe")
+    de = get(client, "/api/etf-scanner/universe", venue="XETRA")
+    assert 0 < de["n_shown"] < full["n_shown"] == full["n_funds"] and {f["venue"] for f in de["funds"]} == {"XETRA"}
+    assert de["n_funds"] == full["n_funds"] and de["by_venue"] == full["by_venue"]       # counts: whole universe
+    dfn = get(client, "/api/etf-scanner/universe", sector="defense")
+    assert dfn["n_shown"] > 0 and {f["sector"] for f in dfn["funds"]} == {"defense"}
+    assert get(client, "/api/etf-scanner/universe", venue="XETRA", sector="defense")["n_shown"] <= dfn["n_shown"]
+
+
+@pytest.mark.parametrize("path", ["signals", "candidates", "outcomes", "universe"])
+@pytest.mark.parametrize("params", [{"venue": "NASDAQX"}, {"venue": "bad venue!"}, {"sector": "bad sector!"},
+                                    {"sector": "x" * 41}])
+def test_a_bad_venue_or_sector_is_422_with_the_disclaimer(db2, client, path, params):
+    b = get(client, f"/api/etf-scanner/{path}", status=422, **params)
+    assert "venue" in b["detail"] or "sector" in b["detail"]
+
+
+def test_the_new_endpoints_never_write(db2, client):
+    before = db2.read_bytes()
+    for path in ("status", "candidates", "signals", "universe"):
+        get(client, f"/api/etf-scanner/{path}")
+    assert db2.read_bytes() == before

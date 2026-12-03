@@ -978,8 +978,10 @@ export async function fetchSniperBars({ ticker, interval } = {}) {
 // ---------------------------------------------------------------------------
 // ETF scanner (multi-venue, pre-close) — read-only views of the scanner
 // database (SQLite mode=ro on the backend): active signals with P_peak /
-// P_entry / P_tp / P_sl, the TP_FILLED / SL_HIT / EXPIRED history and the
-// monthly history. Simulated signals only: no order is ever sent.
+// P_entry / P_tp / P_sl, the Stage-1 candidates, the state of the two scan
+// stages and of the active universe, the TP_FILLED / SL_HIT / EXPIRED history
+// and the monthly history; `venue` / `sector` filter the lists. Simulated
+// signals only: no order is ever sent.
 // ---------------------------------------------------------------------------
 const ETF_SCANNER_TIMEOUT = 20000;
 
@@ -988,17 +990,26 @@ export async function fetchEtfScannerStatus() {
     return data;
 }
 
-export async function fetchEtfScannerSignals({ limit = 200, ticker } = {}) {
+export async function fetchEtfScannerSignals({ limit = 200, ticker, venue, sector } = {}) {
     const { data } = await axios.get(`${API}/etf-scanner/signals`, {
-        params: { limit, ticker },
+        params: { limit, ticker, venue, sector },
         timeout: ETF_SCANNER_TIMEOUT,
     });
     return data;
 }
 
-export async function fetchEtfScannerOutcomes({ state, limit = 200, ticker } = {}) {
+/** Stage-1 candidates (regular trend, already >= 2.5 % below P_peak) of the latest run of each venue. */
+export async function fetchEtfScannerCandidates({ limit = 200, venue, sector } = {}) {
+    const { data } = await axios.get(`${API}/etf-scanner/candidates`, {
+        params: { limit, venue, sector },
+        timeout: ETF_SCANNER_TIMEOUT,
+    });
+    return data;
+}
+
+export async function fetchEtfScannerOutcomes({ state, limit = 200, ticker, venue, sector } = {}) {
     const { data } = await axios.get(`${API}/etf-scanner/outcomes`, {
-        params: { state, limit, ticker },
+        params: { state, limit, ticker, venue, sector },
         timeout: ETF_SCANNER_TIMEOUT,
     });
     return data;
@@ -1012,8 +1023,11 @@ export async function fetchEtfScannerMonthly({ tickers, completeOnly = false } =
     return data;
 }
 
-export async function fetchEtfScannerUniverse() {
-    const { data } = await axios.get(`${API}/etf-scanner/universe`, { timeout: ETF_SCANNER_TIMEOUT });
+export async function fetchEtfScannerUniverse({ venue, sector } = {}) {
+    const { data } = await axios.get(`${API}/etf-scanner/universe`, {
+        params: { venue, sector },
+        timeout: ETF_SCANNER_TIMEOUT,
+    });
     return data;
 }
 

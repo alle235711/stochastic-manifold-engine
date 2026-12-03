@@ -4,10 +4,13 @@ etf_scanner/runner.py — command line of the ETF pre-close scanner (simulated s
 From the repository root:  python -m backend.etf_scanner.runner <command> ...
 From backend/:             python -m etf_scanner.runner <command> ...
 
-  scan            one scan at --now (default: the clock): venues in their T-25..T-5 window,
-                  new triggers stored as PRE_CLOSE_TRIGGERED, notifications for new ones only
-  loop            sleep to the next window, scan every --every-min inside it, track the open
-                  signals every --track-every-min, archive intraday bars once a day
+  build-universe  build backend/etf_scanner/data/universe_1000.csv (financedatabase + Yahoo verification)
+  stage1          the daily prefilter now: regular trend + drawdown >= 2.5 % from P_peak, stored
+  scan            one TWO-STAGE scan at --now (default: the clock): Stage 1 candidates (stored, else computed),
+                  Stage 2 intraday check in each venue's T-25..T-5 window, new triggers stored as
+                  PRE_CLOSE_TRIGGERED, notifications for new ones only
+  loop            sleep to the next window, scan every --every-min inside it, run Stage 1 once a day, track the
+                  open signals every --track-every-min, archive intraday bars of the day's candidates
   track           advance the open signals on closed daily bars (TP_FILLED / SL_HIT / EXPIRED / CENSORED)
   record          archive the 5m / 15m bars Yahoo still serves (~60 days) into intraday_bars_archive
   monthly         rebuild monthly_history from adjusted daily closes
@@ -20,8 +23,10 @@ automation/ or alerts/): stdout, an append-only JSON-lines file, and opt-in e-ma
 Gmail SMTP with EMAIL_SENDER / EMAIL_PASSWORD / EMAIL_RECIPIENT from the environment (or
 backend/.env, loaded only when e-mail is requested; values are never printed). A
 notification carries objective numbers only: ticker, ISIN, venue, sector, drawdown %,
-peak, entry, take profit (peak * (1 - tp_gap)), stop loss (entry * (1 - sl_pct)), expected
-gain %, minutes to the close.
+peak, entry, take profit (peak * (1 - tp_gap)), stop loss (entry * (1 - stop_pct), mode close or
+intrabar), expected gain %, minutes to the close, the idiosyncratic flag (isolated vs systemic drop
+against SWDA.MI / SPY) and the size of the universe. Defaults: stop 3 % in close mode (--stop-pct,
+--stop-mode); `--idiosyncratic-only` withholds the systemic drops, otherwise they are reported flagged.
 
 The live scanner, tracker and recorder read data after 2026-08-01 by construction: they are
 operational tools, not a study. Any study on what they store needs its own pre-registration
@@ -50,8 +55,12 @@ from typing import Callable, Dict, List, Optional, Sequence  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from etf_scanner import bars as B  # noqa: E402
+from etf_scanner import batch_fetch as BF  # noqa: E402
+from etf_scanner import params as PRM  # noqa: E402
 from etf_scanner import preclose_scanner as P  # noqa: E402
+from etf_scanner import prefilter as PF  # noqa: E402
 from etf_scanner import storage as ST  # noqa: E402
+from etf_scanner import twostage as TS  # noqa: E402
 from etf_scanner import universe as U  # noqa: E402
 from etf_scanner import venues as V  # noqa: E402
 from services.intraday_bars import utc_now  # noqa: E402
@@ -65,12 +74,17 @@ EMAIL_VARS = ("EMAIL_SENDER", "EMAIL_PASSWORD", "EMAIL_RECIPIENT")
 def format_signal(n: Dict) -> str:
     def f(x, nd=4):
         return "n/d" if x is None else f"{x:.{nd}f}"
+    flag = n.get("idiosyncratic_flag")
+    iso = "" if flag is None and not n.get("benchmark") else (
+        f" | drop {'isolato' if flag else 'sistemico' if flag is not None else 'n/d'} vs {n.get('benchmark')} "
+        f"({f(n.get('market_drawdown_pct'), 2)}%)")
+    uni = "" if not n.get("universe_size") else f" | universo {n['universe_size']}"
     return (f"{n['ticker']} {n['isin']} {n['venue']} [{n.get('sector') or '-'}] | drawdown {f(n['drawdown_pct'], 2)}% "
             f"(k={n['k']}) | picco {f(n.get('peak_price'))} | ingresso {f(n.get('entry_price', n.get('price')))} "
             f"{n.get('currency') or ''} | TP {f(n.get('take_profit_price'))} (picco -{n.get('tp_gap_pct')}%) | "
-            f"SL {f(n.get('stop_loss_price'))} (ingresso -{n.get('sl_pct')}%, {n.get('stop_mode') or 'intrabar'}) | "
+            f"SL {f(n.get('stop_loss_price'))} (ingresso -{n.get('sl_pct')}%, {n.get('stop_mode') or 'close'}) | "
             f"guadagno atteso {f(n.get('expected_gain_pct'), 2)}% | chiusura tra {f(n['minutes_to_close'], 1)} min "
-            f"(eta' prezzo {f(n['price_age_min'], 1)} min)")
+            f"(eta' prezzo {f(n['price_age_min'], 1)} min){iso}{uni}")
 
 
 class StdoutNotifier:
@@ -169,9 +183,20 @@ def notify(notifiers: Sequence, items: Sequence[Dict], log: Callable[[str], None
 
 
 # ── context ───────────────────────────────────────────────────────────────
-def load_listings(catalogue: Optional[str] = None, validate_quotes: bool = True,
+def quote_validation_default(path) -> bool:
+    """The per-ticker quoteType check (~1 request each) is on for the small hand catalogue and off for the
+    built ~1,100-listing universe, whose members were verified on Yahoo when it was built."""
+    return Path(path).resolve() == Path(U.DEFAULT_CATALOGUE).resolve()
+
+
+def load_listings(catalogue: Optional[str] = None, validate_quotes: Optional[bool] = None,
                   include_benchmarks: bool = False) -> Dict[str, pd.DataFrame]:
-    cat = U.load_catalogue(catalogue)
+    """The live universe: `catalogue` (a CSV path), else env ETF_SCANNER_UNIVERSE, else universe_1000.csv when
+    built, else the hand catalogue. `validate_quotes` None = automatic (see quote_validation_default)."""
+    path = U.active_catalogue_path(catalogue)
+    if validate_quotes is None:
+        validate_quotes = quote_validation_default(path)
+    cat = U.load_catalogue(path)
     uni = U.build_universe(cat, validate_quotes=validate_quotes)
     lst = uni.listings
     if not include_benchmarks:
@@ -179,9 +204,13 @@ def load_listings(catalogue: Optional[str] = None, validate_quotes: bool = True,
     return {"catalogue": cat, "listings": lst.reset_index(drop=True)}
 
 
-def make_source(catalogue: pd.DataFrame, clock=utc_now) -> B.MultiVenueYahooSource:
+def make_source(catalogue: pd.DataFrame, clock=utc_now, sleep=_time.sleep, **backoff) -> B.MultiVenueYahooSource:
+    """Yahoo source for the live scanner: chunks of PRM.STAGE1_CHUNK symbols and the 429-aware fetcher
+    (batch_fetch.BackoffFetcher; shorter back-off for intraday requests)."""
     return B.MultiVenueYahooSource(venues=dict(zip(catalogue["ticker"], catalogue["venue"])),
-                                   currencies=dict(zip(catalogue["ticker"], catalogue["currency"])), clock=clock)
+                                   currencies=dict(zip(catalogue["ticker"], catalogue["currency"])), clock=clock,
+                                   fetcher_factory=BF.backoff_factory(sleep=sleep, **backoff), batch=PRM.STAGE1_CHUNK,
+                                   sleep=sleep)
 
 
 def _ts(now) -> pd.Timestamp:
@@ -192,9 +221,13 @@ def _ts(now) -> pd.Timestamp:
 # ── commands ──────────────────────────────────────────────────────────────
 def cmd_scan(listings: pd.DataFrame, catalogue: pd.DataFrame, source, conn, notifiers: Sequence, now=None,
              cfg: P.PreCloseConfig = P.PreCloseConfig(), h_max: int = ST.DEFAULT_H_MAX, dry_run: bool = False,
-             log: Callable[[str], None] = print) -> Dict:
+             log: Callable[[str], None] = print, scanner=None) -> Dict:
+    """One scan. `scanner` (a twostage.TwoStageScanner, built by the CLI) runs Stage 1 + Stage 2; without it the
+    legacy single-stage PreCloseScanner evaluates every listing of `listings` (kept for programmatic use)."""
     t = _ts(now)
-    res = P.PreCloseScanner(listings, source, cfg, catalogue=catalogue).scan(t)
+    if scanner is None:
+        scanner = P.PreCloseScanner(listings, source, cfg, catalogue=catalogue)
+    res = scanner.scan(t)
     new = []
     for ev in res.signals:
         if dry_run or conn is None or ST.record_trigger(conn, ev, h_max=h_max, now=t):
@@ -202,9 +235,23 @@ def cmd_scan(listings: pd.DataFrame, catalogue: pd.DataFrame, source, conn, noti
     if conn is not None and not dry_run:
         conn.commit()
     status = notify(notifiers, new, log) if new else {}
-    log(f"scan {t.isoformat()}: venues {[w['venue'] for w in res.venues] or '-'}, "
+    st = res.stage or {}
+    pre = (f"universe {st['universe_size']}, stage1 candidates "
+           f"{sum(v['candidates'] for v in st.get('stage1', {}).values())}, ") if st else ""
+    log(f"scan {t.isoformat()}: venues {[w['venue'] for w in res.venues] or '-'}, {pre}"
         f"{len(res.evaluations)} evaluated, {len(res.signals)} triggered, {len(new)} new, {len(res.errors)} errors")
     return {"scan": res.as_dict(), "new": new, "notify": status}
+
+
+def cmd_stage1(scanner: TS.TwoStageScanner, now=None, venues: Optional[Sequence[str]] = None,
+               log: Callable[[str], None] = print) -> Dict:
+    """Run and store the daily prefilter (Stage 1) for `venues` (default all) with a target session each."""
+    t = _ts(now)
+    res = scanner.run_stage1(t, venues=venues)
+    s = res.summary()
+    log(f"stage1 {t.isoformat()}: universe {s['universe_size']}, {s['n_candidates']} candidates, "
+        f"{s['errors']} errors, {s['duration_s']} s")
+    return {"summary": s, "candidates": [r.as_dict() for r in res.candidates]}
 
 
 def cmd_track(conn, source, now=None, grace: timedelta = timedelta(minutes=30),
@@ -282,12 +329,16 @@ def cmd_monthly(conn, source, listings: pd.DataFrame, start: str = "2010-01-01",
 def cmd_loop(scan: Callable[[pd.Timestamp], Dict], track: Callable[[pd.Timestamp], Dict],
              record: Optional[Callable[[pd.Timestamp], object]] = None, clock=utc_now, sleep=_time.sleep,
              cfg: P.PreCloseConfig = P.PreCloseConfig(), every_min: float = 5.0, track_every_min: float = 60.0,
-             max_iterations: Optional[int] = None, log: Callable[[str], None] = print) -> int:
+             max_iterations: Optional[int] = None, log: Callable[[str], None] = print,
+             stage1: Optional[Callable[[pd.Timestamp], object]] = None) -> int:
     """The scheduler: sleep to the next window start, scan every `every_min` while some venue is in its window,
-    track every `track_every_min`, record once per UTC day after the last window of that day."""
+    track every `track_every_min`, run Stage 1 once per UTC day outside the windows (a failure is retried at the
+    next idle iteration; a scan inside a window computes a missing Stage 1 on demand), record once per UTC day
+    after the last window of that day."""
     it = 0
     last_track = None
     recorded_day = None
+    stage1_day = None
     while max_iterations is None or it < max_iterations:
         it += 1
         t = _ts(clock())
@@ -295,6 +346,12 @@ def cmd_loop(scan: Callable[[pd.Timestamp], Dict], track: Callable[[pd.Timestamp
             scan(t)
             sleep(every_min * 60.0)
             continue
+        if stage1 is not None and stage1_day != t.date():
+            try:
+                stage1(t)
+                stage1_day = t.date()
+            except Exception as exc:                 # noqa: BLE001 — logged, retried at the next idle iteration
+                log(f"loop: stage1 failed: {type(exc).__name__}: {exc}")
         if last_track is None or (t - last_track) >= pd.Timedelta(minutes=track_every_min):
             track(t)
             last_track = t
@@ -313,8 +370,11 @@ def cmd_loop(scan: Callable[[pd.Timestamp], Dict], track: Callable[[pd.Timestamp
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="etf_scanner.runner", description="ETF pre-close scanner (simulated, no orders)")
     ap.add_argument("--db", default=None, help=f"SQLite path (default {ST.DEFAULT_DB}, env {ST.DB_ENV})")
-    ap.add_argument("--catalogue", default=None)
+    ap.add_argument("--catalogue", default=None, help="universe CSV (default: env ETF_SCANNER_UNIVERSE, else "
+                    "etf_scanner/data/universe_1000.csv when built, else the hand catalogue)")
     ap.add_argument("--no-validate-quotes", action="store_true", help="skip the quoteType check of the universe")
+    ap.add_argument("--validate-quotes", action="store_true",
+                    help="force the quoteType check (default: only for the small hand catalogue)")
     ap.add_argument("--include-benchmarks", action="store_true", help="also the US benchmark listings")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -322,12 +382,35 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument("--notify", default="stdout,jsonl", help="comma list of stdout, jsonl, email, none")
         p.add_argument("--jsonl", default=None)
         p.add_argument("--k", type=int, default=3)
-        p.add_argument("--tp-gap", type=float, default=0.005, help="P_tp = P_peak * (1 - tp_gap)")
-        p.add_argument("--sl-pct", type=float, default=0.01, help="P_sl = P_entry * (1 - sl_pct)")
-        p.add_argument("--stop-mode", default="intrabar", choices=["intrabar", "close"])
+        p.add_argument("--tp-gap", type=float, default=PRM.TP_GAP, help="P_tp = P_peak * (1 - tp_gap)")
+        p.add_argument("--stop-pct", "--sl-pct", dest="stop_pct", type=float, default=PRM.STOP_PCT,
+                       help="P_sl = P_entry * (1 - stop_pct) (default 0.03; --sl-pct is the former name)")
+        p.add_argument("--stop-mode", default=PRM.STOP_MODE, choices=list(PRM.STOP_MODES),
+                       help="close: exit when a session closes at or below P_sl; intrabar: Low <= P_sl")
+        p.add_argument("--idiosyncratic-only", action="store_true",
+                       help="withhold the systemic drops (benchmark SWDA.MI / SPY down >= 2 % over the same "
+                            "window); default: report them with idiosyncratic_flag = 0")
+        p.add_argument("--no-prefilter", action="store_true",
+                       help="skip Stage 1 and evaluate every listing intraday (slow, for diagnosis)")
+        p.add_argument("--stage1-min-drawdown", type=float, default=PRM.STAGE1_MIN_DRAWDOWN,
+                       help="Stage 1: drawdown from P_peak at the last daily close (default 0.025)")
         p.add_argument("--interval", default="5m", choices=list(B.INTRADAY_INTERVALS))
         p.add_argument("--h-max", type=int, default=ST.DEFAULT_H_MAX)
 
+    p = sub.add_parser("build-universe", help="build etf_scanner/data/universe_1000.csv")
+    p.add_argument("--out", default=None, help="output CSV (default etf_scanner/data/universe_1000.csv)")
+    p.add_argument("--min-size", type=int, default=PRM.UNIVERSE_TARGET_MIN)
+    p.add_argument("--max-size", type=int, default=PRM.UNIVERSE_TARGET_MAX)
+    p.add_argument("--min-turnover-eur", type=float, default=PRM.MIN_MEDIAN_TURNOVER_EUR,
+                   help="median 60-session turnover floor in EUR")
+    p.add_argument("--refresh", action="store_true", help="ignore the Yahoo verification cache")
+    p.add_argument("--limit", type=int, default=None, help="smoke test: only the first N candidates "
+                   "(requires --out different from the default)")
+    p = sub.add_parser("stage1", help="the daily prefilter now")
+    scan_opts(p)
+    p.add_argument("--now", default=None)
+    p.add_argument("--venues", nargs="*", default=None, choices=list(V.VENUES))
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("scan")
     scan_opts(p)
     p.add_argument("--now", default=None)
@@ -337,6 +420,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--every-min", type=float, default=5.0)
     p.add_argument("--track-every-min", type=float, default=60.0)
     p.add_argument("--no-record", action="store_true")
+    p.add_argument("--record-scope", choices=["candidates", "universe"], default="candidates",
+                   help="the daily intraday archive: the Stage-1 candidates (default) or every listing")
     p.add_argument("--max-iterations", type=int, default=None)
     p = sub.add_parser("track")
     p.add_argument("--now", default=None)
@@ -360,11 +445,31 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _cfg(a) -> P.PreCloseConfig:
-    return P.PreCloseConfig(k=a.k, tp_gap=a.tp_gap, sl_pct=a.sl_pct, stop_mode=a.stop_mode, interval=a.interval)
+    return P.PreCloseConfig(k=a.k, tp_gap=a.tp_gap, sl_pct=a.stop_pct, stop_mode=a.stop_mode, interval=a.interval)
+
+
+def _two_stage(a, lst: pd.DataFrame, cat: pd.DataFrame, src, conn) -> TS.TwoStageScanner:
+    cfg = _cfg(a)
+    return TS.TwoStageScanner(lst, src, cfg, PF.Stage1Config(k=cfg.k, min_drawdown=a.stage1_min_drawdown,
+                                                             trend_window=cfg.trend_window),
+                              catalogue=cat, conn=conn, idiosyncratic_only=a.idiosyncratic_only)
+
+
+def cmd_build_universe(a, log: Callable[[str], None] = print) -> int:
+    from etf_scanner import build_universe as BU
+    out = Path(a.out) if a.out else BU.UNIVERSE_PATH
+    if a.limit is not None and out.resolve() == BU.UNIVERSE_PATH.resolve():
+        log("--limit is a smoke test: give it an --out different from the default universe file")
+        return 2
+    sel = BU.build(out, limit=a.limit, min_turnover_eur=a.min_turnover_eur, max_size=a.max_size,
+                   min_size=a.min_size, refresh=a.refresh, log=log)
+    return 0 if sel.meta.get("target", {}).get("within_target") or a.limit is not None else 3
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     a = _parser().parse_args(argv)
+    if a.cmd == "build-universe":                    # no database: it only writes the universe files
+        return cmd_build_universe(a)
     conn = ST.connect(a.db)
     try:
         if a.cmd == "export-monthly":
@@ -395,15 +500,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 "SELECT state, COUNT(*) AS n FROM scanner_signals GROUP BY state")}
             print(json.dumps({"db": str(ST.db_path(a.db)), "schema_version": ST.SCHEMA_VERSION, "signals": counts,
                               "monthly_rows": conn.execute("SELECT COUNT(*) FROM monthly_history").fetchone()[0],
-                              "intraday_archive": ST.archive_status(conn)}, indent=1))
+                              "scan_runs": ST.latest_runs(conn, 6),
+                              "intraday_archive": ST.archive_status(conn)}, indent=1, default=str))
             return 0
-        ctx = load_listings(a.catalogue, validate_quotes=not a.no_validate_quotes,
-                            include_benchmarks=a.include_benchmarks)
+        validate = True if a.validate_quotes else (False if a.no_validate_quotes else None)
+        ctx = load_listings(a.catalogue, validate_quotes=validate, include_benchmarks=a.include_benchmarks)
         cat, lst = ctx["catalogue"], ctx["listings"]
         src = make_source(cat)
+        if a.cmd == "stage1":
+            res = cmd_stage1(_two_stage(a, lst, cat, src, conn), now=a.now, venues=a.venues)
+            if a.json:
+                print(json.dumps(res, indent=1, default=str))
+            else:
+                for c in res["candidates"]:
+                    print(f"{c['target_session']} {c['venue']:<7} {c['ticker']:<10} {c['isin']} [{c['sector']}] "
+                          f"dd {100 * c['drawdown']:.2f}% peak {c['peak_price']:.4f} last {c['last_close']:.4f} "
+                          f"R2 {c['r2']:.2f} slope {100 * c['slope_ann']:.1f}%/y")
+            return 0 if not res["summary"]["errors"] else 1
         if a.cmd == "scan":
+            scanner = None if a.no_prefilter else _two_stage(a, lst, cat, src, conn)
             res = cmd_scan(lst, cat, src, conn, build_notifiers(a.notify.split(","), a.jsonl), now=a.now,
-                           cfg=_cfg(a), h_max=a.h_max, dry_run=a.dry_run)
+                           cfg=_cfg(a), h_max=a.h_max, dry_run=a.dry_run, scanner=scanner)
             return 0 if not res["scan"]["errors"] else 1
         if a.cmd == "track":
             cmd_track(conn, src, now=a.now)
@@ -422,11 +539,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if a.cmd == "loop":
             notifiers = build_notifiers(a.notify.split(","), a.jsonl)
             cfg = _cfg(a)
-            cmd_loop(lambda t: cmd_scan(lst, cat, src, conn, notifiers, now=t, cfg=cfg, h_max=a.h_max),
-                     lambda t: cmd_track(conn, src, now=t),
-                     None if a.no_record else (lambda t: cmd_record(conn, src, list(lst["ticker"]), now=t)),
+            scanner = None if a.no_prefilter else _two_stage(a, lst, cat, src, conn)
+
+            def record_day(t):
+                if a.record_scope == "universe" or scanner is None:
+                    tks = list(lst["ticker"])
+                else:
+                    tks = sorted({r["ticker"] for rows in scanner._mem.values() for r in rows})
+                return cmd_record(conn, src, tks, now=t)
+
+            cmd_loop(lambda t: cmd_scan(lst, cat, src, conn, notifiers, now=t, cfg=cfg, h_max=a.h_max,
+                                        scanner=scanner),
+                     lambda t: cmd_track(conn, src, now=t), None if a.no_record else record_day,
                      cfg=cfg, every_min=a.every_min, track_every_min=a.track_every_min,
-                     max_iterations=a.max_iterations)
+                     max_iterations=a.max_iterations,
+                     stage1=None if scanner is None else (lambda t: cmd_stage1(scanner, now=t)))
             return 0
     finally:
         conn.close()

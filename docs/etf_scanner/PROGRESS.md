@@ -131,3 +131,75 @@ Decisioni:
 - La mappa non include i listing nuovi (pannelli congelati prima dell'ampliamento). Qualunque studio sull'universo
   ampliato richiede nuovi pannelli e una nuova pre-registrazione.
 - La route `universe` non verifica il tipo di quotazione (rete): lo fa il runner (`build_universe`).
+
+## 2026-12-03 — Step 4 (universo ~1.000 ETF, scansione a due stadi, parametri operativi 3 % a chiusura)
+
+Richiesta: portare lo scanner operativo da 72 fondi a ~1.000+ ETF liquidi (UCITS su `.MI .DE .L .PA .AS` + USA),
+accelerare la scansione intraday e aggiornare i parametri operativi. **Nessun blocco passa/non passa da backtest nello
+scanner live**: elenca sempre tutti gli ETF che soddisfano il filtro. Congelati e non toccati (verifica con
+`git diff --stat`): `services/dislocation_hunter.py`, `automation/*`, `agent/universe_v2.csv`, `models/holomorphic.py`,
+`services/support_matrix.py`, `auto_screener.py`.
+
+Fatto (codice nuovo in `backend/etf_scanner/`, test in `backend/tests/test_etf_scanner_*.py`):
+
+- **`params.py`** — unico posto dei default live: TP `P_peak·(1−0,5 %)`, stop 3 % sulla chiusura (`STOP_PCT`,
+  `STOP_MODE="close"`), prefiltro stadio 1 ≥ 2,5 % dal picco, trend (stessi default di `signals.is_regular_trend`),
+  benchmark `SWDA.MI` (UE) / `SPY` (USA) e soglia di isolamento 2 %, chunk 175, soglie dell'universo.
+- **`build_universe.py`** + `python -m etf_scanner.runner build-universe` — `financedatabase` (tabella ETF) →
+  esclusioni (leva 2x/3x/Ultra, inversi, ETN/ETC cripto e materie prime singole, monetari/ultra-corto termine) →
+  dedup ISIN (USA: listing primario; UCITS: listing EUR più liquido, priorità `.MI`/`.DE`) → verifica Yahoo a batch
+  (storia ≥ 252 sedute, barre degeneri O=H=L=C, volume nullo, liquidità mediana in EUR) con cache ripristinabile
+  `backend/data/etf_scanner/universe_cache/verify.jsonl` (TTL 7 giorni) → `etf_scanner/data/universe_1000.csv`
+  (+ `.audit.csv` con ogni scarto e motivo, `.meta.json`). Taglio proporzionale UE/USA se oltre `max_size`; un
+  difetto sotto `min_size` è **riportato, mai riempito**. Le quotazioni LSE hanno l'unità (GBX/GBP/USD) dai metadati
+  Yahoo, scartate se non risolta.
+- **`batch_fetch.py`** — `BackoffFetcher`: riprova per simbolo sui 429 (pausa esponenziale, tetto, jitter), unisce i
+  tentativi, backoff breve sull'intraday, simboli non esistenti mai ritentati.
+- **`prefilter.py`** (stadio 1) — **un** download giornaliero grezzo per venue (chunk 175, `adj_close` e dividendi):
+  trend regolare a t−k su `adj_close`, picco dei k giorni corretto per dividendi, drawdown provvisorio ≥ 2,5 %; ogni
+  riga ha un motivo (`drawdown_below_stage1`, `trend_not_regular`, `daily_history_stale`, …); una volta per seduta
+  target e venue (`target_session`: calendario exchange_calendars, mezze giornate, 24/25/31 dicembre XETRA/MIL chiusi).
+- **`twostage.py`** (stadio 2) — `TwoStageScanner`: `PreCloseScanner` **solo sui candidati** (T−25…T−5 minuti dalla
+  chiusura di ciascuna venue); lo stadio 1 mancante si calcola al volo. Etichetta **idiosincratico**: calo del
+  benchmark sulle stesse k sedute < 2 % → isolato, ≥ 2 % → sistemico, benchmark non valutabile → `NULL` (non blocca
+  mai). `--idiosyncratic-only` toglie solo i segnali esplicitamente sistemici (motivo `systemic_drop`).
+- **`storage.py`** schema **3** (additivo, `PRAGMA user_version`): `scanner_signals` + `stop_pct` (specchio di
+  `sl_pct`, riempito sulle righe vecchie), `idiosyncratic_flag`, `benchmark`, `market_drawdown`, `universe_size`;
+  nuove tabelle `scan_runs` (una riga per stadio 1 di venue/seduta e per ogni scansione stadio 2) e
+  `stage1_candidates`. Le righe v2 restano com'erano (stop 1 % intraday).
+- **Runner**: `build-universe`, `stage1`, `scan` a due stadi (`--no-prefilter` = percorso vecchio),
+  `loop` (stadio 1 una volta per giorno UTC fuori finestra; `--record-scope candidates|universe`), opzioni
+  `--stop-pct` (alias `--sl-pct`), `--stop-mode close|intrabar`, `--idiosyncratic-only`, `--stage1-min-drawdown`.
+  Il file universo è, in ordine: `--catalogue`, env `ETF_SCANNER_UNIVERSE`, `universe_1000.csv` se esiste, catalogo a
+  mano `etf_catalogue.csv` (gli studi usano sempre quest'ultimo: `universe.DEFAULT_CATALOGUE`).
+- **API**: `status` riporta `universe` (file, tipo, dimensione, per venue e settore, esito rispetto a 1.000–1.200),
+  `stages` (ultimo stadio 1 per venue, ultimo stadio 2) e i parametri attivi; nuovo `GET /api/etf-scanner/candidates`;
+  `signals`, `outcomes`, `candidates`, `universe` accettano `venue` e `sector` (venue sconosciuta → 422 col
+  disclaimer). Stanza `etf-scanner` dello smoke aggiornata.
+- **Frontend** `/etf-scanner`: tile universo attivo, filtri venue e settore, pannello «Scansione a due stadi»
+  (parametri attivi, stadio 1 per venue, ultimo stadio 2), candidati, colonna «Isolato» e stop −3 % · chiusura nei
+  segnali; l'universo si rilegge solo al cambio filtro, non a ogni poll.
+- **Test**: nuovi `test_etf_scanner_{batch_fetch,build_universe,twostage,params}.py` (rete mai usata), estesi
+  `test_etf_scanner_api.py` e i test dei default (`_preclose`, `_runner`); frontend `lib/etfScanner.test.js` e
+  `pages/quant/EtfScannerPage.test.jsx`.
+
+Deviazioni dalla lettera della richiesta e decisioni:
+
+- **`bars.py`, `hitting.py`, `signals.py`, `venues.py` restano byte-identici.** Gli studi chiusi `etf_hitting_time` e
+  `etf_peak_recovery` ne mettono l'hash nel registro e la griglia base (SL 1 % intraday) è fissata da
+  `test_etf_scanner_explore.py`: cambiarne i default avrebbe invalidato quei registri. Lo scanner passa i propri
+  valori (`params.py`) a `hitting.barrier_levels` / `double_barrier_path`. Per lo stesso motivo il catalogo a mano
+  `etf_catalogue.csv` non è stato toccato.
+- I default 3 % a chiusura e 2,5 % di prefiltro sono **candidati in-sample, non validati** (la mappa
+  `etf_peak_recovery` è esplorativa, nessun test passa/non passa). Ogni giro di ottimizzazione che li cambi è una
+  prova nuova da registrare (Track B, regola 2).
+- L'isolamento usa **un solo benchmark** per area (SWDA.MI / SPY): definizione più grezza di quella dello studio.
+- Lo stadio 1 usa solo chiusure giornaliere: un crollo avvenuto solo nella seduta in corso (calo < 2,5 % alla
+  chiusura precedente) non entra tra i candidati di quel giorno.
+- Trend dello stadio 1 su `Adj Close` del download grezzo (non la richiesta aggiustata separata dello stadio 2).
+- `financedatabase` non ha ISIN per ~1.186 ETF in perimetro: scartati. Non ha la duration: il filtro obbligazionario
+  a lunga scadenza legge il **nome**. Settore, distribuzione (ACC/DIST/UNK) e UCITS sono derivati da nome e categoria:
+  euristici. La liquidità minima (`MIN_MEDIAN_TURNOVER_EUR`) usa cambi approssimati (`PRM.FX_TO_EUR`).
+- Il tipo di quotazione (quoteType) non è verificato ticker per ticker sull'universo grande (lo fa solo il catalogo a
+  mano): la tabella ETF di financedatabase è l'autorità; storia, volume e barre degeneri sì.
+- Dipendenza: `financedatabase==2.5.2` in `backend/requirements-etf.txt` (serve solo a ricostruire l'universo).

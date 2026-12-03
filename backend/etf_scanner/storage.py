@@ -21,6 +21,10 @@ Tables
   scanner_signals_v1     (only in a database created before schema 2) the former table with
                          the +0.5 % target, renamed untouched by the migration
   signal_events          append-only log of every state change (UPDATE / DELETE abort)
+  scan_runs              one row per Stage-1 run (per venue and target session) and per Stage-2 scan
+                         (counts: universe, loaded, candidates, evaluated, signals, errors, duration)
+  stage1_candidates      the listings Stage 1 (prefilter.py) passed to Stage 2: regular trend and a
+                         drawdown from P_peak >= 2.5 % at the last daily close, per (run, ticker)
 
 State machine of scanner_signals (`transition` refuses anything else):
   PRE_CLOSE_TRIGGERED --(High >= P_tp first, etf_scanner.hitting.double_barrier)--> TP_FILLED
@@ -42,9 +46,14 @@ in the last minutes of t0 after the pre-close entry is ignored); a gap through a
 exits at the open; returns include cash dividends going ex while the position is held;
 MAE as in hitting.py.
 
-Schema version: PRAGMA user_version = SCHEMA_VERSION (2). `connect` migrates a version-0
+Schema version: PRAGMA user_version = SCHEMA_VERSION (3). `connect` migrates a version-0
 database whose scanner_signals has the former +0.5 % columns by renaming that table to
 scanner_signals_v1 (rows untouched, never read by the tracker) and creating the new one.
+Schema 3 (additive, no row rewritten except the `stop_pct` backfill): scanner_signals gains
+`stop_pct` (the stop distance, = the legacy `sl_pct` it mirrors), `idiosyncratic_flag` (1 = the drop is
+isolated: the benchmark of the region fell < 2 % over the same window; 0 = systemic; NULL = benchmark not
+evaluable), `benchmark`, `market_drawdown` and `universe_size` (listings scanned when the signal fired),
+plus the tables scan_runs and stage1_candidates. An existing version-2 database is migrated in place.
 """
 
 from __future__ import annotations
@@ -63,6 +72,7 @@ import numpy as np
 import pandas as pd
 
 from etf_scanner import hitting as HT
+from etf_scanner import params as PRM
 from etf_scanner import signals as S
 from etf_scanner import venues as V
 
@@ -76,13 +86,15 @@ STATES = (TRIGGERED, TP_FILLED, SL_HIT, EXPIRED, CENSORED)
 FINAL = (TP_FILLED, SL_HIT, EXPIRED, CENSORED)
 ALLOWED = {TRIGGERED: (TP_FILLED, SL_HIT, EXPIRED, CENSORED)}
 OUTCOME = {HT.DB_TP: TP_FILLED, HT.DB_SL: SL_HIT, HT.DB_EXPIRED: EXPIRED}
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SIGNAL_COLUMNS = ["isin", "trigger_date", "ticker", "venue", "sector", "name", "currency", "k", "h_max",
                   "triggered_utc", "minutes_to_close", "drawdown", "range_pos", "peak_price", "entry_price",
                   "take_profit_price", "stop_loss_price", "expected_gain_pct", "tp_gap", "sl_pct", "stop_mode",
                   "state", "exit_date", "exit_price", "days_to_exit", "gap_exit", "ret", "outcome_optimistic",
                   "ret_optimistic", "both_touched_same_bar", "mae", "bars_seen", "data_issue", "updated_utc",
-                  "payload"]
+                  "payload", "stop_pct", "idiosyncratic_flag", "benchmark", "market_drawdown", "universe_size"]
+V3_COLUMNS = {"stop_pct": "REAL", "idiosyncratic_flag": "INTEGER", "benchmark": "TEXT", "market_drawdown": "REAL",
+              "universe_size": "INTEGER"}
 DEFAULT_H_MAX = 20
 CENSOR_GRACE = 5
 MONTHLY_COLUMNS = ["ticker", "isin", "venue", "month", "close", "ret_pct", "max_dd_pct", "trend_r2",
@@ -112,6 +124,7 @@ CREATE TABLE IF NOT EXISTS scanner_signals (
     exit_date TEXT, exit_price REAL, days_to_exit INTEGER, gap_exit INTEGER, ret REAL,
     outcome_optimistic TEXT, ret_optimistic REAL, both_touched_same_bar INTEGER, mae REAL,
     bars_seen INTEGER, data_issue TEXT, updated_utc TEXT NOT NULL, payload TEXT,
+    stop_pct REAL, idiosyncratic_flag INTEGER, benchmark TEXT, market_drawdown REAL, universe_size INTEGER,
     CHECK (stop_loss_price < entry_price AND entry_price < take_profit_price),
     PRIMARY KEY (isin, trigger_date));
 CREATE INDEX IF NOT EXISTS ix_signals_state ON scanner_signals (state, trigger_date);
@@ -122,6 +135,17 @@ CREATE TRIGGER IF NOT EXISTS signal_events_no_update BEFORE UPDATE ON signal_eve
     BEGIN SELECT RAISE(ABORT, 'signal_events is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS signal_events_no_delete BEFORE DELETE ON signal_events
     BEGIN SELECT RAISE(ABORT, 'signal_events is append-only'); END;
+CREATE TABLE IF NOT EXISTS scan_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, stage TEXT NOT NULL CHECK (stage IN ('stage1', 'stage2')),
+    started_utc TEXT NOT NULL, finished_utc TEXT, venue TEXT, target_session TEXT, universe_size INTEGER,
+    n_loaded INTEGER, n_candidates INTEGER, n_evaluated INTEGER, n_signals INTEGER, n_errors INTEGER,
+    duration_s REAL, params TEXT, detail TEXT);
+CREATE INDEX IF NOT EXISTS ix_runs_stage ON scan_runs (stage, venue, target_session, id);
+CREATE TABLE IF NOT EXISTS stage1_candidates (
+    run_id INTEGER NOT NULL, ticker TEXT NOT NULL, isin TEXT, venue TEXT NOT NULL, sector TEXT, name TEXT,
+    currency TEXT, target_session TEXT NOT NULL, last_session TEXT, last_close REAL, peak_price REAL,
+    drawdown REAL, slope_ann REAL, r2 REAL, pct_pos_months REAL, trend_max_dd REAL, trend_basis TEXT,
+    PRIMARY KEY (run_id, ticker));
 """
 
 
@@ -152,6 +176,11 @@ def migrate(conn: sqlite3.Connection) -> Dict:
             conn.execute("ALTER TABLE scanner_signals RENAME TO scanner_signals_v1")
             out["legacy_rows"] = int(conn.execute("SELECT COUNT(*) FROM scanner_signals_v1").fetchone()[0])
         conn.executescript(SCHEMA)
+        have = _columns(conn, "scanner_signals")
+        for col, typ in V3_COLUMNS.items():            # schema 3: additive columns on an existing table
+            if col not in have:
+                conn.execute(f"ALTER TABLE scanner_signals ADD COLUMN {col} {typ}")
+        conn.execute("UPDATE scanner_signals SET stop_pct = sl_pct WHERE stop_pct IS NULL")
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
     return out
@@ -214,23 +243,28 @@ def record_trigger(conn: sqlite3.Connection, ev, h_max: int = DEFAULT_H_MAX, now
         raise ValueError("a trigger needs 0 < stop_loss_price < entry_price < take_profit_price and a peak_price")
     gain = _num(d.get("expected_gain_pct"))
     gain = 100.0 * (tp / entry - 1.0) if gain is None else gain
-    mode = d.get("stop_mode") or "intrabar"
+    mode = d.get("stop_mode") or PRM.STOP_MODE
     if mode not in HT.STOP_MODES:          # INSERT OR IGNORE would also swallow a CHECK violation
         raise ValueError(f"stop_mode in {HT.STOP_MODES}")
+    stop_pct = float(d.get("stop_pct", d.get("sl_pct", PRM.STOP_PCT)))
+    flag = d.get("idiosyncratic_flag")
     ts = _now_iso(now if now is not None else d.get("now_utc"))
     row = {"isin": d["isin"], "trigger_date": d["session"], "ticker": d["ticker"], "venue": d["venue"],
            "sector": d.get("sector"), "name": d.get("name"), "currency": d.get("currency"), "k": d.get("k"),
            "h_max": int(h_max), "triggered_utc": ts, "minutes_to_close": _num(d.get("minutes_to_close")),
            "drawdown": _num(d.get("drawdown")), "range_pos": _num(d.get("range_pos")), "peak_price": peak,
            "entry_price": entry, "take_profit_price": tp, "stop_loss_price": sl, "expected_gain_pct": gain,
-           "tp_gap": float(d.get("tp_gap", HT.TP_GAP)), "sl_pct": float(d.get("sl_pct", HT.SL_PCT)),
-           "stop_mode": mode, "state": TRIGGERED, "updated_utc": ts,
-           "payload": json.dumps(d, sort_keys=True, default=str)}
+           "tp_gap": float(d.get("tp_gap", PRM.TP_GAP)), "sl_pct": stop_pct, "stop_mode": mode,
+           "state": TRIGGERED, "updated_utc": ts, "payload": json.dumps(d, sort_keys=True, default=str),
+           "stop_pct": stop_pct, "idiosyncratic_flag": None if flag is None else int(bool(flag)),
+           "benchmark": d.get("benchmark"), "market_drawdown": _num(d.get("market_drawdown")),
+           "universe_size": None if d.get("universe_size") is None else int(d["universe_size"])}
     cur = conn.execute(f"INSERT OR IGNORE INTO scanner_signals ({', '.join(row)}) "
                        f"VALUES ({', '.join('?' for _ in row)})", list(row.values()))
     if cur.rowcount == 1:
         detail = {"ticker": d["ticker"], "peak_price": peak, "entry_price": entry, "take_profit_price": tp,
-                  "stop_loss_price": sl, "stop_mode": mode}
+                  "stop_loss_price": sl, "stop_mode": mode, "stop_pct": stop_pct,
+                  "idiosyncratic_flag": row["idiosyncratic_flag"], "universe_size": row["universe_size"]}
         _log(conn, d["isin"], d["session"], None, TRIGGERED, detail, ts)
         return True
     return False
@@ -289,7 +323,7 @@ def decide(signal: Mapping, bars: pd.DataFrame) -> Dict:
     b = bars.loc[bars.index > td].sort_index()
     x = HT.double_barrier_path(float(signal["entry_price"]), float(signal["take_profit_price"]),
                                float(signal["stop_loss_price"]), b, h_max=h,
-                               stop_mode=signal.get("stop_mode") or "intrabar")
+                               stop_mode=signal.get("stop_mode") or "intrabar")  # legacy rows: the v2 default
     base = {"bars_seen": x.bars_seen, "mae": x.mae}
     if x.status in (HT.DB_TP, HT.DB_SL):
         day = b.index[x.days - 1]
@@ -328,6 +362,68 @@ def events(conn: sqlite3.Connection, isin: Optional[str] = None) -> List[Dict]:
     if isin:
         q, args = q + " WHERE isin = ?", [isin]
     return [dict(r) for r in conn.execute(q + " ORDER BY id", args)]
+
+
+# ── scan runs and Stage-1 candidates ──────────────────────────────────────
+def record_scan_run(conn: sqlite3.Connection, stage: str, *, started, finished=None, venue: Optional[str] = None,
+                    target_session: Optional[str] = None, universe_size: Optional[int] = None,
+                    n_loaded: Optional[int] = None, n_candidates: Optional[int] = None,
+                    n_evaluated: Optional[int] = None, n_signals: Optional[int] = None, n_errors: Optional[int] = None,
+                    duration_s: Optional[float] = None, params: Optional[Mapping] = None,
+                    detail: Optional[Mapping] = None) -> int:
+    """One row of scan_runs (stage "stage1" or "stage2"); returns its id."""
+    cur = conn.execute(
+        "INSERT INTO scan_runs (stage, started_utc, finished_utc, venue, target_session, universe_size, n_loaded, "
+        "n_candidates, n_evaluated, n_signals, n_errors, duration_s, params, detail) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (stage, _now_iso(started), None if finished is None else _now_iso(finished), venue, target_session,
+         universe_size, n_loaded, n_candidates, n_evaluated, n_signals, n_errors, _num(duration_s),
+         None if params is None else json.dumps(params, sort_keys=True, default=str),
+         None if detail is None else json.dumps(detail, sort_keys=True, default=str)))
+    return int(cur.lastrowid)
+
+
+STAGE1_COLUMNS = ["ticker", "isin", "venue", "sector", "name", "currency", "target_session", "last_session",
+                  "last_close", "peak_price", "drawdown", "slope_ann", "r2", "pct_pos_months", "trend_max_dd",
+                  "trend_basis"]
+
+
+def record_stage1(conn: sqlite3.Connection, result, params: Optional[Mapping] = None, now=None) -> Dict[str, int]:
+    """Store a prefilter.Stage1Result: one scan_runs row per venue (with its counts) and the candidate rows.
+    Returns {venue: run_id}."""
+    by_venue = result.by_venue()
+    ids: Dict[str, int] = {}
+    for venue, session in result.sessions.items():
+        c = by_venue.get(venue, {"universe": 0, "loaded": 0, "candidates": 0})
+        errs = sum(1 for r in result.rows if r.venue == venue and r.ticker in result.errors)
+        rid = record_scan_run(conn, "stage1", started=result.now_utc, finished=now, venue=venue,
+                              target_session=session, universe_size=c["universe"], n_loaded=c["loaded"],
+                              n_candidates=c["candidates"], n_errors=errs, duration_s=result.duration_s,
+                              params=params,
+                              detail={"reasons": {k: v for k, v in result.reason_counts().items()}})
+        rows = [r for r in result.candidates if r.venue == venue]
+        conn.executemany(
+            f"INSERT INTO stage1_candidates (run_id, {', '.join(STAGE1_COLUMNS)}) "
+            f"VALUES (?, {', '.join('?' for _ in STAGE1_COLUMNS)})",
+            [[rid] + [getattr(r, c_) for c_ in STAGE1_COLUMNS] for r in rows])
+        ids[venue] = rid
+    return ids
+
+
+def stage1_for(conn: sqlite3.Connection, venue: str, session: str) -> Optional[Dict]:
+    """The newest Stage-1 run of (venue, target session): {"run": scan_runs row, "candidates": [rows]};
+    None when Stage 1 has not run for it (a run with zero candidates returns an empty list)."""
+    run = conn.execute("SELECT * FROM scan_runs WHERE stage = 'stage1' AND venue = ? AND target_session = ? "
+                       "ORDER BY id DESC LIMIT 1", (venue, str(session))).fetchone()
+    if run is None:
+        return None
+    cand = [dict(r) for r in conn.execute("SELECT * FROM stage1_candidates WHERE run_id = ? ORDER BY ticker",
+                                          (run["id"],))]
+    return {"run": dict(run), "candidates": cand}
+
+
+def latest_runs(conn: sqlite3.Connection, limit: int = 20) -> List[Dict]:
+    return [dict(r) for r in conn.execute("SELECT * FROM scan_runs ORDER BY id DESC LIMIT ?", (int(limit),))]
 
 
 # ── intraday archive ──────────────────────────────────────────────────────

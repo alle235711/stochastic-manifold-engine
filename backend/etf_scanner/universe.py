@@ -54,6 +54,9 @@ Pipeline (`build_universe`)
      ones if any; the most liquid by median EUR turnover (close x volume) when
      a liquidity map is given; then `primary_listing`; then the venue order
      XETRA, MIL, EPA, EAM, LSE, NYSE, NASDAQ; then the ticker.
+The live scanner reads `universe_1000.csv` (build_universe.py: ~1,000-1,200 listings from
+financedatabase, verified on Yahoo) through `load_active_catalogue`; the closed studies keep reading the
+hand catalogue. Derived rows may carry distribution "UNK" (the name does not say ACC / DIST).
 `dedupe_exposure` (optional, used by the study, not by the scanner) keeps
 one fund per `index_key`: UCITS first, then the longest history, then ACC.
 """
@@ -74,6 +77,8 @@ from . import venues as V
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_CATALOGUE = PACKAGE_DIR / "data" / "etf_catalogue.csv"
+UNIVERSE_1000 = PACKAGE_DIR / "data" / "universe_1000.csv"          # built by build_universe.py (live scanner)
+UNIVERSE_ENV = "ETF_SCANNER_UNIVERSE"
 BACKEND_DIR = PACKAGE_DIR.parent
 DEFAULT_CACHE = BACKEND_DIR / "data" / "etf_scanner" / "quote_type_cache.json"
 CACHE_ENV = "ETF_SCANNER_QUOTE_CACHE"
@@ -82,7 +87,7 @@ CACHE_TTL_DAYS = 30
 REQUIRED = ("ticker", "isin", "venue", "currency", "ucits", "distribution", "asset_class", "sector",
             "leveraged_or_inverse")
 BOOL_COLS = ("ucits", "leveraged_or_inverse", "primary_listing")
-DISTRIBUTIONS = ("ACC", "DIST")
+DISTRIBUTIONS = ("ACC", "DIST", "UNK")                # UNK: the fund name does not say (derived rows)
 ROLES = ("tradable", "benchmark")
 VENUE_PRIORITY = ("XETRA", "MIL", "EPA", "EAM", "LSE", "NYSE", "NASDAQ")
 
@@ -175,6 +180,20 @@ def validate_catalogue(df: pd.DataFrame) -> pd.DataFrame:
 
 def load_catalogue(path: Optional[os.PathLike] = None) -> pd.DataFrame:
     return validate_catalogue(pd.read_csv(path or DEFAULT_CATALOGUE, dtype=str, keep_default_na=False))
+
+
+def active_catalogue_path(path: Optional[os.PathLike] = None) -> Path:
+    """The catalogue the LIVE scanner reads: an explicit path, else env ETF_SCANNER_UNIVERSE, else the built
+    `universe_1000.csv` when it exists, else the hand catalogue (the studies always read DEFAULT_CATALOGUE)."""
+    if path:
+        return Path(path)
+    if os.environ.get(UNIVERSE_ENV):
+        return Path(os.environ[UNIVERSE_ENV])
+    return UNIVERSE_1000 if UNIVERSE_1000.exists() else DEFAULT_CATALOGUE
+
+
+def load_active_catalogue(path: Optional[os.PathLike] = None) -> pd.DataFrame:
+    return load_catalogue(active_catalogue_path(path))
 
 
 # ── filters ───────────────────────────────────────────────────────────────

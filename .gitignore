@@ -167,6 +167,9 @@ backend/data/lm/
 # crypto research (C0): scan outputs, bulk-history cache, event-study outputs, live recorder files
 backend/data/crypto/
 
+# etf_scanner: frozen study panels (delivered to quantdesk-data) and the quote-type cache
+backend/data/etf_scanner/
+
 # datakit (frozen exploratory dataset): parquet output, resume sidecars, zip cache, run logs
 backend/data/datakit/
 

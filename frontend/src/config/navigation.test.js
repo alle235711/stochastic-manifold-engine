@@ -69,6 +69,16 @@ describe("dual-mode navigation", () => {
         expect(app).toContain("<Route index");
     });
 
+    it("the ETF scanner room sits in FASE 4 and in Sintesi & Segnali", () => {
+        expect(NAV_ITEMS["etf-scanner"]).toMatchObject({
+            id: "etf-scanner", path: "/etf-scanner", status: "beta", badge: "PAPER",
+        });
+        const phase4 = pipelineNavigation.find((s) => s.key === "phase-4").items.map((i) => i.id);
+        const synthesis = academicNavigation.find((s) => s.key === "synthesis").items.map((i) => i.id);
+        expect(phase4).toContain("etf-scanner");
+        expect(synthesis).toContain("etf-scanner");
+    });
+
     it("the Intraday Sniper room sits in FASE 4 and in Sintesi & Segnali", () => {
         expect(NAV_ITEMS.sniper).toMatchObject({
             id: "sniper", path: "/sniper", label: "Intraday Sniper",

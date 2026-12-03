@@ -51,6 +51,7 @@ import {
     Combine,
     BrainCircuit,
     Info,
+    ScanLine,
 } from "lucide-react";
 
 /**
@@ -90,6 +91,7 @@ export const NAV_ITEMS = {
     advisor: { id: "advisor", path: "/advisor", label: "Quant Advisor", short: "Gemini · full context · operativo", icon: Sparkles, status: "live", badge: "GEMINI" },
     "agent-monitor": { id: "agent-monitor", path: "/agent", label: "Agent Monitor · Elfo DSS v2", short: "6 book simulati · revisione", icon: Bot, status: "beta", badge: "PAPER" },
     sniper: { id: "sniper", path: "/sniper", label: "Intraday Sniper", short: "segnali simulati · ricerca", icon: Crosshair, status: "beta", badge: "PAPER" },
+    "etf-scanner": { id: "etf-scanner", path: "/etf-scanner", label: "ETF Scanner multi-venue", short: "pre-close · picco · TP/SL simulati", icon: ScanLine, status: "beta", badge: "PAPER" },
 
     // Topology & PDE
     neighborhoods: { id: "neighborhoods", path: "/topological-neighborhoods", label: "Topological Neighborhoods", short: "Delay embedding · PH", icon: Network, status: "mock" },
@@ -146,7 +148,7 @@ export const pipelineNavigation = [
         ["predict-unified", "convergence", "sde", "backtest", "sandbox"],
         "sintesi, previsione, validazione"),
     section("phase-4", "FASE 4 · Execution & Advisor",
-        ["alerts", "advisor", "agent-monitor", "sniper"],
+        ["alerts", "advisor", "agent-monitor", "sniper", "etf-scanner"],
         "allerta, spiegazione, book simulati"),
     section("account", "Account", ACCOUNT_IDS),
 ];
@@ -167,7 +169,8 @@ export const academicNavigation = [
         ["wavelet", "rough-vol", "quantum-dynamics", "mssa", "regime"],
         "tempo-frequenza, rugosità, evoluzione, regimi"),
     section("synthesis", "Sintesi & Segnali",
-        ["predict-unified", "convergence", "swda", "backtest", "sandbox", "alerts", "advisor", "agent-monitor", "sniper"],
+        ["predict-unified", "convergence", "swda", "backtest", "sandbox", "alerts", "advisor", "agent-monitor", "sniper",
+            "etf-scanner"],
         "aggregazione, validazione, esecuzione"),
     section("account", "Account", ACCOUNT_IDS),
 ];

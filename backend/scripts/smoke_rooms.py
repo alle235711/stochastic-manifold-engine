@@ -295,6 +295,11 @@ def build_catalogue(ticker: str, today: Optional[date] = None, with_gemini: bool
     add("sniper", "/api/sniper/signals", {"ticker": t, "limit": 100})
     add("sniper", "/api/sniper/stats", {"ticker": t})
     add("sniper", "/api/sniper/bars", {"ticker": t, "interval": "5m"})
+    add("etf-scanner", "/api/etf-scanner/status")
+    add("etf-scanner", "/api/etf-scanner/signals", {"limit": 200})
+    add("etf-scanner", "/api/etf-scanner/outcomes", {"limit": 200})
+    add("etf-scanner", "/api/etf-scanner/monthly", {"format": "json"})
+    add("etf-scanner", "/api/etf-scanner/universe")
     add("advisor", "/api/quant-agent/status")
     if with_gemini:
         add("advisor", "/api/quant-agent/systemic-analysis", method="POST", tag="Gemini (consuma quota)",

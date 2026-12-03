@@ -1,0 +1,7 @@
+# Optional extra for etf_scanner/ (multi-venue ETF scanner and its daily study).
+# Not needed by the app; requirements.txt is unchanged. The etf_scanner tests skip without it.
+#   venv/bin/pip install -r backend/requirements-etf.txt
+# exchange_calendars gives the session calendar (holidays, early closes, IANA timezone) of
+# XETRA (XETR), Borsa Italiana (XMIL), LSE (XLON), Euronext Paris/Amsterdam (XPAR/XAMS), NYSE/NASDAQ.
+# Resolved in the reference environment (Python 3.13, pandas 3.0.3): 4.13.4.
+exchange_calendars==4.13.4

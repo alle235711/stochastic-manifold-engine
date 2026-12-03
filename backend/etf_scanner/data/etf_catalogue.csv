@@ -1,0 +1,99 @@
+ticker,isin,venue,currency,ucits,distribution,asset_class,sector,leveraged_or_inverse,role,primary_listing,index_key,name
+EUNL.DE,IE00B4L5Y983,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,MSCI World,iShares Core MSCI World UCITS ETF USD (Acc)
+SWDA.MI,IE00B4L5Y983,MIL,EUR,true,ACC,equity,broad,false,tradable,false,MSCI World,iShares Core MSCI World UCITS ETF USD (Acc)
+IWDA.AS,IE00B4L5Y983,EAM,EUR,true,ACC,equity,broad,false,tradable,false,MSCI World,iShares Core MSCI World UCITS ETF USD (Acc)
+SWDA.L,IE00B4L5Y983,LSE,GBX,true,ACC,equity,broad,false,tradable,false,MSCI World,iShares Core MSCI World UCITS ETF USD (Acc)
+VWCE.DE,IE00BK5BQT80,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,FTSE All-World,Vanguard FTSE All-World UCITS ETF USD Accumulation
+VWRA.L,IE00BK5BQT80,LSE,USD,true,ACC,equity,broad,false,tradable,false,FTSE All-World,Vanguard FTSE All-World UCITS ETF USD Accumulation
+SXR8.DE,IE00B5BMR087,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,S&P 500,iShares Core S&P 500 UCITS ETF USD (Acc)
+CSSPX.MI,IE00B5BMR087,MIL,EUR,true,ACC,equity,broad,false,tradable,false,S&P 500,iShares Core S&P 500 UCITS ETF USD (Acc)
+CSPX.L,IE00B5BMR087,LSE,USD,true,ACC,equity,broad,false,tradable,false,S&P 500,iShares Core S&P 500 UCITS ETF USD (Acc)
+VUSA.DE,IE00B3XXRP09,XETRA,EUR,true,DIST,equity,broad,false,tradable,true,S&P 500,Vanguard S&P 500 UCITS ETF (Dist)
+VUSA.MI,IE00B3XXRP09,MIL,EUR,true,DIST,equity,broad,false,tradable,false,S&P 500,Vanguard S&P 500 UCITS ETF (Dist)
+VUSA.L,IE00B3XXRP09,LSE,GBP,true,DIST,equity,broad,false,tradable,false,S&P 500,Vanguard S&P 500 UCITS ETF (Dist)
+SXRV.DE,IE00B53SZB19,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,NASDAQ 100,iShares NASDAQ 100 UCITS ETF USD (Acc)
+CSNDX.MI,IE00B53SZB19,MIL,EUR,true,ACC,equity,broad,false,tradable,false,NASDAQ 100,iShares NASDAQ 100 UCITS ETF USD (Acc)
+CNDX.L,IE00B53SZB19,LSE,USD,true,ACC,equity,broad,false,tradable,false,NASDAQ 100,iShares NASDAQ 100 UCITS ETF USD (Acc)
+IS3N.DE,IE00BKM4GZ66,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,MSCI EM IMI,iShares Core MSCI EM IMI UCITS ETF USD (Acc)
+EIMI.MI,IE00BKM4GZ66,MIL,EUR,true,ACC,equity,broad,false,tradable,false,MSCI EM IMI,iShares Core MSCI EM IMI UCITS ETF USD (Acc)
+EIMI.L,IE00BKM4GZ66,LSE,USD,true,ACC,equity,broad,false,tradable,false,MSCI EM IMI,iShares Core MSCI EM IMI UCITS ETF USD (Acc)
+EXS1.DE,DE0005933931,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,DAX,iShares Core DAX UCITS ETF (DE) EUR (Acc)
+EUNK.DE,IE00B4K48X80,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,MSCI Europe,iShares Core MSCI Europe UCITS ETF EUR (Acc)
+IMAE.AS,IE00B4K48X80,EAM,EUR,true,ACC,equity,broad,false,tradable,false,MSCI Europe,iShares Core MSCI Europe UCITS ETF EUR (Acc)
+SXR7.DE,IE00B53QG562,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,MSCI EMU,iShares Core MSCI EMU UCITS ETF EUR (Acc)
+CSEMU.MI,IE00B53QG562,MIL,EUR,true,ACC,equity,broad,false,tradable,false,MSCI EMU,iShares Core MSCI EMU UCITS ETF EUR (Acc)
+SXRT.DE,IE00B53L3W79,XETRA,EUR,true,ACC,equity,broad,false,tradable,true,EURO STOXX 50,iShares Core EURO STOXX 50 UCITS ETF EUR (Acc)
+CSSX5E.MI,IE00B53L3W79,MIL,EUR,true,ACC,equity,broad,false,tradable,false,EURO STOXX 50,iShares Core EURO STOXX 50 UCITS ETF EUR (Acc)
+ISF.L,IE0005042456,LSE,GBX,true,DIST,equity,broad,false,tradable,true,FTSE 100,iShares Core FTSE 100 UCITS ETF GBP (Dist)
+CAC.PA,FR0007052782,EPA,EUR,true,DIST,equity,broad,false,tradable,true,CAC 40,Amundi CAC 40 UCITS ETF Dist
+IMIB.MI,IE00B1XNH568,MIL,EUR,true,DIST,equity,broad,false,tradable,true,FTSE MIB,iShares FTSE MIB UCITS ETF EUR (Dist)
+XDWT.DE,IE00BM67HT60,XETRA,EUR,true,ACC,equity,technology,false,tradable,true,MSCI World Information Technology,Xtrackers MSCI World Information Technology UCITS ETF 1C
+XDWH.DE,IE00BM67HK77,XETRA,EUR,true,ACC,equity,healthcare,false,tradable,true,MSCI World Health Care,Xtrackers MSCI World Health Care UCITS ETF 1C
+XDWF.DE,IE00BM67HL84,XETRA,EUR,true,ACC,equity,financials,false,tradable,true,MSCI World Financials,Xtrackers MSCI World Financials UCITS ETF 1C
+XDWI.DE,IE00BM67HV82,XETRA,EUR,true,ACC,equity,industrials,false,tradable,true,MSCI World Industrials,Xtrackers MSCI World Industrials UCITS ETF 1C
+XDW0.DE,IE00BM67HM91,XETRA,EUR,true,ACC,equity,energy,false,tradable,true,MSCI World Energy,Xtrackers MSCI World Energy UCITS ETF 1C
+XDWS.DE,IE00BM67HN09,XETRA,EUR,true,ACC,equity,consumer_staples,false,tradable,true,MSCI World Consumer Staples,Xtrackers MSCI World Consumer Staples UCITS ETF 1C
+XDWU.DE,IE00BM67HQ30,XETRA,EUR,true,ACC,equity,utilities,false,tradable,true,MSCI World Utilities,Xtrackers MSCI World Utilities UCITS ETF 1C
+XDWM.DE,IE00BM67HS53,XETRA,EUR,true,ACC,equity,materials,false,tradable,true,MSCI World Materials,Xtrackers MSCI World Materials UCITS ETF 1C
+XDWC.DE,IE00BM67HP23,XETRA,EUR,true,ACC,equity,consumer_discretionary,false,tradable,true,MSCI World Consumer Discretionary,Xtrackers MSCI World Consumer Discretionary UCITS ETF 1C
+XWTS.DE,IE00BM67HR47,XETRA,EUR,true,ACC,equity,communication_services,false,tradable,true,MSCI World Communication Services,Xtrackers MSCI World Communication Services UCITS ETF 1C
+QDVE.DE,IE00B3WJKG14,XETRA,EUR,true,ACC,equity,technology,false,tradable,true,S&P 500 Information Technology,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc)
+IUIT.L,IE00B3WJKG14,LSE,USD,true,ACC,equity,technology,false,tradable,false,S&P 500 Information Technology,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc)
+QDVG.DE,IE00B43HR379,XETRA,EUR,true,ACC,equity,healthcare,false,tradable,true,S&P 500 Health Care,iShares S&P 500 Health Care Sector UCITS ETF USD (Acc)
+QDVF.DE,IE00B42NKQ00,XETRA,EUR,true,ACC,equity,energy,false,tradable,true,S&P 500 Energy,iShares S&P 500 Energy Sector UCITS ETF USD (Acc)
+QDVH.DE,IE00B4JNQZ49,XETRA,EUR,true,ACC,equity,financials,false,tradable,true,S&P 500 Financials,iShares S&P 500 Financials Sector UCITS ETF USD (Acc)
+EXV3.DE,DE000A0H08Q4,XETRA,EUR,true,DIST,equity,technology,false,tradable,true,STOXX Europe 600 Technology,iShares STOXX Europe 600 Technology UCITS ETF (DE)
+EXV4.DE,DE000A0Q4R36,XETRA,EUR,true,DIST,equity,healthcare,false,tradable,true,STOXX Europe 600 Health Care,iShares STOXX Europe 600 Health Care UCITS ETF (DE)
+EXV1.DE,DE000A0F5UJ7,XETRA,EUR,true,DIST,equity,financials,false,tradable,true,STOXX Europe 600 Banks,iShares STOXX Europe 600 Banks UCITS ETF (DE)
+EXH1.DE,DE000A0H08M3,XETRA,EUR,true,DIST,equity,energy,false,tradable,true,STOXX Europe 600 Oil & Gas,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE)
+EXH4.DE,DE000A0H08J9,XETRA,EUR,true,DIST,equity,industrials,false,tradable,true,STOXX Europe 600 Industrial Goods & Services,iShares STOXX Europe 600 Industrial Goods & Services UCITS ETF (DE)
+EXH9.DE,DE000A0Q4R02,XETRA,EUR,true,DIST,equity,utilities,false,tradable,true,STOXX Europe 600 Utilities,iShares STOXX Europe 600 Utilities UCITS ETF (DE)
+SMH.MI,IE00BMC38736,MIL,EUR,true,ACC,equity,semiconductors,false,tradable,true,MVIS US Listed Semiconductor 25,VanEck Semiconductor UCITS ETF
+SEME.MI,IE000I8KRLL9,MIL,EUR,true,ACC,equity,semiconductors,false,tradable,true,MSCI ACWI Semiconductors & Semiconductor Equipment,iShares MSCI Global Semiconductors UCITS ETF USD (Acc)
+SEME.PA,IE000I8KRLL9,EPA,EUR,true,ACC,equity,semiconductors,false,tradable,false,MSCI ACWI Semiconductors & Semiconductor Equipment,iShares MSCI Global Semiconductors UCITS ETF USD (Acc)
+EUNH.DE,IE00B4WXJJ64,XETRA,EUR,true,DIST,bond,government,false,tradable,true,Bloomberg Euro Treasury,iShares Core EUR Govt Bond UCITS ETF EUR (Dist)
+LQQ.PA,FR0010342592,EPA,EUR,true,ACC,equity,technology,true,tradable,true,NASDAQ 100 2x leveraged,Amundi Nasdaq-100 Daily (2x) Leveraged UCITS ETF Acc
+XS2L.MI,LU0411078552,MIL,EUR,true,ACC,equity,broad,true,tradable,true,S&P 500 2x leveraged,Xtrackers S&P 500 2x Leveraged Daily Swap UCITS ETF 1C
+XSD2.L,LU0411075020,LSE,GBX,true,ACC,equity,broad,true,tradable,true,ShortDAX x2,Xtrackers ShortDAX x2 Daily Swap UCITS ETF 1C
+IWM,US4642876555,NYSE,USD,false,DIST,equity,broad,false,benchmark,true,Russell 2000,iShares Russell 2000 ETF
+MDY,US78467Y1073,NYSE,USD,false,DIST,equity,broad,false,benchmark,true,S&P MidCap 400,SPDR S&P MidCap 400 ETF Trust
+EFA,US4642874659,NYSE,USD,false,DIST,equity,broad,false,benchmark,true,MSCI EAFE,iShares MSCI EAFE ETF
+SOXX,US4642875235,NASDAQ,USD,false,DIST,equity,semiconductors,false,benchmark,true,ICE Semiconductor,iShares Semiconductor ETF
+XLI,US81369Y7040,NYSE,USD,false,DIST,equity,industrials,false,benchmark,true,Industrial Select Sector,Industrial Select Sector SPDR Fund
+XLB,US81369Y1001,NYSE,USD,false,DIST,equity,materials,false,benchmark,true,Materials Select Sector,Materials Select Sector SPDR Fund
+XLU,US81369Y8865,NYSE,USD,false,DIST,equity,utilities,false,benchmark,true,Utilities Select Sector,Utilities Select Sector SPDR Fund
+VNQ,US9229085538,NYSE,USD,false,DIST,equity,real_estate,false,benchmark,true,MSCI US IMI Real Estate 25/50,Vanguard Real Estate ETF
+TLT,US4642874329,NASDAQ,USD,false,DIST,bond,government,false,benchmark,true,ICE US Treasury 20+ Year,iShares 20+ Year Treasury Bond ETF
+GLD,US78463V1070,NYSE,USD,false,DIST,commodity,gold,false,benchmark,true,Gold spot (LBMA PM),SPDR Gold Shares
+DFEN.DE,IE000YYE6WK5,XETRA,EUR,true,ACC,equity,defense,false,tradable,true,MarketVector Global Defense Industry,VanEck Defense UCITS ETF A USD Acc
+DFNS.MI,IE000YYE6WK5,MIL,EUR,true,ACC,equity,defense,false,tradable,false,MarketVector Global Defense Industry,VanEck Defense UCITS ETF A USD Acc
+EUDF.DE,IE0002Y8CX98,XETRA,EUR,true,ACC,equity,defense,false,tradable,true,WisdomTree Europe Defence,WisdomTree Europe Defence UCITS ETF EUR Acc
+ASWC.DE,IE000OJ5TQP4,XETRA,EUR,true,ACC,equity,defense,false,tradable,true,VettaFi Future of Defence,HANetf Future of Defence UCITS ETF Acc
+IUSN.DE,IE00BF4RFH31,XETRA,EUR,true,ACC,equity,small_cap,false,tradable,true,MSCI World Small Cap,iShares MSCI World Small Cap UCITS ETF USD (Acc)
+SXRG.DE,IE00B3VWM098,XETRA,EUR,true,ACC,equity,small_cap,false,tradable,true,MSCI USA Small Cap ESG Enhanced CTB,iShares MSCI USA Small Cap CTB Enhanced ESG UCITS ETF USD Acc
+SXRJ.DE,IE00B3VWMM18,XETRA,EUR,true,ACC,equity,small_cap,false,tradable,true,MSCI EMU Small Cap,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc)
+XMME.DE,IE00BTJRMP35,XETRA,EUR,true,ACC,equity,emerging_markets,false,tradable,true,MSCI Emerging Markets,Xtrackers MSCI Emerging Markets UCITS ETF 1C
+XMME.MI,IE00BTJRMP35,MIL,EUR,true,ACC,equity,emerging_markets,false,tradable,false,MSCI Emerging Markets,Xtrackers MSCI Emerging Markets UCITS ETF 1C
+QDV5.DE,IE00BZCQB185,XETRA,EUR,true,ACC,equity,emerging_markets,false,tradable,true,MSCI India,iShares MSCI India UCITS ETF USD Acc
+ICGA.DE,IE00BJ5JPG56,XETRA,EUR,true,ACC,equity,emerging_markets,false,tradable,true,MSCI China,iShares MSCI China UCITS ETF USD Acc
+USPY.DE,IE00BYPLS672,XETRA,EUR,true,ACC,equity,technology,false,tradable,true,ISE Cyber Security UCITS,L&G Cyber Security UCITS ETF
+2B76.DE,IE00BYZK4552,XETRA,EUR,true,ACC,equity,technology,false,tradable,true,iSTOXX FactSet Automation & Robotics,iShares Automation & Robotics UCITS ETF USD (Acc)
+VVSM.DE,IE00BMC38736,XETRA,EUR,true,ACC,equity,semiconductors,false,tradable,false,MVIS US Listed Semiconductor 25,VanEck Semiconductor UCITS ETF
+SEC0.DE,IE000I8KRLL9,XETRA,EUR,true,ACC,equity,semiconductors,false,tradable,false,MSCI ACWI Semiconductors & Semiconductor Equipment,iShares MSCI Global Semiconductors UCITS ETF USD Acc
+2B70.DE,IE00BYXG2H39,XETRA,EUR,true,ACC,equity,healthcare,false,tradable,true,NASDAQ Biotechnology,iShares Nasdaq US Biotechnology UCITS ETF USD (Acc)
+2B78.DE,IE00BYZK4776,XETRA,EUR,true,ACC,equity,healthcare,false,tradable,true,iSTOXX FactSet Breakthrough Healthcare,iShares Healthcare Innovation UCITS ETF USD (Acc)
+IQQH.DE,IE00B1XNHC34,XETRA,EUR,true,DIST,equity,energy,false,tradable,true,S&P Global Clean Energy Transition,iShares Global Clean Energy Transition UCITS ETF USD (Dist)
+IS0D.DE,IE00B6R51Z18,XETRA,EUR,true,ACC,equity,energy,false,tradable,true,S&P Commodity Producers Oil & Gas Exploration & Production,iShares Oil & Gas Exploration & Production UCITS ETF USD (Acc)
+EXX1.DE,DE0006289309,XETRA,EUR,true,DIST,equity,financials,false,tradable,true,EURO STOXX Banks 30-15,iShares EURO STOXX Banks 30-15 UCITS ETF (DE)
+XUFN.DE,IE00BCHWNT26,XETRA,EUR,true,DIST,equity,financials,false,tradable,true,MSCI USA Financials,Xtrackers MSCI USA Financials UCITS ETF 1D
+2B7C.DE,IE00B4LN9N13,XETRA,EUR,true,ACC,equity,industrials,false,tradable,true,S&P 500 Capped 35/20 Industrials,iShares S&P 500 Industrials Sector UCITS ETF USD (Acc)
+XSPS.L,LU0322251520,LSE,GBX,true,ACC,equity,broad,true,tradable,false,S&P 500 inverse daily,Xtrackers S&P 500 Inverse Daily Swap UCITS ETF 1C
+ITA,US4642887602,NYSE,USD,false,DIST,equity,defense,false,benchmark,true,Dow Jones US Select Aerospace & Defense,iShares U.S. Aerospace & Defense ETF
+XBI,US78464A8707,NYSE,USD,false,DIST,equity,healthcare,false,benchmark,true,S&P Biotechnology Select Industry,SPDR S&P Biotech ETF
+KRE,US78464A6982,NYSE,USD,false,DIST,equity,financials,false,benchmark,true,S&P Regional Banks Select Industry,SPDR S&P Regional Banking ETF
+XOP,US78464A7303,NYSE,USD,false,DIST,equity,energy,false,benchmark,true,S&P Oil & Gas Exploration & Production Select Industry,SPDR S&P Oil & Gas Exploration & Production ETF
+IJR,US4642878049,NYSE,USD,false,DIST,equity,small_cap,false,benchmark,true,S&P SmallCap 600,iShares Core S&P Small-Cap ETF
+VWO,US9220428588,NYSE,USD,false,DIST,equity,emerging_markets,false,benchmark,true,FTSE Emerging Markets All Cap China A Inclusion,Vanguard FTSE Emerging Markets ETF
+FXI,US4642871846,NYSE,USD,false,DIST,equity,emerging_markets,false,benchmark,true,FTSE China 50,iShares China Large-Cap ETF
+IGV,US4642875151,NYSE,USD,false,DIST,equity,technology,false,benchmark,true,S&P North American Expanded Technology Software,iShares Expanded Tech-Software Sector ETF
+TQQQ,US74347X8314,NASDAQ,USD,false,DIST,equity,technology,true,benchmark,true,NASDAQ 100 3x leveraged,ProShares UltraPro QQQ

@@ -1,0 +1,437 @@
+"""
+etf_scanner/runner.py — command line of the ETF pre-close scanner (simulated signals only; no orders).
+================================================================================
+From the repository root:  python -m backend.etf_scanner.runner <command> ...
+From backend/:             python -m etf_scanner.runner <command> ...
+
+  scan            one scan at --now (default: the clock): venues in their T-25..T-5 window,
+                  new triggers stored as PRE_CLOSE_TRIGGERED, notifications for new ones only
+  loop            sleep to the next window, scan every --every-min inside it, track the open
+                  signals every --track-every-min, archive intraday bars once a day
+  track           advance the open signals on closed daily bars (TP_FILLED / SL_HIT / EXPIRED / CENSORED)
+  record          archive the 5m / 15m bars Yahoo still serves (~60 days) into intraday_bars_archive
+  monthly         rebuild monthly_history from adjusted daily closes
+  export-monthly  monthly_history as CSV or JSON
+  signals         list the simulated signals (optionally by state)
+  status          counts by state and the intraday archive coverage
+
+Notifications are decoupled from automation/auto_screener.py (nothing is imported from
+automation/ or alerts/): stdout, an append-only JSON-lines file, and opt-in e-mail through
+Gmail SMTP with EMAIL_SENDER / EMAIL_PASSWORD / EMAIL_RECIPIENT from the environment (or
+backend/.env, loaded only when e-mail is requested; values are never printed). A
+notification carries objective numbers only: ticker, ISIN, venue, sector, drawdown %,
+peak, entry, take profit (peak * (1 - tp_gap)), stop loss (entry * (1 - sl_pct)), expected
+gain %, minutes to the close.
+
+The live scanner, tracker and recorder read data after 2026-08-01 by construction: they are
+operational tools, not a study. Any study on what they store needs its own pre-registration
+(research/registry.py) and holdout rules.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_BACKEND = Path(__file__).resolve().parents[1]
+if str(_BACKEND) not in sys.path:                    # python -m backend.etf_scanner.runner from the repo root
+    sys.path.insert(0, str(_BACKEND))
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import smtplib  # noqa: E402
+import ssl  # noqa: E402
+import time as _time  # noqa: E402
+from datetime import timedelta  # noqa: E402
+from email.message import EmailMessage  # noqa: E402
+from typing import Callable, Dict, List, Optional, Sequence  # noqa: E402
+
+import pandas as pd  # noqa: E402
+
+from etf_scanner import bars as B  # noqa: E402
+from etf_scanner import preclose_scanner as P  # noqa: E402
+from etf_scanner import storage as ST  # noqa: E402
+from etf_scanner import universe as U  # noqa: E402
+from etf_scanner import venues as V  # noqa: E402
+from services.intraday_bars import utc_now  # noqa: E402
+
+DEFAULT_JSONL = _BACKEND / "data" / "etf_scanner" / "notifications.jsonl"
+DISCLAIMER = "Segnale simulato a scopo di ricerca: nessun ordine e' stato inviato; non e' una raccomandazione."
+EMAIL_VARS = ("EMAIL_SENDER", "EMAIL_PASSWORD", "EMAIL_RECIPIENT")
+
+
+# ── notifications ─────────────────────────────────────────────────────────
+def format_signal(n: Dict) -> str:
+    def f(x, nd=4):
+        return "n/d" if x is None else f"{x:.{nd}f}"
+    return (f"{n['ticker']} {n['isin']} {n['venue']} [{n.get('sector') or '-'}] | drawdown {f(n['drawdown_pct'], 2)}% "
+            f"(k={n['k']}) | picco {f(n.get('peak_price'))} | ingresso {f(n.get('entry_price', n.get('price')))} "
+            f"{n.get('currency') or ''} | TP {f(n.get('take_profit_price'))} (picco -{n.get('tp_gap_pct')}%) | "
+            f"SL {f(n.get('stop_loss_price'))} (ingresso -{n.get('sl_pct')}%, {n.get('stop_mode') or 'intrabar'}) | "
+            f"guadagno atteso {f(n.get('expected_gain_pct'), 2)}% | chiusura tra {f(n['minutes_to_close'], 1)} min "
+            f"(eta' prezzo {f(n['price_age_min'], 1)} min)")
+
+
+class StdoutNotifier:
+    name = "stdout"
+
+    def __init__(self, write: Callable[[str], None] = print):
+        self.write = write
+
+    def send(self, items: Sequence[Dict]) -> None:
+        for n in items:
+            self.write("SEGNALE " + format_signal(n))
+
+
+class JsonlNotifier:
+    name = "jsonl"
+
+    def __init__(self, path: Path = DEFAULT_JSONL):
+        self.path = Path(path)
+
+    def send(self, items: Sequence[Dict]) -> None:
+        if not items:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as fh:
+            for n in items:
+                fh.write(json.dumps({**n, "notified_utc": utc_now().isoformat()}, sort_keys=True) + "\n")
+
+
+class NotifierConfigError(RuntimeError):
+    pass
+
+
+class EmailNotifier:
+    """Gmail SMTP over SSL; the credentials are read from the environment when the notifier is built."""
+    name = "email"
+
+    def __init__(self, env: Optional[Dict[str, str]] = None, smtp_factory=None):
+        env = dict(os.environ) if env is None else env
+        missing = [k for k in EMAIL_VARS if not env.get(k)]
+        if missing:
+            raise NotifierConfigError("e-mail notifier needs " + ", ".join(missing))
+        self._sender, self._password, self._recipient = (env[k] for k in EMAIL_VARS)
+        self._smtp = smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465,
+                                                               context=ssl.create_default_context(), timeout=30))
+
+    def message(self, items: Sequence[Dict]) -> EmailMessage:
+        msg = EmailMessage()
+        msg["Subject"] = f"ETF pre-close: {len(items)} segnale/i simulato/i"
+        msg["From"] = self._sender
+        msg["To"] = self._recipient
+        msg.set_content("\n".join([format_signal(n) for n in items] + ["", DISCLAIMER]))
+        return msg
+
+    def send(self, items: Sequence[Dict]) -> None:
+        if not items:
+            return
+        with self._smtp() as s:
+            s.login(self._sender, self._password)
+            s.send_message(self.message(items))
+
+
+def _load_env_for_email() -> None:
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    load_dotenv(_BACKEND / ".env", override=False)
+
+
+def build_notifiers(kinds: Sequence[str], jsonl: Optional[Path] = None) -> List:
+    out = []
+    for k in kinds:
+        if k == "stdout":
+            out.append(StdoutNotifier())
+        elif k == "jsonl":
+            out.append(JsonlNotifier(jsonl or DEFAULT_JSONL))
+        elif k == "email":
+            _load_env_for_email()
+            out.append(EmailNotifier())
+        elif k != "none":
+            raise ValueError(f"unknown notifier {k}")
+    return out
+
+
+def notify(notifiers: Sequence, items: Sequence[Dict], log: Callable[[str], None] = print) -> Dict[str, str]:
+    """Send to every notifier; a failing one never stops the others. Returns {notifier: "ok" | error}."""
+    status = {}
+    for n in notifiers:
+        try:
+            n.send(items)
+            status[n.name] = "ok"
+        except Exception as exc:                     # noqa: BLE001 — reported, never fatal
+            status[n.name] = f"{type(exc).__name__}"
+            log(f"notifier {n.name} failed: {type(exc).__name__}")
+    return status
+
+
+# ── context ───────────────────────────────────────────────────────────────
+def load_listings(catalogue: Optional[str] = None, validate_quotes: bool = True,
+                  include_benchmarks: bool = False) -> Dict[str, pd.DataFrame]:
+    cat = U.load_catalogue(catalogue)
+    uni = U.build_universe(cat, validate_quotes=validate_quotes)
+    lst = uni.listings
+    if not include_benchmarks:
+        lst = lst[lst["role"] == "tradable"]
+    return {"catalogue": cat, "listings": lst.reset_index(drop=True)}
+
+
+def make_source(catalogue: pd.DataFrame, clock=utc_now) -> B.MultiVenueYahooSource:
+    return B.MultiVenueYahooSource(venues=dict(zip(catalogue["ticker"], catalogue["venue"])),
+                                   currencies=dict(zip(catalogue["ticker"], catalogue["currency"])), clock=clock)
+
+
+def _ts(now) -> pd.Timestamp:
+    t = pd.Timestamp(now) if now is not None else pd.Timestamp(utc_now())
+    return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+
+
+# ── commands ──────────────────────────────────────────────────────────────
+def cmd_scan(listings: pd.DataFrame, catalogue: pd.DataFrame, source, conn, notifiers: Sequence, now=None,
+             cfg: P.PreCloseConfig = P.PreCloseConfig(), h_max: int = ST.DEFAULT_H_MAX, dry_run: bool = False,
+             log: Callable[[str], None] = print) -> Dict:
+    t = _ts(now)
+    res = P.PreCloseScanner(listings, source, cfg, catalogue=catalogue).scan(t)
+    new = []
+    for ev in res.signals:
+        if dry_run or conn is None or ST.record_trigger(conn, ev, h_max=h_max, now=t):
+            new.append(ev.notification())
+    if conn is not None and not dry_run:
+        conn.commit()
+    status = notify(notifiers, new, log) if new else {}
+    log(f"scan {t.isoformat()}: venues {[w['venue'] for w in res.venues] or '-'}, "
+        f"{len(res.evaluations)} evaluated, {len(res.signals)} triggered, {len(new)} new, {len(res.errors)} errors")
+    return {"scan": res.as_dict(), "new": new, "notify": status}
+
+
+def cmd_track(conn, source, now=None, grace: timedelta = timedelta(minutes=30),
+              log: Callable[[str], None] = print) -> Dict:
+    """Advance every PRE_CLOSE_TRIGGERED signal on the closed daily bars of its venue."""
+    t = _ts(now)
+    open_ = ST.list_signals(conn, [ST.TRIGGERED])
+    moved: Dict[str, int] = {}
+    errors: Dict[str, str] = {}
+    for sig in open_:
+        v = V.VENUES[sig["venue"]]
+        last = V.last_closed_session(v, t, grace)
+        start = pd.Timestamp(sig["trigger_date"])
+        if last <= start:
+            continue
+        try:
+            r = source.daily([sig["ticker"]], start, last + pd.Timedelta(days=1), adjusted=False)
+            bars = r.frames.get(sig["ticker"])
+            if bars is None:
+                errors[sig["ticker"]] = "no daily rows"
+                continue
+            state = ST.advance(conn, sig, bars.loc[bars.index <= last], now=t)
+        except Exception as exc:                     # noqa: BLE001 — one signal never stops the others
+            errors[sig["ticker"]] = f"{type(exc).__name__}: {exc}"
+            continue
+        moved[state] = moved.get(state, 0) + 1
+    conn.commit()
+    log(f"track {t.isoformat()}: {len(open_)} open, {moved or '-'}, {len(errors)} errors")
+    return {"open": len(open_), "states": moved, "errors": errors}
+
+
+def cmd_record(conn, source, tickers: Sequence[str], intervals: Sequence[str] = ("5m", "15m"), now=None,
+               log: Callable[[str], None] = print) -> List[Dict]:
+    t = _ts(now)
+    out = []
+    for tk in tickers:
+        for iv in intervals:
+            try:
+                df = source.bars(tk, iv, 60, now=t)
+                out.append(ST.archive_intraday(conn, tk, iv, df, now=t))
+            except Exception as exc:                 # noqa: BLE001
+                out.append({"ticker": tk, "interval": iv, "error": f"{type(exc).__name__}: {exc}"})
+    conn.commit()
+    log(f"record {t.isoformat()}: {sum(r.get('inserted', 0) for r in out)} new bars, "
+        f"{sum(1 for r in out if 'error' in r)} errors")
+    return out
+
+
+def cmd_monthly(conn, source, listings: pd.DataFrame, start: str = "2010-01-01", now=None,
+                log: Callable[[str], None] = print) -> Dict:
+    t = _ts(now)
+    n, errors = 0, {}
+    for code, grp in listings.groupby("venue"):
+        v = V.VENUES[code]
+        last = V.last_closed_session(v, t, timedelta(minutes=30))
+        try:
+            r = source.daily(list(grp["ticker"]), start, last + pd.Timedelta(days=1), adjusted=True)
+        except Exception as exc:                     # noqa: BLE001
+            for tk in grp["ticker"]:
+                errors[tk] = f"{type(exc).__name__}: {exc}"
+            continue
+        for _, row in grp.iterrows():
+            df = r.frames.get(row["ticker"])
+            if df is None or df.empty:
+                errors[row["ticker"]] = "no daily rows"
+                continue
+            rows = ST.monthly_rows(row["ticker"], df.loc[df.index <= last, "close"], isin=row["isin"], venue=code,
+                                   last_closed=last, now=t)
+            n += ST.upsert_monthly(conn, rows)
+    conn.commit()
+    log(f"monthly {t.isoformat()}: {n} rows, {len(errors)} errors")
+    return {"rows": n, "errors": errors}
+
+
+def cmd_loop(scan: Callable[[pd.Timestamp], Dict], track: Callable[[pd.Timestamp], Dict],
+             record: Optional[Callable[[pd.Timestamp], object]] = None, clock=utc_now, sleep=_time.sleep,
+             cfg: P.PreCloseConfig = P.PreCloseConfig(), every_min: float = 5.0, track_every_min: float = 60.0,
+             max_iterations: Optional[int] = None, log: Callable[[str], None] = print) -> int:
+    """The scheduler: sleep to the next window start, scan every `every_min` while some venue is in its window,
+    track every `track_every_min`, record once per UTC day after the last window of that day."""
+    it = 0
+    last_track = None
+    recorded_day = None
+    while max_iterations is None or it < max_iterations:
+        it += 1
+        t = _ts(clock())
+        if P.venues_in_window(t, cfg):
+            scan(t)
+            sleep(every_min * 60.0)
+            continue
+        if last_track is None or (t - last_track) >= pd.Timedelta(minutes=track_every_min):
+            track(t)
+            last_track = t
+        nxt = P.next_window_start(t, cfg)
+        if record is not None and recorded_day != t.date() and (nxt is None or nxt.date() != t.date()):
+            record(t)
+            recorded_day = t.date()
+        wait = 3600.0 if nxt is None else max(1.0, (nxt - t).total_seconds())
+        wait = min(wait, track_every_min * 60.0)
+        log(f"loop: next window {nxt.isoformat() if nxt is not None else '-'}, sleeping {wait:.0f} s")
+        sleep(wait)
+    return it
+
+
+# ── CLI ───────────────────────────────────────────────────────────────────
+def _parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="etf_scanner.runner", description="ETF pre-close scanner (simulated, no orders)")
+    ap.add_argument("--db", default=None, help=f"SQLite path (default {ST.DEFAULT_DB}, env {ST.DB_ENV})")
+    ap.add_argument("--catalogue", default=None)
+    ap.add_argument("--no-validate-quotes", action="store_true", help="skip the quoteType check of the universe")
+    ap.add_argument("--include-benchmarks", action="store_true", help="also the US benchmark listings")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def scan_opts(p):
+        p.add_argument("--notify", default="stdout,jsonl", help="comma list of stdout, jsonl, email, none")
+        p.add_argument("--jsonl", default=None)
+        p.add_argument("--k", type=int, default=3)
+        p.add_argument("--tp-gap", type=float, default=0.005, help="P_tp = P_peak * (1 - tp_gap)")
+        p.add_argument("--sl-pct", type=float, default=0.01, help="P_sl = P_entry * (1 - sl_pct)")
+        p.add_argument("--stop-mode", default="intrabar", choices=["intrabar", "close"])
+        p.add_argument("--interval", default="5m", choices=list(B.INTRADAY_INTERVALS))
+        p.add_argument("--h-max", type=int, default=ST.DEFAULT_H_MAX)
+
+    p = sub.add_parser("scan")
+    scan_opts(p)
+    p.add_argument("--now", default=None)
+    p.add_argument("--dry-run", action="store_true", help="no database write")
+    p = sub.add_parser("loop")
+    scan_opts(p)
+    p.add_argument("--every-min", type=float, default=5.0)
+    p.add_argument("--track-every-min", type=float, default=60.0)
+    p.add_argument("--no-record", action="store_true")
+    p.add_argument("--max-iterations", type=int, default=None)
+    p = sub.add_parser("track")
+    p.add_argument("--now", default=None)
+    p = sub.add_parser("record")
+    p.add_argument("--intervals", nargs="+", default=["5m", "15m"], choices=list(B.INTRADAY_INTERVALS))
+    p.add_argument("--tickers", nargs="*", default=None)
+    p.add_argument("--with-siblings", action="store_true", help="also the other listings of the same ISIN")
+    p = sub.add_parser("monthly")
+    p.add_argument("--start", default="2010-01-01")
+    p.add_argument("--tickers", nargs="*", default=None)
+    p = sub.add_parser("export-monthly")
+    p.add_argument("--format", choices=["csv", "json"], default="csv")
+    p.add_argument("--out", default=None, help="file path (default: stdout)")
+    p.add_argument("--tickers", nargs="*", default=None)
+    p.add_argument("--complete-only", action="store_true")
+    p = sub.add_parser("signals")
+    p.add_argument("--state", nargs="*", default=None, choices=list(ST.STATES))
+    p.add_argument("--json", action="store_true")
+    sub.add_parser("status")
+    return ap
+
+
+def _cfg(a) -> P.PreCloseConfig:
+    return P.PreCloseConfig(k=a.k, tp_gap=a.tp_gap, sl_pct=a.sl_pct, stop_mode=a.stop_mode, interval=a.interval)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    a = _parser().parse_args(argv)
+    conn = ST.connect(a.db)
+    try:
+        if a.cmd == "export-monthly":
+            text = ST.export_monthly(conn, a.format, a.out, a.tickers, a.complete_only)
+            if a.out is None:
+                sys.stdout.write(text)
+            else:
+                print(f"written {a.out}")
+            return 0
+        if a.cmd == "signals":
+            rows = ST.list_signals(conn, a.state)
+            if a.json:
+                print(json.dumps(rows, indent=1, default=str))
+            else:
+                for r in rows:
+                    mae = "-" if r["mae"] is None else f"{100 * r['mae']:.2f}%"
+                    ret = "-" if r["ret"] is None else f"{100 * r['ret']:.2f}%"
+                    days = "-" if r["days_to_exit"] is None else r["days_to_exit"]
+                    amb = " (stesso bar: ottimistico " + str(r["outcome_optimistic"]) + ")" \
+                        if r["both_touched_same_bar"] else ""
+                    print(f"{r['trigger_date']} {r['ticker']:<10} {r['isin']} {r['state']:<20} peak "
+                          f"{r['peak_price']:.4f} entry {r['entry_price']:.4f} tp {r['take_profit_price']:.4f} "
+                          f"sl {r['stop_loss_price']:.4f} ({r['stop_mode']}) exit {r['exit_date'] or '-'} "
+                          f"days {days} ret {ret} mae {mae}{amb}")
+            return 0
+        if a.cmd == "status":
+            counts = {r["state"]: r["n"] for r in conn.execute(
+                "SELECT state, COUNT(*) AS n FROM scanner_signals GROUP BY state")}
+            print(json.dumps({"db": str(ST.db_path(a.db)), "schema_version": ST.SCHEMA_VERSION, "signals": counts,
+                              "monthly_rows": conn.execute("SELECT COUNT(*) FROM monthly_history").fetchone()[0],
+                              "intraday_archive": ST.archive_status(conn)}, indent=1))
+            return 0
+        ctx = load_listings(a.catalogue, validate_quotes=not a.no_validate_quotes,
+                            include_benchmarks=a.include_benchmarks)
+        cat, lst = ctx["catalogue"], ctx["listings"]
+        src = make_source(cat)
+        if a.cmd == "scan":
+            res = cmd_scan(lst, cat, src, conn, build_notifiers(a.notify.split(","), a.jsonl), now=a.now,
+                           cfg=_cfg(a), h_max=a.h_max, dry_run=a.dry_run)
+            return 0 if not res["scan"]["errors"] else 1
+        if a.cmd == "track":
+            cmd_track(conn, src, now=a.now)
+            return 0
+        if a.cmd == "record":
+            tks = a.tickers or list(lst["ticker"])
+            if a.with_siblings and not a.tickers:
+                isins = set(lst["isin"])
+                tks = list(cat.loc[cat["isin"].isin(isins), "ticker"])
+            cmd_record(conn, src, tks, a.intervals)
+            return 0
+        if a.cmd == "monthly":
+            sel = lst if not a.tickers else cat[cat["ticker"].isin(a.tickers)]
+            cmd_monthly(conn, src, sel, start=a.start)
+            return 0
+        if a.cmd == "loop":
+            notifiers = build_notifiers(a.notify.split(","), a.jsonl)
+            cfg = _cfg(a)
+            cmd_loop(lambda t: cmd_scan(lst, cat, src, conn, notifiers, now=t, cfg=cfg, h_max=a.h_max),
+                     lambda t: cmd_track(conn, src, now=t),
+                     None if a.no_record else (lambda t: cmd_record(conn, src, list(lst["ticker"]), now=t)),
+                     cfg=cfg, every_min=a.every_min, track_every_min=a.track_every_min,
+                     max_iterations=a.max_iterations)
+            return 0
+    finally:
+        conn.close()
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

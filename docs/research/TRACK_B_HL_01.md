@@ -5,6 +5,16 @@ ordine, nessuna chiave, nessun endpoint di conto; nessuna modifica a `CLAUDE.md`
 esistenti (tranne nessuno: il codice nuovo è tutto in `backend/crypto/hlb/`), ai protocolli congelati o ai registri
 di altri studi. Nulla con timestamp ≥ 2026-08-01T00:00:00Z è stato richiesto, letto o usato (§2.3).
 
+> **ERRATA (post-audit, 2026-12-02).** Questo documento è stato sottoposto all'audit di un secondo modello:
+> `docs/research/track_b_hl_01/AUDIT.md` (PR #53, unita a `main`). Il corpo qui sotto non è stato riscritto; le
+> correzioni sono nell'audit (tabella dei verdetti e §0–§6).
+>
+> - **Track A.** §1 (iii) e la prima riga del registro dello studio (`scope.track_a`; è la «riga 0» nell'audit, la «riga 1»
+>   in questo documento) leggono Track A come il protocollo in avanti di `X2_2027`: è un **errore di lettura**. Track A è il
+>   **carry del funding coperto su BTC/ETH** (sezione «Governance della ricerca: due binari» di `CLAUDE.md`), non `X2_2027`.
+>   Nessun effetto sul lavoro (`AUDIT.md` §0.1), ma la riga del registro è immutabile e riporta la lettura sbagliata: va
+>   citata come errata.
+
 Materiali:
 
 - registro con catena di hash `docs/research/track_b_hl_01/registry.jsonl` (formato e strumento

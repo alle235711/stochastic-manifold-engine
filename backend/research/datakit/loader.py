@@ -138,6 +138,23 @@ def _sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def read_guarded_file(path: Path, *, time_columns: Sequence[str] = (), today: Optional[date] = None) -> pd.DataFrame:
+    """
+    The one place that opens a parquet file of a frozen dataset OTHER than explore_v1 (Track B `crypto.hlb`, which keeps
+    its own manifest, sha256 check, discovery/validation split and registry token in its own loader). Nothing is
+    filtered: the frame is the file.
+
+    `time_columns` are int64-millisecond columns checked on the WHOLE file, before the frame is returned, with the same
+    holdout check as `load` (`_check_clean`): a row on/after the holdout start raises `crypto.holdout.HoldoutViolation`,
+    never caught here. A name that is not a column of the file is a KeyError (fail closed), never a silent skip.
+    """
+    path = Path(path)
+    df = pd.read_parquet(path)
+    for col in time_columns:
+        _check_clean(df[col].to_numpy(dtype=np.int64), f"{path.name}:{col}", today)
+    return df
+
+
 def load(
     kind: str,
     symbols: Optional[Sequence[str]] = None,

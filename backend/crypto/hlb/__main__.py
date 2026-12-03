@@ -6,6 +6,8 @@ import argparse
 import sys
 from datetime import datetime, timezone
 
+from research.datakit.loader import read_guarded_file
+
 from . import fetch as F
 from . import store as S
 
@@ -15,17 +17,15 @@ def _iso(ms) -> str:
 
 
 def cmd_status() -> int:
-    import pandas as pd
-
-    meta = pd.read_parquet(S.V1 / "meta.parquet") if (S.V1 / "meta.parquet").exists() else None
+    meta = read_guarded_file(S.V1 / "meta.parquet") if (S.V1 / "meta.parquet").exists() else None
     delisted = set(meta.loc[meta["isDelisted"], "coin"]) if meta is not None else set()
     for kind in S.KINDS[:-1]:
         p = S.V1 / f"{kind}.parquet"
         if not p.exists():
             print(f"{kind}: not built")
             continue
-        df = pd.read_parquet(p)
         tcol = "time" if kind == "funding" else "T"
+        df = read_guarded_file(p, time_columns=(tcol,))  # whole-file holdout check, then counts only
         if df.empty:
             print(f"{kind}: empty")
             continue

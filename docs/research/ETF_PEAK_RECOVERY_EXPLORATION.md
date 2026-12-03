@@ -17,6 +17,11 @@ studi precedenti (etf_rebound, etf_hitting_time, entrambi nulli). Niente è stat
   - `summary.json`.
 
   Le tabelle qui sotto sono generate da `make_tables.py`, che legge solo `results/`.
+- Riproduzione: dopo la mappa il catalogo e `universe.py` sono cambiati (commit `25722a2`, ampliamento
+  dell'universo). Gli sha256 della riga 1 si verificano sul commit `f106ce3`; su un commit successivo `run` si
+  rifiuta (codice cambiato), come previsto. La mappa copre solo i listing dei pannelli congelati `etf_rebound_v1`:
+  i settori aggiunti dopo (difesa, small cap, mercati emergenti, ITA/XBI/KRE/XOP/IJR/VWO/FXI/IGV) **non** sono
+  in questa esplorazione.
 
 ## 0. In breve
 

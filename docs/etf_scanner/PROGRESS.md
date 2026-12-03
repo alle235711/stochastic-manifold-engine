@@ -88,3 +88,46 @@ Decisioni:
 - Il dividendo con data ex OGGI non è noto intraday: è preso come 0 (un calo pari al dividendo si somma a `dd_k`).
 - Lo scanner, il tracker e il recorder live leggono dati dopo il 2026-08-01 per costruzione: sono strumenti
   operativi. Uno studio su ciò che archiviano richiede una pre-registrazione propria.
+
+## 2026-12-03 — Step 3 (livelli peak-recovery, doppia barriera, mappa esplorativa, universo, API e pagina)
+
+Fatto (ramo `ccr-d9f6206b-mqohan`):
+
+- **Livelli** (`hitting.barrier_levels`): `P_peak` = massimo delle k sedute prima del calo (`P_entry / (1 − dd_k)`),
+  `P_entry` = prezzo pre-close del trigger, `P_tp = P_peak·(1 − 0,005)`, `P_sl = P_entry·(1 − 0,01)`; esempio
+  picco 100 / ingresso 96 → TP 99,50 (+3,65 %), SL 95,04. `first_passage` (studio chiuso) è invariato.
+- **Doppia barriera** (`hitting.double_barrier`, `double_barrier_path`): il gap all'apertura decide la barra (uscita
+  all'open); una barra che tocca entrambi i livelli è SL (conservativo) con l'esito ottimistico in colonna propria
+  (`status_opt`, `ret_opt`); `stop_mode="close"` = stop su Close ≤ P_sl con uscita alla chiusura (il TP resta
+  limite intraday, nessuna ambiguità); barra non valida prima dell'uscita → censurato; dividendi aggiunti; MAE.
+- **Scanner e storage**: `PreCloseConfig(tp_gap, sl_pct, stop_mode)`; `scanner_signals` schema 2 (`PRAGMA
+  user_version`; la tabella dello schema 0 è rinominata `scanner_signals_v1`, righe intatte) con `peak_price`,
+  `entry_price`, `take_profit_price`, `stop_loss_price`, `expected_gain_pct`, `outcome_optimistic`,
+  `ret_optimistic`, `both_touched_same_bar`; stati PRE_CLOSE_TRIGGERED → TP_FILLED | SL_HIT | EXPIRED | CENSORED.
+  Valori validati in Python (INSERT OR IGNORE ingoierebbe anche un CHECK fallito).
+- **Mappa esplorativa** `explore_rebound_drivers.py` (studio `etf_peak_recovery`, registro proprio, riga 1 piano
+  pushata prima del calcolo, riga 2 mappa; 1728 righe, nessun passa/non passa, K cumulato 1835):
+  `docs/research/ETF_PEAK_RECOVERY_EXPLORATION.md`. Regola base UCITS: TP 24,8 %, SL 73,7 %, lordo +0,19 %
+  [−0,11; +0,51], netto 50 pb −0,31 %; stop più largo, stop sulla chiusura e filtro idiosincratico migliorano la
+  maggior parte dei confronti in-sample (candidati, non risultati).
+- **Universo**: catalogo da 66 a 98 listing (72 fondi dopo la dedup ISIN): difesa, small cap, mercati emergenti,
+  cyber/robotica, biotech/healthcare innovation, clean energy / E&P, banche/finanziari USA, industriali S&P 500;
+  benchmark USA ITA, XBI, KRE, XOP, IJR, VWO, FXI, IGV; XSPS.L (inverso) e TQQQ (3×) catalogati per essere esclusi
+  dal filtro. Verifiche: OpenFIGI (ISIN → nome del fondo) e meta-dati Yahoo (tipo, valuta, borsa, nome, prima barra).
+- **API** `routes/etf_scanner.py` → `etf_scanner/query.py` (SQLite `mode=ro`, mai creato né migrato dalla route):
+  `GET /api/etf-scanner/{status,signals,outcomes,monthly,universe}`; `monthly?format=csv` è un allegato CSV; ogni
+  risposta JSON porta il `disclaimer` fisso e nessun NaN. Smoke: stanza `etf-scanner` in `scripts/smoke_rooms.py`.
+- **Frontend** `/etf-scanner` → `pages/quant/EtfScannerPage.jsx` (NAV_ITEMS `etf-scanner`, FASE 4 e "Sintesi &
+  Segnali"), helper puri `lib/etfScanner.js`, client in `lib/api.js`, fixture `lib/__fixtures__/etfScannerPayload.js`,
+  test id `constants/testIds/etfScanner.js`. Polling 60 s con segnali aperti, 5 min senza, fermo a scheda nascosta.
+- Test: `test_etf_scanner_{barrier,explore,api}.py` nuovi, gli altri aggiornati; frontend `lib/etfScanner.test.js`,
+  `pages/quant/EtfScannerPage.test.jsx`, `config/navigation.test.js`.
+
+Decisioni:
+
+- ZPRR.DE (Russell 2000) escluso: stesso `index_key` di IWM, che resta (è nei pannelli congelati e nei test).
+  SXRG.DE (MSCI USA Small Cap ESG Enhanced CTB) è la riga UCITS small cap USA.
+- ITA e IGV sono quotati su Cboe BZX: venue `NYSE` (stesso calendario XNYS).
+- La mappa non include i listing nuovi (pannelli congelati prima dell'ampliamento). Qualunque studio sull'universo
+  ampliato richiede nuovi pannelli e una nuova pre-registrazione.
+- La route `universe` non verifica il tipo di quotazione (rete): lo fa il runner (`build_universe`).

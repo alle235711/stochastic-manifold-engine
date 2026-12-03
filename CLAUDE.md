@@ -370,13 +370,13 @@ Follows the growth ceiling. Question: what is an edge worth to someone who must 
 - **Dataset** `thinbook_v1/` in `quantdesk-data` (frozen, never overwritten; `MANIFEST.json` with sha256/rows/first-last ts): Kraken instruments, hourly funding of every perpetual, 1 d trade candles, 1 m index and mark candles and every public execution of the 66 candidates, Hyperliquid funding and 1 h / 4 h candles. `python -m crypto.thinbook` reads it through `store.py` (root `backend/data/crypto/thinbook/v1`, or `--root`).
 - **Tests** `tests/test_crypto_thinbook_{data,replay,boundaries}.py` (no network; a hand-built round trip to 1e-9, strict fill rule and latency, truncation-invariance = no look-ahead, portfolio accounting, audit fixes).
 
-### ETF scanner, multi-venue (Steps 1–2; research, simulated signals, no orders)
+### ETF scanner, multi-venue (Steps 1–3; research, simulated signals, no orders)
 `backend/etf_scanner/` (new package; imports `services.intraday_bars`, `agent.data.market_cache`, `agent.sniper.levels`,
 `services.ticker_lookup`, `research.*` read-only; modifies none of them). Venues `.DE` XETRA, `.MI` Borsa Italiana,
 `.L` LSE (GBX/GBP/USD from the catalogue), `.PA`/`.AS` Euronext, NYSE/NASDAQ (no suffix) on exchange_calendars
 (`backend/requirements-etf.txt`; XETRA/MIL are CLOSED on Dec 24/31). `MultiVenueYahooSource` (a `BarSource`): daily
 adjusted / raw with dividends, 5m/15m on the venue session with `minutes_to_close`. Catalogue
-`etf_scanner/data/etf_catalogue.csv` (66 listings, ISIN-checked), `universe.build_universe` (leveraged filter,
+`etf_scanner/data/etf_catalogue.csv` (98 listings / 72 funds after the ISIN de-dup, ISIN-checked), `universe.build_universe` (leveraged filter,
 quote-type check with cache `backend/data/etf_scanner/`, ISIN and exposure de-dup). `signals.py`: trend metrics and the
 k-session sharp-drop rules (dividend-corrected, EWMA-σ). Study: pre-registered daily rebound calibration
 (`python -m etf_scanner.study_daily prereg|amend|freeze|run`, registry `docs/research/etf_rebound/registry.jsonl`,
@@ -396,6 +396,20 @@ panels `quantdesk-data/etf_rebound_v1/`. Progress: `docs/etf_scanner/PROGRESS.md
   `signal_events`), `runner.py` (`python -m backend.etf_scanner.runner scan|loop|track|record|monthly|export-monthly|
   signals|status`; notifiers stdout/JSONL/opt-in Gmail via `EMAIL_*`, no import from `automation/` or `alerts/`).
   The live tools read post-2026-08-01 data by construction: any study on what they store needs its own prereg.
+- **Step 3.** Exit levels `P_peak` (max of the k sessions before the drop), `P_entry` (pre-close price),
+  `P_tp = P_peak·(1−0.005)`, `P_sl = P_entry·(1−0.01)` (`hitting.barrier_levels`); `hitting.double_barrier` /
+  `double_barrier_path` (gap decides at the open; a bar touching both = SL conservative + optimistic column;
+  `stop_mode="close"` = Close ≤ P_sl, exit at the close; censoring; dividends). `scanner_signals` schema 2
+  (`PRAGMA user_version`; a schema-0 table is renamed `scanner_signals_v1`), states PRE_CLOSE_TRIGGERED → TP_FILLED |
+  SL_HIT | EXPIRED | CENSORED; the runner's `target price·1.005` is gone. In-sample map
+  `explore_rebound_drivers.py` (study `etf_peak_recovery`, own registry `docs/research/etf_peak_recovery/`, 1728 rows,
+  no pass/fail, K cumulative 1835; report `docs/research/ETF_PEAK_RECOVERY_EXPLORATION.md`; one-shot, refused once
+  the hashed code/catalogue change). Catalogue expanded (defense, small caps, EM, sector UCITS; US benchmarks ITA,
+  XBI, KRE, XOP, IJR, VWO, FXI, IGV; ZPRR.DE left out because IWM holds the Russell 2000 key). API (read only,
+  SQLite `mode=ro` via `etf_scanner/query.py`, fixed disclaimer, no NaN): `GET /api/etf-scanner/{status,signals,
+  outcomes,monthly[?format=csv],universe}` (`routes/etf_scanner.py`, smoke room `etf-scanner`). Frontend
+  `/etf-scanner` → `pages/quant/EtfScannerPage.jsx` (NAV_ITEMS `etf-scanner`, FASE 4 / Sintesi & Segnali), helpers
+  `lib/etfScanner.js`, fixture `lib/__fixtures__/etfScannerPayload.js`, test ids `constants/testIds/etfScanner.js`.
 
 ### Local verification: smoke tool and setup guide
 - **`backend/scripts/smoke_rooms.py`** (standard library only; run from `backend/` against a running backend): calls, read-only, the endpoints the frontend uses room by room (catalogue in `build_catalogue`, derived from `frontend/src/lib/api.js` and `NAV_ITEMS`) and writes `backend/data/smoke_report_<date>.md` (git-ignored) with HTTP status, time, `status`/`degraded`/`not_implemented`, NaN/Infinity (invalid JSON) and a class per endpoint: `OK`, `DEGRADED` (reason), `LENTO` (> 30 s), `SOLO-LOCALE` (Yahoo/TWS/Ollama/Gemini/torch unreachable, or HTTP 200 with synthetic/empty fallback data), `ERRORE`. Options: `--base`, `--ticker`, `--timeout`, `--with-gemini` (only `POST /quant-agent/systemic-analysis` without backtest), `--heavy`, `--only room,room`, `--with-journal-writes`. Never called: mutations (`/execute`, `/paper/*`, `/agent/halt`, review-queue actions, `/sniper/activate|deactivate`, journal/alerts/user writes), SSE/LLM streams (the advisor stream writes `journal/entries.json`) and `/api/convergence` (see above). Offline tests of the classification: `tests/test_smoke_rooms.py`.

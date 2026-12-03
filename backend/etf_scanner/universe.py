@@ -26,7 +26,9 @@ that reason.
 
 Expansion of 2026-12-03 (same two checks; ISIN fund name on OpenFIGI, ticker
 type / currency / exchange / long name / first monthly bar on Yahoo's chart
-metadata): defense (DFEN.DE + DFNS.MI, EUDF.DE, ASWC.DE; ITA), small caps
+metadata; unlike 2026-12-02 these requests used Yahoo's recent default
+window: only the metadata fields and the first timestamp were read, no price
+was printed or stored): defense (DFEN.DE + DFNS.MI, EUDF.DE, ASWC.DE; ITA), small caps
 (IUSN.DE, SXRG.DE, SXRJ.DE; IJR), emerging markets (XMME.DE + XMME.MI,
 QDV5.DE, ICGA.DE; VWO, FXI), technology (USPY.DE, 2B76.DE; IGV), health care
 (2B70.DE, 2B78.DE; XBI), energy (IQQH.DE, IS0D.DE; XOP), financials (EXX1.DE,

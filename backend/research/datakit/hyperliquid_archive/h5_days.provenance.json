@@ -1,0 +1,27 @@
+{
+ "cells": {
+  "C1": {
+   "file": "trades_discovery_7c4c23cf9923.parquet",
+   "sha256": "2dc17d07c02145aa445f18c3f6f75975e3cfbc15d53b526ed8434553ff1f26c3",
+   "trades": 799
+  },
+  "C2": {
+   "file": "trades_discovery_cc60bef4e2c2.parquet",
+   "sha256": "65a67a884d82ecf3fa4329e0e064ba00188941bb5836e3728193a5c0cd73671e",
+   "trades": 687
+  },
+  "C3": {
+   "file": "trades_discovery_5edeb4c12ef4.parquet",
+   "sha256": "dd0d2eb7e6edd0214e8ebdd3437ec6890873f2d312c87d70ed87ba3e1630cb26",
+   "trades": 1177
+  }
+ },
+ "coins": 147,
+ "csv_sha256": "123d08a394fa989724cc903416500404457c71b047a18f90796ae5c85ec24f23",
+ "first_day": "2023-03-15",
+ "last_day": "2025-12-31",
+ "rows": 2724,
+ "rule": "a position is open on every UTC day from its fill day to its exit day, both included",
+ "schema": 1,
+ "source": "quantdesk-data/track_b_hl_01_v1 (registered H5 trade tables, PR #8)"
+}

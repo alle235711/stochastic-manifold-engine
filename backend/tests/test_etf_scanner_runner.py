@@ -92,11 +92,13 @@ def test_scan_stores_and_notifies_once(tmp_path):
     out = _scan(conn, [n, BrokenNotifier()])
     assert len(out["new"]) == 1 and out["notify"] == {"list": "ok", "broken": "OSError"}
     item = n.items[0]
-    assert set(item) >= {"ticker", "isin", "venue", "sector", "drawdown_pct", "price", "target_price",
-                         "minutes_to_close"}
-    assert item["target_price"] == pytest.approx(95.5 * 1.005) and item["minutes_to_close"] == 20.0
+    assert set(item) >= {"ticker", "isin", "venue", "sector", "drawdown_pct", "price", "peak_price", "entry_price",
+                         "take_profit_price", "stop_loss_price", "expected_gain_pct", "minutes_to_close"}
+    assert item["take_profit_price"] == pytest.approx(100.4 * 0.995) and item["minutes_to_close"] == 20.0
+    assert item["stop_loss_price"] == pytest.approx(95.5 * 0.99) and item["peak_price"] == pytest.approx(100.4)
     s = ST.list_signals(conn)
     assert len(s) == 1 and s[0]["state"] == ST.TRIGGERED and s[0]["trigger_date"] == "2026-03-02"
+    assert s[0]["take_profit_price"] == pytest.approx(99.898) and s[0]["stop_loss_price"] == pytest.approx(94.545)
     again = _scan(conn, [n])                           # next scan of the same window
     assert again["new"] == [] and len(n.items) == 1 and len(ST.list_signals(conn)) == 1
 
@@ -112,14 +114,15 @@ def test_track_moves_the_signal_on_closed_bars(tmp_path):
     conn = ST.connect(tmp_path / "e.db")
     _scan(conn, [])
     sess = V.sessions(V.VENUES["XETRA"], "2026-03-02", "2026-03-06")
-    after = pd.DataFrame({"open": [95.5, 95.4, 95.6, 96.0, 99.0], "high": [95.9, 95.8, 96.2, 96.3, 99.0],
-                          "low": [95.0, 94.9, 95.3, 95.8, 98.0], "close": [95.5, 95.6, 95.9, 96.1, 98.5],
+    after = pd.DataFrame({"open": [95.5, 95.4, 97.0, 99.0, 99.5], "high": [95.9, 96.8, 99.95, 99.6, 99.9],
+                          "low": [95.0, 94.9, 96.9, 98.9, 99.1], "close": [95.5, 96.7, 99.5, 99.4, 99.6],
                           "dividend": 0.0}, index=sess)
     src = FakeSource(after=after)
     out = RN.cmd_track(conn, src, now="2026-03-05T18:00:00Z", log=lambda s: None)   # 03-03 .. 03-05 closed
-    assert out["states"] == {ST.TP_FILLED: 1}
+    assert out["states"] == {ST.TP_FILLED: 1}                     # TP = 100.4 * 0.995 = 99.898
     s = ST.list_signals(conn)[0]
-    assert s["fill_date"] == "2026-03-04" and s["days_to_fill"] == 2 and s["mae"] == pytest.approx(94.9 / 95.5 - 1)
+    assert s["exit_date"] == "2026-03-04" and s["days_to_exit"] == 2 and s["mae"] == pytest.approx(94.9 / 95.5 - 1)
+    assert s["exit_price"] == pytest.approx(99.898) and s["ret"] == pytest.approx(99.898 / 95.5 - 1)
     assert src.calls[0][2:] == ("2026-03-02", "2026-03-06")                  # end exclusive = last closed + 1 day
     assert RN.cmd_track(conn, src, now="2026-03-06T18:00:00Z", log=lambda s: None)["open"] == 0
 
@@ -183,11 +186,13 @@ def test_email_notifier_needs_the_variables_and_never_shows_the_password():
     env = {"EMAIL_SENDER": "a@example.org", "EMAIL_PASSWORD": "s3cret", "EMAIL_RECIPIENT": "b@example.org"}
     em = RN.EmailNotifier(env=env, smtp_factory=FakeSMTP)
     item = {"ticker": "EUNL.DE", "isin": "IE00B4L5Y983", "venue": "XETRA", "sector": "broad", "drawdown_pct": 4.88,
-            "price": 95.5, "currency": "EUR", "target_price": 95.9775, "delta_pct": 0.5, "minutes_to_close": 20.0,
-            "price_age_min": 5.0, "k": 3}
+            "price": 95.5, "currency": "EUR", "peak_price": 100.4, "entry_price": 95.5, "take_profit_price": 99.898,
+            "stop_loss_price": 94.545, "expected_gain_pct": 4.605, "tp_gap_pct": 0.5, "sl_pct": 1.0,
+            "stop_mode": "intrabar", "minutes_to_close": 20.0, "price_age_min": 5.0, "k": 3}
     em.send([item])
     body = sent["msg"].get_content()
-    assert "EUNL.DE" in body and "95.9775" in body and "nessun ordine" in body and "s3cret" not in body
+    assert "EUNL.DE" in body and "99.8980" in body and "94.5450" in body and "nessun ordine" in body
+    assert "s3cret" not in body
     assert sent["login"] == ("a@example.org", "s3cret") and sent["msg"]["To"] == "b@example.org"
     em.send([])                                              # nothing to send: no connection
 

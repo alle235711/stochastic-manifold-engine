@@ -13,9 +13,12 @@ from etf_scanner import venues as V
 
 
 def _ev(**kw):
+    # peak 100, entry 96 (drop 4 %): TP = 100 * 0.995 = 99.5 (+3.65 %), SL = 96 * 0.99 = 95.04
     d = {"ticker": "EUNL.DE", "isin": "IE00B4L5Y983", "venue": "XETRA", "sector": "broad", "name": "World",
-         "currency": "EUR", "session": "2026-03-02", "now_utc": "2026-03-02T16:10:00+00:00", "k": 3, "delta": 0.005,
-         "price": 100.0, "target_price": 100.5, "drawdown": 0.045, "range_pos": 0.1, "minutes_to_close": 20.0,
+         "currency": "EUR", "session": "2026-03-02", "now_utc": "2026-03-02T16:10:00+00:00", "k": 3,
+         "price": 96.0, "entry_price": 96.0, "peak_price": 100.0, "take_profit_price": 99.5,
+         "stop_loss_price": 95.04, "expected_gain_pct": 100 * (99.5 / 96 - 1), "tp_gap": 0.005, "sl_pct": 0.01,
+         "stop_mode": "intrabar", "drawdown": 0.04, "range_pos": 0.1, "minutes_to_close": 20.0,
          "reasons": [], "triggered": True}
     d.update(kw)
     return d
@@ -35,76 +38,127 @@ def conn(tmp_path):
     c.close()
 
 
-def test_record_trigger_is_idempotent_per_isin_and_day(conn):
+def _sig(conn, day="2026-03-02"):
+    return ST.get_signal(conn, "IE00B4L5Y983", day)
+
+
+def test_record_trigger_is_idempotent_per_isin_and_day_and_stores_the_levels(conn):
     assert ST.record_trigger(conn, _ev()) is True
-    assert ST.record_trigger(conn, _ev(price=99.0, target_price=99.495, ticker="SWDA.MI")) is False   # same ISIN/day
-    s = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    assert s["state"] == ST.TRIGGERED and s["entry_price"] == 100.0 and s["target_price_05pct"] == 100.5
-    assert s["ticker"] == "EUNL.DE" and json.loads(s["payload"])["drawdown"] == 0.045
-    assert ST.record_trigger(conn, _ev(session="2026-03-03")) is True
+    assert ST.record_trigger(conn, _ev(entry_price=95.9, ticker="SWDA.MI")) is False   # same ISIN/day
+    s = _sig(conn)
+    assert s["state"] == ST.TRIGGERED and s["ticker"] == "EUNL.DE"
+    assert (s["peak_price"], s["entry_price"], s["take_profit_price"]) == (100.0, 96.0, 99.5)
+    assert s["stop_loss_price"] == pytest.approx(95.04) and s["expected_gain_pct"] == pytest.approx(3.6458, abs=1e-4)
+    assert (s["tp_gap"], s["sl_pct"], s["stop_mode"]) == (0.005, 0.01, "intrabar")
+    assert json.loads(s["payload"])["drawdown"] == 0.04
+    assert ST.record_trigger(conn, _ev(session="2026-03-03", expected_gain_pct=None)) is True
+    assert _sig(conn, "2026-03-03")["expected_gain_pct"] == pytest.approx(100 * (99.5 / 96 - 1))
     assert len(ST.list_signals(conn)) == 2 and len(ST.events(conn)) == 2
+    assert [r["trigger_date"] for r in ST.list_signals(conn, newest_first=True, limit=1)] == ["2026-03-03"]
+    assert set(ST.SIGNAL_COLUMNS) == set(s)
 
 
-def test_record_trigger_refuses_a_non_signal(conn):
+def test_record_trigger_refuses_a_non_signal_or_incoherent_levels(conn):
     with pytest.raises(ValueError):
         ST.record_trigger(conn, _ev(reasons=["drop_below_threshold"], triggered=False))
     with pytest.raises(ValueError):
-        ST.record_trigger(conn, _ev(price=None))
+        ST.record_trigger(conn, _ev(entry_price=None, price=None))
+    with pytest.raises(ValueError):
+        ST.record_trigger(conn, _ev(stop_loss_price=96.5))                # stop above the entry
+    with pytest.raises(ValueError):
+        ST.record_trigger(conn, _ev(take_profit_price=95.5))              # target below the entry
+    with pytest.raises(ValueError):
+        ST.record_trigger(conn, _ev(stop_mode="trailing"))
+    assert ST.list_signals(conn) == []
+    ST.record_trigger(conn, _ev())
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE scanner_signals SET stop_mode = 'trailing'")
 
 
 def test_state_machine_triggered_to_tp_filled(conn):
     ST.record_trigger(conn, _ev())
-    sig = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    b = _bars([[99.8, 100.2, 98.5, 99.0], [99.0, 100.1, 97.9, 100.0]])
-    assert ST.advance(conn, sig, b, now="2026-03-04T18:00:00Z") == ST.TRIGGERED       # 2 sessions, no fill yet
-    s = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    assert s["bars_seen"] == 2 and s["mae"] == pytest.approx(-0.021) and s["state"] == ST.TRIGGERED
-    b = _bars([[99.8, 100.2, 98.5, 99.0], [99.0, 100.1, 97.9, 100.0], [100.0, 100.7, 99.5, 100.6]])
+    b = _bars([[96.2, 97.5, 95.5, 97.0], [97.0, 98.4, 96.1, 98.0]])
+    assert ST.advance(conn, _sig(conn), b, now="2026-03-04T18:00:00Z") == ST.TRIGGERED   # no exit yet
+    s = _sig(conn)
+    assert s["bars_seen"] == 2 and s["mae"] == pytest.approx(95.5 / 96 - 1) and s["exit_date"] is None
+    b = _bars([[96.2, 97.5, 95.5, 97.0], [97.0, 98.4, 96.1, 98.0], [98.0, 99.8, 97.9, 99.6]])
     assert ST.advance(conn, s, b, now="2026-03-05T18:00:00Z") == ST.TP_FILLED
-    s = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    assert (s["fill_date"], s["days_to_fill"], s["gap_fill"]) == ("2026-03-05", 3, 0)
-    assert s["fill_price"] == pytest.approx(100.5)
-    assert s["mae"] == pytest.approx(-0.021) and s["ret_fill"] == pytest.approx(0.005)
+    s = _sig(conn)
+    assert (s["exit_date"], s["days_to_exit"], s["gap_exit"], s["exit_price"]) == ("2026-03-05", 3, 0, 99.5)
+    assert s["ret"] == pytest.approx(99.5 / 96 - 1) and s["outcome_optimistic"] == ST.TP_FILLED
+    assert s["both_touched_same_bar"] == 0 and s["mae"] == pytest.approx(95.5 / 96 - 1)
     ev = ST.events(conn)
     assert [(e["from_state"], e["to_state"]) for e in ev] == [(None, ST.TRIGGERED), (ST.TRIGGERED, ST.TP_FILLED)]
     with pytest.raises(ST.TransitionError):                       # final
-        ST.transition(conn, "IE00B4L5Y983", "2026-03-02", ST.EXPIRED, {})
+        ST.transition(conn, "IE00B4L5Y983", "2026-03-02", ST.SL_HIT, {})
+
+
+def test_stop_loss_intrabar_and_gap_down(conn):
+    ST.record_trigger(conn, _ev())
+    assert ST.advance(conn, _sig(conn), _bars([[96.3, 96.9, 95.8, 96.5], [96.0, 96.4, 94.8, 95.2]])) == ST.SL_HIT
+    s = _sig(conn)
+    assert (s["exit_date"], s["days_to_exit"], s["gap_exit"]) == ("2026-03-04", 2, 0)
+    assert s["exit_price"] == pytest.approx(95.04) and s["ret"] == pytest.approx(-0.01)
+    assert s["outcome_optimistic"] == ST.SL_HIT and s["mae"] == pytest.approx(-0.01)
+    ST.record_trigger(conn, _ev(session="2026-03-03"))
+    assert ST.advance(conn, _sig(conn, "2026-03-03"), _bars([[94.0, 95.6, 93.5, 95.4]], start="2026-03-04")) \
+        == ST.SL_HIT
+    s = _sig(conn, "2026-03-03")
+    assert s["gap_exit"] == 1 and s["exit_price"] == 94.0 and s["ret"] == pytest.approx(94 / 96 - 1)
+
+
+def test_both_levels_in_one_bar_is_a_conservative_sl_with_the_optimistic_column(conn):
+    ST.record_trigger(conn, _ev())
+    assert ST.advance(conn, _sig(conn), _bars([[96.5, 99.9, 94.9, 98.0]])) == ST.SL_HIT
+    s = _sig(conn)
+    assert s["both_touched_same_bar"] == 1 and s["outcome_optimistic"] == ST.TP_FILLED
+    assert s["ret"] == pytest.approx(-0.01) and s["ret_optimistic"] == pytest.approx(99.5 / 96 - 1)
+
+
+def test_stop_on_close_ignores_an_intraday_low(conn):
+    ST.record_trigger(conn, _ev(stop_mode="close"))
+    b = _bars([[96.5, 99.9, 94.9, 98.0]])                        # low under the stop, close above it, TP touched
+    assert ST.advance(conn, _sig(conn), b) == ST.TP_FILLED
+    s = _sig(conn)
+    assert s["both_touched_same_bar"] == 0 and s["mae"] == pytest.approx(94.9 / 96 - 1)
+    ST.record_trigger(conn, _ev(session="2026-03-03", stop_mode="close"))
+    b = _bars([[95.5, 96.0, 94.0, 95.6], [95.5, 95.8, 94.2, 94.5]], start="2026-03-04")
+    assert ST.advance(conn, _sig(conn, "2026-03-03"), b) == ST.SL_HIT
+    s = _sig(conn, "2026-03-03")
+    assert s["days_to_exit"] == 2 and s["exit_price"] == 94.5 and s["ret"] == pytest.approx(94.5 / 96 - 1)
 
 
 def test_gap_fill_and_bars_before_the_trigger_are_ignored(conn):
     ST.record_trigger(conn, _ev())
-    sig = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    b = _bars([[90, 120, 80, 100.0], [101.0, 101.4, 100.8, 101.2]], start="2026-03-02")   # first row = t0 itself
-    assert ST.advance(conn, sig, b) == ST.TP_FILLED
-    s = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    assert s["gap_fill"] == 1 and s["fill_price"] == 101.0 and s["days_to_fill"] == 1 and s["mae"] == 0.0
+    b = _bars([[90, 120, 80, 100.0], [100.0, 100.4, 99.8, 100.2]], start="2026-03-02")   # first row = t0 itself
+    assert ST.advance(conn, _sig(conn), b) == ST.TP_FILLED
+    s = _sig(conn)
+    assert s["gap_exit"] == 1 and s["exit_price"] == 100.0 and s["days_to_exit"] == 1 and s["mae"] == 0.0
 
 
 def test_state_machine_expired_after_h_max(conn):
     ST.record_trigger(conn, _ev(), h_max=5)
-    sig = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    rows = [[99.5, 100.3, 98.8, 99.0 + 0.1 * j] for j in range(6)]
-    assert ST.advance(conn, sig, _bars(rows)) == ST.EXPIRED
-    s = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    assert s["expired_date"] == str(_bars(rows).index[4].date()) and s["mtm_return"] == pytest.approx(-0.006)
-    assert s["mae"] == pytest.approx(-0.012) and s["fill_date"] is None
+    rows = [[96.0, 96.8, 95.3, 96.0 + 0.1 * j] for j in range(6)]
+    assert ST.advance(conn, _sig(conn), _bars(rows)) == ST.EXPIRED
+    s = _sig(conn)
+    assert s["exit_date"] == str(_bars(rows).index[4].date()) and s["days_to_exit"] == 5
+    assert s["exit_price"] == pytest.approx(96.4) and s["ret"] == pytest.approx(96.4 / 96 - 1)
+    assert s["mae"] == pytest.approx(95.3 / 96 - 1) and s["outcome_optimistic"] == ST.EXPIRED
 
 
 def test_degenerate_bar_keeps_the_signal_open_then_censors(conn):
     ST.record_trigger(conn, _ev(), h_max=3)
-    sig = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
-    rows = [[99.5, 100.3, 98.8, 99.0], [np.nan] * 4, [100, 101, 99.9, 100.8]]
-    assert ST.advance(conn, sig, _bars(rows)) == ST.TRIGGERED
-    s = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")
+    rows = [[96.0, 96.8, 95.3, 96.0], [np.nan] * 4, [97, 99.9, 96.9, 99.6]]
+    assert ST.advance(conn, _sig(conn), _bars(rows)) == ST.TRIGGERED
+    s = _sig(conn)
     assert "2026-03-04" in s["data_issue"]
     # Yahoo fills the hole later: the path is read again from t0 + 1
-    fixed = [[99.5, 100.3, 98.8, 99.0], [99.0, 100.2, 98.9, 99.6], [100, 101, 99.9, 100.8]]
+    fixed = [[96.0, 96.8, 95.3, 96.0], [96.0, 97.2, 95.9, 97.0], [97, 99.9, 96.9, 99.6]]
     assert ST.advance(conn, s, _bars(fixed)) == ST.TP_FILLED
-    assert ST.get_signal(conn, "IE00B4L5Y983", "2026-03-02")["data_issue"] is None
+    assert _sig(conn)["data_issue"] is None
     ST.record_trigger(conn, _ev(session="2026-03-03"), h_max=3)
-    s2 = ST.get_signal(conn, "IE00B4L5Y983", "2026-03-03")
-    hole = [[99.5, 100.3, 98.8, 99.0], [np.nan] * 4] + [[99.5, 100.3, 98.8, 99.0]] * 6     # h_max + grace sessions
-    assert ST.advance(conn, s2, _bars(hole, start="2026-03-04")) == ST.CENSORED
+    hole = [[96.0, 96.8, 95.3, 96.0], [np.nan] * 4] + [[96.0, 96.8, 95.3, 96.0]] * 6     # h_max + grace sessions
+    assert ST.advance(conn, _sig(conn, "2026-03-03"), _bars(hole, start="2026-03-04")) == ST.CENSORED
 
 
 def test_event_log_is_append_only(conn):
@@ -127,6 +181,37 @@ def test_database_path_from_env(tmp_path, monkeypatch):
     c.close()
     assert (tmp_path / "x" / "e.db").exists()
     assert ST.db_path("/a/b.db").name == "b.db"
+
+
+V1_SIGNALS = """CREATE TABLE scanner_signals (
+    isin TEXT NOT NULL, trigger_date TEXT NOT NULL, ticker TEXT NOT NULL, venue TEXT NOT NULL, sector TEXT,
+    name TEXT, currency TEXT, k INTEGER, delta REAL NOT NULL, h_max INTEGER NOT NULL, triggered_utc TEXT NOT NULL,
+    minutes_to_close REAL, drawdown REAL, range_pos REAL, entry_price REAL NOT NULL,
+    target_price_05pct REAL NOT NULL, state TEXT NOT NULL, fill_date TEXT, updated_utc TEXT NOT NULL,
+    payload TEXT, PRIMARY KEY (isin, trigger_date));"""
+
+
+def test_a_schema_0_database_is_migrated_and_the_old_rows_kept(tmp_path):
+    p = tmp_path / "old.db"
+    raw = sqlite3.connect(p)
+    raw.executescript(V1_SIGNALS)
+    raw.execute("INSERT INTO scanner_signals VALUES ('IE00B4L5Y983', '2026-02-02', 'EUNL.DE', 'XETRA', NULL, NULL, "
+                "'EUR', 3, 0.005, 20, 't', 20, 0.045, 0.1, 100, 100.5, 'TP_FILLED', '2026-02-03', 't', '{}')")
+    raw.commit()
+    raw.close()
+    c = ST.connect(p)
+    assert c.execute("PRAGMA user_version").fetchone()[0] == ST.SCHEMA_VERSION
+    assert c.execute("SELECT COUNT(*) FROM scanner_signals_v1").fetchone()[0] == 1
+    assert ST.list_signals(c) == [] and ST.record_trigger(c, _ev()) is True
+    c.commit()
+    c.close()
+    c = ST.connect(p)                                             # idempotent
+    assert ST.migrate(c) == {"from": ST.SCHEMA_VERSION, "to": ST.SCHEMA_VERSION, "legacy_rows": None}
+    assert len(ST.list_signals(c)) == 1
+    c.execute(f"PRAGMA user_version = {ST.SCHEMA_VERSION + 1}")
+    with pytest.raises(RuntimeError):
+        ST.migrate(c)
+    c.close()
 
 
 # ── intraday archive ──────────────────────────────────────────────────────

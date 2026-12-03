@@ -22,12 +22,19 @@ venue is evaluated on:
               window, |price / median(sibling prices) - 1| <= 1.5 % (bars.XL_TOL_CLOSE);
               otherwise the price is not trusted (reason `cross_listing_mismatch`)
 
-A listing passing every condition is a SIGNAL: entry = the current price, target =
-price * (1 + delta) (delta = 0.005: a multiday GTC limit, tracked by storage.py).
-The scanner only reads market data and returns objective numbers; it sends nothing
-to any broker. The k, 0.04, 0.25 and 0.005 values are the study's primary definition;
-whether that definition has an edge net of costs is the question of
-study_hitting_time (docs/research/ETF_HITTING_TIME_CALIBRATION.md), not of this file.
+A listing passing every condition is a SIGNAL with the peak-recovery levels
+(hitting.barrier_levels; tracked by storage.py with hitting.double_barrier):
+  peak_price         P_peak = ref_k, the local maximum of the k sessions before the drop
+                     (dividend-corrected closes)
+  entry_price        P_entry = the current price (pre-close entry)
+  take_profit_price  P_tp = P_peak * (1 - tp_gap), tp_gap = 0.005 (a GTC limit just below the peak)
+  stop_loss_price    P_sl = P_entry * (1 - sl_pct), sl_pct = 0.01 (stop_mode intrabar or close)
+  expected_gain_pct  100 * (P_tp / P_entry - 1)  (peak 100, entry 96 -> TP 99.50, +3.65 %)
+These levels replace the former target P_entry * 1.005 (study etf_hitting_time, closed
+with a null result: docs/research/ETF_HITTING_TIME_CALIBRATION.md). They are declared,
+not calibrated: the in-sample map of docs/research/ETF_PEAK_RECOVERY_EXPLORATION.md is
+an exploration, not a validation. The scanner only reads market data and returns
+objective numbers; it sends nothing to any broker.
 
 Not handled (declared): a cash dividend going ex TODAY is unknown intraday and taken
 as 0 (an ex-date drop of the dividend size adds to dd_k); Yahoo intraday bars of
@@ -44,6 +51,7 @@ import numpy as np
 import pandas as pd
 
 from etf_scanner import bars as B
+from etf_scanner import hitting as HT
 from etf_scanner import signals as S
 from etf_scanner import venues as V
 from services.intraday_bars import utc_now
@@ -56,7 +64,9 @@ class PreCloseConfig:
     range_pos_max: float = 0.25
     window_start_min: float = 25.0          # T - 25 minutes
     window_end_min: float = 5.0             # T - 5 minutes
-    delta: float = 0.005
+    tp_gap: float = 0.005                   # P_tp = P_peak * (1 - tp_gap)
+    sl_pct: float = 0.01                    # P_sl = P_entry * (1 - sl_pct)
+    stop_mode: str = "intrabar"             # hitting.STOP_MODES
     interval: str = "5m"
     require_trend: bool = True
     trend_window: int = S.TREND_WINDOWS["12m"]
@@ -68,8 +78,12 @@ class PreCloseConfig:
     def __post_init__(self):
         if not self.window_start_min > self.window_end_min >= 0:
             raise ValueError("window_start_min > window_end_min >= 0")
-        if self.k < 1 or not 0 < self.threshold < 1 or not self.delta > 0:
-            raise ValueError("k >= 1, 0 < threshold < 1, delta > 0")
+        if self.k < 1 or not 0 < self.threshold < 1:
+            raise ValueError("k >= 1, 0 < threshold < 1")
+        if not 0 <= self.tp_gap < self.threshold or not 0 < self.sl_pct < 1:
+            raise ValueError("0 <= tp_gap < threshold (P_tp above the entry), 0 < sl_pct < 1")
+        if self.stop_mode not in HT.STOP_MODES:
+            raise ValueError(f"stop_mode in {HT.STOP_MODES}")
         if self.interval not in B.INTRADAY_INTERVALS:
             raise ValueError(f"interval {self.interval} (5m or 15m)")
 
@@ -146,14 +160,19 @@ class PreCloseEvaluation:
     session_high: Optional[float] = None
     session_low: Optional[float] = None
     range_pos: Optional[float] = None
-    ref_high: Optional[float] = None
+    peak_price: Optional[float] = None
     drawdown: Optional[float] = None
     trend_regular: Optional[bool] = None
     trend: Optional[Dict] = None
     xl_siblings: List[str] = field(default_factory=list)
     xl_dev: Optional[float] = None
-    delta: float = 0.005
-    target_price: Optional[float] = None
+    tp_gap: float = 0.005
+    sl_pct: float = 0.01
+    stop_mode: str = "intrabar"
+    entry_price: Optional[float] = None
+    take_profit_price: Optional[float] = None
+    stop_loss_price: Optional[float] = None
+    expected_gain_pct: Optional[float] = None
     reasons: List[str] = field(default_factory=list)
 
     @property
@@ -170,7 +189,11 @@ class PreCloseEvaluation:
         return {"ticker": self.ticker, "isin": self.isin, "venue": self.venue, "sector": self.sector,
                 "name": self.name, "currency": self.currency, "session": self.session,
                 "drawdown_pct": None if self.drawdown is None else round(100 * self.drawdown, 2),
-                "price": self.price, "target_price": self.target_price, "delta_pct": round(100 * self.delta, 3),
+                "price": self.price, "peak_price": self.peak_price, "entry_price": self.entry_price,
+                "take_profit_price": self.take_profit_price, "stop_loss_price": self.stop_loss_price,
+                "expected_gain_pct": None if self.expected_gain_pct is None else round(self.expected_gain_pct, 3),
+                "tp_gap_pct": round(100 * self.tp_gap, 3), "sl_pct": round(100 * self.sl_pct, 3),
+                "stop_mode": self.stop_mode,
                 "minutes_to_close": None if self.minutes_to_close is None else round(self.minutes_to_close, 1),
                 "price_age_min": None if self.price_age_min is None else round(self.price_age_min, 1),
                 "range_pos": None if self.range_pos is None else round(self.range_pos, 3), "k": self.k}
@@ -198,7 +221,7 @@ def evaluate(listing: Mapping, daily_raw: Optional[pd.DataFrame], daily_adj: Opt
         name=_get(listing, "name"), currency=V.iso_currency(_get(listing, "currency", venue.currency)),
         session="" if sess is None else str(pd.Timestamp(sess).date()), now_utc=t.isoformat(),
         minutes_to_close=V.minutes_to_close(venue, t), early_close=bool(win["early_close"]) if win else False,
-        k=cfg.k, delta=cfg.delta)
+        k=cfg.k, tp_gap=cfg.tp_gap, sl_pct=cfg.sl_pct, stop_mode=cfg.stop_mode)
     if win is None:
         ev.reasons.append("outside_preclose_window")
         return ev
@@ -213,7 +236,7 @@ def evaluate(listing: Mapping, daily_raw: Optional[pd.DataFrame], daily_adj: Opt
     ev.price_age_min = (t - ext["last_bar_end"]).total_seconds() / 60.0
     ev.session_high, ev.session_low = ext["high"], ext["low"]
     ev.range_pos = range_pos(price, ext["high"], ext["low"])
-    ev.target_price = price * (1.0 + cfg.delta)
+    ev.entry_price = price
     if ev.price_age_min > cfg.max_price_age_min:
         ev.reasons.append("price_stale")
     # daily history: closed sessions up to the previous one
@@ -229,7 +252,11 @@ def evaluate(listing: Mapping, daily_raw: Optional[pd.DataFrame], daily_adj: Opt
             ev.reasons.append("drop_not_evaluable")
         else:
             ev.drawdown = float(dd)
-            ev.ref_high = float(price / (1.0 - dd))
+            ev.peak_price = float(price / (1.0 - dd))
+            lv = HT.barrier_levels(ev.peak_price, price, cfg.tp_gap, cfg.sl_pct)
+            ev.take_profit_price = float(lv["tp"])
+            ev.stop_loss_price = float(lv["sl"])
+            ev.expected_gain_pct = float(100.0 * lv["expected_gain"])
             if dd < cfg.threshold:
                 ev.reasons.append("drop_below_threshold")
     # trend at session t-k (adjusted closes)

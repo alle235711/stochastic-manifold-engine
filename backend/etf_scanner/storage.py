@@ -15,23 +15,36 @@ Tables
                          (ticker, interval, bar_start_utc), first record wins (a later
                          download of the same bar is ignored and counted)
   scanner_signals        one simulated position per (isin, trigger_date): the pre-close
-                         trigger (entry price, target = entry * (1 + delta)) and its fate
+                         trigger with its levels (peak_price, entry_price,
+                         take_profit_price = peak * (1 - tp_gap), stop_loss_price =
+                         entry * (1 - sl_pct), expected_gain_pct, stop_mode) and its fate
+  scanner_signals_v1     (only in a database created before schema 2) the former table with
+                         the +0.5 % target, renamed untouched by the migration
   signal_events          append-only log of every state change (UPDATE / DELETE abort)
 
 State machine of scanner_signals (`transition` refuses anything else):
-  PRE_CLOSE_TRIGGERED --(first passage of the target, etf_scanner.hitting)--> TP_FILLED
-  PRE_CLOSE_TRIGGERED --(h_max sessions without a fill)--------------------> EXPIRED
-  PRE_CLOSE_TRIGGERED --(path not evaluable h_max + CENSOR_GRACE sessions on)--> CENSORED
-TP_FILLED, EXPIRED and CENSORED are final. The tracker re-reads the whole path from
-t0 + 1 at every run, so a bar Yahoo fills in later is used; a degenerate bar (data-
-quality guard) keeps the signal open with `data_issue` set and, if the path is still
-not evaluable after h_max + CENSOR_GRACE sessions, ends it as CENSORED (never guessed).
-CENSORED is an addition to the three states of the brief: without it a data hole would
-leave a signal open for ever.
+  PRE_CLOSE_TRIGGERED --(High >= P_tp first, etf_scanner.hitting.double_barrier)--> TP_FILLED
+  PRE_CLOSE_TRIGGERED --(stop P_sl first: Low <= P_sl, or Close <= P_sl)---------> SL_HIT
+  PRE_CLOSE_TRIGGERED --(h_max sessions without an exit)------------------------> EXPIRED
+  PRE_CLOSE_TRIGGERED --(path not evaluable h_max + CENSOR_GRACE sessions on)---> CENSORED
+TP_FILLED, SL_HIT, EXPIRED and CENSORED are final. A daily bar that touches both levels
+(order inside the bar unknown, intrabar stop) is resolved CONSERVATIVELY as SL_HIT; the
+optimistic reading is stored next to it (`outcome_optimistic`, `ret_optimistic`,
+`both_touched_same_bar` = 1). With stop_mode "close" the stop is Close <= P_sl, sold at
+the close. The tracker re-reads the whole path from t0 + 1 at every run, so a bar Yahoo
+fills in later is used; a degenerate bar (data-quality guard) keeps the signal open with
+`data_issue` set and, if the path is still not evaluable after h_max + CENSOR_GRACE
+sessions, ends it as CENSORED (never guessed): without it a data hole would leave a
+signal open for ever.
 
-Fill convention (= the study): the resting limit counts from session t0 + 1; a touch in
-the last minutes of t0 after the pre-close entry is ignored (conservative); gap up ->
-fill at the open; MAE as in hitting.py.
+Exit conventions (hitting.double_barrier): both orders rest from session t0 + 1 (a touch
+in the last minutes of t0 after the pre-close entry is ignored); a gap through a level
+exits at the open; returns include cash dividends going ex while the position is held;
+MAE as in hitting.py.
+
+Schema version: PRAGMA user_version = SCHEMA_VERSION (2). `connect` migrates a version-0
+database whose scanner_signals has the former +0.5 % columns by renaming that table to
+scanner_signals_v1 (rows untouched, never read by the tracker) and creating the new one.
 """
 
 from __future__ import annotations
@@ -57,10 +70,19 @@ BACKEND = Path(__file__).resolve().parents[1]
 DEFAULT_DB = BACKEND / "data" / "etf_scanner.db"
 DB_ENV = "ETF_SCANNER_DB"
 
-TRIGGERED, TP_FILLED, EXPIRED, CENSORED = "PRE_CLOSE_TRIGGERED", "TP_FILLED", "EXPIRED", "CENSORED"
-STATES = (TRIGGERED, TP_FILLED, EXPIRED, CENSORED)
-FINAL = (TP_FILLED, EXPIRED, CENSORED)
-ALLOWED = {TRIGGERED: (TP_FILLED, EXPIRED, CENSORED)}
+TRIGGERED, TP_FILLED, SL_HIT = "PRE_CLOSE_TRIGGERED", "TP_FILLED", "SL_HIT"
+EXPIRED, CENSORED = "EXPIRED", "CENSORED"
+STATES = (TRIGGERED, TP_FILLED, SL_HIT, EXPIRED, CENSORED)
+FINAL = (TP_FILLED, SL_HIT, EXPIRED, CENSORED)
+ALLOWED = {TRIGGERED: (TP_FILLED, SL_HIT, EXPIRED, CENSORED)}
+OUTCOME = {HT.DB_TP: TP_FILLED, HT.DB_SL: SL_HIT, HT.DB_EXPIRED: EXPIRED}
+SCHEMA_VERSION = 2
+SIGNAL_COLUMNS = ["isin", "trigger_date", "ticker", "venue", "sector", "name", "currency", "k", "h_max",
+                  "triggered_utc", "minutes_to_close", "drawdown", "range_pos", "peak_price", "entry_price",
+                  "take_profit_price", "stop_loss_price", "expected_gain_pct", "tp_gap", "sl_pct", "stop_mode",
+                  "state", "exit_date", "exit_price", "days_to_exit", "gap_exit", "ret", "outcome_optimistic",
+                  "ret_optimistic", "both_touched_same_bar", "mae", "bars_seen", "data_issue", "updated_utc",
+                  "payload"]
 DEFAULT_H_MAX = 20
 CENSOR_GRACE = 5
 MONTHLY_COLUMNS = ["ticker", "isin", "venue", "month", "close", "ret_pct", "max_dd_pct", "trend_r2",
@@ -81,14 +103,18 @@ CREATE INDEX IF NOT EXISTS ix_bars_session ON intraday_bars_archive (ticker, int
 CREATE TABLE IF NOT EXISTS scanner_signals (
     isin TEXT NOT NULL, trigger_date TEXT NOT NULL,
     ticker TEXT NOT NULL, venue TEXT NOT NULL, sector TEXT, name TEXT, currency TEXT,
-    k INTEGER, delta REAL NOT NULL, h_max INTEGER NOT NULL,
+    k INTEGER, h_max INTEGER NOT NULL,
     triggered_utc TEXT NOT NULL, minutes_to_close REAL, drawdown REAL, range_pos REAL,
-    entry_price REAL NOT NULL, target_price_05pct REAL NOT NULL,
+    peak_price REAL NOT NULL, entry_price REAL NOT NULL, take_profit_price REAL NOT NULL,
+    stop_loss_price REAL NOT NULL, expected_gain_pct REAL NOT NULL, tp_gap REAL NOT NULL, sl_pct REAL NOT NULL,
+    stop_mode TEXT NOT NULL CHECK (stop_mode IN ({", ".join(repr(m) for m in HT.STOP_MODES)})),
     state TEXT NOT NULL CHECK (state IN ({", ".join(repr(s) for s in STATES)})),
-    fill_date TEXT, fill_price REAL, days_to_fill INTEGER, gap_fill INTEGER, mae REAL, mae_prior REAL,
-    expired_date TEXT, mtm_return REAL, ret_fill REAL, bars_seen INTEGER, data_issue TEXT,
-    updated_utc TEXT NOT NULL, payload TEXT,
+    exit_date TEXT, exit_price REAL, days_to_exit INTEGER, gap_exit INTEGER, ret REAL,
+    outcome_optimistic TEXT, ret_optimistic REAL, both_touched_same_bar INTEGER, mae REAL,
+    bars_seen INTEGER, data_issue TEXT, updated_utc TEXT NOT NULL, payload TEXT,
+    CHECK (stop_loss_price < entry_price AND entry_price < take_profit_price),
     PRIMARY KEY (isin, trigger_date));
+CREATE INDEX IF NOT EXISTS ix_signals_state ON scanner_signals (state, trigger_date);
 CREATE TABLE IF NOT EXISTS signal_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, isin TEXT NOT NULL, trigger_date TEXT NOT NULL,
     ts_utc TEXT NOT NULL, from_state TEXT, to_state TEXT NOT NULL, detail TEXT);
@@ -107,6 +133,30 @@ def db_path(path: Optional[os.PathLike] = None) -> Path:
     return Path(path or os.environ.get(DB_ENV) or DEFAULT_DB)
 
 
+def _columns(conn: sqlite3.Connection, table: str) -> List[str]:
+    return [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
+
+
+def migrate(conn: sqlite3.Connection) -> Dict:
+    """Bring the database to SCHEMA_VERSION. Version 0 with the former scanner_signals (+0.5 % target): the
+    table is renamed scanner_signals_v1 (rows untouched). Returns {"from": v, "to": SCHEMA_VERSION, "legacy": n}."""
+    v = int(conn.execute("PRAGMA user_version").fetchone()[0])
+    out = {"from": v, "to": SCHEMA_VERSION, "legacy_rows": None}
+    if v > SCHEMA_VERSION:
+        raise RuntimeError(f"database schema {v} is newer than this code ({SCHEMA_VERSION})")
+    if v < SCHEMA_VERSION:
+        cols = _columns(conn, "scanner_signals")
+        if cols and "take_profit_price" not in cols:
+            if _columns(conn, "scanner_signals_v1"):
+                raise RuntimeError("scanner_signals_v1 exists already: migrate by hand")
+            conn.execute("ALTER TABLE scanner_signals RENAME TO scanner_signals_v1")
+            out["legacy_rows"] = int(conn.execute("SELECT COUNT(*) FROM scanner_signals_v1").fetchone()[0])
+        conn.executescript(SCHEMA)
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        conn.commit()
+    return out
+
+
 def connect(path: Optional[os.PathLike] = None) -> sqlite3.Connection:
     p = db_path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -114,6 +164,7 @@ def connect(path: Optional[os.PathLike] = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
+    migrate(conn)
     conn.executescript(SCHEMA)
     return conn
 
@@ -151,24 +202,35 @@ def _log(conn: sqlite3.Connection, isin: str, trigger_date: str, frm: Optional[s
 
 
 def record_trigger(conn: sqlite3.Connection, ev, h_max: int = DEFAULT_H_MAX, now=None) -> bool:
-    """Store a pre-close trigger (a PreCloseEvaluation or its as_dict()) as PRE_CLOSE_TRIGGERED. Idempotent on
-    (isin, trigger_date): the first trigger of the day wins and later scans of the same window return False."""
+    """Store a pre-close trigger (a PreCloseEvaluation or its as_dict()) as PRE_CLOSE_TRIGGERED with its levels.
+    Idempotent on (isin, trigger_date): the first trigger of the day wins and later scans of the same window
+    return False."""
     d = ev.as_dict() if hasattr(ev, "as_dict") else dict(ev)
     if d.get("triggered") is False or d.get("reasons"):
         raise ValueError("not a trigger: " + ", ".join(d.get("reasons") or []))
-    entry, target = _num(d.get("price")), _num(d.get("target_price"))
-    if entry is None or target is None or not entry > 0:
-        raise ValueError("a trigger needs a positive entry price and a target")
+    entry = _num(d.get("entry_price", d.get("price")))
+    peak, tp, sl = _num(d.get("peak_price")), _num(d.get("take_profit_price")), _num(d.get("stop_loss_price"))
+    if entry is None or peak is None or tp is None or sl is None or not 0 < sl < entry < tp:
+        raise ValueError("a trigger needs 0 < stop_loss_price < entry_price < take_profit_price and a peak_price")
+    gain = _num(d.get("expected_gain_pct"))
+    gain = 100.0 * (tp / entry - 1.0) if gain is None else gain
+    mode = d.get("stop_mode") or "intrabar"
+    if mode not in HT.STOP_MODES:          # INSERT OR IGNORE would also swallow a CHECK violation
+        raise ValueError(f"stop_mode in {HT.STOP_MODES}")
     ts = _now_iso(now if now is not None else d.get("now_utc"))
-    row = (d["isin"], d["session"], d["ticker"], d["venue"], d.get("sector"), d.get("name"), d.get("currency"),
-           d.get("k"), float(d["delta"]), int(h_max), ts, _num(d.get("minutes_to_close")), _num(d.get("drawdown")),
-           _num(d.get("range_pos")), entry, target, TRIGGERED, ts, json.dumps(d, sort_keys=True, default=str))
-    cur = conn.execute(
-        "INSERT OR IGNORE INTO scanner_signals (isin, trigger_date, ticker, venue, sector, name, currency, k, delta, "
-        "h_max, triggered_utc, minutes_to_close, drawdown, range_pos, entry_price, target_price_05pct, state, "
-        "updated_utc, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
+    row = {"isin": d["isin"], "trigger_date": d["session"], "ticker": d["ticker"], "venue": d["venue"],
+           "sector": d.get("sector"), "name": d.get("name"), "currency": d.get("currency"), "k": d.get("k"),
+           "h_max": int(h_max), "triggered_utc": ts, "minutes_to_close": _num(d.get("minutes_to_close")),
+           "drawdown": _num(d.get("drawdown")), "range_pos": _num(d.get("range_pos")), "peak_price": peak,
+           "entry_price": entry, "take_profit_price": tp, "stop_loss_price": sl, "expected_gain_pct": gain,
+           "tp_gap": float(d.get("tp_gap", HT.TP_GAP)), "sl_pct": float(d.get("sl_pct", HT.SL_PCT)),
+           "stop_mode": mode, "state": TRIGGERED, "updated_utc": ts,
+           "payload": json.dumps(d, sort_keys=True, default=str)}
+    cur = conn.execute(f"INSERT OR IGNORE INTO scanner_signals ({', '.join(row)}) "
+                       f"VALUES ({', '.join('?' for _ in row)})", list(row.values()))
     if cur.rowcount == 1:
-        detail = {"ticker": d["ticker"], "entry_price": entry, "target_price": target}
+        detail = {"ticker": d["ticker"], "peak_price": peak, "entry_price": entry, "take_profit_price": tp,
+                  "stop_loss_price": sl, "stop_mode": mode}
         _log(conn, d["isin"], d["session"], None, TRIGGERED, detail, ts)
         return True
     return False
@@ -180,13 +242,17 @@ def get_signal(conn: sqlite3.Connection, isin: str, trigger_date: str) -> Option
     return dict(r) if r else None
 
 
-def list_signals(conn: sqlite3.Connection, states: Optional[Sequence[str]] = None) -> List[Dict]:
+def list_signals(conn: sqlite3.Connection, states: Optional[Sequence[str]] = None, newest_first: bool = False,
+                 limit: Optional[int] = None) -> List[Dict]:
     q = "SELECT * FROM scanner_signals"
     args: List = []
     if states:
         q += f" WHERE state IN ({', '.join('?' for _ in states)})"
         args = list(states)
-    return [dict(r) for r in conn.execute(q + " ORDER BY trigger_date, isin", args)]
+    q += " ORDER BY trigger_date DESC, isin" if newest_first else " ORDER BY trigger_date, isin"
+    if limit is not None:
+        q, args = q + " LIMIT ?", args + [int(limit)]
+    return [dict(r) for r in conn.execute(q, args)]
 
 
 def transition(conn: sqlite3.Connection, isin: str, trigger_date: str, to_state: str, fields: Mapping,
@@ -217,28 +283,34 @@ def _note(conn: sqlite3.Connection, isin: str, trigger_date: str, fields: Mappin
 def decide(signal: Mapping, bars: pd.DataFrame) -> Dict:
     """Pure step of the tracker. `bars`: daily raw bars of the listing's venue sessions AFTER trigger_date that
     are closed (columns open, high, low, close[, dividend]; NaN = degenerate / missing), in order. Returns
-    {"state": new state or TRIGGERED, "fields": {...}, "passage": Passage.as_dict()}."""
+    {"state": new state or TRIGGERED, "fields": {...}, "exit": hitting.Exit.as_dict()}."""
     h = int(signal["h_max"])
     td = pd.Timestamp(signal["trigger_date"])
     b = bars.loc[bars.index > td].sort_index()
-    p = HT.first_passage_path(float(signal["entry_price"]), float(signal["delta"]), b, h_max=h)
-    base = {"bars_seen": p.bars_seen, "mae": p.mae, "mae_prior": p.mae_prior}
-    if p.status == HT.STATUS_FILLED:
-        day = b.index[p.days - 1]
-        return {"state": TP_FILLED, "passage": p.as_dict(),
-                "fields": {**base, "fill_date": str(day.date()), "fill_price": p.fill_price, "days_to_fill": p.days,
-                           "gap_fill": int(p.gap), "ret_fill": p.ret_fill, "data_issue": None}}
-    if p.status == HT.STATUS_OPEN:
+    x = HT.double_barrier_path(float(signal["entry_price"]), float(signal["take_profit_price"]),
+                               float(signal["stop_loss_price"]), b, h_max=h,
+                               stop_mode=signal.get("stop_mode") or "intrabar")
+    base = {"bars_seen": x.bars_seen, "mae": x.mae}
+    if x.status in (HT.DB_TP, HT.DB_SL):
+        day = b.index[x.days - 1]
+        return {"state": OUTCOME[x.status], "exit": x.as_dict(),
+                "fields": {**base, "exit_date": str(day.date()), "exit_price": x.exit_price, "days_to_exit": x.days,
+                           "gap_exit": int(x.gap), "ret": x.ret, "outcome_optimistic": OUTCOME[x.status_opt],
+                           "ret_optimistic": x.ret_opt, "both_touched_same_bar": int(x.ambiguous),
+                           "data_issue": None}}
+    if x.status == HT.DB_EXPIRED:
         day = b.index[h - 1]
-        return {"state": EXPIRED, "passage": p.as_dict(),
-                "fields": {**base, "expired_date": str(day.date()), "mtm_return": p.mtm_h, "data_issue": None}}
-    if p.status == HT.STATUS_CENSORED:
-        bad = b.index[p.censor_at - 1]
-        issue = f"bar not evaluable on {bad.date()} (session {p.censor_at} after the trigger)"
+        return {"state": EXPIRED, "exit": x.as_dict(),
+                "fields": {**base, "exit_date": str(day.date()), "exit_price": _num(b["close"].iloc[h - 1]),
+                           "days_to_exit": h, "gap_exit": 0, "ret": x.ret, "outcome_optimistic": EXPIRED,
+                           "ret_optimistic": x.ret_opt, "both_touched_same_bar": 0, "data_issue": None}}
+    if x.status == HT.DB_CENSORED:
+        bad = b.index[x.censor_at - 1]
+        issue = f"bar not evaluable on {bad.date()} (session {x.censor_at} after the trigger)"
         if len(b) >= h + CENSOR_GRACE:
-            return {"state": CENSORED, "passage": p.as_dict(), "fields": {**base, "data_issue": issue}}
-        return {"state": TRIGGERED, "passage": p.as_dict(), "fields": {**base, "data_issue": issue}}
-    return {"state": TRIGGERED, "passage": p.as_dict(), "fields": {**base, "data_issue": None}}
+            return {"state": CENSORED, "exit": x.as_dict(), "fields": {**base, "data_issue": issue}}
+        return {"state": TRIGGERED, "exit": x.as_dict(), "fields": {**base, "data_issue": issue}}
+    return {"state": TRIGGERED, "exit": x.as_dict(), "fields": {**base, "data_issue": None}}
 
 
 def advance(conn: sqlite3.Connection, signal: Mapping, bars: pd.DataFrame, now=None) -> str:

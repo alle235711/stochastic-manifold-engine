@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from etf_scanner import bars as B
+from etf_scanner import hitting as HT
 from etf_scanner import preclose_scanner as P
 from etf_scanner import venues as V
 
@@ -119,13 +120,30 @@ def test_signal_fires_with_drop_trend_and_near_low():
     raw, adj = _daily()
     ev = P.evaluate(LISTING, raw, adj, _intraday(_falling_day()), NOW)
     assert ev.triggered, ev.reasons
-    assert ev.drawdown == pytest.approx(1 - 95.5 / 100.4) and ev.ref_high == pytest.approx(100.4)
-    assert ev.target_price == pytest.approx(95.5 * 1.005) and ev.trend_regular is True
+    assert ev.drawdown == pytest.approx(1 - 95.5 / 100.4) and ev.peak_price == pytest.approx(100.4)
+    assert ev.entry_price == 95.5 and ev.take_profit_price == pytest.approx(100.4 * 0.995)
+    assert ev.stop_loss_price == pytest.approx(95.5 * 0.99) and ev.stop_mode == "intrabar"
+    assert ev.expected_gain_pct == pytest.approx(100 * (100.4 * 0.995 / 95.5 - 1)) and ev.trend_regular is True
     assert ev.range_pos <= 0.25 and ev.minutes_to_close == pytest.approx(20.0)
     assert ev.price_age_min == pytest.approx(5.0)
     n = ev.notification()
     assert n["isin"] == "IE00B4L5Y983" and n["drawdown_pct"] == pytest.approx(4.88, abs=0.01)
-    assert n["target_price"] == pytest.approx(95.9775) and n["minutes_to_close"] == 20.0
+    assert n["take_profit_price"] == pytest.approx(99.898) and n["stop_loss_price"] == pytest.approx(94.545)
+    assert n["peak_price"] == pytest.approx(100.4) and n["expected_gain_pct"] == pytest.approx(4.605, abs=1e-3)
+    assert (n["tp_gap_pct"], n["sl_pct"], n["minutes_to_close"]) == (0.5, 1.0, 20.0)
+
+
+def test_levels_of_the_brief_example_and_config_checks():
+    lv = HT.barrier_levels(100.0, 96.0)
+    assert lv["tp"] == pytest.approx(99.5) and lv["sl"] == pytest.approx(95.04)
+    assert 100 * lv["expected_gain"] == pytest.approx(3.6458, abs=1e-4)
+    ev = P.evaluate(LISTING, *_daily(), _intraday(_falling_day()), NOW,
+                    P.PreCloseConfig(tp_gap=0.01, sl_pct=0.02, stop_mode="close"))
+    assert ev.triggered and ev.take_profit_price == pytest.approx(100.4 * 0.99)
+    assert ev.stop_loss_price == pytest.approx(95.5 * 0.98) and ev.stop_mode == "close"
+    for bad in ({"tp_gap": 0.04}, {"sl_pct": 0.0}, {"stop_mode": "trailing"}):
+        with pytest.raises(ValueError):
+            P.PreCloseConfig(**bad)
 
 
 def test_rebound_off_the_low_is_not_a_signal():
@@ -145,7 +163,8 @@ def test_dividend_corrected_reference():
     raw, adj = _daily()
     raw.loc[raw.index[-1], "dividend"] = 1.0       # ex on the last session: earlier closes are reduced by it
     ev = P.evaluate(LISTING, raw, adj, _intraday(_falling_day()), NOW)
-    assert ev.ref_high == pytest.approx(100.2)     # max(100 - 1, 100.4 - 1, 100.2)
+    assert ev.peak_price == pytest.approx(100.2)   # max(100 - 1, 100.4 - 1, 100.2)
+    assert ev.take_profit_price == pytest.approx(100.2 * 0.995)
 
 
 def test_stale_daily_history_and_outside_window():

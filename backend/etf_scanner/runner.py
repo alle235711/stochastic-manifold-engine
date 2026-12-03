@@ -8,7 +8,7 @@ From backend/:             python -m etf_scanner.runner <command> ...
                   new triggers stored as PRE_CLOSE_TRIGGERED, notifications for new ones only
   loop            sleep to the next window, scan every --every-min inside it, track the open
                   signals every --track-every-min, archive intraday bars once a day
-  track           advance the open signals on closed daily bars (TP_FILLED / EXPIRED / CENSORED)
+  track           advance the open signals on closed daily bars (TP_FILLED / SL_HIT / EXPIRED / CENSORED)
   record          archive the 5m / 15m bars Yahoo still serves (~60 days) into intraday_bars_archive
   monthly         rebuild monthly_history from adjusted daily closes
   export-monthly  monthly_history as CSV or JSON
@@ -20,7 +20,8 @@ automation/ or alerts/): stdout, an append-only JSON-lines file, and opt-in e-ma
 Gmail SMTP with EMAIL_SENDER / EMAIL_PASSWORD / EMAIL_RECIPIENT from the environment (or
 backend/.env, loaded only when e-mail is requested; values are never printed). A
 notification carries objective numbers only: ticker, ISIN, venue, sector, drawdown %,
-current price, target +0.5 %, minutes to the close.
+peak, entry, take profit (peak * (1 - tp_gap)), stop loss (entry * (1 - sl_pct)), expected
+gain %, minutes to the close.
 
 The live scanner, tracker and recorder read data after 2026-08-01 by construction: they are
 operational tools, not a study. Any study on what they store needs its own pre-registration
@@ -65,8 +66,10 @@ def format_signal(n: Dict) -> str:
     def f(x, nd=4):
         return "n/d" if x is None else f"{x:.{nd}f}"
     return (f"{n['ticker']} {n['isin']} {n['venue']} [{n.get('sector') or '-'}] | drawdown {f(n['drawdown_pct'], 2)}% "
-            f"(k={n['k']}) | prezzo {f(n['price'])} {n.get('currency') or ''} | target +{n['delta_pct']}% "
-            f"{f(n['target_price'])} | chiusura tra {f(n['minutes_to_close'], 1)} min "
+            f"(k={n['k']}) | picco {f(n.get('peak_price'))} | ingresso {f(n.get('entry_price', n.get('price')))} "
+            f"{n.get('currency') or ''} | TP {f(n.get('take_profit_price'))} (picco -{n.get('tp_gap_pct')}%) | "
+            f"SL {f(n.get('stop_loss_price'))} (ingresso -{n.get('sl_pct')}%, {n.get('stop_mode') or 'intrabar'}) | "
+            f"guadagno atteso {f(n.get('expected_gain_pct'), 2)}% | chiusura tra {f(n['minutes_to_close'], 1)} min "
             f"(eta' prezzo {f(n['price_age_min'], 1)} min)")
 
 
@@ -319,7 +322,9 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument("--notify", default="stdout,jsonl", help="comma list of stdout, jsonl, email, none")
         p.add_argument("--jsonl", default=None)
         p.add_argument("--k", type=int, default=3)
-        p.add_argument("--delta", type=float, default=0.005)
+        p.add_argument("--tp-gap", type=float, default=0.005, help="P_tp = P_peak * (1 - tp_gap)")
+        p.add_argument("--sl-pct", type=float, default=0.01, help="P_sl = P_entry * (1 - sl_pct)")
+        p.add_argument("--stop-mode", default="intrabar", choices=["intrabar", "close"])
         p.add_argument("--interval", default="5m", choices=list(B.INTRADAY_INTERVALS))
         p.add_argument("--h-max", type=int, default=ST.DEFAULT_H_MAX)
 
@@ -355,7 +360,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _cfg(a) -> P.PreCloseConfig:
-    return P.PreCloseConfig(k=a.k, delta=a.delta, interval=a.interval)
+    return P.PreCloseConfig(k=a.k, tp_gap=a.tp_gap, sl_pct=a.sl_pct, stop_mode=a.stop_mode, interval=a.interval)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -376,15 +381,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             else:
                 for r in rows:
                     mae = "-" if r["mae"] is None else f"{100 * r['mae']:.2f}%"
-                    days = "-" if r["days_to_fill"] is None else r["days_to_fill"]
-                    print(f"{r['trigger_date']} {r['ticker']:<10} {r['isin']} {r['state']:<20} entry "
-                          f"{r['entry_price']:.4f} target {r['target_price_05pct']:.4f} fill {r['fill_date'] or '-'} "
-                          f"days {days} mae {mae}")
+                    ret = "-" if r["ret"] is None else f"{100 * r['ret']:.2f}%"
+                    days = "-" if r["days_to_exit"] is None else r["days_to_exit"]
+                    amb = " (stesso bar: ottimistico " + str(r["outcome_optimistic"]) + ")" \
+                        if r["both_touched_same_bar"] else ""
+                    print(f"{r['trigger_date']} {r['ticker']:<10} {r['isin']} {r['state']:<20} peak "
+                          f"{r['peak_price']:.4f} entry {r['entry_price']:.4f} tp {r['take_profit_price']:.4f} "
+                          f"sl {r['stop_loss_price']:.4f} ({r['stop_mode']}) exit {r['exit_date'] or '-'} "
+                          f"days {days} ret {ret} mae {mae}{amb}")
             return 0
         if a.cmd == "status":
             counts = {r["state"]: r["n"] for r in conn.execute(
                 "SELECT state, COUNT(*) AS n FROM scanner_signals GROUP BY state")}
-            print(json.dumps({"db": str(ST.db_path(a.db)), "signals": counts,
+            print(json.dumps({"db": str(ST.db_path(a.db)), "schema_version": ST.SCHEMA_VERSION, "signals": counts,
                               "monthly_rows": conn.execute("SELECT COUNT(*) FROM monthly_history").fetchone()[0],
                               "intraday_archive": ST.archive_status(conn)}, indent=1))
             return 0

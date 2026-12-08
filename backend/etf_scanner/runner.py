@@ -56,7 +56,6 @@ import pandas as pd  # noqa: E402
 
 from etf_scanner import bars as B  # noqa: E402
 from etf_scanner import batch_fetch as BF  # noqa: E402
-from etf_scanner import fx as FXM  # noqa: E402
 from etf_scanner import live_bar as LB  # noqa: E402
 from etf_scanner import params as PRM  # noqa: E402
 from etf_scanner import preclose_scanner as P  # noqa: E402

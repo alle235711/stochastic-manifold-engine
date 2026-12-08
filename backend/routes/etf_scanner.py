@@ -12,6 +12,12 @@ NaN. Parameters are validated here so that a 422 carries the disclaimer too.
     GET /api/etf-scanner/monthly    ?format=json|csv&tickers&complete_only
     GET /api/etf-scanner/universe   ?venue&sector            active catalogue after the leveraged filter and ISIN de-dup
 
+`signals`, `candidates` and `outcomes` also take the sizing parameters `capital` (> 0, default 700, EUR),
+`commission_per_order` (>= 0, default 0, per order, charged twice), `spread_bps` (>= 0, default 10, round trip) and
+`affordable_only` (default false): every row gains the fields of etf_scanner.sizing.SIZING_FIELDS (additive: nothing
+is renamed or removed) and the response a `sizing` block (parameters + counts before the filter). The FX rate comes
+from the cache layer (etf_scanner.fx): an API request never waits on Yahoo when a rate is cached.
+
 Nothing here writes: the scanner itself runs as `python -m etf_scanner.runner`.
 """
 
@@ -23,7 +29,11 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse, Response
 
+from etf_scanner import fx as FXM
+from etf_scanner import params as PRM
 from etf_scanner import query as q
+from etf_scanner import sizing as SZ
+from etf_scanner import sizing_service as SS
 from etf_scanner import venues as V
 from routes._common import normalize_symbol
 
@@ -74,6 +84,66 @@ def _tickers(raw: Optional[str]) -> Optional[List[str]]:
     return out or None
 
 
+# ── sizing (additive fields) ──────────────────────────────────────────────
+_FX: Optional[FXM.FxRates] = None                           # process-wide caches; tests replace them
+_RESOLVER: Optional[FXM.CurrencyResolver] = None
+
+
+def _deps():
+    global _FX, _RESOLVER
+    if _FX is None:
+        _FX = FXM.FxRates()
+    if _RESOLVER is None:
+        _RESOLVER = FXM.CurrencyResolver(max_fetch=3)
+    return _FX, _RESOLVER
+
+
+def _float(raw: Optional[str], name: str, default: float) -> float:
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number")
+    if v != v or v in (float("inf"), float("-inf")):
+        raise ValueError(f"{name} must be a finite number")
+    return v
+
+
+def _bool(raw: Optional[str], name: str) -> bool:
+    if raw is None or str(raw).strip() == "":
+        return False
+    t = str(raw).strip().lower()
+    if t in ("1", "true", "yes", "on"):
+        return True
+    if t in ("0", "false", "no", "off"):
+        return False
+    raise ValueError(f"{name} must be true or false")
+
+
+def _sizing(capital, commission_per_order, spread_bps, affordable_only):
+    """((service, affordable_only), None) or (None, 422 response)."""
+    try:
+        params = SZ.SizingParams(capital=_float(capital, "capital", PRM.CAPITAL),
+                                 commission_per_order=_float(commission_per_order, "commission_per_order",
+                                                             PRM.COMMISSION_PER_ORDER),
+                                 spread_bps=_float(spread_bps, "spread_bps", PRM.SPREAD_BPS))
+        only = _bool(affordable_only, "affordable_only")
+    except ValueError as exc:
+        return None, _err(422, str(exc))
+    fx, resolver = _deps()
+    return (SS.SizingService(params, fx=fx, resolver=resolver, allow_fx_fetch=False), only), None
+
+
+def _size_rows(svc: SS.SizingService, only: bool, rows: list):
+    """(rows with sizing fields [filtered], sizing block). The counts are taken before the filter."""
+    sized = svc.enrich(rows)
+    block = {**svc.describe(), "affordable_only": only, "summary": SS.SizingService.summarize(sized)}
+    if only:
+        sized = [r for r in sized if r["is_affordable"] is True]
+    return sized, block
+
+
 @router.get("/status")
 async def etf_status():
     return q.envelope(**await asyncio.to_thread(q.status))
@@ -93,26 +163,47 @@ def _filters(limit, ticker, venue, sector):
 
 @router.get("/signals")
 async def etf_signals(limit: Optional[str] = None, ticker: Optional[str] = None, venue: Optional[str] = None,
-                      sector: Optional[str] = None):
+                      sector: Optional[str] = None, capital: Optional[str] = None,
+                      commission_per_order: Optional[str] = None, spread_bps: Optional[str] = None,
+                      affordable_only: Optional[str] = None):
     f, err = _filters(limit, ticker, venue, sector)
     if err is not None:
         return err
+    sz, err = _sizing(capital, commission_per_order, spread_bps, affordable_only)
+    if err is not None:
+        return err
     n, tk, vn, sc = f
-    return q.envelope(**await asyncio.to_thread(q.active_signals, n, tk, None, vn, sc))
+    out = await asyncio.to_thread(q.active_signals, n, tk, None, vn, sc)
+    out["signals"], block = await asyncio.to_thread(_size_rows, sz[0], sz[1], out["signals"])
+    out["n"], out["sizing"] = len(out["signals"]), block
+    return q.envelope(**out)
 
 
 @router.get("/candidates")
-async def etf_candidates(limit: Optional[str] = None, venue: Optional[str] = None, sector: Optional[str] = None):
+async def etf_candidates(limit: Optional[str] = None, venue: Optional[str] = None, sector: Optional[str] = None,
+                         capital: Optional[str] = None, commission_per_order: Optional[str] = None,
+                         spread_bps: Optional[str] = None, affordable_only: Optional[str] = None):
     f, err = _filters(limit, None, venue, sector)
     if err is not None:
         return err
+    sz, err = _sizing(capital, commission_per_order, spread_bps, affordable_only)
+    if err is not None:
+        return err
     n, _, vn, sc = f
-    return q.envelope(**await asyncio.to_thread(q.candidates, vn, sc, n))
+    out = await asyncio.to_thread(q.candidates, vn, sc, n)
+    for r in out["candidates"]:                                 # rows stored before the live bar have no such columns
+        r["live_bar_status"] = r.get("live_bar_status") or "disabled"
+        r["live_volume_missing"] = bool(r.get("live_volume_missing"))
+    out["candidates"], block = await asyncio.to_thread(_size_rows, sz[0], sz[1], out["candidates"])
+    out["n"], out["sizing"] = len(out["candidates"]), block
+    return q.envelope(**out)
 
 
 @router.get("/outcomes")
 async def etf_outcomes(state: Optional[str] = None, limit: Optional[str] = None, ticker: Optional[str] = None,
-                       venue: Optional[str] = None, sector: Optional[str] = None):
+                       venue: Optional[str] = None, sector: Optional[str] = None, capital: Optional[str] = None,
+                       commission_per_order: Optional[str] = None, spread_bps: Optional[str] = None,
+                       affordable_only: Optional[str] = None):
     states = None
     if state not in (None, ""):
         states = [s.strip() for s in state.split(",") if s.strip()]
@@ -122,8 +213,14 @@ async def etf_outcomes(state: Optional[str] = None, limit: Optional[str] = None,
     f, err = _filters(limit, ticker, venue, sector)
     if err is not None:
         return err
+    sz, err = _sizing(capital, commission_per_order, spread_bps, affordable_only)
+    if err is not None:
+        return err
     n, tk, vn, sc = f
-    return q.envelope(**await asyncio.to_thread(q.outcomes, states, n, tk, None, vn, sc))
+    out = await asyncio.to_thread(q.outcomes, states, n, tk, None, vn, sc)
+    out["outcomes"], block = await asyncio.to_thread(_size_rows, sz[0], sz[1], out["outcomes"])
+    out["n"], out["sizing"] = len(out["outcomes"]), block
+    return q.envelope(**out)
 
 
 @router.get("/monthly")

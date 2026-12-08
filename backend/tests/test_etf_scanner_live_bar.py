@@ -1,4 +1,5 @@
-"""Live bar in Stage 1 (etf_scanner/live_bar.py, prefilter.refresh_live, twostage, storage). Synthetic frames, no network.
+"""Live bar in Stage 1 (etf_scanner/live_bar.py, prefilter.refresh_live, twostage, storage). Synthetic frames,
+no network.
 
 The regression test compares Stage 1 with `include_live_bar` off against the oracle written from the unmodified BASE
 commit (tests/fixtures/etf_scanner/stage1_base_oracle.json, see tests/etf_scanner_stage1_fixture.py)."""
@@ -8,9 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from types import SimpleNamespace
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -110,7 +109,8 @@ def test_live_never_removes_a_closed_bar_candidate():
     base = closed_row("DEEP.DE")
     assert base.candidate
     rebound = refresh([base], FakeLive({"DEEP.DE": q(base.peak_price * 1.001)}))[0]    # fully recovered intraday
-    assert rebound.candidate and rebound.candidate_basis == "closed" and rebound.drawdown < PF.Stage1Config().min_drawdown
+    assert rebound.candidate and rebound.candidate_basis == "closed"
+    assert rebound.drawdown < PF.Stage1Config().min_drawdown
 
 
 def test_date_only_feed_with_zero_volume_is_accepted():

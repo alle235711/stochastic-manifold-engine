@@ -73,8 +73,9 @@ FX_TO_EUR = {"EUR": 1.0, "USD": 0.86, "GBP": 1.15, "GBX": 0.0115, "CHF": 1.07}
 # override); the study and backtest code paths never read it.
 INCLUDE_LIVE_BAR = False
 RUNNER_LIVE_COMMANDS_INCLUDE_LIVE_BAR = True
-LIVE_STALE_MINUTES = 60         # only a REAL intraday price timestamp older than this discards P_live (Yahoo delays
-                                # EU exchanges and thin UCITS ETFs by 15-20 min); a date-only daily feed has none
+# only a REAL intraday price timestamp older than LIVE_STALE_MINUTES discards P_live (Yahoo delays EU exchanges and
+# thin UCITS ETFs by 15-20 min); a date-only daily feed has none
+LIVE_STALE_MINUTES = 60
 
 # ── sizing and net-of-cost levels (docs/etf_scanner/NOTES_live_bar_sizing.md §2) ──
 CAPITAL = 700.0                 # K, in CAPITAL_CURRENCY

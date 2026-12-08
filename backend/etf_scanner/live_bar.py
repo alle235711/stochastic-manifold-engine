@@ -108,8 +108,8 @@ def disabled_result() -> LiveBarResult:
 
 
 def session_closed_result() -> LiveBarResult:
-    return LiveBarResult(STATUS_SESSION_CLOSED, note="no session of the venue in progress: the last closed bar is "
-                                                      "already part of closed_bars")
+    return LiveBarResult(STATUS_SESSION_CLOSED, note=("no session of the venue in progress: the last closed bar "
+                                                      "is already part of closed_bars"))
 
 
 def classify_live_quote(quote: Optional[LiveQuote], venue: V.Venue, target, now,

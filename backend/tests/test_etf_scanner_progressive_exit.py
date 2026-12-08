@@ -588,3 +588,94 @@ def test_study_run_is_deterministic_and_internally_consistent(tmp_universe, tmp_
     assert (j["n_2"] <= j["n_1"]).all() and (j["n_1"] <= ntrad).all()            # R9 and one-slot only remove trades
     assert l2["trades_per_month"].notna().all() or (l2["n"] == 0).any()
     assert len(registry.read_trials(reg)) == 3                                    # plan + 2 runs
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# currency_refresh / runner refresh-currencies (offline, mocked metadata)
+# ═══════════════════════════════════════════════════════════════════════════
+from etf_scanner import currency_refresh as CR
+from etf_scanner import fx as FXM
+from etf_scanner import runner as RUN
+
+
+def cat_ccy():
+    return pd.DataFrame([
+        {"ticker": "AAA.DE", "venue": "XETRA", "currency": "EUR"}, {"ticker": "USD1.DE", "venue": "XETRA", "currency": "USD"},
+        {"ticker": "BLK.DE", "venue": "XETRA", "currency": ""},
+        {"ticker": "L1.L", "venue": "LSE", "currency": "GBX"}, {"ticker": "L2.L", "venue": "LSE", "currency": "GBP"},
+        {"ticker": "L3.L", "venue": "LSE", "currency": "USD"}, {"ticker": "M1.MI", "venue": "MIL", "currency": "EUR"},
+        {"ticker": "SPY", "venue": "NYSE", "currency": "USD"}])
+
+
+def test_refresh_seeds_only_xetra_lse_from_explicit_metadata_and_resolver_uses_the_cache(tmp_path):
+    cache = tmp_path / "cc.json"
+    rep = CR.refresh(cat_ccy(), cache)
+    assert rep["before"]["XETRA"]["currency_unknown"] == 3 and rep["before"]["LSE"]["currency_unknown"] == 3
+    assert rep["written"] == 5                                    # the blank catalogue row is NOT guessed
+    assert rep["blank_in_catalogue"] == ["BLK.DE"]
+    assert rep["after"]["XETRA"]["resolved"] == 2 and rep["after"]["XETRA"]["currency_unknown"] == 1
+    assert rep["after"]["LSE"]["by"] == {"cache": 3}
+    data = json.loads(cache.read_text())
+    assert set(data) == {"AAA.DE", "USD1.DE", "L1.L", "L2.L", "L3.L"}          # MIL / NYSE are not touched
+    assert data["L1.L"]["currency"] == "GBX" and data["L1.L"]["source"] == CR.SOURCE_CATALOGUE
+    res = FXM.CurrencyResolver(fetch_currency=lambda t: pytest.fail("no lookup expected"), cache_path=cache)
+    assert res.resolve("USD1.DE", "XETRA", None) == ("USD", "cache")
+    assert res.resolve("BLK.DE", "XETRA", None, [0]) == (None, None)
+
+
+def test_refresh_is_idempotent_keeps_conflicts_and_honours_overwrite_and_dry_run(tmp_path):
+    cache = tmp_path / "cc.json"
+    cache.write_text(json.dumps({"AAA.DE": {"currency": "USD", "ts": "x"}}))
+    rep = CR.refresh(cat_ccy(), cache, dry_run=True)
+    assert rep["dry_run"] and json.loads(cache.read_text()) == {"AAA.DE": {"currency": "USD", "ts": "x"}}
+    rep = CR.refresh(cat_ccy(), cache)
+    assert rep["conflicts"] == [{"ticker": "AAA.DE", "cache": "USD", "explicit": "EUR"}]
+    assert json.loads(cache.read_text())["AAA.DE"]["currency"] == "USD"          # kept
+    CR.refresh(cat_ccy(), cache, overwrite=True)
+    assert json.loads(cache.read_text())["AAA.DE"]["currency"] == "EUR"
+    again = CR.refresh(cat_ccy(), cache)
+    assert again["written"] == 0 and again["unchanged"] == 5
+
+
+def test_yahoo_metadata_only_for_blank_rows_with_a_budget_and_never_a_price_guess(tmp_path):
+    asked = []
+
+    def fake(t):
+        asked.append(t)
+        return "EUR"
+
+    cat = pd.concat([cat_ccy(), pd.DataFrame([{"ticker": "BL2.DE", "venue": "XETRA", "currency": ""}])])
+    rep = CR.refresh(cat, tmp_path / "c.json", yahoo=fake, max_fetch=1)
+    assert asked == ["BLK.DE"] and rep["yahoo_filled"] == 1 and rep["yahoo_attempted"] == 1
+    assert json.loads((tmp_path / "c.json").read_text())["BLK.DE"]["source"] == CR.SOURCE_YAHOO
+    assert "BL2.DE" in rep["blank_in_catalogue"] and rep["after"]["XETRA"]["currency_unknown"] == 1
+    none_rep = CR.refresh(cat, tmp_path / "d.json", yahoo=lambda t: None)
+    assert none_rep["yahoo_no_answer"] == 2 and "BLK.DE" not in json.loads((tmp_path / "d.json").read_text())
+
+
+def test_runner_refresh_currencies_is_offline_and_outside_stage1(tmp_path, monkeypatch, capsys):
+    cat = tmp_path / "u.csv"
+    cat_ccy().assign(isin=["I%d" % i for i in range(8)], region="EU", sector="x", asset_class="equity").to_csv(
+        cat, index=False)
+    monkeypatch.setattr(RUN.U, "load_catalogue", lambda p: pd.read_csv(p, dtype=str, keep_default_na=False))
+    for name in ("make_source", "make_live_source", "load_listings", "_two_stage"):       # nothing of Stage 1 / Yahoo
+        monkeypatch.setattr(RUN, name, lambda *a, **k: pytest.fail("Stage 1 / price source must not be touched"))
+    monkeypatch.setattr(RUN.ST, "connect", lambda *a, **k: pytest.fail("no database needed"))
+    monkeypatch.setattr(FXM, "yahoo_currency", lambda *a, **k: pytest.fail("no network without --yahoo"))
+    cache = tmp_path / "cc.json"
+    assert RUN.main(["--catalogue", str(cat), "refresh-currencies", "--cache", str(cache), "--json"]) == 0
+    rep = json.loads(capsys.readouterr().out)
+    assert rep["written"] == 5 and rep["after"]["LSE"]["currency_unknown"] == 0
+    assert rep["before"]["LSE"]["by"] == {"currency_unknown": 3}
+
+
+def test_real_catalogue_every_xetra_lse_listing_has_explicit_currency_and_resolves_from_the_cache(tmp_path):
+    from etf_scanner import universe as U
+    cat = U.load_catalogue(U.UNIVERSE_1000) if U.UNIVERSE_1000.exists() else None
+    if cat is None:
+        pytest.skip("universe_1000.csv not built")
+    rep = CR.refresh(cat, tmp_path / "cc.json")
+    for v in ("XETRA", "LSE"):
+        assert rep["before"][v]["currency_unknown"] == rep["before"][v]["listings"] > 0
+        assert rep["after"][v]["currency_unknown"] == 0 and rep["after"][v]["by"] == {"cache": rep["after"][v]["listings"]}
+    assert not rep["blank_in_catalogue"] and not rep["conflicts"]

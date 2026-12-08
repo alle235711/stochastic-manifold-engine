@@ -200,3 +200,35 @@ Baseline di Fase 0 con quelle versioni: `pytest tests/test_etf_scanner_*.py` →
 
 I test `test_etf_scanner_*` non toccano la rete: una fixture autouse in `tests/conftest.py` sostituisce i fetcher
 predefiniti di `etf_scanner.fx` con una tabella fissa e sposta le cache persistenti in una cartella temporanea.
+
+## 3. Copertura valute XETRA / LSE e `refresh-currencies` (2026-12-08)
+
+Misura con il `CurrencyResolver` reale sull'universo `universe_1000.csv` (1.200 listino; XETRA 374, LSE 54), cache vuota,
+nessun lookup (`fetch_currency` sempre `None`), da `backend/`; riproducibile con
+`python -m etf_scanner.runner refresh-currencies --dry-run` (colonna «before»).
+
+| Scenario | XETRA (374) | LSE (54) | 1.200 listino |
+|---|---|---|---|
+| Percorso live di oggi: la riga porta la valuta del catalogo (metadato esplicito) | 374 `metadata`, 0 `currency_unknown` | 54 `metadata`, 0 `currency_unknown` | 1.200 `metadata`, 0 `currency_unknown` |
+| Riga **senza** valuta, cache vuota (controfattuale: riga legacy, ticker non nel catalogo, feed che non la porta) | 0 risolti, **374 `currency_unknown`** | 0 risolti, **54 `currency_unknown`** | 772 `venue_map`, **428 `currency_unknown`** (= XETRA + LSE) |
+| Riga senza valuta, dopo `refresh-currencies` (cache da metadato esplicito) | **374 `cache`**, 0 `currency_unknown` | **54 `cache`**, 0 `currency_unknown` | 772 `venue_map` + 428 `cache`, 0 `currency_unknown` |
+
+- **Cosa si può dire**: oggi nessun listino dell'universo è `currency_unknown` sul percorso live, perché `listings`
+  porta sempre `currency` (zero righe vuote su 1.200; in `preclose_scanner` / `prefilter` il default è comunque la
+  valuta della venue, `V.iso_currency(_get(listing, "currency", venue.currency))`). I 428 listino XETRA + LSE sono però
+  gli unici che, privi del metadato di riga, **non** hanno mappa deterministica (XETRA ha 2 listino USD, LSE è
+  EUR/GBP/GBX/USD): per tutti e 428 esiste il metadato esplicito del catalogo (0 righe vuote, quindi 428/428
+  risolvibili). Non è misurabile in questo ambiente quante righe di un DB reale lo siano (nessun `etf_scanner.db`):
+  il conteggio effettivo si legge con `python -m etf_scanner.runner status` / `signals --json` (`sizing_note`).
+- **Aggiunta** (`etf_scanner/currency_refresh.py`, sottocomando `refresh-currencies` in `runner.py`): popola la cache
+  persistente `data/etf_scanner/currency_cache.json` (livello 3 della gerarchia) **solo** dal metadato esplicito del
+  catalogo per le venue scelte (default XETRA, LSE); non scrive mai valute dedotte dalla grandezza di un prezzo, non
+  tocca una voce di cache già presente e diversa (la riporta come conflitto, salvo `--overwrite`), è idempotente,
+  `--dry-run` non scrive. `--yahoo` (opzionale, rete) interroga il `fast_info["currency"]` esplicito **solo** per righe
+  di catalogo con valuta vuota, al massimo `--max-fetch` (50). Non fa parte dello Stadio 1 né del loop dello scanner:
+  Stadio 1 effettua esattamente le stesse chiamate di prima (zero aggiunte); il comando non apre il DB, non costruisce
+  nessuna sorgente di prezzi e senza `--yahoo` non usa la rete.
+- Esecuzione di oggi sul catalogo reale (verso una cache temporanea, non quella del repository): scritte 428 voci (374 XETRA + 54 LSE), 0 conflitti, 0 vuote nel catalogo, 0
+  lookup Yahoo; seconda esecuzione: 428 invariate, 0 scritte. La cache del repository è git-ignored: va eseguito una
+  volta in locale (`cd backend && python -m etf_scanner.runner refresh-currencies`).
+- Test offline con metadato simulato: `tests/test_etf_scanner_progressive_exit.py` (sezione `currency_refresh`).

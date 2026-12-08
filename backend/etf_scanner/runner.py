@@ -56,6 +56,8 @@ import pandas as pd  # noqa: E402
 
 from etf_scanner import bars as B  # noqa: E402
 from etf_scanner import batch_fetch as BF  # noqa: E402
+from etf_scanner import currency_refresh as CR  # noqa: E402
+from etf_scanner import fx as FXM  # noqa: E402
 from etf_scanner import live_bar as LB  # noqa: E402
 from etf_scanner import params as PRM  # noqa: E402
 from etf_scanner import preclose_scanner as P  # noqa: E402
@@ -442,6 +444,19 @@ def _parser() -> argparse.ArgumentParser:
                        help="discard P_live when its REAL intraday timestamp is older than this many minutes "
                             "(never applied to a date-only daily feed)")
 
+    p = sub.add_parser("refresh-currencies", help="seed the persistent currency cache from the explicit catalogue "
+                       "metadata (XETRA, LSE); offline, never part of Stage 1")
+    p.add_argument("--venues", nargs="+", default=list(CR.DEFAULT_VENUES))
+    p.add_argument("--cache", default=None, help=f"currency cache JSON (default env {FXM.CCY_CACHE_ENV}, else "
+                   "backend/data/etf_scanner/currency_cache.json)")
+    p.add_argument("--overwrite", action="store_true", help="replace a cached currency that differs from the "
+                   "catalogue (default: report the conflict and keep the cache)")
+    p.add_argument("--yahoo", action="store_true", help="for catalogue rows with a BLANK currency only: look up the "
+                   "explicit Yahoo fast_info currency (network); never inferred from a price")
+    p.add_argument("--max-fetch", type=int, default=50)
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--json", action="store_true")
+
     p = sub.add_parser("build-universe", help="build etf_scanner/data/universe_1000.csv")
     p.add_argument("--out", default=None, help="output CSV (default etf_scanner/data/universe_1000.csv)")
     p.add_argument("--min-size", type=int, default=PRM.UNIVERSE_TARGET_MIN)
@@ -537,6 +552,24 @@ def sizing_service(a) -> SS.SizingService:
     return SS.SizingService(params, allow_fx_fetch=True)
 
 
+def cmd_refresh_currencies(a, log: Callable[[str], None] = print) -> int:
+    """Seeds the currency cache from the explicit catalogue metadata. No database, no Yahoo price call, no Stage 1."""
+    cat = U.load_catalogue(U.active_catalogue_path(a.catalogue))
+    rep = CR.refresh(cat, CR.default_cache_path(a.cache), venues=a.venues, overwrite=a.overwrite,
+                     yahoo=FXM.yahoo_currency if a.yahoo else None, max_fetch=a.max_fetch, dry_run=a.dry_run)
+    if a.json:
+        log(json.dumps(rep, indent=1, default=str))
+        return 0
+    for phase in ("before", "after"):
+        for v, d in rep[phase].items():
+            log(f"{phase:<6} {v:<6} listings {d['listings']:>4}  resolved without row metadata {d['resolved']:>4} "
+                f"{d['by']}  currency_unknown {d['currency_unknown']}")
+    log(f"written {rep['written']}, unchanged {rep['unchanged']}, conflicts {len(rep['conflicts'])}, blank in catalogue "
+        f"{len(rep['blank_in_catalogue'])}, yahoo filled {rep['yahoo_filled']} -> {rep['cache_path']}"
+        f"{' (dry run: nothing written)' if rep['dry_run'] else ''}")
+    return 0
+
+
 def cmd_build_universe(a, log: Callable[[str], None] = print) -> int:
     from etf_scanner import build_universe as BU
     out = Path(a.out) if a.out else BU.UNIVERSE_PATH
@@ -552,6 +585,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     a = _parser().parse_args(argv)
     if a.cmd == "build-universe":                    # no database: it only writes the universe files
         return cmd_build_universe(a)
+    if a.cmd == "refresh-currencies":                # no database, no price call: the currency cache only
+        return cmd_refresh_currencies(a)
     conn = ST.connect(a.db)
     try:
         if a.cmd == "export-monthly":

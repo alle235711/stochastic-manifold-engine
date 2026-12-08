@@ -654,6 +654,7 @@ def render_report(info: Dict, p1: pd.DataFrame, m2: pd.DataFrame, pr: pd.DataFra
                   counts: Dict) -> str:
     L: List[str] = []
     A = L.append
+    p0_label = next(p.label for p in PE.policy_grid() if p.kind == "P0")
     n_p1 = int(len(p1))
     n_p2_cfg = int(((m2["level"] == "L1") & (m2["scope"] == "full")).sum())
     n_p2_rows = int(len(m2))
@@ -704,7 +705,12 @@ def render_report(info: Dict, p1: pd.DataFrame, m2: pd.DataFrame, pr: pd.DataFra
       "stesso giorno sono correlati (crolli di mercato): gli intervalli Wilson della Parte 1 trattano i segnali come "
       "indipendenti e sono quindi **troppo stretti**; la riga `declustered` (nessun segnale precedente dello stesso "
       "ticker nelle 10 sedute) mitiga solo la dipendenza seriale, non quella di mercato; gli intervalli bootstrap "
-      "della Parte 2 ricampionano per mese di calendario.")
+      "della Parte 2 ricampionano per mese di calendario. (viii) Qualità dei dati Yahoo (`bars.normalize_daily` sul download "
+      f"grezzo): {info.get('norm', {})}; le barre piatte / a volume 0 e le discrepanze fra listino della stessa ISIN "
+      "sono azzerate al caricamento (`study_hitting_time.guard_panels`); una barra mancante dentro la detenzione "
+      "non attiva stop né target (timeout sull'ultima chiusura valida, colonna `n_stale_timeout`). (ix) I rendimenti "
+      "peggiori (−29 % su `VRP` il 2020-03-16 con stop −3 %) sono gap reali di marzo 2020 su ETF di preferred, non "
+      "errori di dato: lo stop sulla chiusura non limita la perdita.")
     A("")
     # Part 1
     A("## 1. Parte 1 — raggiungibilità delle soglie nette")
@@ -782,40 +788,71 @@ def render_report(info: Dict, p1: pd.DataFrame, m2: pd.DataFrame, pr: pd.DataFra
         A("")
     A("### Confronti appaiati con `P_scalp(x)` (stessi segnali, bootstrap a blocchi per mese)")
     A("")
-    A("Differenza di EV per trade € (L1; media delle differenze sui segnali comuni, IC 95 % bootstrap) e differenza del "
-      "totale € del portafoglio a un posto (L2). Qui le prime 5 policy per EV € a L1, costo 1 €, filtro `tutti`, "
-      "contro `P_scalp(x)` di pari x; la tabella completa è in `part2_paired.csv`.")
+    A("Per ciascun filtro, le prime 5 policy per EV € a L1 (costo 1 €, 10 bp) contro `P_scalp(x)` di pari x. L1: "
+      "differenza media di EV per trade € e della frequenza r ≥ x sui segnali comuni (IC 95 % bootstrap, blocchi = "
+      "mese del segnale). L2: differenza del totale € e dell'EV per trade del portafoglio a un posto, e media mensile "
+      "della differenza con IC bootstrap sui mesi di calendario. Tabella completa: `part2_paired.csv`.")
     A("")
-    top_ev = _top(m2, "L1", 1, "ev_eur", 5)["policy"].tolist()
-    for lev in ("L1", "L2"):
-        sub = pr[(pr["policy"].isin(top_ev)) & (pr["level"] == lev) & (pr["c_eur"] == 1.0) & (pr["filter"] == "tutti")]
-        if lev == "L1":
-            A(md_table(sub, ["policy", "vs_scalp_x", "n_common", "n_blocks", "d_ev_eur", "d_ev_lo", "d_ev_hi", "d_hit",
-                             "d_hit_lo", "d_hit_hi"],
-                       ["policy", "vs P_scalp(x)", "N", "blocchi", "ΔEV €", "lo", "hi", "Δ%≥x", "lo", "hi"],
-                       {"d_ev_eur": _f, "d_ev_lo": _f, "d_ev_hi": _f,
-                        "d_hit": lambda v: _f(v, 3), "d_hit_lo": lambda v: _f(v, 3), "d_hit_hi": lambda v: _f(v, 3)}))
-        else:
-            A("")
-            A(md_table(sub, ["policy", "vs_scalp_x", "n_common", "n_scalp", "d_total_eur", "d_ev_per_trade",
-                             "d_monthly_eur", "d_monthly_lo", "d_monthly_hi"],
-                       ["policy", "vs P_scalp(x)", "N policy", "N scalp", "Δ totale €", "Δ EV/trade €", "Δ €/mese",
-                        "lo", "hi"], {k: _f for k in ("d_total_eur", "d_ev_per_trade", "d_monthly_eur",
-                                                      "d_monthly_lo", "d_monthly_hi")}))
-    A("")
+    scalp_lab = next(p.label for p in PE.policy_grid() if p.kind == "P_scalp")
+    for fname in FILTERS:
+        top_f = (m2[(m2["level"] == "L1") & (m2["scope"] == "full") & (m2["c_eur"] == 1.0) & (m2["filter"] == fname) &
+                    (m2["n"] >= SMALL_N) & (m2["kind"] != "P_scalp")]
+                 .sort_values("ev_eur", ascending=False).head(5)["policy"].tolist())
+        A(f"**Filtro `{fname}` — L1**")
+        A("")
+        sub = pr[(pr["policy"].isin(top_f)) & (pr["level"] == "L1") & (pr["c_eur"] == 1.0) & (pr["filter"] == fname)]
+        sub = sub.assign(x=[f"+{100 * v:.1f}%" for v in sub["vs_scalp_x"]])
+        A(md_table(sub, ["policy", "x", "n_common", "n_blocks", "d_ev_eur", "d_ev_lo", "d_ev_hi", "d_hit", "d_hit_lo",
+                         "d_hit_hi"],
+                   ["policy", "vs P_scalp(x)", "N", "blocchi", "ΔEV €", "lo", "hi", "Δ%≥x", "lo", "hi"],
+                   {"d_ev_eur": _f, "d_ev_lo": _f, "d_ev_hi": _f, "d_hit": lambda v: _f(v, 3),
+                    "d_hit_lo": lambda v: _f(v, 3), "d_hit_hi": lambda v: _f(v, 3)}))
+        A("")
+        A(f"**Filtro `{fname}` — L2**")
+        A("")
+        sub = pr[(pr["policy"].isin(top_f)) & (pr["level"] == "L2") & (pr["c_eur"] == 1.0) & (pr["filter"] == fname)]
+        sub = sub.assign(x=[f"+{100 * v:.1f}%" for v in sub["vs_scalp_x"]])
+        A(md_table(sub, ["policy", "x", "n_common", "n_scalp", "d_total_eur", "d_ev_per_trade", "d_monthly_eur",
+                         "d_monthly_lo", "d_monthly_hi"],
+                   ["policy", "vs P_scalp(x)", "N policy", "N scalp", "Δ totale €", "Δ EV/trade €", "Δ €/mese", "lo",
+                    "hi"], {"n_common": lambda v: str(int(v)), "n_scalp": lambda v: str(int(v)),
+                            **{k: _f for k in ("d_total_eur", "d_ev_per_trade", "d_monthly_eur", "d_monthly_lo",
+                                               "d_monthly_hi")}}))
+        A("")
     A("### Stabilità: due metà cronologiche (confine = mediana delle date dei segnali operabili: "
       f"{info['half_boundary']})")
     A("")
-    for level in ("L1",):
-        h = m2[(m2["level"] == level) & (m2["c_eur"] == 1.0) & (m2["filter"] == "tutti") &
-               (m2["policy"].isin(top_ev + ["P0", next(p.label for p in PE.policy_grid() if p.kind == "P_scalp")]))]
-        piv = h.pivot_table(index="policy", columns="scope", values=["n", "ev_eur", "pct_r_ge_05"], aggfunc="first")
-        piv.columns = [f"{a}_{b}" for a, b in piv.columns]
-        piv = piv.reset_index()
-        cc = ["policy", "n_H1", "n_H2", "ev_eur_H1", "ev_eur_H2", "ev_eur_full", "pct_r_ge_05_H1", "pct_r_ge_05_H2"]
-        cc = [c for c in cc if c in piv.columns]
-        A(md_table(piv, cc, cc, {c: (lambda v: _f(v, 3)) for c in cc if c != "policy" and not c.startswith("n_")}))
+    A("L1, costo 1 €, 10 bp; per filtro le prime 5 policy per EV € più `P0` e `P_scalp(0,5 %)`. EV € per trade e % r ≥ "
+      "+0,5 % in ciascuna metà.")
     A("")
+    for fname in FILTERS:
+        top_f = (m2[(m2["level"] == "L1") & (m2["scope"] == "full") & (m2["c_eur"] == 1.0) & (m2["filter"] == fname) &
+                    (m2["n"] >= SMALL_N) & (m2["kind"] != "P_scalp")]
+                 .sort_values("ev_eur", ascending=False).head(5)["policy"].tolist())
+        h = m2[(m2["level"] == "L1") & (m2["c_eur"] == 1.0) & (m2["filter"] == fname) &
+               (m2["policy"].isin(top_f + [p0_label, scalp_lab]))]
+        piv = h.pivot_table(index="policy", columns="scope", values=["n", "ev_eur", "pct_r_ge_05", "mean_r"],
+                            aggfunc="first")
+        piv.columns = [f"{a_}_{b_}" for a_, b_ in piv.columns]
+        piv = piv.reset_index()
+        cc = ["policy", "n_H1", "n_H2", "ev_eur_H1", "ev_eur_H2", "ev_eur_full", "mean_r_H1", "mean_r_H2",
+              "pct_r_ge_05_H1", "pct_r_ge_05_H2"]
+        cc = [c for c in cc if c in piv.columns]
+        A(f"Filtro `{fname}`:")
+        A("")
+        A(md_table(piv, cc, cc, {c: (lambda v: _f(v, 3)) for c in cc if c != "policy" and not c.startswith("n_")}))
+        A("")
+    A("### Segmenti (Parte 1; tutti i segnali operabili, c = 1 €, 10 bp, base High, h = 5)")
+    A("")
+    sg = p1[(p1["filter"] == "tutti") & (p1["c_eur"] == 1.0) & (p1["basis"] == "high") & (p1["h"] == 5)]
+    for x in (0.005, 0.010):
+        t = sg[sg["x"] == x].copy()
+        A(f"x = +{100 * x:.1f} % netto (`*` = N < 30):")
+        A("")
+        t["N"] = [f"{n}{'*' if sm else ''}" for n, sm in zip(t["n"], t["small_n"])]
+        A(md_table(t, ["segment_dim", "segment", "N", "k", "p", "ci_lo", "ci_hi"],
+                   ["dim", "segmento", "N", "k", "p", "IC lo", "IC hi"], {"p": _f, "ci_lo": _f, "ci_hi": _f}))
+        A("")
     A("### Sensibilità")
     A("")
     A("FX costante (ultimo tasso, c = 1 €, filtro `tutti`, L1) contro FX point-in-time:")
@@ -826,9 +863,19 @@ def render_report(info: Dict, p1: pd.DataFrame, m2: pd.DataFrame, pr: pd.DataFra
     else:
         A("non calcolata")
     A("")
-    A("Dividendi accreditati (`mean_r_div`) e conversione FX all'uscita (`ev_eur_fx_exit`): colonne di "
-      "`part2_metrics.csv` (ambito `full`).")
+    A("Dividendi accreditati all'uscita (`r div`) e conversione FX alla data di uscita (`EV € FX uscita`) per le "
+      "prime 5 policy per EV € di ciascun filtro (L1, 1 €, 10 bp):")
     A("")
+    for fname in FILTERS:
+        t = (m2[(m2["level"] == "L1") & (m2["scope"] == "full") & (m2["c_eur"] == 1.0) & (m2["filter"] == fname) &
+                (m2["n"] >= SMALL_N)].sort_values("ev_eur", ascending=False).head(5))
+        A(f"Filtro `{fname}`:")
+        A("")
+        A(md_table(t, ["policy", "n", "mean_r", "mean_r_div", "ev_eur", "ev_eur_fx_exit", "n_stale_timeout"],
+                   ["policy", "N", "r medio", "r div", "EV €", "EV € FX uscita", "timeout su barra mancante"],
+                   {"mean_r": lambda v: _f(v, 4, True), "mean_r_div": lambda v: _f(v, 4, True), "ev_eur": _f,
+                    "ev_eur_fx_exit": _f, "n_stale_timeout": lambda v: str(int(v))}))
+        A("")
     A("## 3. Lettura descrittiva")
     A("")
     A(info.get("reading", "(da compilare dopo la lettura delle tabelle)"))
@@ -892,9 +939,11 @@ def run(fetch_missing: bool = False, cache: Optional[Path] = None, out: Path = O
     c0 = i2["counts"]
     p0 = next(p.label for p in PE.policy_grid() if p.kind == "P0")
     counts = {"r9_p0": c0["r9_ignored"].get(f"{p0}|tutti|1"), "busy_p0": c0["slot_busy"].get(f"{p0}|tutti|1")}
-    info["reading"] = info.get("reading", "")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    rf = out / "READING.md"
+    info["reading"] = rf.read_text(encoding="utf-8").strip() if rf.exists() else "(non compilata)"
+    info["norm"] = man.get("normalisation_totals", {})
     df.drop(columns=["date_ord"]).to_csv(out / "signals.csv", index=False)
     p1.to_csv(out / "part1_cells.csv", index=False)
     m2.to_csv(out / "part2_metrics.csv", index=False)

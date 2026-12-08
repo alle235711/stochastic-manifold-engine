@@ -105,3 +105,98 @@ src/` (ESLint 9, citato in CLAUDE.md). Test frontend esistenti: `lib/etfScanner.
 Il venv di sistema non aveva le dipendenze: sono state installate in un venv *fuori dal repo*
 (`fastapi==0.110.1`, `httpx`, `numpy`, `pandas`, `pytest`, `yfinance`, `exchange_calendars`, `ib_insync`, …).
 Baseline di Fase 0 con quelle versioni: `pytest tests/test_etf_scanner_*.py` → **322 passed, 0 failed**.
+
+### Correzione a 1.f (verifica finale)
+
+`yarn eslint src/` citato in CLAUDE.md **non funziona nel repo**: non esiste nessun `eslint.config.*` (né
+`.eslintrc`, né blocco `eslintConfig` in `package.json`; `git ls-files | grep -i eslint` è vuoto), ESLint 9 esce con
+«couldn't find an eslint.config». Nessun type-check (niente TypeScript). I controlli statici effettivi sono
+`craco build` (regole `react-app` di CRA, «Compiled successfully») e la suite Jest completa.
+
+---
+
+## 2. Convenzioni adottate
+
+### 2.1 Barra live in Stadio 1 (`live_bar.py`, `prefilter.refresh_live`, `twostage.py`)
+
+- **`closed_bars`** = barre giornaliere datate prima della seduta target della venue (+ quella di «oggi» solo a seduta
+  finita, perché `target_session` punta già alla seduta successiva). Trend, `P_peak` (k = 3, corretto per i dividendi)
+  e soglia 2,5 % usano **solo** `closed_bars`: identico alle convenzioni degli studi.
+- **`P_live`** entra solo in `drawdown_live = (P_peak − P_live) / P_peak`; mai nel trend, mai in `P_peak`. Una sola
+  osservazione per data: la riga di oggi del feed è fuori da `closed_bars` per costruzione (`index < target`).
+- **Candidatura = insieme più largo.** Un listino è candidato se il calo sulle barre chiuse **o** quello live raggiunge
+  il 2,5 %. La barra live non toglie mai un candidato che la convenzione chiusa terrebbe (`candidate_basis` ∈
+  `closed | live | both`). È un'interpretazione deliberata della formula del brief (`drawdown = (P_peak − P_live)/P_peak`
+  quando la seduta è aperta), coerente con la regola di progetto «non trattenere mai un segnale»; il valore
+  `drawdown` esposto è quello live, `drawdown_closed` conserva il valore delle chiusure.
+- **Scarto di `P_live`**, e solo questo: NaN / non finito / ≤ 0 (`absent`); riga non datata come la seduta in corso
+  (`absent`, `row_date_mismatch`); glitch 100× pence/sterline rispetto all'ultima chiusura (`absent`, mai riparato);
+  timestamp **reale** più vecchio di `live_stale_minutes` (60) o precedente all'apertura (`stale`). Un feed giornaliero
+  con indice a sola data non ha un orario: **non** si calcola l'età rispetto a mezzanotte; si controllano data = seduta
+  in corso e prezzo finito > 0. `Volume` 0/NaN non scarta nulla: `live_volume_missing = True`.
+- **Stati** per riga: `used | stale | absent | session_closed | disabled`, più `live_price`, `live_price_ts`
+  (None se solo data), `live_volume_missing`, `live_bar_note`. `include_live_bar = False` ⇒ `disabled`, output
+  **identico** alla baseline (oracolo `tests/fixtures/etf_scanner/stage1_base_oracle.json`, generato dal BASE prima di
+  toccare il codice, confrontato chiave per chiave in `test_live_off_stage1_equals_the_base_oracle`).
+- **Perché un percorso separato** (`YahooLiveBarSource`): `bars.normalize_daily` (congelato) azzera le righe a volume 0 o
+  piatte, giusto per una barra chiusa e sbagliato per una live. La richiesta è una sola per blocco di 175 listino,
+  `end = seduta + 1`, solo per i listino eleggibili (trend regolare e unico motivo di esclusione = calo
+  insufficiente).
+- **Quando serve davvero.** Lo Stadio 1 gira una volta al giorno (prima/aperta la seduta); una barra live di quel
+  momento sarebbe inutile. `TwoStageScanner` conserva in memoria le righe a barre chiuse (`_base`) e a ogni scansione
+  nella finestra T−25…T−5 le **rinfresca** con la barra live (`refresh_live_candidates`: nessun nuovo download di 430
+  giorni; ogni rinfresco è salvato come nuova esecuzione dello Stadio 1). Senza cache (un `scan` one-shot in un nuovo
+  processo) lo Stadio 1 è ricalcolato al volo **con** la barra live, mai letto dal DB (una riga salvata non si
+  rinfresca).
+- **Default.** `params.INCLUDE_LIVE_BAR = False` (libreria e studi); il runner lo accende per `scan` e `loop`
+  (`RUNNER_LIVE_COMMANDS_INCLUDE_LIVE_BAR`), spegnibile con `--no-include-live-bar`; `stage1` resta chiuso salvo
+  `--include-live-bar`. Il codice degli studi non legge il flag.
+- **Cambio di comportamento / bug preesistente:** nessun bug di barra parziale preesistente (verificato sul feed reale e
+  nel codice: 1.b). L'unico cambio di comportamento rispetto a prima è quello voluto: `scan`/`loop` ora allargano i
+  candidati con la barra live.
+- **Stadio 2 e logica multigiorno invariati:** `P_tp = P_peak·(1 − 0,005)`, stop 3 % sulla chiusura.
+- Colonne additive in `stage1_candidates` (`live_bar_status`, `live_price`, `live_price_ts`, `live_volume_missing`,
+  `live_bar_note`, `drawdown_closed`, `candidate_basis`): `ALTER TABLE` idempotente a ogni `connect()`, **senza**
+  alzare `SCHEMA_VERSION` (`query.open_ro` rifiuta `user_version < 3`; una versione 4 spezzerebbe i lettori).
+
+### 2.2 Dimensionamento e livelli netti (`sizing.py`, `fx.py`, `sizing_service.py`)
+
+- **Formule** (K capitale, c commissione per ordine, s spread a/r in pb sul controvalore):
+  `P_c = P_raw·scale·fx`; `N = floor(K/P_c·(1+1e-12))` (0 se P_raw NaN/≤0 o `P_c > K`); `I = N·P_c`;
+  `C = 2c + I·s/1e4`; `b = C/I`; `price_net_x = P_raw·(1 + x + b)` per x ∈ {0,5 %, 1 %} nella **stessa unità** di
+  `P_entry`/`P_tp`; `net_tp = N·(P_tp − P_raw)·scale·fx − C` (e `net_sl` con `P_sl`). Identità
+  `N·(price_net_x − P_raw)·scale·fx − C = x·I` verificata a 1e-9 (EUR, USD, GBX).
+- **Unità dei prezzi dello scanner.** Sono già in unità principale ISO (GBX×0,01 → GBP): l'integrazione passa la valuta
+  ISO (scala 1). `sizing.size_position` accetta comunque `GBX`/`GBp` con scala 0,01 (test: GBX 5000 ≡ GBP 50,
+  `price_net` ×100). **La scala dipende solo dal codice valuta, mai dalla grandezza del prezzo.**
+- **Gerarchia della valuta** (`fx.CurrencyResolver`): (1) metadato esplicito (`currency` del CSV / della riga salvata);
+  (2) mappa deterministica solo per venue verificate monovaluta (`params.VENUE_SINGLE_CURRENCY`: NYSE, NASDAQ → USD;
+  MIL, EPA, EAM → EUR; **XETRA no**: 2 listino USD su 374, **LSE no**: EUR/GBP/GBX/USD); (3) altrimenti lookup esplicito
+  pigro (`fast_info["currency"]`), cache JSON persistente, cache negativa 1 h, al massimo 5 lookup per chiamata (3 in
+  API), mai su tutto l'universo. Nessuna risposta ⇒ campi `None` e `sizing_note = "currency_unknown"`.
+- **FX** (`fx.FxRates`, iniettabile): solo coppie EUR-base (`EURUSD=X`, `EURGBP=X`, …; le altre per incrocio via EUR);
+  TTL in memoria 30 min, ultimo valore valido su file (`backend/data/etf_scanner/fx_cache.json`, git-ignored), cache
+  negativa 5 min dopo un fetch fallito, timeout 5 s. Fetch fallito con cache ⇒ tasso della cache e
+  `sizing_note = "fx_cached_fallback"` con `fx_rate_ts`. Nessun tasso ⇒ `None`, `"fx_unavailable"`: **mai 1:1 fra valute
+  diverse**. Il percorso API non blocca mai su Yahoo se esiste un valore in cache (rinfresco in un thread di sfondo,
+  single-flight); blocca una sola volta, limitato dal timeout, quando non c'è nulla e nessun fallimento recente.
+  Con `fx ≠ 1` ogni riga espone `fx_exposure_note` (variazione del cambio durante la detenzione non inclusa).
+- **Semantica di `is_affordable`:** `True` (N ≥ 1), `False` (prezzo > capitale, o prezzo non valido), `None` (valuta o
+  cambio mancanti: non è «troppo caro»). `--affordable-only` / `affordable_only` tiene solo `True`; il default non
+  filtra nulla. Il DB registra sempre ogni trigger: il filtro vale per notifiche, API e UI.
+- **Per i candidati dello Stadio 1** (nessun ingresso) il prezzo di riferimento è il prezzo live se `used`, altrimenti
+  l'ultima chiusura; `P_tp = P_peak·(1 − 0,005)`, `P_sl = ref·(1 − 0,03)` (`hitting.barrier_levels`, default di
+  `params.py`): indicativi, i livelli veri si fissano al trigger pre-chiusura.
+
+### 2.3 API e frontend
+
+- `GET /api/etf-scanner/{signals,candidates,outcomes}` accettano `capital`, `commission_per_order`, `spread_bps`,
+  `affordable_only` (stessi default del CLI; 422 con disclaimer su valori non validi). Solo campi aggiunti: ogni riga
+  conserva le chiavi esistenti; la risposta aggiunge `sizing` (parametri e conteggi **prima** del filtro). I candidati
+  espongono anche `live_bar_status` e `live_volume_missing` (default `disabled` / `false` per righe antecedenti).
+- UI: controlli con debounce 400 ms e `localStorage` in try/catch; l'esito storico non è mai filtrato dal toggle.
+
+### 2.4 Ambiente di test
+
+I test `test_etf_scanner_*` non toccano la rete: una fixture autouse in `tests/conftest.py` sostituisce i fetcher
+predefiniti di `etf_scanner.fx` con una tabella fissa e sposta le cache persistenti in una cartella temporanea.

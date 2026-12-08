@@ -15,6 +15,14 @@
  * /signals, /candidates, /outcomes and /universe take `venue` and `sector`.
  * Returns are fractions (ret, mae, drawdown); expected_gain_pct and risk_pct
  * are already in percent. Nothing is recomputed here except display maths.
+ *
+ * Sizing (backend etf_scanner/sizing.py): /signals, /candidates and /outcomes rows also carry the additive fields
+ * affordable_shares, invested_amount, capital_utilization_pct, is_affordable (true | false | null), cost_total,
+ * breakeven_pct, price_net_05pct, price_net_10pct (same unit as entry_price), net_tp_amount / net_tp_pct,
+ * net_sl_amount / net_sl_pct, fx_rate, fx_rate_ts, price_currency, capital_currency, sizing_note, fx_exposure_note,
+ * and the response a `sizing` block {capital, capital_currency, commission_per_order, spread_bps, affordable_only,
+ * summary: {total, affordable, price_gt_capital, currency_or_fx_missing}} (counts before the affordable-only filter).
+ * Candidates also carry live_bar_status / live_volume_missing / live_price / drawdown_closed / candidate_basis.
  */
 
 export const DASH = "—";
@@ -142,6 +150,7 @@ export function signalRow(s) {
         mae: fmtFracPct(s?.mae, 2),
         entryPos: levelPosition(s?.entry_price, s?.stop_loss_price, s?.take_profit_price),
         dataIssue: s?.data_issue || null,
+        sizing: sizingView(s),
     };
 }
 
@@ -322,7 +331,222 @@ export function candidateRow(c) {
         slope: fmtFracPct(c?.slope_ann, 1),
         r2: fmtNum(c?.r2, 2),
         basis: c?.trend_basis || DASH,
+        live: liveBadge(c),
+        sizing: sizingView(c),
     };
+}
+
+// ── sizing controls (capital, commission, spread; persisted in localStorage) ──
+export const SIZING_DEFAULTS = Object.freeze({ capital: 700, commission: 0, spreadBps: 10, affordableOnly: false });
+export const SIZING_STORAGE_KEY = "quantdesk.etfScanner.sizing";
+
+const num = (v) => {
+    if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return NaN;
+    return Number(typeof v === "string" ? v.trim().replace(",", ".") : v);
+};
+
+/** Text inputs → validated numbers. Invalid fields come back in `errors` (and the caller keeps the last valid value). */
+export function parseSizingDraft(draft) {
+    const d = draft || {};
+    const errors = {};
+    const capital = num(d.capital);
+    const commission = num(d.commission);
+    const spreadBps = num(d.spreadBps);
+    if (!(Number.isFinite(capital) && capital > 0)) errors.capital = "capitale > 0";
+    if (!(Number.isFinite(commission) && commission >= 0)) errors.commission = "commissione ≥ 0";
+    if (!(Number.isFinite(spreadBps) && spreadBps >= 0)) errors.spreadBps = "spread ≥ 0";
+    return {
+        value: { capital, commission, spreadBps, affordableOnly: Boolean(d.affordableOnly) },
+        errors,
+        valid: Object.keys(errors).length === 0,
+    };
+}
+
+/** Anything (a parsed localStorage value) → a valid sizing object; invalid fields fall back to the defaults. */
+export function sanitizeSizing(raw) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    const p = parseSizingDraft({
+        capital: r.capital, commission: r.commission, spreadBps: r.spreadBps, affordableOnly: r.affordableOnly,
+    });
+    return {
+        capital: Number.isFinite(p.value.capital) && !p.errors.capital ? p.value.capital : SIZING_DEFAULTS.capital,
+        commission: !p.errors.commission ? p.value.commission : SIZING_DEFAULTS.commission,
+        spreadBps: !p.errors.spreadBps ? p.value.spreadBps : SIZING_DEFAULTS.spreadBps,
+        affordableOnly: r.affordableOnly === true,
+    };
+}
+
+const defaultStorage = () => {
+    try {
+        return typeof window !== "undefined" ? window.localStorage : null;
+    } catch (err) {                          // access to localStorage can itself throw (privacy modes)
+        return null;
+    }
+};
+
+export function loadSizing(storage = defaultStorage()) {
+    try {
+        const text = storage ? storage.getItem(SIZING_STORAGE_KEY) : null;
+        return text ? sanitizeSizing(JSON.parse(text)) : { ...SIZING_DEFAULTS };
+    } catch (err) {
+        return { ...SIZING_DEFAULTS };
+    }
+}
+
+export function saveSizing(sizing, storage = defaultStorage()) {
+    try {
+        if (!storage) return false;
+        storage.setItem(SIZING_STORAGE_KEY, JSON.stringify(sanitizeSizing(sizing)));
+        return true;
+    } catch (err) {
+        return false;
+    }
+}
+
+export const sizingDraft = (sizing) => ({
+    capital: String(sizing?.capital ?? SIZING_DEFAULTS.capital),
+    commission: String(sizing?.commission ?? SIZING_DEFAULTS.commission),
+    spreadBps: String(sizing?.spreadBps ?? SIZING_DEFAULTS.spreadBps),
+});
+
+export const sameSizing = (a, b) => ["capital", "commission", "spreadBps", "affordableOnly"].every((k) => a?.[k] === b?.[k]);
+
+/** Sizing state → the arguments of fetchEtfScannerSignals / fetchEtfScannerCandidates. */
+export const sizingArgs = (s) => ({
+    capital: s.capital,
+    commissionPerOrder: s.commission,
+    spreadBps: s.spreadBps,
+    affordableOnly: Boolean(s.affordableOnly),
+});
+
+// ── sizing view of a row ──────────────────────────────────────────────────
+const NOTE_TEXT = {
+    price_gt_capital: "Il prezzo di una quota supera il capitale: non acquistabile.",
+    invalid_price: "Prezzo non valido: nessuna quota calcolata.",
+    currency_unknown: "Valuta del listino sconosciuta: dimensionamento non calcolato (la valuta non si deduce dal prezzo).",
+    fx_unavailable: "Tasso di cambio non disponibile: dimensionamento non calcolato (mai assunto 1:1 fra valute diverse).",
+    fx_cached_fallback: "Tasso di cambio dall'ultima cache valida: il dato live non era raggiungibile.",
+};
+
+const fmtMoney = (v, ccy, signed = false) => {
+    if (!isNum(v)) return DASH;
+    const x = Number(v);
+    return `${signed && x > 0 ? "+" : ""}${x.toFixed(2)} ${ccy || ""}`.trim();
+};
+
+/** Tooltip of the sizing cells: the note, the FX used and the missing FX-variation warning. */
+export function sizingTooltip(row) {
+    const parts = [];
+    const note = row?.sizing_note;
+    if (note && NOTE_TEXT[note]) parts.push(NOTE_TEXT[note]);
+    if (isNum(row?.fx_rate) && row?.price_currency && row?.capital_currency && Number(row.fx_rate) !== 1) {
+        parts.push(`1 ${row.price_currency} = ${Number(row.fx_rate).toFixed(4)} ${row.capital_currency}`
+            + `${row.fx_rate_ts ? ` (${row.fx_rate_ts})` : ""}`);
+    }
+    if (row?.fx_exposure_note) parts.push("La variazione del cambio durante la detenzione non è inclusa.");
+    return parts.length ? parts.join(" ") : null;
+}
+
+/**
+ * Sizing fields of a signal / candidate row → display strings. `present` is false for a payload from a backend
+ * without the sizing fields (every cell then shows the dash and no badge is drawn).
+ */
+export function sizingView(row) {
+    const present = Boolean(row) && Object.prototype.hasOwnProperty.call(row, "sizing_note");
+    const cap = row?.capital_currency || "EUR";
+    const aff = present ? row.is_affordable : null;
+    const ok = aff === true;
+    const tpTone = isNum(row?.net_tp_amount) ? (Number(row.net_tp_amount) > 0 ? "positive" : "negative") : "muted";
+    return {
+        present,
+        affordable: aff === true ? true : aff === false ? false : null,
+        notAffordable: present && aff === false,
+        shares: ok ? String(row.affordable_shares) : DASH,
+        invested: ok ? fmtMoney(row.invested_amount, cap) : DASH,
+        utilization: ok ? fmtPct(row.capital_utilization_pct, 1) : DASH,
+        tpNet: ok && isNum(row.net_tp_amount)
+            ? `${fmtMoney(row.net_tp_amount, cap, true)} (${fmtPct(row.net_tp_pct, 2, true)})` : DASH,
+        tpTone,
+        net05: ok ? fmtPrice(row.price_net_05pct, row.currency) : DASH,
+        net10: ok ? fmtPrice(row.price_net_10pct, row.currency) : DASH,
+        breakeven: ok ? fmtPct(row.breakeven_pct, 3) : DASH,
+        slNet: ok && isNum(row.net_sl_amount)
+            ? `${fmtMoney(row.net_sl_amount, cap, true)} (${fmtPct(row.net_sl_pct, 2, true)})` : DASH,
+        note: present ? row.sizing_note || null : null,
+        fxCached: present && row.sizing_note === "fx_cached_fallback",
+        tooltip: present ? sizingTooltip(row) : null,
+    };
+}
+
+const LIVE_META = {
+    used: { label: "live", tone: "info", title: "Calo calcolato col prezzo live della seduta in corso" },
+    stale: { label: "live scaduto", tone: "warning", title: "Prezzo live troppo vecchio: usate le sole barre chiuse" },
+    absent: { label: "live assente", tone: "muted", title: "Nessuna barra live utilizzabile: usate le sole barre chiuse" },
+    session_closed: { label: "seduta chiusa", tone: "muted", title: "Nessuna seduta in corso: l'ultima barra è già chiusa" },
+};
+const BASIS_TEXT = { closed: "barre chiuse", live: "barra live", both: "barre chiuse e live" };
+
+/** live_bar_status of a candidate → badge (null when the live bar is off or the payload predates it). */
+export function liveBadge(row) {
+    const status = row?.live_bar_status;
+    const meta = LIVE_META[status];
+    if (!meta) return null;
+    const extra = [];
+    if (status === "used" && isNum(row?.drawdown_closed)) extra.push(`calo sulle sole chiusure ${fmtFracPct(-Number(row.drawdown_closed), 2)}`);
+    if (row?.candidate_basis && BASIS_TEXT[row.candidate_basis]) extra.push(`candidato per ${BASIS_TEXT[row.candidate_basis]}`);
+    if (row?.live_bar_note) extra.push(row.live_bar_note);
+    return {
+        status,
+        label: meta.label,
+        tone: meta.tone,
+        title: [meta.title, ...extra].join(" · "),
+        volumeMissing: Boolean(row?.live_volume_missing),
+    };
+}
+
+/** `sizing` block of a response + the toggle → the "rows excluded" counter (null while the toggle is off). */
+export function excludedCounter(block, affordableOnly) {
+    if (!affordableOnly || !block?.summary) return null;
+    const a = Number(block.summary.price_gt_capital) || 0;
+    const b = Number(block.summary.currency_or_fx_missing) || 0;
+    return { total: a + b, priceGtCapital: a, missing: b };
+}
+
+// ── client-side export (CSV / JSON) ───────────────────────────────────────
+export const EXPORT_SIZING_COLUMNS = [
+    "affordable_shares", "invested_amount", "capital_utilization_pct", "is_affordable", "breakeven_pct",
+    "price_net_05pct", "price_net_10pct", "net_tp_amount", "net_tp_pct", "net_sl_amount", "fx_rate", "price_currency",
+    "capital_currency", "sizing_note", "live_bar_status",
+];
+export const EXPORT_BASE_COLUMNS = {
+    signals: ["ticker", "isin", "venue", "sector", "trigger_date", "currency", "peak_price", "entry_price",
+        "take_profit_price", "stop_loss_price"],
+    candidates: ["ticker", "isin", "venue", "sector", "target_session", "currency", "last_close", "peak_price",
+        "drawdown", "live_price", "live_volume_missing"],
+};
+
+export const exportColumns = (kind) => [...(EXPORT_BASE_COLUMNS[kind] || EXPORT_BASE_COLUMNS.signals), ...EXPORT_SIZING_COLUMNS];
+
+const csvCell = (v) => {
+    if (v === null || v === undefined) return "";
+    const t = typeof v === "number" && !Number.isFinite(v) ? "" : String(v);
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+
+export function exportCsvText(rows, kind) {
+    const cols = exportColumns(kind);
+    const lines = [cols.join(",")];
+    (Array.isArray(rows) ? rows : []).forEach((r) => lines.push(cols.map((c) => csvCell(r?.[c])).join(",")));
+    return `${lines.join("\n")}\n`;
+}
+
+export function exportJsonText(rows, kind) {
+    const cols = exportColumns(kind);
+    const out = (Array.isArray(rows) ? rows : []).map((r) => Object.fromEntries(cols.map((c) => {
+        const v = r?.[c];
+        return [c, v === undefined || (typeof v === "number" && !Number.isFinite(v)) ? null : v];
+    })));
+    return `${JSON.stringify(out, null, 1)}\n`;
 }
 
 /** Sector counts of /universe → sorted [{sector, n}], largest first. */

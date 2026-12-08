@@ -990,18 +990,32 @@ export async function fetchEtfScannerStatus() {
     return data;
 }
 
-export async function fetchEtfScannerSignals({ limit = 200, ticker, venue, sector } = {}) {
+/**
+ * Sizing query arguments of /signals and /candidates: { capital, commissionPerOrder, spreadBps, affordableOnly }
+ * (all optional; omitted = the backend defaults 700 EUR / 0 / 10 bps / false). Undefined values are not sent.
+ */
+function etfSizingParams(sizing) {
+    if (!sizing) return {};
+    return {
+        capital: sizing.capital,
+        commission_per_order: sizing.commissionPerOrder,
+        spread_bps: sizing.spreadBps,
+        affordable_only: sizing.affordableOnly ? "true" : undefined,
+    };
+}
+
+export async function fetchEtfScannerSignals({ limit = 200, ticker, venue, sector, sizing } = {}) {
     const { data } = await axios.get(`${API}/etf-scanner/signals`, {
-        params: { limit, ticker, venue, sector },
+        params: { limit, ticker, venue, sector, ...etfSizingParams(sizing) },
         timeout: ETF_SCANNER_TIMEOUT,
     });
     return data;
 }
 
 /** Stage-1 candidates (regular trend, already >= 2.5 % below P_peak) of the latest run of each venue. */
-export async function fetchEtfScannerCandidates({ limit = 200, venue, sector } = {}) {
+export async function fetchEtfScannerCandidates({ limit = 200, venue, sector, sizing } = {}) {
     const { data } = await axios.get(`${API}/etf-scanner/candidates`, {
-        params: { limit, venue, sector },
+        params: { limit, venue, sector, ...etfSizingParams(sizing) },
         timeout: ETF_SCANNER_TIMEOUT,
     });
     return data;

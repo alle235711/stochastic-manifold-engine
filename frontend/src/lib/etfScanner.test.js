@@ -1,11 +1,13 @@
 import {
-    DASH, DISCLAIMER_TEXT, POLL_ACTIVE_MS, POLL_IDLE_MS, VENUES, VENUE_OPTIONS, candidateRow, dbNotice, fmtFracPct,
-    fmtPct, fmtPrice, idiosyncraticMeta, isValidTicker, levelPosition, monthlyJsonText, monthlyView, outcomeRow,
-    paramsView, pollIntervalMs, scopeArgs, sectorList, sectorOptions, signalRow, stageView, stateMeta, summaryTiles,
-    universeTile,
+    DASH, DISCLAIMER_TEXT, POLL_ACTIVE_MS, POLL_IDLE_MS, SIZING_DEFAULTS, SIZING_STORAGE_KEY, VENUES, VENUE_OPTIONS,
+    candidateRow, dbNotice, excludedCounter, exportColumns, exportCsvText, exportJsonText, fmtFracPct, fmtPct, fmtPrice,
+    idiosyncraticMeta, isValidTicker, levelPosition, liveBadge, loadSizing, monthlyJsonText, monthlyView, outcomeRow,
+    paramsView, parseSizingDraft, pollIntervalMs, sameSizing, saveSizing, scopeArgs, sectorList, sectorOptions,
+    signalRow, sizingArgs, sizingView, stageView, stateMeta, summaryTiles, universeTile,
 } from "./etfScanner";
 import {
-    candidatesPayload, monthlyPayload, outcomesPayload, signalsPayload, statusPayload, universePayload,
+    candidatesPayload, monthlyPayload, outcomesPayload, signalsPayload, sizedCandidatesPayload, sizedSignalsPayload,
+    statusPayload, universePayload,
 } from "./__fixtures__/etfScannerPayload";
 
 describe("formatting never prints NaN or undefined", () => {
@@ -166,5 +168,151 @@ describe("two-stage views", () => {
         expect(DISCLAIMER_TEXT).toContain("SL = ingresso −3 % a chiusura di seduta");
         expect(DISCLAIMER_TEXT).toContain("senza alcun blocco derivato da backtest");
         expect(DISCLAIMER_TEXT).not.toContain("−1 %");
+    });
+});
+
+// ── sizing helpers ────────────────────────────────────────────────────────
+describe("sizing controls", () => {
+    const mem = () => {
+        const m = {};
+        return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, _m: m };
+    };
+
+    it("validates the three inputs and accepts a decimal comma", () => {
+        expect(parseSizingDraft({ capital: "700", commission: "0", spreadBps: "10" }).valid).toBe(true);
+        expect(parseSizingDraft({ capital: "1.500,5", commission: "0", spreadBps: "10" }).errors.capital).toBeTruthy();
+        expect(parseSizingDraft({ capital: "1500,5", commission: "1,25", spreadBps: "7" }).value)
+            .toEqual({ capital: 1500.5, commission: 1.25, spreadBps: 7, affordableOnly: false });
+        for (const bad of [{ capital: "0" }, { capital: "-1" }, { capital: "" }, { capital: "abc" }]) {
+            expect(parseSizingDraft({ capital: "700", commission: "0", spreadBps: "10", ...bad }).errors.capital).toBeTruthy();
+        }
+        expect(parseSizingDraft({ capital: "700", commission: "-0.1", spreadBps: "10" }).errors.commission).toBeTruthy();
+        expect(parseSizingDraft({ capital: "700", commission: "0", spreadBps: "-5" }).errors.spreadBps).toBeTruthy();
+        expect(parseSizingDraft({ capital: "700", commission: "0", spreadBps: "10", affordableOnly: 1 }).value.affordableOnly).toBe(true);
+    });
+
+    it("persists in storage and survives a broken storage", () => {
+        const st = mem();
+        expect(loadSizing(st)).toEqual(SIZING_DEFAULTS);
+        expect(saveSizing({ capital: 1200, commission: 1.5, spreadBps: 7, affordableOnly: true }, st)).toBe(true);
+        expect(loadSizing(st)).toEqual({ capital: 1200, commission: 1.5, spreadBps: 7, affordableOnly: true });
+        st._m[SIZING_STORAGE_KEY] = "{not json";
+        expect(loadSizing(st)).toEqual(SIZING_DEFAULTS);
+        st._m[SIZING_STORAGE_KEY] = JSON.stringify({ capital: -3, commission: "x", spreadBps: null, affordableOnly: "yes" });
+        expect(loadSizing(st)).toEqual(SIZING_DEFAULTS);
+        const boom = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } };
+        expect(loadSizing(boom)).toEqual(SIZING_DEFAULTS);
+        expect(saveSizing(SIZING_DEFAULTS, boom)).toBe(false);
+        expect(loadSizing(null)).toEqual(SIZING_DEFAULTS);
+    });
+
+    it("maps the state to the API arguments", () => {
+        expect(sizingArgs({ capital: 700, commission: 1, spreadBps: 12, affordableOnly: true }))
+            .toEqual({ capital: 700, commissionPerOrder: 1, spreadBps: 12, affordableOnly: true });
+        expect(sameSizing(SIZING_DEFAULTS, { ...SIZING_DEFAULTS })).toBe(true);
+        expect(sameSizing(SIZING_DEFAULTS, { ...SIZING_DEFAULTS, capital: 701 })).toBe(false);
+    });
+});
+
+describe("sizing view", () => {
+    const base = sizedCandidatesPayload().candidates;
+
+    it("shows shares, invested amount and the levels net of costs for an affordable row", () => {
+        const v = sizingView(base[0]);
+        expect(v).toMatchObject({ present: true, affordable: true, notAffordable: false, shares: "7" });
+        expect(v.invested).toBe("672.00 EUR");
+        expect(v.tpNet).toBe("+23.46 EUR (+3.49 %)");
+        expect(v.slNet).toBe("-21.30 EUR (-3.17 %)");
+        expect(v.net05).toBe("96.672 EUR");
+        expect(v.breakeven).toBe("0.200 %");
+        expect(v.tpTone).toBe("positive");
+    });
+
+    it("flags a price above the capital and a missing FX without inventing numbers", () => {
+        const big = sizingView(base[1]);
+        expect(big.notAffordable).toBe(true);
+        expect([big.shares, big.invested, big.tpNet, big.net05, big.slNet]).toEqual(Array(5).fill(DASH));
+        expect(big.tooltip).toContain("supera il capitale");
+        const fx = sizingView(base[2]);
+        expect(fx.affordable).toBeNull();
+        expect(fx.notAffordable).toBe(false);
+        expect(fx.shares).toBe(DASH);
+        expect(fx.tooltip).toContain("mai assunto 1:1");
+    });
+
+    it("explains the FX used and warns that its variation is not included", () => {
+        const v = sizingView({ ...base[0], price_currency: "USD", fx_rate: 0.8621, fx_rate_ts: "2026-12-08T10:00:00Z",
+            fx_exposure_note: "x", sizing_note: "fx_cached_fallback" });
+        expect(v.fxCached).toBe(true);
+        expect(v.tooltip).toContain("1 USD = 0.8621 EUR (2026-12-08T10:00:00Z)");
+        expect(v.tooltip).toContain("variazione del cambio");
+    });
+
+    it("an old payload without the sizing fields shows dashes and no badge", () => {
+        const v = sizingView({ ticker: "X", currency: "EUR" });
+        expect(v).toMatchObject({ present: false, notAffordable: false, shares: DASH, tooltip: null });
+    });
+
+    it("never prints NaN or undefined", () => {
+        const v = sizingView({ sizing_note: "ok", is_affordable: true, affordable_shares: 3, invested_amount: NaN,
+            net_tp_amount: undefined, breakeven_pct: null });
+        expect(Object.values(v).join("|")).not.toMatch(/NaN|undefined/);
+    });
+});
+
+describe("live badge and excluded counter", () => {
+    it("one badge per live status, none when the live bar is off", () => {
+        expect(liveBadge({ live_bar_status: "disabled" })).toBeNull();
+        expect(liveBadge({})).toBeNull();
+        const used = liveBadge({ live_bar_status: "used", drawdown_closed: 0.02, candidate_basis: "live", live_volume_missing: true });
+        expect(used).toMatchObject({ label: "live", tone: "info", volumeMissing: true });
+        expect(used.title).toContain("candidato per barra live");
+        expect(liveBadge({ live_bar_status: "stale" }).label).toBe("live scaduto");
+        expect(liveBadge({ live_bar_status: "absent" }).label).toBe("live assente");
+        expect(liveBadge({ live_bar_status: "session_closed" }).label).toBe("seduta chiusa");
+    });
+
+    it("the counter exists only with the toggle on and splits the two reasons", () => {
+        const block = { summary: { total: 5, affordable: 2, price_gt_capital: 2, currency_or_fx_missing: 1 } };
+        expect(excludedCounter(block, false)).toBeNull();
+        expect(excludedCounter(null, true)).toBeNull();
+        expect(excludedCounter(block, true)).toEqual({ total: 3, priceGtCapital: 2, missing: 1 });
+    });
+});
+
+describe("export", () => {
+    const rows = sizedCandidatesPayload().candidates;
+
+    it("CSV carries the required columns and quotes what needs it", () => {
+        const csv = exportCsvText(rows, "candidates");
+        const head = csv.split("\n")[0].split(",");
+        for (const c of ["affordable_shares", "invested_amount", "capital_utilization_pct", "is_affordable", "breakeven_pct",
+            "price_net_05pct", "price_net_10pct", "net_tp_amount", "net_tp_pct", "net_sl_amount", "fx_rate",
+            "price_currency", "sizing_note", "live_bar_status"]) {
+            expect(head).toContain(c);
+        }
+        expect(csv.split("\n")).toHaveLength(rows.length + 2);               // header + rows + trailing newline
+        expect(csv).not.toMatch(/NaN|undefined/);
+        expect(exportCsvText([{ ticker: 'A,"B"', sizing_note: "x\ny" }], "signals")).toContain('"A,""B"""');
+        const line = csv.split("\n")[2].split(",");                          // the price_gt_capital row
+        expect(line[head.indexOf("is_affordable")]).toBe("false");
+        expect(line[head.indexOf("invested_amount")]).toBe("");
+    });
+
+    it("JSON has the same columns, nulls for missing values", () => {
+        const out = JSON.parse(exportJsonText(rows, "candidates"));
+        expect(out).toHaveLength(3);
+        expect(Object.keys(out[0])).toEqual(exportColumns("candidates"));
+        expect(out[2].is_affordable).toBeNull();
+        expect(out[2].sizing_note).toBe("fx_unavailable");
+        expect(out[0].live_bar_status).toBe("used");
+    });
+
+    it("signalRow and candidateRow carry the sizing view and the live badge", () => {
+        expect(signalRow(sizedSignalsPayload().signals[0]).sizing.shares).toBe("7");
+        const c = candidateRow(rows[0]);
+        expect(c.live.label).toBe("live");
+        expect(c.sizing.present).toBe(true);
+        expect(candidateRow(candidatesPayload().candidates[0]).live).toBeNull();
     });
 });

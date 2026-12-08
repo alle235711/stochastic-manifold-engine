@@ -14,6 +14,10 @@
  * otherwise; paused while the tab is hidden and resumed with an immediate
  * load. The venue / sector / outcome filters refetch the lists (the universe
  * only when a filter changes); the monthly ticker switch is local.
+ *
+ * Sizing: capital, commission per order, round-trip spread and the "only affordable" toggle (persisted in
+ * localStorage) are sent to /signals and /candidates, which answer with whole shares, invested amount and the
+ * levels net of costs (backend etf_scanner/sizing.py). Inputs are debounced; nothing is recomputed here.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,14 +32,16 @@ import {
     fetchEtfScannerSignals, fetchEtfScannerStatus, fetchEtfScannerUniverse,
 } from "../../lib/api";
 import {
-    DASH, DISCLAIMER_TEXT, VENUE_OPTIONS, candidateRow, dbNotice, fmtFracPct, fmtPct, monthlyJsonText, monthlyView,
-    outcomeRow, paramsView, pollIntervalMs, scopeArgs, sectorList, sectorOptions, signalRow, stageView, summaryTiles,
-    universeTile,
+    DASH, DISCLAIMER_TEXT, VENUE_OPTIONS, candidateRow, dbNotice, excludedCounter, exportCsvText, exportJsonText,
+    fmtFracPct, fmtPct, loadSizing, monthlyJsonText, monthlyView, outcomeRow, paramsView, parseSizingDraft,
+    pollIntervalMs, sameSizing, saveSizing, scopeArgs, sectorList, sectorOptions, signalRow, sizingArgs, sizingDraft,
+    stageView, summaryTiles, universeTile,
 } from "../../lib/etfScanner";
 
 const CAVEATS = [
     "Scansione a due stadi: lo stadio 1 (barre giornaliere, una volta al giorno) tiene gli ETF con trend regolare già ≥ 2,5 % sotto il picco delle ultime k sedute; lo stadio 2 controlla in intraday, nella finestra T−25…T−5 minuti dalla chiusura della venue, solo quei candidati.",
-    "Lo stadio 1 vede solo le chiusure giornaliere: un crollo avvenuto soltanto nella seduta in corso (calo < 2,5 % alla chiusura precedente) non entra tra i candidati di quel giorno.",
+    "Lo stadio 1 vede solo le chiusure giornaliere, più — con l'opzione --include-live-bar (attiva di default in scan e loop) — la barra parziale della seduta in corso: trend e picco restano calcolati sulle sole barre chiuse, il prezzo live entra soltanto nel calo (picco − prezzo live) / picco e può solo allargare i candidati. Senza barra live un crollo avvenuto soltanto nella seduta in corso (calo < 2,5 % alla chiusura precedente) non entra tra i candidati di quel giorno; un prezzo live assente, non valido o con orario reale troppo vecchio è scartato (badge «live scaduto» / «live assente»).",
+    "Quote e livelli netti: le quote sono intere, N = floor(capitale / prezzo in valuta del capitale); il break-even è (2 × commissione + spread in pb sul controvalore) / controvalore. Lo spread è una costante dichiarata (default 10 pb a/r), non una misura; non sono inclusi slippage oltre lo spread, imposte, dividendi né la variazione del cambio durante la detenzione. Con valuta o cambio mancanti il dimensionamento non è calcolato (mai assunto 1:1); un cambio dall'ultima cache valida è segnalato.",
     "Il trigger è valutato su prezzi provvisori: l'ingresso simulato è il prezzo della finestra pre-chiusura, non l'asta di chiusura.",
     "TP = picco delle k sedute prima del calo × (1 − 0,5 %); SL = ingresso × (1 − 3 %) valutato sulla chiusura (Close ≤ SL, uscita al prezzo di chiusura; il TP resta un ordine limite intraday); scadenza dopo H sedute della venue.",
     "In modalità stop intraday una barra giornaliera che tocca sia TP sia SL è registrata come SL (conservativo) e la colonna ottimistica mostra l'esito alternativo; un gap oltre un livello esce all'apertura. I segnali storici con stop −1 % intraday restano com'erano.",
@@ -82,6 +88,142 @@ const LevelBar = ({ pos }) => (
     </div>
 );
 
+const SIZING_HEADERS = ["Quote", "Controvalore", "TP netto", "+0,5 % netto", "+1,0 % netto", "Break-even",
+    "Perdita netta SL"];
+
+/** The seven sizing cells of a row (shares, invested, net TP, net prices, break-even, net loss at SL). */
+const SizingCells = ({ z }) => (
+    <>
+        <td className={td} title={z.tooltip || undefined} data-testid={T.sizingShares}>
+            {z.shares}{z.fxCached ? <span className="ml-1 text-[9px]" style={{ color: toneColor("warning") }}>FX cache</span> : null}
+        </td>
+        <td className={td} title={z.tooltip || undefined}>
+            {z.invested}
+            {z.utilization !== DASH ? <div className="text-[9px] text-slate-500">{z.utilization} del capitale</div> : null}
+        </td>
+        <td className={td} style={{ color: toneColor(z.tpTone) }} data-testid={T.sizingTpNet} title={z.tooltip || undefined}>
+            {z.tpNet}
+        </td>
+        <td className={td} title="Prezzo (stessa unità dell'ingresso) a cui il rendimento netto dei costi è +0,5 %">{z.net05}</td>
+        <td className={td} title="Prezzo (stessa unità dell'ingresso) a cui il rendimento netto dei costi è +1,0 %">{z.net10}</td>
+        <td className={td}>{z.breakeven}</td>
+        <td className={td} style={{ color: z.slNet === DASH ? undefined : toneColor("negative") }}>{z.slNet}</td>
+    </>
+);
+
+const Badge = ({ children, tone, title, testId }) => (
+    <span
+        data-testid={testId}
+        title={title || undefined}
+        className="ml-1.5 px-1.5 py-px text-[8px] font-mono uppercase tracking-wider border"
+        style={{ color: toneColor(tone), borderColor: toneColor(tone) }}
+    >
+        {children}
+    </span>
+);
+
+const NotAffordableBadge = ({ z }) => (z.notAffordable ? (
+    <Badge tone="warning" title={z.tooltip} testId={T.notAffordable}>non acquistabile</Badge>
+) : null);
+
+const ExcludedCounter = ({ block, affordableOnly }) => {
+    const c = excludedCounter(block, affordableOnly);
+    if (!c) return null;
+    return (
+        <p data-testid={T.excluded} className="mb-3 text-[10px] font-mono text-slate-400">
+            Solo acquistabili: {c.total} escluse — prezzo &gt; capitale {c.priceGtCapital} · valuta/FX mancante {c.missing}
+        </p>
+    );
+};
+
+/** Client-side download of the loaded rows (what the table shows, sizing columns included). */
+function download(name, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+const btnCls = "inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#2A3550] text-[10px] font-mono uppercase tracking-wider text-slate-300 hover:border-[#00E5C0] hover:text-[#00E5C0] disabled:opacity-40";
+
+const ExportButtons = ({ rows, kind }) => (
+    <div className="flex items-center gap-2">
+        <button type="button" className={btnCls} disabled={!rows?.length} data-testid={`${T.exportCsv}-${kind}`}
+            onClick={() => download(`etf_${kind}_sizing.csv`, exportCsvText(rows, kind), "text/csv")}>
+            <Download size={12} aria-hidden="true" /> CSV
+        </button>
+        <button type="button" className={btnCls} disabled={!rows?.length} data-testid={`${T.exportJson}-${kind}`}
+            onClick={() => download(`etf_${kind}_sizing.json`, exportJsonText(rows, kind), "application/json")}>
+            <Download size={12} aria-hidden="true" /> JSON
+        </button>
+    </div>
+);
+
+const inputCls = "w-20 bg-transparent border border-[#2A3550] px-2 py-1 text-[11px] font-mono text-slate-200 focus:border-[#00E5C0] outline-none";
+
+/** Capital / commission / spread inputs (debounced) and the affordable-only toggle. */
+const SizingControls = ({ sizing, onChange }) => {
+    const [draft, setDraft] = useState(() => sizingDraft(sizing));
+    const [errors, setErrors] = useState({});
+    const sizingRef = useRef(sizing);
+    sizingRef.current = sizing;
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            const parsed = parseSizingDraft({ ...draft, affordableOnly: sizingRef.current.affordableOnly });
+            setErrors(parsed.errors);
+            if (parsed.valid && !sameSizing(parsed.value, sizingRef.current)) onChange(parsed.value);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [draft, onChange]);
+
+    const field = (key, label, testId, unit) => (
+        <label className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+            {label}
+            <input
+                type="text"
+                inputMode="decimal"
+                className={inputCls}
+                value={draft[key]}
+                aria-invalid={errors[key] ? "true" : undefined}
+                data-testid={testId}
+                onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+            />
+            <span className="normal-case text-slate-600">{unit}</span>
+        </label>
+    );
+    const msgs = Object.values(errors);
+    return (
+        <div data-testid={T.sizing} className="mb-6 border border-[#1B2335] px-4 py-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                {field("capital", "Capitale", T.sizingCapital, "EUR")}
+                {field("commission", "Commissione/ordine", T.sizingCommission, "EUR")}
+                {field("spreadBps", "Spread", T.sizingSpread, "pb a/r")}
+                <label className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                    <input
+                        type="checkbox"
+                        checked={Boolean(sizing.affordableOnly)}
+                        data-testid={T.sizingAffordableOnly}
+                        onChange={(e) => onChange({ ...sizingRef.current, affordableOnly: e.target.checked })}
+                    />
+                    Solo acquistabili
+                </label>
+            </div>
+            {msgs.length ? (
+                <p data-testid={T.sizingError} className="mt-2 text-[10px] font-mono" style={{ color: toneColor("negative") }}>
+                    Valore non valido ({msgs.join(", ")}): resta in uso l'ultimo valido.
+                </p>
+            ) : null}
+            <p className="mt-2 text-[9px] font-mono text-slate-600">
+                Quote intere sul capitale; il cambio è quello dell'ultima cache e la sua variazione durante la detenzione non è inclusa.
+            </p>
+        </div>
+    );
+};
+
 const ActiveSignals = ({ signals }) => {
     const rows = (signals || []).map(signalRow);
     if (!rows.length) {
@@ -97,14 +239,15 @@ const ActiveSignals = ({ signals }) => {
                 <thead>
                     <tr className="border-b border-[#1B2335]">
                         {["ETF", "Trigger", "Calo k", "Picco", "Ingresso", "TP", "SL", "Guadagno atteso", "Rischio",
-                            "R/R", "Livelli", "Stop", "Isolato", "Sedute", "MAE", "Scade"].map((h) => <th key={h} className={th}>{h}</th>)}
+                            "R/R", "Livelli", "Stop", "Isolato", "Sedute", "MAE", "Scade", ...SIZING_HEADERS]
+                            .map((h) => <th key={h} className={th}>{h}</th>)}
                     </tr>
                 </thead>
                 <tbody>
                     {rows.map((r) => (
                         <tr key={r.key} data-testid={T.activeRow} className="border-b border-[#1B2335]/60">
                             <td className={td}>
-                                <div className="text-slate-100">{r.ticker}</div>
+                                <div className="text-slate-100">{r.ticker}<NotAffordableBadge z={r.sizing} /></div>
                                 <div className="text-[9px] text-slate-500">{r.venue} · {r.sector}</div>
                             </td>
                             <td className={td}>{r.triggerDate}</td>
@@ -126,6 +269,7 @@ const ActiveSignals = ({ signals }) => {
                             <td className={td} title={r.dataIssue || undefined}>
                                 {r.expiresOn}{r.dataIssue ? " ⚠" : ""}
                             </td>
+                            <SizingCells z={r.sizing} />
                         </tr>
                     ))}
                 </tbody>
@@ -237,28 +381,38 @@ const StagesPanel = ({ status }) => {
     );
 };
 
-const CandidatesPanel = ({ candidates }) => {
+const CandidatesPanel = ({ candidates, affordableOnly }) => {
     const rows = (candidates?.candidates || []).map(candidateRow);
     return (
         <Panel
             title="Candidati dello stadio 1"
             subtitle={`${rows.length} ETF con trend regolare già ≥ 2,5 % sotto il picco · l'ultimo run di ciascuna venue`}
             className="mb-6"
+            actions={<ExportButtons rows={candidates?.candidates} kind="candidates" />}
         >
+            <ExcludedCounter block={candidates?.sizing} affordableOnly={affordableOnly} />
             {rows.length ? (
                 <div className="overflow-x-auto max-h-[420px]">
                     <table data-testid={T.candidatesTable} className="min-w-full">
                         <thead>
                             <tr className="border-b border-[#1B2335]">
                                 {["ETF", "Seduta target", "Ultima chiusura", "Picco", "Calo", "Pendenza ann.", "R²",
-                                    "Base trend"].map((h) => <th key={h} className={th}>{h}</th>)}
+                                    "Base trend", ...SIZING_HEADERS].map((h) => <th key={h} className={th}>{h}</th>)}
                             </tr>
                         </thead>
                         <tbody>
                             {rows.map((r) => (
                                 <tr key={r.key} data-testid={T.candidateRow} className="border-b border-[#1B2335]/60">
                                     <td className={td}>
-                                        <div className="text-slate-100">{r.ticker}</div>
+                                        <div className="text-slate-100">
+                                            {r.ticker}
+                                            <NotAffordableBadge z={r.sizing} />
+                                            {r.live ? (
+                                                <Badge tone={r.live.tone} title={r.live.title} testId={T.liveBadge}>
+                                                    {r.live.label}{r.live.volumeMissing ? " · vol. n/d" : ""}
+                                                </Badge>
+                                            ) : null}
+                                        </div>
                                         <div className="text-[9px] text-slate-500">{r.venue} · {r.sector}</div>
                                     </td>
                                     <td className={td}>{r.session}</td>
@@ -268,6 +422,7 @@ const CandidatesPanel = ({ candidates }) => {
                                     <td className={td}>{r.slope}</td>
                                     <td className={td}>{r.r2}</td>
                                     <td className={td}>{r.basis}</td>
+                                    <SizingCells z={r.sizing} />
                                 </tr>
                             ))}
                         </tbody>
@@ -399,6 +554,7 @@ const EtfScannerPage = () => {
     const [filter, setFilter] = useState("");
     const [venue, setVenue] = useState("");
     const [sector, setSector] = useState("");
+    const [sizing, setSizing] = useState(() => loadSizing());
     const [hidden, setHidden] = useState(() => (typeof document !== "undefined" ? Boolean(document.hidden) : false));
     const activeRef = useRef(0);
     const aliveRef = useRef(true);
@@ -409,9 +565,10 @@ const EtfScannerPage = () => {
         try {
             const status = await fetchEtfScannerStatus();
             const scope = scopeArgs(venue, sector);
+            const sz = sizingArgs(sizing);
             const [signals, candidates, outcomes, monthly] = (await Promise.allSettled([
-                fetchEtfScannerSignals({ limit: 200, ...scope }),
-                fetchEtfScannerCandidates({ limit: 200, ...scope }),
+                fetchEtfScannerSignals({ limit: 200, ...scope, sizing: sz }),
+                fetchEtfScannerCandidates({ limit: 200, ...scope, sizing: sz }),
                 fetchEtfScannerOutcomes({ state: filter || undefined, limit: 200, ...scope }),
                 fetchEtfScannerMonthly({}),
             ])).map(settled);
@@ -423,7 +580,9 @@ const EtfScannerPage = () => {
             if (!aliveRef.current || seq !== seqRef.current) return;
             setError(errorMessage(err));
         }
-    }, [filter, venue, sector]);
+    }, [filter, venue, sector, sizing]);
+
+    useEffect(() => { saveSizing(sizing); }, [sizing]);
 
     useEffect(() => {
         aliveRef.current = true;
@@ -510,6 +669,8 @@ const EtfScannerPage = () => {
                     onChange={setSector} testId={T.sectorFilter} />
             </div>
 
+            <SizingControls sizing={sizing} onChange={setSizing} />
+
             <div data-testid={T.statusTiles} className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
                 <StatTile label="Universo attivo" value={uTile.value} sub={uTile.sub} tone={uTile.tone}
                     testId={T.universeTile} />
@@ -529,11 +690,13 @@ const EtfScannerPage = () => {
                 title="Segnali attivi"
                 subtitle={`calo ≥ ${fmtPct(100 * (sc.threshold ?? 0.04), 1)} in k = ${sc.k ?? 3} sedute · TP = picco × (1 − ${fmtPct(100 * (sc.tp_gap ?? 0.005), 1)}) · SL = ingresso × (1 − ${fmtPct(100 * stopPct, 1)}) · stop ${sc.stop_mode === "intrabar" ? "intraday" : "sulla chiusura"}`}
                 className="mb-6"
+                actions={<ExportButtons rows={signals?.signals} kind="signals" />}
             >
+                <ExcludedCounter block={signals?.sizing} affordableOnly={sizing.affordableOnly} />
                 <ActiveSignals signals={signals?.signals} />
             </Panel>
 
-            <CandidatesPanel candidates={candidates} />
+            <CandidatesPanel candidates={candidates} affordableOnly={sizing.affordableOnly} />
 
             <Panel
                 title="Esiti"

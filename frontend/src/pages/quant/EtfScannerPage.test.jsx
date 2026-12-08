@@ -7,9 +7,10 @@ import {
     fetchEtfScannerCandidates, fetchEtfScannerMonthly, fetchEtfScannerOutcomes, fetchEtfScannerSignals,
     fetchEtfScannerStatus, fetchEtfScannerUniverse,
 } from "../../lib/api";
-import { DISCLAIMER_TEXT, POLL_ACTIVE_MS, POLL_IDLE_MS } from "../../lib/etfScanner";
+import { DISCLAIMER_TEXT, POLL_ACTIVE_MS, POLL_IDLE_MS, SIZING_STORAGE_KEY } from "../../lib/etfScanner";
 import {
-    candidatesPayload, monthlyPayload, outcomesPayload, signalsPayload, statusPayload, universePayload,
+    candidatesPayload, monthlyPayload, outcomesPayload, signalsPayload, sizedCandidatesPayload, sizedSignalsPayload,
+    statusPayload, universePayload,
 } from "../../lib/__fixtures__/etfScannerPayload";
 
 jest.mock("../../lib/api", () => ({
@@ -67,7 +68,11 @@ const setSelect = (el, v) => {
     el.dispatchEvent(new Event("change", { bubbles: true }));
 };
 
+// sizing arguments the page sends with its defaults (700 EUR, no commission, 10 bps, every row)
+const SZ = { capital: 700, commissionPerOrder: 0, spreadBps: 10, affordableOnly: false };
+
 beforeEach(() => {
+    window.localStorage.clear();
     jest.clearAllMocks();
     setHidden(false);
 });
@@ -166,19 +171,19 @@ describe("EtfScannerPage", () => {
     it("the venue and sector filters refetch the lists with the scope; the universe only when a filter changes", async () => {
         backend();
         await mount();
-        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200 });
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, sizing: SZ });
         expect(fetchEtfScannerUniverse).toHaveBeenCalledTimes(1);
         await act(async () => { setSelect(q(T.venueFilter), "NYSE"); await flush(); });
-        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE" });
-        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE" });
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE", sizing: SZ });
+        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE", sizing: SZ });
         expect(fetchEtfScannerOutcomes).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE" });
         expect(fetchEtfScannerUniverse).toHaveBeenLastCalledWith({ venue: "NYSE" });
         expect(fetchEtfScannerUniverse).toHaveBeenCalledTimes(2);
         await act(async () => { setSelect(q(T.sectorFilter), "defense"); await flush(); });
-        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE", sector: "defense" });
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith({ limit: 200, venue: "NYSE", sector: "defense", sizing: SZ });
         expect(fetchEtfScannerUniverse).toHaveBeenLastCalledWith({ venue: "NYSE", sector: "defense" });
         await act(async () => { setSelect(q(T.venueFilter), ""); await flush(); });
-        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith({ limit: 200, sector: "defense" });
+        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith({ limit: 200, sector: "defense", sizing: SZ });
         const opts = [...q(T.sectorFilter).querySelectorAll("option")].map((o) => o.textContent);
         expect(opts[0]).toBe("Tutti i settori");
         expect(opts).toContain("defense (25)");
@@ -275,5 +280,145 @@ describe("EtfScannerPage", () => {
         expect(fetchEtfScannerStatus).toHaveBeenCalledTimes(1);
         await act(async () => { jest.advanceTimersByTime(POLL_IDLE_MS - POLL_ACTIVE_MS); await flush(); });
         expect(fetchEtfScannerStatus).toHaveBeenCalledTimes(2);
+    });
+});
+
+
+describe("EtfScannerPage sizing", () => {
+    const setInput = (el, v) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const sizedBackend = (over = {}) => backend({ signals: sizedSignalsPayload(), candidates: sizedCandidatesPayload(), ...over });
+
+    it("renders the controls with the defaults and sends them with the first load", async () => {
+        sizedBackend();
+        await mount();
+        expect(q(T.sizingCapital).value).toBe("700");
+        expect(q(T.sizingCommission).value).toBe("0");
+        expect(q(T.sizingSpread).value).toBe("10");
+        expect(q(T.sizingAffordableOnly).checked).toBe(false);
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith(expect.objectContaining({ sizing: SZ }));
+        expect(fetchEtfScannerCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ sizing: SZ }));
+        expect(fetchEtfScannerOutcomes.mock.calls.at(-1)[0].sizing).toBeUndefined();     // the history is never filtered
+        expect(q(T.excluded)).toBeNull();                                               // no counter while the toggle is off
+    });
+
+    it("debounces the inputs, refetches once with the new values and persists them", async () => {
+        jest.useFakeTimers();
+        sizedBackend();
+        await mount();
+        const calls = fetchEtfScannerSignals.mock.calls.length;
+        await act(async () => {
+            setInput(q(T.sizingCapital), "1500");
+            setInput(q(T.sizingSpread), "7,5");
+            setInput(q(T.sizingCommission), "1.25");
+            await flush();
+        });
+        expect(fetchEtfScannerSignals).toHaveBeenCalledTimes(calls);                    // nothing yet: debounced
+        await act(async () => { jest.advanceTimersByTime(500); await flush(); });
+        expect(fetchEtfScannerSignals).toHaveBeenCalledTimes(calls + 1);
+        expect(fetchEtfScannerSignals).toHaveBeenLastCalledWith(expect.objectContaining({
+            sizing: { capital: 1500, commissionPerOrder: 1.25, spreadBps: 7.5, affordableOnly: false },
+        }));
+        expect(JSON.parse(window.localStorage.getItem(SIZING_STORAGE_KEY))).toEqual(
+            { capital: 1500, commission: 1.25, spreadBps: 7.5, affordableOnly: false },
+        );
+    });
+
+    it("an invalid value shows the error and keeps the last valid one in use", async () => {
+        jest.useFakeTimers();
+        sizedBackend();
+        await mount();
+        const calls = fetchEtfScannerSignals.mock.calls.length;
+        await act(async () => { setInput(q(T.sizingCapital), "-5"); await flush(); });
+        await act(async () => { jest.advanceTimersByTime(500); await flush(); });
+        expect(q(T.sizingError).textContent).toContain("capitale > 0");
+        expect(q(T.sizingCapital).getAttribute("aria-invalid")).toBe("true");
+        expect(fetchEtfScannerSignals).toHaveBeenCalledTimes(calls);
+        await act(async () => { setInput(q(T.sizingCapital), "900"); await flush(); });
+        await act(async () => { jest.advanceTimersByTime(500); await flush(); });
+        expect(q(T.sizingError)).toBeNull();
+        expect(fetchEtfScannerSignals.mock.calls.at(-1)[0].sizing.capital).toBe(900);
+    });
+
+    it("restores the stored values and survives an unreadable storage", async () => {
+        window.localStorage.setItem(SIZING_STORAGE_KEY, JSON.stringify({ capital: 2000, commission: 2, spreadBps: 5, affordableOnly: true }));
+        sizedBackend();
+        await mount();
+        expect(q(T.sizingCapital).value).toBe("2000");
+        expect(q(T.sizingAffordableOnly).checked).toBe(true);
+        expect(fetchEtfScannerCandidates.mock.calls[0][0].sizing).toEqual(
+            { capital: 2000, commissionPerOrder: 2, spreadBps: 5, affordableOnly: true },
+        );
+        await act(async () => root.unmount());
+        container.remove();
+        const spy = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
+        const spy2 = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("denied"); });
+        backend();
+        await mount();
+        expect(q(T.sizingCapital).value).toBe("700");
+        spy.mockRestore();
+        spy2.mockRestore();
+    });
+
+    it("the toggle refetches with affordableOnly and shows the excluded counter split in two reasons", async () => {
+        sizedBackend();
+        await mount();
+        await act(async () => { q(T.sizingAffordableOnly).click(); await flush(); });
+        expect(fetchEtfScannerCandidates.mock.calls.at(-1)[0].sizing.affordableOnly).toBe(true);
+        const counters = qa(T.excluded).map((e) => e.textContent);
+        expect(counters).toHaveLength(2);                                               // signals and candidates panels
+        expect(counters[1]).toContain("2 escluse");
+        expect(counters[1]).toContain("prezzo > capitale 1");
+        expect(counters[1]).toContain("valuta/FX mancante 1");
+        expect(JSON.parse(window.localStorage.getItem(SIZING_STORAGE_KEY)).affordableOnly).toBe(true);
+    });
+
+    it("shows the sizing columns, the not-affordable badge and the live badges", async () => {
+        sizedBackend();
+        await mount();
+        const rows = qa(T.candidateRow);
+        expect(rows).toHaveLength(3);
+        expect(rows[0].textContent).toContain("672.00 EUR");
+        expect(rows[0].textContent).toContain("+23.46 EUR (+3.49 %)");
+        expect(rows[0].textContent).toContain("96.672 EUR");
+        expect(rows[1].textContent).toContain("non acquistabile");
+        expect(rows[2].textContent).not.toContain("non acquistabile");                  // FX missing is not "too expensive"
+        const live = qa(T.liveBadge).map((b) => b.textContent);
+        expect(live).toEqual(["live · vol. n/d", "live scaduto"]);
+        expect(qa(T.liveBadge)[0].getAttribute("title")).toContain("candidato per barra live");
+        expect(qa(T.notAffordable)).toHaveLength(1);
+        expect(qa(T.notAffordable)[0].getAttribute("title")).toContain("supera il capitale");
+        const shares = qa(T.sizingShares);
+        expect(shares.some((c) => (c.getAttribute("title") || "").includes("mai assunto 1:1"))).toBe(true);
+        expectNoGarbage();
+        expect(qa(T.activeRow)[0].textContent).toContain("7");
+    });
+
+    it("an old payload without sizing fields renders dashes, no badge, no crash", async () => {
+        backend();
+        await mount();
+        expect(qa(T.notAffordable)).toHaveLength(0);
+        expect(qa(T.liveBadge)).toHaveLength(0);
+        expect(qa(T.candidateRow)).toHaveLength(3);
+        expectNoGarbage();
+    });
+
+    it("exports the loaded rows as CSV and JSON with the sizing columns", async () => {
+        sizedBackend();
+        const urls = [];
+        const blobs = [];
+        global.URL.createObjectURL = jest.fn((b) => { blobs.push(b); urls.push("blob:x"); return "blob:x"; });
+        global.URL.revokeObjectURL = jest.fn();
+        const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+        await mount();
+        await act(async () => { q(`${T.exportCsv}-candidates`).click(); await flush(); });
+        await act(async () => { q(`${T.exportJson}-signals`).click(); await flush(); });
+        expect(blobs).toHaveLength(2);
+        expect(blobs[0].type).toBe("text/csv");
+        expect(blobs[1].type).toBe("application/json");
+        expect(click).toHaveBeenCalledTimes(2);
+        click.mockRestore();
     });
 });

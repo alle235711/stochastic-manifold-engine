@@ -127,3 +127,46 @@ export const candidatesPayload = (over = {}) => ({
     disclaimer: DISCLAIMER_TEXT,
     ...over,
 });
+
+// ── sizing fields (backend etf_scanner/sizing.py), additive on the payloads above ──────────────────────────────
+const sized = (over) => ({
+    affordable_shares: 7, invested_amount: 672, capital_utilization_pct: 96, is_affordable: true, cost_total: 1.344,
+    breakeven_pct: 0.2, price_net_05pct: 96.672, price_net_10pct: 97.152, net_tp_amount: 23.456, net_tp_pct: 3.49,
+    net_sl_amount: -21.3, net_sl_pct: -3.17, fx_rate: 1, fx_rate_ts: null, price_currency: "EUR",
+    capital_currency: "EUR", sizing_note: "ok", fx_exposure_note: null, ...over,
+});
+
+const sizingBlock = (summary, over = {}) => ({
+    capital: 700, capital_currency: "EUR", commission_per_order: 0, spread_bps: 10, net_targets: [0.005, 0.01],
+    affordable_only: false, summary: { total: 3, affordable: 1, price_gt_capital: 1, currency_or_fx_missing: 1, ...summary },
+    ...over,
+});
+
+export const sizedSignalsPayload = () => {
+    const base = signalsPayload();
+    return { ...base, signals: base.signals.map((s) => ({ ...s, ...sized({}) })),
+        sizing: sizingBlock({ total: 1, affordable: 1, price_gt_capital: 0, currency_or_fx_missing: 0 }) };
+};
+
+export const sizedCandidatesPayload = (over = {}) => {
+    const base = candidatesPayload();
+    const [a, b, c] = base.candidates;
+    return {
+        ...base,
+        candidates: [
+            { ...a, ...sized({}), live_bar_status: "used", live_price: 94.8, live_volume_missing: true,
+                drawdown_closed: 0.02, candidate_basis: "live" },
+            { ...b, ...sized({ affordable_shares: 0, is_affordable: false, invested_amount: null,
+                capital_utilization_pct: null, cost_total: null, breakeven_pct: null, price_net_05pct: null,
+                price_net_10pct: null, net_tp_amount: null, net_tp_pct: null, net_sl_amount: null, net_sl_pct: null,
+                sizing_note: "price_gt_capital" }), live_bar_status: "disabled", live_volume_missing: false },
+            { ...c, ...sized({ affordable_shares: null, is_affordable: null, invested_amount: null,
+                capital_utilization_pct: null, cost_total: null, breakeven_pct: null, price_net_05pct: null,
+                price_net_10pct: null, net_tp_amount: null, net_tp_pct: null, net_sl_amount: null, net_sl_pct: null,
+                fx_rate: null, price_currency: "USD", sizing_note: "fx_unavailable" }),
+            live_bar_status: "stale", live_volume_missing: false },
+        ],
+        sizing: sizingBlock({}),
+        ...over,
+    };
+};

@@ -56,10 +56,13 @@ import pandas as pd  # noqa: E402
 
 from etf_scanner import bars as B  # noqa: E402
 from etf_scanner import batch_fetch as BF  # noqa: E402
+from etf_scanner import fx as FXM  # noqa: E402
 from etf_scanner import live_bar as LB  # noqa: E402
 from etf_scanner import params as PRM  # noqa: E402
 from etf_scanner import preclose_scanner as P  # noqa: E402
 from etf_scanner import prefilter as PF  # noqa: E402
+from etf_scanner import sizing as SZ  # noqa: E402
+from etf_scanner import sizing_service as SS  # noqa: E402
 from etf_scanner import storage as ST  # noqa: E402
 from etf_scanner import twostage as TS  # noqa: E402
 from etf_scanner import universe as U  # noqa: E402
@@ -72,6 +75,22 @@ EMAIL_VARS = ("EMAIL_SENDER", "EMAIL_PASSWORD", "EMAIL_RECIPIENT")
 
 
 # ── notifications ─────────────────────────────────────────────────────────
+def format_sizing(n: Dict) -> str:
+    """The sizing tail of a notification line (empty when the row has no sizing fields)."""
+    if "sizing_note" not in n:
+        return ""
+    if n.get("is_affordable") is None:
+        return f" | quote n/d ({n['sizing_note']})"
+    if n["is_affordable"] is False:
+        return f" | NON ACQUISTABILE con {n.get('capital_currency')} ({n['sizing_note']})"
+    tp = n.get("net_tp_pct")
+    return (f" | quote {n['affordable_shares']} = {n['invested_amount']:.2f} {n['capital_currency']} "
+            f"({n['capital_utilization_pct']:.1f}% del capitale) | break-even {n['breakeven_pct']:.3f}% | "
+            f"TP netto {'n/d' if tp is None else f'{tp:.2f}%'}"
+            + (" | " + n["fx_exposure_note"] if n.get("fx_exposure_note") else "")
+            + (f" | tasso FX da cache ({n.get('fx_rate_ts')})" if n.get("sizing_note") == SZ.NOTE_FX_CACHED else ""))
+
+
 def format_signal(n: Dict) -> str:
     def f(x, nd=4):
         return "n/d" if x is None else f"{x:.{nd}f}"
@@ -85,7 +104,7 @@ def format_signal(n: Dict) -> str:
             f"{n.get('currency') or ''} | TP {f(n.get('take_profit_price'))} (picco -{n.get('tp_gap_pct')}%) | "
             f"SL {f(n.get('stop_loss_price'))} (ingresso -{n.get('sl_pct')}%, {n.get('stop_mode') or 'close'}) | "
             f"guadagno atteso {f(n.get('expected_gain_pct'), 2)}% | chiusura tra {f(n['minutes_to_close'], 1)} min "
-            f"(eta' prezzo {f(n['price_age_min'], 1)} min){iso}{uni}")
+            f"(eta' prezzo {f(n['price_age_min'], 1)} min){iso}{uni}{format_sizing(n)}")
 
 
 class StdoutNotifier:
@@ -222,9 +241,12 @@ def _ts(now) -> pd.Timestamp:
 # ── commands ──────────────────────────────────────────────────────────────
 def cmd_scan(listings: pd.DataFrame, catalogue: pd.DataFrame, source, conn, notifiers: Sequence, now=None,
              cfg: P.PreCloseConfig = P.PreCloseConfig(), h_max: int = ST.DEFAULT_H_MAX, dry_run: bool = False,
-             log: Callable[[str], None] = print, scanner=None) -> Dict:
+             log: Callable[[str], None] = print, scanner=None, sizing: Optional[SS.SizingService] = None,
+             affordable_only: bool = False) -> Dict:
     """One scan. `scanner` (a twostage.TwoStageScanner, built by the CLI) runs Stage 1 + Stage 2; without it the
-    legacy single-stage PreCloseScanner evaluates every listing of `listings` (kept for programmatic use)."""
+    legacy single-stage PreCloseScanner evaluates every listing of `listings` (kept for programmatic use).
+    `sizing` adds the sizing fields (sizing.py) to the notifications; `affordable_only` then notifies only the
+    listings the capital can buy (the database always records every trigger)."""
     t = _ts(now)
     if scanner is None:
         scanner = P.PreCloseScanner(listings, source, cfg, catalogue=catalogue)
@@ -235,6 +257,8 @@ def cmd_scan(listings: pd.DataFrame, catalogue: pd.DataFrame, source, conn, noti
             new.append(ev.notification())
     if conn is not None and not dry_run:
         conn.commit()
+    if sizing is not None and new:
+        new = sizing.enrich(new, affordable_only=affordable_only)
     status = notify(notifiers, new, log) if new else {}
     st = res.stage or {}
     pre = (f"universe {st['universe_size']}, stage1 candidates "
@@ -379,7 +403,19 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--include-benchmarks", action="store_true", help="also the US benchmark listings")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
+    def sizing_opts(p):
+        p.add_argument("--capital", type=float, default=PRM.CAPITAL,
+                       help=f"capital K in {PRM.CAPITAL_CURRENCY} for the sizing (default {PRM.CAPITAL:g})")
+        p.add_argument("--affordable-only", action="store_true",
+                       help="list only the listings the capital can buy (>= 1 share); default: list all")
+        p.add_argument("--commission-per-order", type=float, default=PRM.COMMISSION_PER_ORDER,
+                       help=f"commission per order in {PRM.CAPITAL_CURRENCY}, charged twice (default "
+                            f"{PRM.COMMISSION_PER_ORDER:g})")
+        p.add_argument("--spread-bps", type=float, default=PRM.SPREAD_BPS,
+                       help=f"round-trip spread in bps of the invested amount (default {PRM.SPREAD_BPS:g})")
+
     def scan_opts(p):
+        sizing_opts(p)
         p.add_argument("--notify", default="stdout,jsonl", help="comma list of stdout, jsonl, email, none")
         p.add_argument("--jsonl", default=None)
         p.add_argument("--k", type=int, default=3)
@@ -448,6 +484,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--tickers", nargs="*", default=None)
     p.add_argument("--complete-only", action="store_true")
     p = sub.add_parser("signals")
+    sizing_opts(p)
     p.add_argument("--state", nargs="*", default=None, choices=list(ST.STATES))
     p.add_argument("--json", action="store_true")
     sub.add_parser("status")
@@ -490,6 +527,17 @@ def _two_stage(a, lst: pd.DataFrame, cat: pd.DataFrame, src, conn, live_source=N
                               live_source=live_source if live else None)
 
 
+def sizing_service(a) -> SS.SizingService:
+    """The sizing service of the command line (capital, commission, spread); a blocking FX fetch is fine in the CLI.
+    Invalid values (capital <= 0, negative commission or spread) stop the command with exit status 2."""
+    try:
+        params = SZ.SizingParams(capital=a.capital, commission_per_order=a.commission_per_order,
+                                 spread_bps=a.spread_bps)
+    except ValueError as exc:
+        raise SystemExit(f"invalid sizing option: {exc}")
+    return SS.SizingService(params, allow_fx_fetch=True)
+
+
 def cmd_build_universe(a, log: Callable[[str], None] = print) -> int:
     from etf_scanner import build_universe as BU
     out = Path(a.out) if a.out else BU.UNIVERSE_PATH
@@ -516,10 +564,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 0
         if a.cmd == "signals":
             rows = ST.list_signals(conn, a.state)
+            svc = sizing_service(a)
+            sized = svc.enrich(rows, affordable_only=a.affordable_only)
             if a.json:
-                print(json.dumps(rows, indent=1, default=str))
+                print(json.dumps(sized, indent=1, default=str))
             else:
-                for r in rows:
+                for r in sized:
                     mae = "-" if r["mae"] is None else f"{100 * r['mae']:.2f}%"
                     ret = "-" if r["ret"] is None else f"{100 * r['ret']:.2f}%"
                     days = "-" if r["days_to_exit"] is None else r["days_to_exit"]
@@ -528,7 +578,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     print(f"{r['trigger_date']} {r['ticker']:<10} {r['isin']} {r['state']:<20} peak "
                           f"{r['peak_price']:.4f} entry {r['entry_price']:.4f} tp {r['take_profit_price']:.4f} "
                           f"sl {r['stop_loss_price']:.4f} ({r['stop_mode']}) exit {r['exit_date'] or '-'} "
-                          f"days {days} ret {ret} mae {mae}{amb}")
+                          f"days {days} ret {ret} mae {mae}{amb}{format_sizing(r)}")
             return 0
         if a.cmd == "status":
             counts = {r["state"]: r["n"] for r in conn.execute(
@@ -544,18 +594,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         src = make_source(cat)
         if a.cmd == "stage1":
             res = cmd_stage1(_two_stage(a, lst, cat, src, conn), now=a.now, venues=a.venues)
+            res["candidates"] = sizing_service(a).enrich(res["candidates"], affordable_only=a.affordable_only)
             if a.json:
                 print(json.dumps(res, indent=1, default=str))
             else:
                 for c in res["candidates"]:
                     print(f"{c['target_session']} {c['venue']:<7} {c['ticker']:<10} {c['isin']} [{c['sector']}] "
                           f"dd {100 * c['drawdown']:.2f}% peak {c['peak_price']:.4f} last {c['last_close']:.4f} "
-                          f"R2 {c['r2']:.2f} slope {100 * c['slope_ann']:.1f}%/y")
+                          f"R2 {c['r2']:.2f} slope {100 * c['slope_ann']:.1f}%/y{format_sizing(c)}")
             return 0 if not res["summary"]["errors"] else 1
         if a.cmd == "scan":
             scanner = None if a.no_prefilter else _two_stage(a, lst, cat, src, conn)
             res = cmd_scan(lst, cat, src, conn, build_notifiers(a.notify.split(","), a.jsonl), now=a.now,
-                           cfg=_cfg(a), h_max=a.h_max, dry_run=a.dry_run, scanner=scanner)
+                           cfg=_cfg(a), h_max=a.h_max, dry_run=a.dry_run, scanner=scanner,
+                           sizing=sizing_service(a), affordable_only=a.affordable_only)
             return 0 if not res["scan"]["errors"] else 1
         if a.cmd == "track":
             cmd_track(conn, src, now=a.now)
@@ -583,8 +635,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     tks = sorted({r["ticker"] for rows in scanner._mem.values() for r in rows})
                 return cmd_record(conn, src, tks, now=t)
 
+            svc = sizing_service(a)
             cmd_loop(lambda t: cmd_scan(lst, cat, src, conn, notifiers, now=t, cfg=cfg, h_max=a.h_max,
-                                        scanner=scanner),
+                                        scanner=scanner, sizing=svc, affordable_only=a.affordable_only),
                      lambda t: cmd_track(conn, src, now=t), None if a.no_record else record_day,
                      cfg=cfg, every_min=a.every_min, track_every_min=a.track_every_min,
                      max_iterations=a.max_iterations,

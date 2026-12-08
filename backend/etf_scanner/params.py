@@ -66,3 +66,28 @@ MAX_STALE_DAYS = 10             # last bar older than this many calendar days: d
 
 # approximate FX to EUR for the liquidity floor only (documented as approximate: a floor, not a price)
 FX_TO_EUR = {"EUR": 1.0, "USD": 0.86, "GBP": 1.15, "GBX": 0.0115, "CHF": 1.07}
+
+# ── live bar in Stage 1 (docs/etf_scanner/NOTES_live_bar_sizing.md §2) ────
+# Library / study default: OFF. Stage 1 then equals the closed-bar convention of the studies, bit for bit.
+# The live commands of the runner (`scan`, `loop`) switch it on (`--include-live-bar` / `--no-include-live-bar`
+# override); the study and backtest code paths never read it.
+INCLUDE_LIVE_BAR = False
+RUNNER_LIVE_COMMANDS_INCLUDE_LIVE_BAR = True
+LIVE_STALE_MINUTES = 60         # only a REAL intraday price timestamp older than this discards P_live (Yahoo delays
+                                # EU exchanges and thin UCITS ETFs by 15-20 min); a date-only daily feed has none
+
+# ── sizing and net-of-cost levels (docs/etf_scanner/NOTES_live_bar_sizing.md §2) ──
+CAPITAL = 700.0                 # K, in CAPITAL_CURRENCY
+CAPITAL_CURRENCY = "EUR"
+COMMISSION_PER_ORDER = 0.0      # c, in CAPITAL_CURRENCY, charged on each of the two orders (entry, exit)
+SPREAD_BPS = 10.0               # s, ROUND-TRIP, on the invested amount
+NET_TARGETS = (0.005, 0.010)    # gross moves whose break-even-corrected entry-relative price is exposed (+0.5 %, +1 %)
+GBX_CODES = ("GBX", "GBp")      # pence: scale 0.01 to the main unit (GBP)
+# Venues whose listings are, in universe_1000.csv, strictly one currency (checked: MIL / EPA / EAM = EUR 68 of 68,
+# NYSE / NASDAQ = USD 704 of 704). XETRA (2 USD of 374) and LSE (EUR / GBP / GBX / USD) are NOT in this map.
+VENUE_SINGLE_CURRENCY = {"NYSE": "USD", "NASDAQ": "USD", "MIL": "EUR", "EPA": "EUR", "EAM": "EUR"}
+
+# FX rate cache (etf_scanner/fx.py)
+FX_TTL_S = 1800                 # in-memory time to live of a fetched rate
+FX_NEGATIVE_TTL_S = 300         # after a failed fetch no new fetch is attempted for this long (the UI never blocks)
+FX_FETCH_TIMEOUT_S = 5.0

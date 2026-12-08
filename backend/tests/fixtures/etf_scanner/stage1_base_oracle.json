@@ -1,0 +1,433 @@
+{
+ "_meta": {
+  "base_commit": "fb94f87dafe463a2dd1c4f25a63a777ac0a438e0",
+  "note": "written by tests/etf_scanner_stage1_fixture.py on the unmodified BASE commit, before the live-bar change"
+ },
+ "daily_calls": [
+  [
+   [
+    "GBPX.L"
+   ],
+   "2024-12-27",
+   "2026-03-02",
+   false
+  ],
+  [
+   [
+    "ITA.MI"
+   ],
+   "2024-12-27",
+   "2026-03-02",
+   false
+  ],
+  [
+   [
+    "DEEP.DE",
+    "FLAT.DE",
+    "NOISY.DE",
+    "STALE.DE",
+    "NODATA.DE",
+    "DIV.DE"
+   ],
+   "2024-12-27",
+   "2026-03-02",
+   false
+  ]
+ ],
+ "rows": [
+  {
+   "candidate": true,
+   "currency": "EUR",
+   "drawdown": 0.033864541832669404,
+   "isin": "IE0000000001",
+   "last_close": 97.0,
+   "last_session": "2026-02-27",
+   "name": "DEEP.DE",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9956335587597783,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.10070438646583975,
+   "target_session": "2026-03-02",
+   "ticker": "DEEP.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.007744669154452932,
+   "trend_regular": true,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": 0.0019920318725099584,
+   "isin": "IE0000000002",
+   "last_close": 100.2,
+   "last_session": "2026-02-27",
+   "name": "FLAT.DE",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9949239403546704,
+   "reasons": [
+    "drawdown_below_stage1"
+   ],
+   "sector": "broad",
+   "slope_ann": 0.10078357989096814,
+   "target_session": "2026-03-02",
+   "ticker": "FLAT.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.008235999497111735,
+   "trend_regular": true,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": 0.033864541832669404,
+   "isin": "IE0000000003",
+   "last_close": 97.0,
+   "last_session": "2026-02-27",
+   "name": "NOISY.DE",
+   "pct_pos_months": 0.4166666666666667,
+   "peak_price": 100.4,
+   "r2": 0.46467742827819514,
+   "reasons": [
+    "trend_not_regular"
+   ],
+   "sector": "broad",
+   "slope_ann": 0.09669887410526413,
+   "target_session": "2026-03-02",
+   "ticker": "NOISY.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.1324603446467424,
+   "trend_regular": false,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": null,
+   "isin": "IE0000000004",
+   "last_close": null,
+   "last_session": null,
+   "name": "STALE.DE",
+   "pct_pos_months": null,
+   "peak_price": null,
+   "r2": null,
+   "reasons": [
+    "daily_history_stale"
+   ],
+   "sector": "broad",
+   "slope_ann": null,
+   "target_session": "2026-03-02",
+   "ticker": "STALE.DE",
+   "trend_basis": null,
+   "trend_max_dd": null,
+   "trend_regular": null,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": null,
+   "isin": "IE0000000005",
+   "last_close": null,
+   "last_session": null,
+   "name": "NODATA.DE",
+   "pct_pos_months": null,
+   "peak_price": null,
+   "r2": null,
+   "reasons": [
+    "no_daily_data"
+   ],
+   "sector": "broad",
+   "slope_ann": null,
+   "target_session": "2026-03-02",
+   "ticker": "NODATA.DE",
+   "trend_basis": null,
+   "trend_max_dd": null,
+   "trend_regular": null,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": true,
+   "currency": "EUR",
+   "drawdown": 0.028884462151394508,
+   "isin": "IE0000000006",
+   "last_close": 97.5,
+   "last_session": "2026-02-27",
+   "name": "DIV.DE",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9948331477027494,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.10078874610895115,
+   "target_session": "2026-03-02",
+   "ticker": "DIV.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.007634108681367935,
+   "trend_regular": true,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": true,
+   "currency": "EUR",
+   "drawdown": 0.031872509960159334,
+   "isin": "IE0000000007",
+   "last_close": 97.2,
+   "last_session": "2026-02-27",
+   "name": "ITA.MI",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9956846763656856,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.1006242414098087,
+   "target_session": "2026-03-02",
+   "ticker": "ITA.MI",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.006804632266760202,
+   "trend_regular": true,
+   "venue": "MIL"
+  },
+  {
+   "candidate": true,
+   "currency": "GBP",
+   "drawdown": 0.032868525896414424,
+   "isin": "IE0000000008",
+   "last_close": 97.1,
+   "last_session": "2026-02-27",
+   "name": "GBPX.L",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9948277603108778,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.10003591873445426,
+   "target_session": "2026-03-02",
+   "ticker": "GBPX.L",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.008346600430477968,
+   "trend_regular": true,
+   "venue": "LSE"
+  }
+ ],
+ "run_rows": [
+  {
+   "candidate": true,
+   "currency": "GBP",
+   "drawdown": 0.032868525896414424,
+   "isin": "IE0000000008",
+   "last_close": 97.1,
+   "last_session": "2026-02-27",
+   "name": "GBPX.L",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9948277603108778,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.10003591873445426,
+   "target_session": "2026-03-02",
+   "ticker": "GBPX.L",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.008346600430477968,
+   "trend_regular": true,
+   "venue": "LSE"
+  },
+  {
+   "candidate": true,
+   "currency": "EUR",
+   "drawdown": 0.031872509960159334,
+   "isin": "IE0000000007",
+   "last_close": 97.2,
+   "last_session": "2026-02-27",
+   "name": "ITA.MI",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9956846763656856,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.1006242414098087,
+   "target_session": "2026-03-02",
+   "ticker": "ITA.MI",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.006804632266760202,
+   "trend_regular": true,
+   "venue": "MIL"
+  },
+  {
+   "candidate": true,
+   "currency": "EUR",
+   "drawdown": 0.033864541832669404,
+   "isin": "IE0000000001",
+   "last_close": 97.0,
+   "last_session": "2026-02-27",
+   "name": "DEEP.DE",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9956335587597783,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.10070438646583975,
+   "target_session": "2026-03-02",
+   "ticker": "DEEP.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.007744669154452932,
+   "trend_regular": true,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": 0.0019920318725099584,
+   "isin": "IE0000000002",
+   "last_close": 100.2,
+   "last_session": "2026-02-27",
+   "name": "FLAT.DE",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9949239403546704,
+   "reasons": [
+    "drawdown_below_stage1"
+   ],
+   "sector": "broad",
+   "slope_ann": 0.10078357989096814,
+   "target_session": "2026-03-02",
+   "ticker": "FLAT.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.008235999497111735,
+   "trend_regular": true,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": 0.033864541832669404,
+   "isin": "IE0000000003",
+   "last_close": 97.0,
+   "last_session": "2026-02-27",
+   "name": "NOISY.DE",
+   "pct_pos_months": 0.4166666666666667,
+   "peak_price": 100.4,
+   "r2": 0.46467742827819514,
+   "reasons": [
+    "trend_not_regular"
+   ],
+   "sector": "broad",
+   "slope_ann": 0.09669887410526413,
+   "target_session": "2026-03-02",
+   "ticker": "NOISY.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.1324603446467424,
+   "trend_regular": false,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": null,
+   "isin": "IE0000000004",
+   "last_close": null,
+   "last_session": null,
+   "name": "STALE.DE",
+   "pct_pos_months": null,
+   "peak_price": null,
+   "r2": null,
+   "reasons": [
+    "daily_history_stale"
+   ],
+   "sector": "broad",
+   "slope_ann": null,
+   "target_session": "2026-03-02",
+   "ticker": "STALE.DE",
+   "trend_basis": null,
+   "trend_max_dd": null,
+   "trend_regular": null,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": false,
+   "currency": "EUR",
+   "drawdown": null,
+   "isin": "IE0000000005",
+   "last_close": null,
+   "last_session": null,
+   "name": "NODATA.DE",
+   "pct_pos_months": null,
+   "peak_price": null,
+   "r2": null,
+   "reasons": [
+    "no_daily_data"
+   ],
+   "sector": "broad",
+   "slope_ann": null,
+   "target_session": "2026-03-02",
+   "ticker": "NODATA.DE",
+   "trend_basis": null,
+   "trend_max_dd": null,
+   "trend_regular": null,
+   "venue": "XETRA"
+  },
+  {
+   "candidate": true,
+   "currency": "EUR",
+   "drawdown": 0.028884462151394508,
+   "isin": "IE0000000006",
+   "last_close": 97.5,
+   "last_session": "2026-02-27",
+   "name": "DIV.DE",
+   "pct_pos_months": 1.0,
+   "peak_price": 100.4,
+   "r2": 0.9948331477027494,
+   "reasons": [],
+   "sector": "broad",
+   "slope_ann": 0.10078874610895115,
+   "target_session": "2026-03-02",
+   "ticker": "DIV.DE",
+   "trend_basis": "adj_close",
+   "trend_max_dd": 0.007634108681367935,
+   "trend_regular": true,
+   "venue": "XETRA"
+  }
+ ],
+ "run_summary": {
+  "by_venue": {
+   "LSE": {
+    "candidates": 1,
+    "loaded": 1,
+    "universe": 1
+   },
+   "MIL": {
+    "candidates": 1,
+    "loaded": 1,
+    "universe": 1
+   },
+   "XETRA": {
+    "candidates": 2,
+    "loaded": 5,
+    "universe": 6
+   }
+  },
+  "errors": 1,
+  "n_candidates": 4,
+  "n_rows": 8,
+  "now_utc": "2026-03-02T16:10:00+00:00",
+  "reasons": {
+   "daily_history_stale": 1,
+   "drawdown_below_stage1": 1,
+   "no_daily_data": 1,
+   "trend_not_regular": 1
+  },
+  "sessions": {
+   "LSE": "2026-03-02",
+   "MIL": "2026-03-02",
+   "XETRA": "2026-03-02"
+  },
+  "universe_size": 8
+ },
+ "sessions": {
+  "LSE": "2026-03-02",
+  "MIL": "2026-03-02",
+  "XETRA": "2026-03-02"
+ }
+}

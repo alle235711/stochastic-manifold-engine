@@ -56,6 +56,7 @@ import pandas as pd  # noqa: E402
 
 from etf_scanner import bars as B  # noqa: E402
 from etf_scanner import batch_fetch as BF  # noqa: E402
+from etf_scanner import live_bar as LB  # noqa: E402
 from etf_scanner import params as PRM  # noqa: E402
 from etf_scanner import preclose_scanner as P  # noqa: E402
 from etf_scanner import prefilter as PF  # noqa: E402
@@ -396,6 +397,15 @@ def _parser() -> argparse.ArgumentParser:
                        help="Stage 1: drawdown from P_peak at the last daily close (default 0.025)")
         p.add_argument("--interval", default="5m", choices=list(B.INTRADAY_INTERVALS))
         p.add_argument("--h-max", type=int, default=ST.DEFAULT_H_MAX)
+        p.add_argument("--include-live-bar", dest="include_live_bar", action="store_true", default=None,
+                       help="Stage 1 also reads the partial bar of the session in progress (live_bar.py): "
+                            "drawdown = (P_peak - P_live) / P_peak, trend and P_peak from closed bars only. "
+                            "Default: on for scan / loop, off for stage1 and for the studies")
+        p.add_argument("--no-include-live-bar", dest="include_live_bar", action="store_false",
+                       help="closed-bar Stage 1 only (the convention of the studies)")
+        p.add_argument("--live-stale-minutes", type=int, default=PRM.LIVE_STALE_MINUTES,
+                       help="discard P_live when its REAL intraday timestamp is older than this many minutes "
+                            "(never applied to a date-only daily feed)")
 
     p = sub.add_parser("build-universe", help="build etf_scanner/data/universe_1000.csv")
     p.add_argument("--out", default=None, help="output CSV (default etf_scanner/data/universe_1000.csv)")
@@ -448,11 +458,36 @@ def _cfg(a) -> P.PreCloseConfig:
     return P.PreCloseConfig(k=a.k, tp_gap=a.tp_gap, sl_pct=a.stop_pct, stop_mode=a.stop_mode, interval=a.interval)
 
 
-def _two_stage(a, lst: pd.DataFrame, cat: pd.DataFrame, src, conn) -> TS.TwoStageScanner:
+def live_bar_enabled(a) -> bool:
+    """`--include-live-bar` / `--no-include-live-bar` when given; else the live commands (scan, loop) use
+    PRM.RUNNER_LIVE_COMMANDS_INCLUDE_LIVE_BAR and every other command PRM.INCLUDE_LIVE_BAR (off)."""
+    flag = getattr(a, "include_live_bar", None)
+    if flag is not None:
+        return bool(flag)
+    if getattr(a, "cmd", None) in ("scan", "loop"):
+        return PRM.RUNNER_LIVE_COMMANDS_INCLUDE_LIVE_BAR
+    return PRM.INCLUDE_LIVE_BAR
+
+
+def make_live_source(catalogue: pd.DataFrame, sleep=_time.sleep, **backoff) -> LB.YahooLiveBarSource:
+    """Live-bar source of the runner: the same 429-aware fetcher and chunking as the daily source."""
+    return LB.YahooLiveBarSource(venues=dict(zip(catalogue["ticker"], catalogue["venue"])),
+                                 currencies=dict(zip(catalogue["ticker"], catalogue["currency"])),
+                                 fetcher_factory=BF.backoff_factory(sleep=sleep, **backoff), batch=PRM.STAGE1_CHUNK,
+                                 sleep=sleep)
+
+
+def _two_stage(a, lst: pd.DataFrame, cat: pd.DataFrame, src, conn, live_source=None) -> TS.TwoStageScanner:
     cfg = _cfg(a)
+    live = live_bar_enabled(a)
+    if live and live_source is None:
+        live_source = make_live_source(cat)
     return TS.TwoStageScanner(lst, src, cfg, PF.Stage1Config(k=cfg.k, min_drawdown=a.stage1_min_drawdown,
-                                                             trend_window=cfg.trend_window),
-                              catalogue=cat, conn=conn, idiosyncratic_only=a.idiosyncratic_only)
+                                                             trend_window=cfg.trend_window, include_live_bar=live,
+                                                             live_stale_minutes=getattr(
+                                                                 a, "live_stale_minutes", PRM.LIVE_STALE_MINUTES)),
+                              catalogue=cat, conn=conn, idiosyncratic_only=a.idiosyncratic_only,
+                              live_source=live_source if live else None)
 
 
 def cmd_build_universe(a, log: Callable[[str], None] = print) -> int:

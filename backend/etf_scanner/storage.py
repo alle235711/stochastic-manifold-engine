@@ -161,6 +161,21 @@ def _columns(conn: sqlite3.Connection, table: str) -> List[str]:
     return [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
 
 
+# Additive columns of stage1_candidates (live bar, live_bar.py). They do NOT bump SCHEMA_VERSION: query.open_ro
+# refuses a database older than 3 and a read-only reader of a database that has them keeps working, so the ALTER
+# runs idempotently on every connect() (a table created by an earlier build lacks them).
+STAGE1_LIVE_COLUMNS = {"live_bar_status": "TEXT", "live_price": "REAL", "live_price_ts": "TEXT",
+                       "live_volume_missing": "INTEGER", "live_bar_note": "TEXT", "drawdown_closed": "REAL",
+                       "candidate_basis": "TEXT"}
+
+
+def ensure_stage1_live_columns(conn: sqlite3.Connection) -> None:
+    have = _columns(conn, "stage1_candidates")
+    for col, typ in STAGE1_LIVE_COLUMNS.items():
+        if have and col not in have:
+            conn.execute(f"ALTER TABLE stage1_candidates ADD COLUMN {col} {typ}")
+
+
 def migrate(conn: sqlite3.Connection) -> Dict:
     """Bring the database to SCHEMA_VERSION. Version 0 with the former scanner_signals (+0.5 % target): the
     table is renamed scanner_signals_v1 (rows untouched). Returns {"from": v, "to": SCHEMA_VERSION, "legacy": n}."""
@@ -195,6 +210,7 @@ def connect(path: Optional[os.PathLike] = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     migrate(conn)
     conn.executescript(SCHEMA)
+    ensure_stage1_live_columns(conn)
     return conn
 
 
@@ -386,27 +402,46 @@ def record_scan_run(conn: sqlite3.Connection, stage: str, *, started, finished=N
 STAGE1_COLUMNS = ["ticker", "isin", "venue", "sector", "name", "currency", "target_session", "last_session",
                   "last_close", "peak_price", "drawdown", "slope_ann", "r2", "pct_pos_months", "trend_max_dd",
                   "trend_basis"]
+STAGE1_ALL_COLUMNS = STAGE1_COLUMNS + list(STAGE1_LIVE_COLUMNS)     # what record_stage1_rows writes
+
+
+def _stage1_value(row, col: str):
+    v = getattr(row, col)
+    return int(v) if col == "live_volume_missing" and v is not None else v
+
+
+def record_stage1_rows(conn: sqlite3.Connection, venue: str, session: str, rows: Sequence, *, started, finished=None,
+                       duration_s: Optional[float] = None, n_errors: int = 0, params: Optional[Mapping] = None,
+                       detail: Optional[Mapping] = None) -> int:
+    """One Stage-1 run of (venue, session): a scan_runs row (counts from `rows`) and the candidate rows
+    (`prefilter.Stage1Row`s with no reason). Used by `record_stage1` and by the live refresh of the pre-close
+    window (the newest run of a (venue, session) is the one `stage1_for` returns)."""
+    cand = [r for r in rows if r.candidate]
+    rid = record_scan_run(conn, "stage1", started=started, finished=finished, venue=venue, target_session=session,
+                          universe_size=len(rows), n_loaded=sum(1 for r in rows if "no_daily_data" not in r.reasons),
+                          n_candidates=len(cand), n_errors=n_errors, duration_s=duration_s, params=params,
+                          detail=detail)
+    conn.executemany(
+        f"INSERT INTO stage1_candidates (run_id, {', '.join(STAGE1_ALL_COLUMNS)}) "
+        f"VALUES (?, {', '.join('?' for _ in STAGE1_ALL_COLUMNS)})",
+        [[rid] + [_stage1_value(r, c_) for c_ in STAGE1_ALL_COLUMNS] for r in cand])
+    return rid
 
 
 def record_stage1(conn: sqlite3.Connection, result, params: Optional[Mapping] = None, now=None) -> Dict[str, int]:
     """Store a prefilter.Stage1Result: one scan_runs row per venue (with its counts) and the candidate rows.
     Returns {venue: run_id}."""
-    by_venue = result.by_venue()
     ids: Dict[str, int] = {}
+    detail = {"reasons": {k: v for k, v in result.reason_counts().items()}}
     for venue, session in result.sessions.items():
-        c = by_venue.get(venue, {"universe": 0, "loaded": 0, "candidates": 0})
-        errs = sum(1 for r in result.rows if r.venue == venue and r.ticker in result.errors)
-        rid = record_scan_run(conn, "stage1", started=result.now_utc, finished=now, venue=venue,
-                              target_session=session, universe_size=c["universe"], n_loaded=c["loaded"],
-                              n_candidates=c["candidates"], n_errors=errs, duration_s=result.duration_s,
-                              params=params,
-                              detail={"reasons": {k: v for k, v in result.reason_counts().items()}})
-        rows = [r for r in result.candidates if r.venue == venue]
-        conn.executemany(
-            f"INSERT INTO stage1_candidates (run_id, {', '.join(STAGE1_COLUMNS)}) "
-            f"VALUES (?, {', '.join('?' for _ in STAGE1_COLUMNS)})",
-            [[rid] + [getattr(r, c_) for c_ in STAGE1_COLUMNS] for r in rows])
-        ids[venue] = rid
+        rows = [r for r in result.rows if r.venue == venue]
+        errs = sum(1 for r in rows if r.ticker in result.errors)
+        d = dict(detail)
+        if any(r.live_bar_status != "disabled" for r in rows):
+            d["live_bar"] = {k: sum(1 for r in rows if r.live_bar_status == k)
+                             for k in sorted({r.live_bar_status for r in rows})}
+        ids[venue] = record_stage1_rows(conn, venue, session, rows, started=result.now_utc, finished=now,
+                                        duration_s=result.duration_s, n_errors=errs, params=params, detail=d)
     return ids
 
 
